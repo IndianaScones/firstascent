@@ -3,7 +3,7 @@
 ## Overview
 First Ascent is a 2–5 player climbing board game (designed by Kate Otte). Players climb a hex-tile mountain by spending Asset cards, Water and Psych. Each round has three phases: Climb, Follow, Rerack. A player climbing their eighth Pitch (using their last Rope) triggers the end of the game: the current Climb Phase and Follow Phase are completed, then final scoring. There is no final Rerack Phase (RULES.md p. 13). Full rules: `misc/docs/RULES.md`.
 
-This repo is the Board Game Arena (BGA) Studio implementation (game name `firstascent`). It is tested on BGA Studio, not locally, and deployed to Studio over SFTP.
+This repo is the Board Game Arena (BGA) Studio implementation (game name `firstascent`). It is tested on BGA Studio, not locally. Files are uploaded to Studio's SFTP workspace, and only the game bundle reaches the game server, after BGA's security scan (`misc/docs/BGA_PITFALLS.md`, "Studio file hygiene").
 
 ## Current state and goal
 - **Now:** partway through the migration (the current step is in `misc/docs/progress.md`); no class structure yet. The code is two giant files (client `firstascent.js`, server `modules/php/Game.php`, moved into the current file layout in P1.2), with states in `states.inc.php`, actions in `firstascent.action.php`, and layout in `.tpl`/`.view.php`.
@@ -25,7 +25,7 @@ This repo is the Board Game Arena (BGA) Studio implementation (game name `firsta
 | `dbmodel.sql`, `stats.json`, `gameoptions.json`, `gameinfos.inc.php` | DB schema, stats, options, game metadata. |
 | `img/` | Board, card, token and sprite images. |
 | `_ide_helper.php`, `bga-framework.d.ts` | IDE stubs for the framework. Not game code; ignore. |
-| `.vscode/sftp.json` | Studio deploy config for the VS Code SFTP extension (Natizyskunk). Authenticates with an SSH key via the Windows OpenSSH agent (`agent` option); contains no secret. Untracked (listed in `.gitignore`): don't commit it, and don't edit it without Jonathan's go-ahead. |
+| `.vscode/sftp.json` | Studio deploy config for the VS Code SFTP extension (Natizyskunk). Exists only on the desktop: the laptop has no VS Code setup and no such file, and deploys with WinSCP. Authenticates with an SSH key via the Windows OpenSSH agent (`agent` option); contains no secret. Untracked (listed in `.gitignore`): don't commit it, and don't edit it without Jonathan's go-ahead. |
 | `version.php`, `LICENCE_BGA`, `misc/README`, `modules/README` | BGA boilerplate. Don't edit. |
 
 ## Doc map: `misc/docs/`

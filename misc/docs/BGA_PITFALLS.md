@@ -5,8 +5,23 @@ Pitfalls to keep in mind when working on Studio files, test tables, PHP and data
 Moved from `MIGRATION_PLAN.md` §9.5 (decision D3, 2026-10-21). They come from the community skill claude-code-bga (commit `e11cf64`, 2026-07-15, MIT), which is not installed; the evaluation is in `MIGRATION_PLAN.md` §9. Items marked **[inferred]** are reasoning, not read in the BGA docs or the code. If an item contradicts the docs in `bga/current/`, the docs are the reference and this file gets corrected.
 
 ## Studio file hygiene
+- **Studio's SFTP folder is only a workspace** (since 2026-11-25). The four bullets under this one are Jonathan's report from BGA's developer Discord, 2026-11-25; nobody working in this repo can check them.
+  - **Address:** Studio's SFTP is now `sftp.studio.boardgamearena.com`, port 22, with the same keys and host keys. The old `1.studio.boardgamearena.com:2022` was temporary.
+  - **The bundle:** only the game bundle reaches the game server, after a security scan. The bundle is:
+    - at the root: `firstascent.js` and `firstascent.css`, `firstascent_firstascent.tpl`, `*.php`, `dbmodel.sql`, and the gameinfos, gameoptions, gamepreferences and stats `.json` and `.jsonc` files;
+    - in `modules/`: `.php`, `.js` and `.css` files;
+    - in `img/`, `sounds/` and `fonts/`: media only.
+  - **The scan** refuses system commands, `eval`, file access, network calls and "hidden function calls". A refused file keeps its previous version on the server, and a red banner on the project page and on the game table names the file, the rule and the line.
+  - **Not known:**
+    - whether the scan re-checks files that weren't uploaded again;
+    - whether a file deleted from the workspace disappears from the game server.
+- **Studio's file sizes prove only the workspace copy.** Only the red banner, or behaviour in play, shows what the game server runs. A playtest list's G1 therefore asks for the sizes (the upload) and for the banner (the scan) (`PROCEDURES.md`, "Playtest lists").
+- **What has passed the scan so far** (Jonathan's reports; the builds are in `progress.md`, 2026-11-26 and 2026-11-27): no red banner on the project page or on a table for either build.
+  - P1.8's smoke build, 2026-11-25: `firstascent.action.php`, `firstascent.js`, `modules/php/Game.php` and `states.inc.php`.
+  - P1.8's final build, 2026-11-27: the same four, plus `modules/php/UtilTrait.php`.
+  - A file that wasn't uploaded in either build has no recorded scan result (see "Not known" above).
 - **Stale remote files.**
-  - Uploads never delete. Remove moved or deleted files on Studio by hand.
+  - Uploads never delete. Remove moved or deleted files from the workspace by hand. Whether that also removes the file from the game server is not known (see "Not known" above).
   - Stale state files show up as "Invalid id for state class".
 - **In-flight tables keep the old schema and state ids.** Start fresh tables after structural steps.
 

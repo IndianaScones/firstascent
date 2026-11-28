@@ -37,7 +37,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 **Format.**
 - Keep it simple and visually organized: each step is short instructions, one per line, then a "Report" quote block.
 - No source references, line numbers, tags (such as [R], [C] or [S]), reasoning, or explanations of basic rules. Those go in the `progress.md` entry.
-- "Before you start" holds the rules for the whole list: saving consoles, noting debug calls, what to do when a debug call is refused, the known problems not caused by the step, and a ready-made `SELECT … FROM stats` query when statistics are used.
+- "Before you start" holds the rules for the whole list: saving consoles, with "Preserve log" turned on in the Console's own settings as well as in the Network tab's (otherwise each F5 clears the console: in P1.8's playtest that left S1–S4 with no console record, `progress.md`, 2026-11-27 entry, "The gaps"), noting debug calls, what to do when a debug call is refused, the known problems not caused by the step, and a ready-made `SELECT … FROM stats` query when statistics are used.
 - Write statistics as `name (id)`.
 - At the top of each table, give a short role setup and a reminder to save each tab's console as a `.log` file before closing any tab.
 - Put instructions that apply across rounds before round 1.
@@ -49,6 +49,8 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - Only 3 of the 12 characters are offered in a 2-player game. When a step needs a particular character, use `debug_setAvailableCharacters` before anyone chooses. Never let both sides of one mat be chosen (`otherSideOf` in `UtilTrait.php`).
 - Every Pitch tile except The Trifecta is placed at random per table, so "P1" and "P2" in a list are board positions, not pitch ids.
 - After a successful debug call, the list says to press F5 in the other tab. `debug_giveAssets`, for one, reloads only the caller's page.
+- G1, the deploy step, lists each file to deploy with its size and editor lines, then this line, verbatim (the banner is the only sign that BGA's scan refused a file; `BGA_PITFALLS.md`, "Studio file hygiene"):
+  > Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
 
 **Jonathan's results.**
 - He reports step by step in a text file, with each tab's console as a `.log` file. Read both. Read log lines by content, not by their order.
@@ -59,8 +61,10 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 
 ## Work folder and machines
 Files outside the repo (diffs, playtest lists, handoff patches, scratch outputs) go in the work folder: the folder that contains the clone.
-- Desktop: work folder `D:\Documents\BGA Studio\`, clone `D:\Documents\BGA Studio\firstascent`.
-- Laptop: work folder `C:\BGA Studio\`, clone `C:\BGA Studio\firstascent`.
+- Desktop: work folder `D:\Documents\BGA Studio\`, clone `D:\Documents\BGA Studio\firstascent`. Deploys with the VS Code SFTP extension (`.vscode/sftp.json`) and WinSCP.
+- Laptop: work folder `C:\BGA Studio\`, clone `C:\BGA Studio\firstascent`. No VS Code setup and no `.vscode/sftp.json`; deploys with WinSCP, using `bga_studio.ppk`.
+
+`dbmodel.sql` is LF in the working copy (2,130 bytes) on both machines. Never check it out, restore it, reset it or switch branches with it, because each rewrites it as CRLF. After a pull that touches it, run `git -c core.autocrlf=false checkout -- dbmodel.sql`.
 
 Each session prompt starts by naming the machine. Each new `progress.md` entry names the machine it ran on. Paths in earlier entries are desktop paths unless the entry says otherwise. A step moved between machines mid-step travels as `handoff.patch` in the work folder, and the prompt of the session that picks it up says so.
 

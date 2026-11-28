@@ -206,6 +206,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - A class that doesn't extend gameui can't override gameui methods just by defining them **[inferred]**. The docs only mention `this.bga.gameui.format_string_recursive` [Game.js doc:483–487]; the supported hook is **[unverified]**.
   - **Check (P3.5):** log entries still show card names with tooltips and colored player names. Fallback: wrap `this.bga.gameui.format_string_recursive` in `setup`.
 - **[unverified]** Which entry file loads if both exist. P3.5 deletes `firstascent.js` and `modules/utils.js` on Studio in the same deploy. **Check:** the console line printed by `Game.js`'s constructor.
+  - **Note (2026-11-28):** the workspace is not the game server (§1.7, item 3), so the same console-line check now also bears on whether the deletion reached the game server. The line shows which entry file runs; it settles the deletion only if the old file would win when both exist (U10).
 - **Consequence:** P3 is four preparation steps inside the legacy files (each playtested) plus one mechanical switch.
 
 ### 1.5 `.tpl` / `.view.php` vs building the layout in JS: can coexist **[docs suggest; unverified]**
@@ -235,6 +236,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 1. **Server first.** P1.2 gates State classes and autoloaded classes. Until P3, the client changes only at action call sites.
 2. **The client switch comes late and is mechanical,** thanks to the P3 preparation inside the legacy files.
 3. **Deleting remote files is a manual step.** uploadOnSave never deletes remote files **[inferred]**, so every step that moves or deletes a file includes a Studio cleanup list. A stale root `firstascent.game.php` might even take precedence over the new one (U1). Release preparation checks that Studio holds exactly the git file set (P7.4).
+   - **Note (2026-11-28):** the uploadOnSave inference applies to the desktop only; the laptop deploys with WinSCP. Since 2026-11-25 Studio's SFTP folder is only a workspace (`BGA_PITFALLS.md`, "Studio file hygiene"), so deleting a file from it may not delete it from the game server (not known). Each step's cleanup list stays, and each step that deletes a file checks the effect on the game server where it can.
 4. **Schema or state changes need a fresh Studio table.** A table's schema can't change during the game [dbmodel doc:9]. Save slots made under an older schema may not restore **[inferred]**.
 5. **The server keeps the legacy state names** until the client has JS state classes.
 
@@ -256,7 +258,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 | U14 | A registered JS state class mixed with `Game.onEnteringState` for other states | P5.1 |
 | U15 | Terser minification across modules | P7.3 |
 | U16 | Debug functions reachable in production (§6.4) | Not checkable on Studio; guarded instead |
-| U17 | The table still launches after `action.php` is deleted (the "Ooooops" case [Troubleshooting doc:120–126] is legacy-framework specific **[inferred]**) | P1.10 |
+| U17 | The table still launches after `action.php` is deleted (the "Ooooops" case [Troubleshooting doc:120–126] is legacy-framework specific **[inferred]**) | P1.10. Note (2026-11-28): P1.10 must also find a way to tell whether `firstascent.action.php` is gone from the game server, not only from the workspace (§1.7, item 3); open, for P1.10's reading |
 | U18 | Side effects of re-entering an active state for the same player: turn-based "your turn" signal, turn counter, clock, log (§4.1.1) | P5.1 |
 
 ---
@@ -754,6 +756,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 - **Done when:** no action file exists, and a new table launches and passes S-smoke.
 - **Checks:** U17.
 - **Studio after:** playable. Delete on Studio: `firstascent.action.php`.
+- **Note (2026-11-28):** P1.10 must find a way to tell whether `firstascent.action.php` is gone from the game server, not only from the workspace (U17; §1.7, item 3). Open, for P1.10's reading.
 
 #### Phase P2: server State classes (thin; legacy names; same ids and transitions)
 
@@ -1042,6 +1045,7 @@ Each P7 step leaves Studio playable. After P7.4, Studio holds the release candid
   - **Files:** none, except fixes, which become their own `fix:` steps. **Done when:** R-full passes and every T and F item in §8.4 is closed or deferred by Jonathan.
 - **P7.4 Release preparation:**
   - Studio holds exactly the git file set: no stale legacy files, no local overrides file.
+    - **Note (2026-11-28):** a comparison of Studio's file list with git now proves only the workspace (§1.7, item 3). How to check the game server's file set is open, for P7.4.
   - No private-alpha table is running when the release is made (D12, §2.4).
   - Jonathan builds the release, to the private alpha. Resubmission to BGA waits for P8 (D14).
   - Post-release monitoring of the production error logs [Studio logs doc:82–90].
@@ -1776,6 +1780,7 @@ Cloned read-only into a scratch folder outside the repo: commit `e11cf64`, 2026-
 
 ### 9.2 How it deploys
 - `make deploy` runs `scp -i ~/.ssh/id_rsa_bga -P 2022 -o IdentitiesOnly=yes` with explicit file lists (`makefile-template.md`).
+  - **Note (2026-11-28):** the line above quotes claude-code-bga's template and is unchanged. Studio's SFTP is now `sftp.studio.boardgamearena.com`, port 22 (`BGA_PITFALLS.md`, "Studio file hygiene").
 - **Fit with this setup:**
   - There is no `make` here, and no PHP for `php -l`.
   - It authenticates with a key *file* (`-i`). Here the key lives in the Windows OpenSSH agent, and Git Bash's `scp`/`ssh` don't use that agent by default.
@@ -1823,6 +1828,8 @@ Cloned read-only into a scratch folder outside the repo: commit `e11cf64`, 2026-
 Moved to `misc/docs/BGA_PITFALLS.md` (D3, 2026-10-21): Studio file hygiene, test-table friction, PHP and database, zombies and states, the client, and limits.
 
 ### 9.6 Scoped trial (kept as reference; not run for now, D3)
+**Note (2026-11-28):** if the trial is ever run, its deploy script deploys only the game bundle (`BGA_PITFALLS.md`, "Studio file hygiene"), to `sftp.studio.boardgamearena.com` port 22, and "uploadOnSave paused" applies to the desktop only (the laptop deploys with WinSCP).
+
 D3 (2026-10-21): the trial isn't run for now. Revisit it if manual deploy-and-test cycles become tedious. The proposal below is unchanged.
 
 **Scope.** Mechanical early steps only: P1.2–P1.5 and P3.1–P3.5. Claude Code does: edit → deploy to Studio → smoke test in the browser → report. Jonathan still playtests before any commit.
@@ -1877,8 +1884,10 @@ D3 (2026-10-21): the trial isn't run for now. Revisit it if manual deploy-and-te
 - **Hotfix path for the legacy build:**
   1. `git switch -c hotfix/legacy-<topic> legacy-final`, then fix and commit there.
   2. Deploy the **full legacy file set** to Studio. First delete what the migration added on Studio (`modules/php/`, `modules/js/`, new files) and restore the legacy files it deleted.
+     - **Note (2026-11-28):** deleting from the workspace may not delete from the game server (not known; `BGA_PITFALLS.md`, "Studio file hygiene"). Check the effect on the game server where possible.
   3. Jonathan playtests and builds the release from Studio.
   4. Redeploy `main`'s file set to Studio, deleting legacy-only files again.
+     - **Note (2026-11-28):** the same unknown applies to these deletions (step 2's note).
   5. Tag `legacy-hotfix-<n>`.
   6. The hotfix branch is not merged into `main`, since the code has diverged. If the bug also exists in the migrated code, `main` gets its own `fix:` commit that references the hotfix. Both go in `progress.md`.
   7. Studio's own SVN [Tools doc:188–190] can snapshot Studio before step 2 as a backstop **[the "Commit my modifications now" button is described by claude-code-bga, not in this repo's docs]**.

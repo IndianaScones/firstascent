@@ -2,6 +2,105 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-11-28 (Docs: Studio's new upload model)
+
+Docs only. This session records Studio's new upload model (in force since 2026-11-25) and two playtest-list rules in six docs. **No code file was edited, staged or committed, nothing was deployed, and Studio wasn't touched.** The `docs:` commit and the push wait for Jonathan's review of `C:\BGA Studio\studio-docs-v2.diff` and his approval, which names the diff's SHA-256 (the prompt's §5 and §6). When this entry was written, HEAD was `c2a1318` and `origin/main` was `c2a13189e88267c2a97a15e43fe76ea322639967`. **Machine:** laptop. **Model and effort:** Sonnet 5.5, High (Jonathan's message 2).
+
+**Where the facts come from.** Nobody in this session could check them. Items 1 to 4 below (the new address, the bundle, the scan, the two unknowns) are Jonathan's report from BGA's developer Discord, 2026-11-25. Items 5 and 6 (the two builds that passed with no red banner, and each machine's deploy tool) are Jonathan's reports in this session's prompt; the builds are also in the 2026-11-26 and 2026-11-27 entries. The prompt's §3 is quoted at the end of this entry.
+
+**Start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD and `origin/main` were both `c2a13189e88267c2a97a15e43fe76ea322639967`, so level. `git status --short` was empty.
+- `dbmodel.sql`: LF, 2,130 bytes, no CR (`git ls-files --eol`: `i/lf w/lf`). This session never checked it out, restored it or reset it.
+- The six docs are LF in the index and CRLF in the working tree (`core.autocrlf` is `true`; `git ls-files --eol`: `i/lf w/crlf`). The edits were made with a script that matches each old text exactly, once, and writes the file back with its own line endings (checked before and after: every line ending in each of the six files is CRLF).
+
+**The edits, by file and section**
+- `CLAUDE.md`:
+  - Overview, line 6: "deployed to Studio over SFTP" replaced by the workspace model, with a pointer to `BGA_PITFALLS.md`, "Studio file hygiene".
+  - File map, the `.vscode/sftp.json` row: it exists only on the desktop; the laptop has no VS Code setup and deploys with WinSCP. The rest of the row, including "don't edit it without Jonathan's go-ahead", is kept.
+- `misc/docs/BGA_PITFALLS.md`, "Studio file hygiene":
+  - New bullet "Studio's SFTP folder is only a workspace": the address, the bundle list, the scan rules and the banner, and the two unknowns.
+  - New bullet "Studio's file sizes prove only the workspace copy".
+  - New bullet "What has passed the scan so far": the smoke build (2026-11-25) and the final build (2026-11-27).
+  - "Stale remote files": the manual removal is now "from the workspace", with a note that whether it removes the file from the game server is not known.
+- `misc/docs/PROCEDURES.md`:
+  - "Playtest lists", "Content": a new bullet, G1 lists each file to deploy with its size and editor lines, then the banner line verbatim.
+  - "Playtest lists", "Format", the "Before you start" bullet: "Preserve log" in the Console's own settings as well as the Network tab's, with the reason (each F5 cleared the consoles in P1.8's playtest; see this log's 2026-11-27 entry, "The gaps").
+  - "Work folder and machines": each machine's deploy tool, and the `dbmodel.sql` rule.
+- `misc/docs/MIGRATION_PLAN.md` (dated notes only; no recorded result and no done step's line was changed, and line 170 and the done steps' "Delete on Studio" lines are untouched):
+  - §1.7, item 3: the uploadOnSave inference is desktop-only; deleting from the workspace may not delete from the game server.
+  - §1.4, the P3.5 "which entry file loads" item: its console-line check also bears on whether the deletion reached the game server.
+  - The U17 row and P1.10: P1.10 must find a way to tell whether `firstascent.action.php` is gone from the game server.
+  - P7.4: a comparison of Studio's file list with git proves only the workspace; the check of the game server's file set is open.
+  - The legacy hotfix path, steps 2 and 4: the same unknown applies to their deletions.
+  - §9.2: a note beside the `scp … -P 2022` quote (unchanged), with the new address.
+  - §9.6: a note at the top: the trial's script would deploy only the bundle, to the new address, and "uploadOnSave paused" is desktop-only.
+- `misc/docs/TODO.md`, "Server bugs": one new latent item with no owning slice, the scan watch, with four code facts (below).
+- `misc/docs/progress.md`: this entry.
+
+**The code facts for the `TODO.md` item** (each re-checked in the code at `c2a1318`; `git diff 7e9b13c HEAD` shows no change to `modules/`, `firstascent.js`, `states.inc.php` or `firstascent.action.php`)
+- `debug_frameworkCheck`: `UtilTrait.php:1308`; `new \ReflectionClass($this)` at 1314 and `is_file()` at 1318. It has been in `UtilTrait.php` since P1.2's rename commit `0bce03f`. It passed in the 2026-11-27 build.
+- The run-time `require dirname(__DIR__, 2) . '/material.inc.php';`: `Game.php:36` (added in `c453c4a`, P1.2). It passed in both builds.
+- String callables, counted with PHP's tokenizer (`token_get_all`, PHP 8.4.28; a script in this session's scratchpad, not in the repo): 13, all `array_map` with `'strval'` (8) or `'intval'` (5); `Game.php` 9 (971, 972, 987, 1215, 1222, 1537, 2049, 4071, 4393) and `UtilTrait.php` 4 (855, 946, 1176, 1181). The first pass over each file's string literals found 142 in `Game.php` and 24 in `UtilTrait.php` that equal a PHP function name; 13 of those are the callable arguments above, and the rest are array keys or global-variable names (`'log'`, `'count'`, `'round'`, `'file'`), none the argument of a call that takes a callable (spot-checked on eleven of them, not all read). A second tokenizer pass found none of the system-command, file, network, `eval` or variable-call names in either file, besides the `require` at `Game.php:36` and the reflection at `UtilTrait.php:1314`. The count was done for the `TODO.md` item, as asked; the second pass is an extra, labelled in the item as a check of those names only.
+- `_ide_helper.php`: tracked in git (`git ls-files` lists it; it is not in `.gitignore`). That it is also in Studio's SFTP folder, and that it is harmless, is Jonathan's report of 2026-11-28 (the prompt), not checked here.
+
+**Choices and gaps**
+- **`TODO.md` section:** "Server bugs", as a latent item (next to B8 and the zombie item). "Planned improvements" is for work to do; this is a watch with nothing to build.
+- **The P3.5 note** says the console line "bears on" the deletion and settles it only if the old file would win when both exist (U10). The prompt said the check "now also shows whether the deletion reached the server"; the console line shows which entry file runs, so it settles the deletion only under that condition. Jonathan accepted this wording in his review (message 2).
+- **Not quoted here:** Jonathan's approval, because this entry is part of the diff he approves, and the approval names that diff's SHA-256.
+- **Not known** (recorded in `BGA_PITFALLS.md` and the plan, not resolved): whether the scan re-checks files that weren't uploaded again; whether a file deleted from the workspace disappears from the game server.
+- **Files outside the repo** (`C:\BGA Studio\`): `studio-docs.diff` (the first review diff, SHA-256 `A85C8F6C8FD94EBB635F4D5909BC876A938BF6893E044D09962CABB356D9536C`); `studio-docs-v2.diff` (the review diff after Jonathan's five corrections, the one awaiting approval); `studio-docs-edits.spec`, `studio-docs-edits-2.spec` and `studio-docs-edits-3.spec` (the exact-match edit lists: the second a correction of this entry's wording after the first was applied, the third the five corrections of Jonathan's review) and `studio-docs-apply.ps1` (the script that applied them). None is part of the repo.
+
+**What's next:** Jonathan's docs review. After his approval, the `docs:` commit of these six files and the push, under the checks of the prompt's §6. Then P1.9, with its own prompt (see the 2026-11-27 entry); its list's G1 uses the new banner line. The open items for later steps are in the plan's notes: P1.10 (is `firstascent.action.php` gone from the game server), P3.5 (the console line), P7.4 (how to check the game server's file set).
+
+**Jonathan's messages to this session** (his messages only; the start-check report and the edit reports above are mine and are not quoted. Message 1 is the prompt, quoted in part: §1, the grant, and §3, the facts. Its §2, §4, §5 and §6 are the start check, the edit list, the review stop and the commit and push procedure, recorded above. Message 2 is the docs review, quoted in full.)
+
+*Message 1 (the prompt), §1 and §3:*
+
+> ## 1. Grant
+> - Edit: `CLAUDE.md`, `misc/docs/BGA_PITFALLS.md`, `misc/docs/PROCEDURES.md`, `misc/docs/MIGRATION_PLAN.md`, `misc/docs/TODO.md`, and a new top entry in `misc/docs/progress.md`. No other file.
+> - Git: one `docs:` commit of exactly those six files, only after my approval at §5. Then push, under the checks in §6.
+> - Keep each file's line endings as found. Use exact-match edits. Never check out, restore or reset `dbmodel.sql`.
+> - Past `progress.md` entries aren't edited. In the plan, recorded results (step status lines, "Result (P1.x)" lines, done steps) aren't rewritten. Only forward-looking text changes, by a dated note where that's clearer than a rewrite.
+>
+> ## 3. The facts
+> Nobody in this session can check these. Record items 1–4 as "Jonathan's report from BGA's developer Discord, 2026-11-25", and items 5–6 as my reports.
+> 1. Studio's SFTP is now `sftp.studio.boardgamearena.com`, port 22, with the same keys and host keys. The old `1.studio.boardgamearena.com:2022` was temporary.
+> 2. The SFTP folder is now only a workspace. Only the game bundle reaches the game server, after a security scan. The bundle is:
+>    - at the root: `firstascent.js`/`.css`, `firstascent_firstascent.tpl`, `*.php`, `dbmodel.sql`, and the gameinfos, gameoptions, gamepreferences and stats `.json`/`.jsonc` files;
+>    - in `modules/`: `.php`, `.js` and `.css`;
+>    - in `img/`, `sounds/` and `fonts/`: media only.
+> 3. The scan refuses system commands, `eval`, file access, network calls and "hidden function calls". A refused file keeps its previous version on the server, and a red banner on the project page and the game table names the file, the rule and the line.
+> 4. Not known:
+>    - whether the scan re-checks files that weren't uploaded again;
+>    - whether a file deleted from the workspace disappears from the game server.
+> 5. Two builds passed with no red banner (both already in `progress.md`):
+>    - P1.8's smoke build, 2026-11-25: `firstascent.action.php`, `firstascent.js`, `modules/php/Game.php` and `states.inc.php`;
+>    - P1.8's final build, 2026-11-27: the same four plus `modules/php/UtilTrait.php`.
+> 6. Deploy tools:
+>    - The desktop has the VS Code SFTP extension (`.vscode/sftp.json`) and WinSCP.
+>    - The laptop has no VS Code setup and no `.vscode/sftp.json`. It deploys with WinSCP, using `bga_studio.ppk`.
+
+*Message 2 (the docs review):*
+
+> Docs review of `C:\BGA Studio\studio-docs.diff` (SHA-256 A85C8F6C8FD94EBB635F4D5909BC876A938BF6893E044D09962CABB356D9536C). It was replayed on `c2a1318` with identical bytes. The tokenizer counts, the line numbers, the commits and the cross-references check out. Your P3.5 wording is right and mine wasn't: keep "bears on". Five corrections follow, then a new review stop. Don't commit yet.
+>
+> ## Corrections (as `studio-docs-v2.diff`; nothing else may differ from v1)
+> 1. `misc/docs/PROCEDURES.md`, the "Before you start" bullet (line 40). "the reason goes here, not in the lists" was my instruction to you and doesn't belong in the doc. Rewrite the start of the bullet so it reads:
+>    > - "Before you start" holds the rules for the whole list: saving consoles, with "Preserve log" turned on in the Console's own settings as well as in the Network tab's (otherwise each F5 clears the console: in P1.8's playtest that left S1–S4 with no console record, `progress.md`, 2026-11-27 entry, "The gaps"), noting debug calls, …
+>    The rest of the bullet is unchanged.
+> 2. `misc/docs/TODO.md`, the scan item: change "The same tokenizer pass found no" to "A second tokenizer pass found no", as the `progress.md` entry calls it.
+> 3. `misc/docs/progress.md`, the new entry:
+>    a. Change "**Model:** Sonnet 5.5 (the prompt states no effort level)" to "**Model and effort:** Sonnet 5.5, High (Jonathan's message 2)".
+>    b. Change "found 142 and 24 that equal" to "found 142 in `Game.php` and 24 in `UtilTrait.php` that equal".
+>    c. In "Choices and gaps", the P3.5 item: replace "The wording is a judgment call for Jonathan's review." with "Jonathan accepted this wording in his review (message 2)."
+>    d. Where the entry names `studio-docs.diff` as the diff awaiting approval (the opening paragraph and "What's next"), name `studio-docs-v2.diff`. In "Files outside the repo", keep `studio-docs.diff` as the first review diff, and add `studio-docs-v2.diff` and any new spec file.
+>    e. "Jonathan's messages to this session": add message 2 (this message), quoted in full, and extend the parenthetical to say so. The approval that will name v2's SHA-256 stays unquoted, for the reason you gave.
+>
+> ## Review stop
+> - Write `C:\BGA Studio\studio-docs-v2.diff` with `git diff --output=` (all six files).
+> - Compare it with `studio-docs.diff` and show the differences between the two diffs. Confirm that only the edits above differ.
+> - Report v2's SHA-256, size and stats per file, then stop. §6 applies unchanged, with my approval naming v2's SHA-256.
+
 ## 2026-11-27 (P1.8, Autowired actions, group 3: done)
 
 P1.8, session 2 of 2: **the three code commits are made and the playtest is recorded.** Session 1 (the "in progress" entry below) left the change in the working tree. This session edited no code: it applied the three reviewed diffs to the index, one at a time, and committed each with its approved message (commit 2 with the v2 message); the working tree was never touched. Jonathan played list v2 on Studio on 2026-11-27 (one table, 2 players, 2 rounds, table 1014841); the result is as expected, with no deviation and two gaps in the console record (below). Nothing was deployed by this session, nothing is on Production, and `TODO.md` was not edited (the playtest has no new finding). When this entry was written `origin/main` was still at `59eaac8`; the push follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §6. **Machine:** laptop. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
