@@ -5174,9 +5174,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.removeOutsideClickListener();
 
-            this.bga.actions.performAction('actPassClimbingCard', {
-                player_id : this.getActivePlayerId(),
-            });
+            this.bga.actions.performAction('actPassClimbingCard');
         },
 
         onUndoClimbingCard: function (evt=null) {

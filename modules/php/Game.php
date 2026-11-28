@@ -4736,7 +4736,8 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->notify->all("undoClimbingCleanup", '', []);
     }
 
-    public function actPassClimbingCard(#[StringParam(alphanum: true)] string $player_id) {
+    public function actPassClimbingCard(int $activePlayerId) {
+        $player_id = strval($activePlayerId); // P1.8 type rule, B3: the client used to send this id, as a string
 
         $rerack_1 = $this->getGlobalVariable('rerack_1', true);
         $rerack_1[] = $player_id;
