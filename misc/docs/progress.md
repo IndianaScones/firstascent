@@ -2,6 +2,304 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-11-27 (P1.8, Autowired actions, group 3: done)
+
+P1.8, session 2 of 2: **the three code commits are made and the playtest is recorded.** Session 1 (the "in progress" entry below) left the change in the working tree. This session edited no code: it applied the three reviewed diffs to the index, one at a time, and committed each with its approved message (commit 2 with the v2 message); the working tree was never touched. Jonathan played list v2 on Studio on 2026-11-27 (one table, 2 players, 2 rounds, table 1014841); the result is as expected, with no deviation and two gaps in the console record (below). Nothing was deployed by this session, nothing is on Production, and `TODO.md` was not edited (the playtest has no new finding). When this entry was written `origin/main` was still at `59eaac8`; the push follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §6. **Machine:** laptop. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
+
+**Line numbers in this entry** are cited at HEAD `7e9b13c` (the third code commit) unless a version is given. P1.8 moved `Game.php`'s lines, so a line cited in session 1's entry at `519c3e0` is not the same line here.
+
+**State at the end of the session**
+- **HEAD:** `7e9b13cf9f53d5de5867cc4be66be789d67a5da4` (commit 3), parent `92b1589e6edfe8e6abf232bf51dc04648fcb79d8` (commit 2), then `994c9bf899bdb4dd1fc53f16d4b1a0243b97a945` (commit 1), then `59eaac81e26780c7d9d10bf4000500b80cffbe90` (session 1's `docs:` commit). The `docs:` commit that holds this entry goes on top of `7e9b13c`.
+- **Working tree and index:** clean and empty after commit 3 (`git status --short` empty). The five code files at HEAD are the blobs session 1 recorded: `Game.php` `01da169e049c105a18fae6bccbc3a14fec7f0f7e`, `UtilTrait.php` `881d21a56b04444f26d0b6a342f6826c39c051f7`, `states.inc.php` `c603b7ff321fd799942f276dd36d0e101df1cd55`, `firstascent.action.php` `1dcc71b90527c80a1290ddec5cd4de6c90837b30`, `firstascent.js` `f860f13fe1aad8b9cc5997af337a84dac3767a2e`.
+- **Files outside the repo** (`C:\BGA Studio\`): `p1-8-staged-1.diff` (27,949 bytes), `p1-8-staged-2.diff` (1,173 bytes) and `p1-8-staged-3.diff` (25,821 bytes), the staged diffs of the three commits; `p1-8-docs-closing.diff`, the docs diff of this entry; `p1-8-harness\p1-8-entry-closing.md` (this entry as written), `p1-8-harness\p1-8-s2-message-1.txt` (Jonathan's prompt, as quoted below) and `p1-8-harness\p1-8-docs-closing.py` (the edit script). The playtest results are in `p1-8-playtest-v2-results\` (below). Session 1's files are as its entry lists them.
+
+**Start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD was `59eaac81e26780c7d9d10bf4000500b80cffbe90` (`docs: P1.8 in progress, session 1 (seven actions converted in the working tree, smoke results, playtest list v2)`), parent `229cd5aaae6d11643050c880559ffd31ebcc940f`, **level with `origin/main`**. Nothing staged; exactly the five files modified and nothing else in `git status --short`.
+- Working-tree blobs (`git hash-object`): `Game.php` `01da169e`, `UtilTrait.php` `881d21a5`, `states.inc.php` `c603b7ff`, `firstascent.action.php` `1dcc71b9`, `firstascent.js` `f860f13f`: all as the prompt gave them. `dbmodel.sql`: LF, 2,130 bytes, no CR.
+- The reviewed files in `C:\BGA Studio\`, SHA-256 and size, all as the prompt gave them: `p1-8-rename.diff` `8066e295` (27,949 bytes), `p1-8-b3.diff` `5946ff46` (1,173), `p1-8-name.diff` `71e7c4f1` (25,821), `p1-8-all.diff` `cc5118e6` (53,374), `p1-8-msg-1.txt` `abc3bf1c` (5,258), `p1-8-msg-2-v2.txt` `0b31b86a` (858), `p1-8-msg-3.txt` `465bffdd` (2,087), `p1-8-playtest-v2.md` `7d48afa7` (6,486). Commit 2 uses `p1-8-msg-2-v2.txt`; `p1-8-msg-2.txt` (v1) is kept and not used.
+- The playtest folder `C:\BGA Studio\p1-8-playtest-v2-results\`, as the prompt gave it: `p1-8-playtest-v2-results.txt` (177 lines, 176 newlines and none after the last line, 5,799 bytes, `e4249bdd`), `IndianaScones0.log` (100 lines, 6,505 bytes, `07de23ed`), `IndianaScones1.log` (902 lines, 26,895 bytes, `17d86b90`).
+- Report: all matched, so the session went on to the commits without waiting.
+
+**The three code commits** (the method of P1.4 to P1.7: nothing touches the working tree)
+
+| # | Commit | Subject | Diff and message | Staged diff | `--stat` |
+|---|---|---|---|---|---|
+| 1 | `994c9bf899bdb4dd1fc53f16d4b1a0243b97a945` | `struct: autowired actions, group 3: confirmClimbingCardChoice, passClimbingCard, undoClimbingCard, confirmCrimperClimbingCard, confirmAssetsForDiscard, confirmSelectedOpponent, confirmPortaledge (P1.8)` | `p1-8-rename.diff`, `p1-8-msg-1.txt` | `p1-8-staged-1.diff`, 27,949 bytes, `cmp` **identical** | 4 files, 113 insertions, 162 deletions (`firstascent.action.php` 0/75, `firstascent.js` 36/54, `Game.php` 58/14, `states.inc.php` 19/19) |
+| 2 | `92b1589e6edfe8e6abf232bf51dc04648fcb79d8` | `fix: passClimbingCard takes the active player's id from the framework, not the client (P1.8, B3)` | `p1-8-b3.diff`, `p1-8-msg-2-v2.txt` | `p1-8-staged-2.diff`, 1,173 bytes, `cmp` **identical** | 2 files, 3 insertions, 4 deletions (`firstascent.js` 1/3, `Game.php` 2/1) |
+| 3 | `7e9b13cf9f53d5de5867cc4be66be789d67a5da4` | `struct: the active player's name from getPlayerNameById in six autowired actions and bespokeClimbingCard (P1.8)` | `p1-8-name.diff`, `p1-8-msg-3.txt` | `p1-8-staged-3.diff`, 25,821 bytes, `cmp` **identical** | 2 files, 40 insertions, 40 deletions (`Game.php` 39/39, `UtilTrait.php` 1/1) |
+
+- For each: `git apply --cached --check` and `git apply --cached` both exited 0 with no whitespace warning; `git diff --cached --output=<staged diff file>`; `cmp` against the reviewed diff (exit 0); `git commit -F <message>`; the HEAD blobs checked.
+- HEAD blobs after commit 1: `Game.php` `d65316f2988f02fa71eb0e94684f7f082247438d`, `UtilTrait.php` `f6b68a818f64916a783805dd872c32006da90abc` (unchanged), `states.inc.php` `c603b7ff321fd799942f276dd36d0e101df1cd55`, `firstascent.action.php` `1dcc71b90527c80a1290ddec5cd4de6c90837b30`, `firstascent.js` `6d618df5a0d43a7e44c6c5c3a0b4e81058c15cbf`. After commit 2: `Game.php` `73f785e3cfcf8a1e013c2771dbc744025175724d`, `firstascent.js` `f860f13fe1aad8b9cc5997af337a84dac3767a2e`, the other three unchanged. After commit 3: `Game.php` `01da169e049c105a18fae6bccbc3a14fec7f0f7e`, `UtilTrait.php` `881d21a56b04444f26d0b6a342f6826c39c051f7`, the other three unchanged. All as the prompt's table gave them.
+- After commit 3, `git status --short` was empty. The chain checked by `git rev-parse HEAD~1`, `HEAD~2`, `HEAD~3`: `92b1589`, `994c9bf`, `59eaac8`. `git log --stat -3` showed exactly the three commits above with those stats.
+
+**The playtest record**
+
+List v2 (`p1-8-playtest-v2.md`), 2026-11-27, one table: 2 players and 2 rounds, table 1014841 in the request URLs. IndianaScones0 (id 2369492) was W, with The Dirtbag. IndianaScones1 (id 2369493) was Z, with the Cool-Headed Crimper. Jonathan's results: `C:\BGA Studio\p1-8-playtest-v2-results\p1-8-playtest-v2-results.txt` (177 lines, 5,799 bytes, CRLF); consoles `IndianaScones0.log` (100 lines, 6,505 bytes) and `IndianaScones1.log` (902 lines, 26,895 bytes) in the same folder. Two facts are not in his file and come from the prompt: there was **no red banner anywhere after the G1 deploy**, and Z climbed **Flight of the Gumby** in S2.
+
+*The results, step by step* (the first line of each is what Jonathan's file says, summarised; his words are quoted where a summary would lose something)
+- **G1:** "Game.php is 359,509 B & 6,647 lines, UtilTrait.php is 79,738 B & 1,595 lines, states.inc.php is 16,697 B & 333 lines, firstascent.action.php is 5,255 B & 157 lines, and firstascent.js is 740,901 B & 13,512 lines": all five as expected. No red banner (the prompt).
+- **S1:** "IndianaScones0 is W and IndianaScones1 is Z. Z's five cards are Mantle, Arm Bar, Toe Jam, Palming, and Smear."
+- **S2: `actConfirmCrimperClimbingCard`.** "The pitch was climbed. The two Climbing cards Z saw were Rope sheath is cut and Pocket bacon." Both tabs' log line: "IndianaScones1 chooses Rope sheath is cut and discards Pocket bacon". "Z's hand count is 1. No errors or warnings." The request:
+  `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmCrimperClimbingCard.html?chosen_id=44&discard_id=66&lock=26f1e9fe-0b2d-44a1-835f-9efa68cc984a&table=1014841&noerrortracking=true&testuser=2369493&dojo.preventCache=1795802122388`
+  Payload: `chosen_id` 44, `discard_id` 66, `lock`, `table` 1014841, `noerrortracking` true, `testuser` 2369493, `dojo.preventCache` 1795802122388.
+- **S3: `actUndoClimbingCard`.** "Z sees the two climbing cards and is asked to choose one. No errors or warnings." The request:
+  `https://studio.boardgamearena.com/1/firstascent/firstascent/actUndoClimbingCard.html?lock=02a3600c-5cfd-434c-8cca-d071a2736329&table=1014841&noerrortracking=true&testuser=2369493&dojo.preventCache=1795802848549`
+  Payload: `lock`, `table`, `noerrortracking`, `testuser`, `dojo.preventCache` only.
+- **S4: `actPassClimbingCard`.** "Both tabs' log lines: IndianaScones1 could not choose either option and passed on Rope sheath is cut. He will only draw 1 card during the Rerack phase". "It's W's turn to climb or rest. No errors or warnings." The request:
+  `https://studio.boardgamearena.com/1/firstascent/firstascent/actPassClimbingCard.html?lock=a15c8a40-c279-4964-81e6-348b1110e3c6&table=1014841&noerrortracking=true&testuser=2369493&dojo.preventCache=1795803010801`
+  Payload: `lock`, `table`, `noerrortracking`, `testuser`, `dojo.preventCache` only: **no `player_id`**.
+- **S5: `actConfirmPortaledge` in `resting`.** "Z was made to draw 1 card. Round 2 starts, and W is to climb. No errors or warnings." The request (W's tab, `testuser=2369492`):
+  `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmPortaledge.html?lock=80e521f6-5364-4f23-800f-c6970af08327&table=1014841&noerrortracking=true&testuser=2369492&portaledge_to_draw%5B%5D=1&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=2&portaledge_to_draw%5B%5D=2&dojo.preventCache=1795825033952`
+  Payload: `portaledge_to_draw[]` 1, 0, 0, 0, 2, 2.
+- **S6: Whipper, second option.** "W climbed Dinkus Dog. W's hand count after the climb was 3." The four requests (all W's tab, `testuser=2369492`):
+  1. `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmClimbingCardChoice.html?choice=b&card_id=65&card_type=53&lock=209df88d-0f58-428c-87cb-568261f02ee4&table=1014841&noerrortracking=true&testuser=2369492&dojo.preventCache=1795826011022`
+  2. `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmSelectedOpponent.html?opponent_id=2369493&jesus_party=false&lock=fcdc70b5-4e37-4156-8e42-0e46adb7908f&table=1014841&noerrortracking=true&testuser=2369492&dojo.preventCache=1795826014465`
+  3. `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmAssetsForDiscard.html?tucked_card_types=&lock=422c42e9-cd26-4807-8841-68d056f3b501&table=1014841&noerrortracking=true&testuser=2369492&hand_card_ids%5B%5D=127&hand_card_ids%5B%5D=100&dojo.preventCache=1795826033040`
+  4. `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmPortaledge.html?lock=a84c7c6d-e047-4c78-80c5-ba7821c91c17&table=1014841&noerrortracking=true&testuser=2369492&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=1&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=0&dojo.preventCache=1795826039545`
+
+  Payloads: (1) `choice` b, `card_id` 65, `card_type` 53; (2) `opponent_id` 2369493, `jesus_party` false; (3) `tucked_card_types` (empty), `hand_card_ids[]` 127 and 100; (4) `portaledge_to_draw[]` 0, 1, 0, 0. W's log lines: "IndianaScones0 draws Undercling from the Portaledge", "IndianaScones0 gives Heel Hook and Palming from his hand to IndianaScones1", "Whipper!: IndianaScones0 chooses Ask your partner to lead it: Give another player 2 Cards and draw 1 Card from The Portaledge". Z's log lines: the same, with "IndianaScones0 draws 1 Face card/s from the Portaledge" first. "W's hand count after the last confirm is 2. Z's is 4. The state at the end is climbOrRest, and it is Z's turn. No errors or warnings."
+
+*What the playtest showed* (the design discussion's readings, each checked against the files and the code; where a check disagrees or adds something it says so)
+- **G1:** agrees. All five sizes and line counts as expected, no red banner (the prompt's report). So `UtilTrait.php` passed BGA's scan, and the line-744 change (`getPlayerNameById(intval($this->getActivePlayerId()))` in `bespokeClimbingCard`, at the third code commit) is on the server; nothing in the list reaches it. One more fit: the consoles' stack frames cite `firstascent.js:10535`, which at HEAD is the `this.notifqueue.setSynchronousDuration();` call inside `notif_confirmPortaledgeOpponent` (`firstascent.js:10499`, an async handler), so the deployed file has the line numbering of the committed one [inferred].
+- **S1:** agrees. `material.inc.php`: Mantle is asset 15 (face), Arm Bar 2 (crack), Toe Jam 1 (crack), Palming 9 (slab), Smear 8 (slab): the stacked deck `1,2,8,9,15` as a set, with no Gear. The file lists them in an order that is not the stack's, so the match is as a set.
+- **S2:** agrees. `material.inc.php`: Flight of the Gumby (pitch 17) needs Face 1, Crack 2, Slab 1 and Psych 1: 4 cards of Z's 5, so a hand of 1 (Z's remaining card is the second Slab). The request carries plain digits, `chosen_id=44&discard_id=66`. These are card ids, not the climbing-card types the list stacked (14, Rope sheath is cut; 10, Pocket bacon): that 44 is the Rope sheath and 66 the Pocket bacon card comes from the log lines [inferred]. Both tabs name IndianaScones1, as the reading says.
+- **S3:** agrees, with the state number [inferred]. The request carries nothing but the framework's own keys. No console covers S3, so state 60 is not seen; it follows from what Jonathan saw (the two climbing cards, asked to choose one) and from the code: `Game.php:1807` is the `undoSavepoint()` in the Crimper branch of the climb, immediately before `nextState('crimperClimbingCards')` (state 60), so Undo from state 21 restores state 60. This is the first playtest of Undo Climbing Card in the project.
+- **S4:** agrees. The request has no `player_id`; the action is `actPassClimbingCard(int $activePlayerId)` (`Game.php:4739`) and the log line takes its name from `getPlayerNameById($activePlayerId)` (`Game.php:4753`), so both tabs name Z. "W's turn": the state after the pass is `nextClimb` (25), then W's `climbOrRest`, where W's console begins (its first page load, `IndianaScones0.log` lines 34–40); `nextClimb` itself is not seen [inferred].
+- **S5:** agrees. `onConfirmPortaledge` (`firstascent.js:4732`) pushes the four counts in the order `portagear`, `portaface`, `portacrack`, `portaslab`, and in `resting` pushes the `innerText` of `#rest_water_draw_num` and `#rest_psych_draw_num` as strings: `1, 0, 0, 0` is one Gear card and `2, 2` is 2 Water and 2 Psych, W's 5 resources. `#[IntArrayParam]` accepted the two strings (the request went through and round 2 started). "Z was made to draw 1 card" agrees with B3's server change by this chain: `actPassClimbingCard` appends `strval($activePlayerId)` to `rerack_1` (`Game.php:4742–4744`); `stNextDraw` finds Z's id in it and sets `x_cards` to 1 (`Game.php:5677–5679`); the draw action consumes the entry (`Game.php:976–981`). The Rerack draw request itself is not in Jonathan's file, so Z's hand count between the climb and W's give is [inferred].
+- **S6:** agrees. The four requests are in the shapes the entries expect: no `jesus_piece` key; `tucked_card_types=` empty with the three lists omitted but for `hand_card_ids[]`; four portaledge values, `0, 1, 0, 0` one Face card (Undercling is a Face card in `material.inc.php`, and Z's log line says "1 Face card/s"). Hands: W 3, less 2 given, plus 1 drawn is 2; Z 1, plus 1 in the Rerack, plus 2 given is 4: both as Jonathan's file says (Z's middle step [inferred]). Every log line names IndianaScones0 in both tabs. The consoles: W's second page load shows `climbOrRest`, `climbingCard`, `selectOpponent`, `discardAssets`, `selectPortaledge`, `nextClimb`, `climbOrRest` (`IndianaScones0.log` lines 81–100), and Z's shows the same sequence (`IndianaScones1.log` lines 29–833, with stack frames between): states 20, 21, 23, 22, 24, 25, 20, ending on Z's turn as round 2's order requires. The prompt says no `debug_giveAssets` call was needed; Jonathan's file says only that W's hand was 3 after the climb.
+- **The consoles:** agree. No game error, no `[FA …]` warning and no raw `${...}` in either (searched). The other lines are the framework's state messages, the Permissions-Policy header notices, the iframe sandbox notice, the blocked `browser-update.org` request, and the autoplay rule: 19 `Uncaught (in promise) NotAllowedError: play() failed` lines from `ly_studio.js` in Z's console (all of its "Uncaught" lines), and one `Uncaught (in promise) AbortError: The play() request was interrupted by a call to pause()` in W's console, line 65, just after `Entering state: resting`. One line fits none of those classes: `await in notif_confirmPortaledgeOpponent` (`IndianaScones1.log` line 874). It is a frame of the async stack of the 19th `NotAllowedError` (line 834): the sound's `play()` was rejected while `notif_confirmPortaledgeOpponent` was inside `setSynchronousDuration`. It is the browser's autoplay rule seen through the handler's stack, not an error of the game's, and the notification evidently finished: Z's log shows the Portaledge draw [inferred].
+
+*The gaps* (recorded as gaps, not deviations)
+- **The consoles don't cover S1 to S4.** Z's console starts at its last page load (one `firstascent constructor`, line 24), in round 2. W's has two page loads: the first at W's round-1 turn, after Z's pass (`IndianaScones0.log` line 34), the second in round 2 (line 76). Each F5 cleared the console: the list asked for "Preserve log" in the Network tab only, and the Console has its own setting. So no console shows S1 to S4's state sequence (20 → 60 → 21 → 60 → 21 → 25) or their lines (from the prompt; the files agree: neither starts before S5's states). Jonathan's file gives the requests and the log lines of S2 to S4, and he saw no error in either tab during them.
+- **Not written down:** the debug calls the list's "Before you start" asks Jonathan to note (`debug_setAvailableCharacters("10,3,1")`, `debug_stackAssetDeck("1,2,8,9,15")`, `debug_stackClimbingDeck("14,10")` and `("53")`). Their effects show: The Dirtbag and the Crimper were offered, Z's five cards are the stacked ones, and Z and W got the stacked climbing cards (Rope sheath is cut and Pocket bacon; Whipper).
+
+*Not played, as session 1's entry records:* the Bomber Anchor path (P1.9 runs T26 there); `actUndoClimbingCard` in its 9 live states other than 21 (the harness and the static checks); the 26 dead entries (P1.10); a `jesus_piece` that is present (F2, left to the harness) and undeclared arguments (F3), both still UNVERIFIED; the Jesus Piece line in `bespokeClimbingCard` (`UtilTrait.php:744`).
+
+**"Done when"** ("each listed action works in every state that allows it")
+- `actConfirmCrimperClimbingCard` is live only in state 60 and was played there (S2).
+- `actConfirmClimbingCardChoice` and `actPassClimbingCard` are live only in state 21 and were played there (S6, S4).
+- `actUndoClimbingCard` was played in state 21 (S3). Its other live states (10, 22, 23, 24, 27, 28, 29, 30, 31) are covered by the harness and the static checks: the body there is the same, only made public without its inner `checkAction`.
+- `actConfirmSelectedOpponent` is live only in 23 and `actConfirmAssetsForDiscard` only in 22; both were played there (S6).
+- `actConfirmPortaledge` is live in 24 and 33 and was played in both (S6, S5).
+- In the other allowing states the client never sends these actions: the 26 dead entries that P1.10 removes.
+- **"Existing tables still work":** not checked, by D12 (no table spans a deploy in this project).
+- **Studio after:** playable.
+
+**Still open**
+- **Whether autowiring refuses undeclared arguments** (F3): still UNVERIFIED, because no request sent one.
+- **A `jesus_piece` that is present, through `?string`** (F2): still UNVERIFIED; the playtest sent none (S6's first request has no such key). Left to the harness, with no extra step.
+- **The 26 dead `possibleactions` entries of P1.8's actions** (of the 43 renamed, 17 live): P1.10 removes them.
+- **The phantom card in `#deck_draw_1`** (`TODO.md`, the entry about the card drawn twice in a Portaledge draw; no step assigned). The playtest has no new finding.
+
+**What's next:** P1.9, with its own prompt. After P1.8, 11 actions are left in `firstascent.action.php`: `confirmAddTokenToPitch`, `confirmAssetToAssetBoard`, `confirmStealFromAssetBoard`, `confirmChooseSummitBetaToken`, `confirmChooseTechniqueToken`, `confirmPermanentAssets` (B3's third client-sent player id), `confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag` and `confirmRiskSummitBeta` (checked: the file has those 11 methods and `__default`). The space rule widened to underscores applies there too (the P1.8 notes in `MIGRATION_PLAN.md`), and the plan suggests running T26 on Bomber Anchor's path in P1.9.
+
+**Jonathan's messages to this session, quoted in full** (his messages only: the prompt and the docs review. The start-check report and the commit reports above are mine and are not quoted.)
+
+*Message 1 (the prompt):*
+
+> Machine: laptop. Repo: C:\BGA Studio\firstascent. Work folder: C:\BGA Studio\.
+>
+> # P1.8, session 2 of 2: the three code commits and the closing docs
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`.
+>
+> This session closes **P1.8, "Autowired actions (group 3)"**. Session 1 left the whole change in the working tree, uncommitted. Its record is the `progress.md` entry "2026-11-26 (P1.8, Autowired actions, group 3: in progress, session 1)": read that entry first. I have played the Studio playtest on list v2.
+>
+> **This session edits no code.** It makes the three code commits from the three diffs I reviewed, records the playtest and writes the closing docs.
+>
+> Docs this session may edit:
+> - `misc/docs/progress.md`: a new "done" entry at the top (§5). Session 1's entry stays as it is.
+> - `misc/docs/MIGRATION_PLAN.md`: the "P1.8 status" line in the P1.6–P1.9 section only (§5). Its notes and the rest of the file stay as they are.
+> - `misc/docs/TODO.md`: not edited. The playtest has no new finding. If you find one, stop and report it before writing anything.
+>
+> Files outside the repo go in `C:\BGA Studio\`, with names starting `p1-8-`.
+>
+> **Git:**
+> - The three code commits are made by the method in §3, as soon as the start check passes. The working tree is never touched.
+> - The `docs:` commit is made on my "commit docs", staged by explicit path. The push follows it in the same step, under the checks in §6.
+>
+> No deploy (I deploy), and nothing on the BGA Production site. No installs without my confirmation. Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** Sonnet 5.5, High.
+>
+> **Working rules** (as in session 1):
+> - The working copy is CRLF and the index LF (`core.autocrlf` is on). `dbmodel.sql` is LF in the working copy: don't check it out, restore it, reset it or switch branches.
+> - Edit docs by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred].
+>
+> ## 2. Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `59eaac81e26780c7d9d10bf4000500b80cffbe90` (session 1's `docs:` commit, `docs: P1.8 in progress, session 1 (seven actions converted in the working tree, smoke results, playtest list v2)`), with parent `229cd5aaae6d11643050c880559ffd31ebcc940f`, level with `origin/main`. Report whether it is level.
+> - Nothing staged. Exactly five files modified, and nothing else in `git status --short`. Their working-tree blobs (`git hash-object`):
+>   - `modules/php/Game.php` `01da169e049c105a18fae6bccbc3a14fec7f0f7e`
+>   - `modules/php/UtilTrait.php` `881d21a56b04444f26d0b6a342f6826c39c051f7`
+>   - `states.inc.php` `c603b7ff321fd799942f276dd36d0e101df1cd55`
+>   - `firstascent.action.php` `1dcc71b90527c80a1290ddec5cd4de6c90837b30`
+>   - `firstascent.js` `f860f13fe1aad8b9cc5997af337a84dac3767a2e`
+> - `dbmodel.sql` is LF in the working copy, 2,130 bytes.
+> - The reviewed files in `C:\BGA Studio\` are unchanged (SHA-256):
+>   - `p1-8-rename.diff` `8066e2956c4ae74e59c05b2871f05caf59ab3c2aa122c534fd316760d4133180` (27,949 bytes)
+>   - `p1-8-b3.diff` `5946ff460a13cfe60acef2901b32a2e39551ce6a280177c437cbff7ade17c5c1` (1,173 bytes)
+>   - `p1-8-name.diff` `71e7c4f191f3936de9dc8b917bd64670a1a69dfd7801d3fce4b09ec7f0665b14` (25,821 bytes)
+>   - `p1-8-all.diff` `cc5118e66293883e2251b167e9f602ee70d3da1692be70df4ad31e329e758f8c` (53,374 bytes)
+>   - `p1-8-msg-1.txt` `abc3bf1c06640958d8c88cf42751ae91dd087e7cf7ec6fafd4c3deec277487e2` (5,258 bytes)
+>   - `p1-8-msg-2-v2.txt` `0b31b86a663b664571d07c18b0701b8a78404ff2afc5fcca014e4c8c5f713c0a` (858 bytes)
+>   - `p1-8-msg-3.txt` `465bffdd43af91af9be0de69c92994a41622e419432a012ddc74f8c06a79e06f` (2,087 bytes)
+>   - `p1-8-playtest-v2.md` `7d48afa79f4988b46e58035502a9120280ebee8864e45b259cb240fc219b6373` (6,486 bytes)
+> - Commit 2 uses `p1-8-msg-2-v2.txt`. `p1-8-msg-2.txt` (v1) is kept but not used.
+> - The playtest results, in `C:\BGA Studio\p1-8-playtest-v2-results\`:
+>   - `p1-8-playtest-v2-results.txt`: 177 lines (176 newlines, none after the last line), 5,799 bytes, CRLF, SHA-256 `e4249bdde695ede0c9bde63ad7148df4864f94f5319d380460058bef53527ecf`.
+>   - `IndianaScones0.log`: 100 lines, 6,505 bytes, SHA-256 `07de23ed398eb18b27998ac8ff989805d23c4fcfdf58b3100f39d3d9ee9f133b`.
+>   - `IndianaScones1.log`: 902 lines, 26,895 bytes, SHA-256 `17d86b901ff2206cf37a5ce526e15235695ab00a3a8948597102d38ec717d1ec`.
+>   - If the folder isn't there, or a count or hash differs, ask me rather than search for it.
+> - If anything differs, stop and report before doing anything else. If everything matches, report the check and go on to §3 without waiting.
+>
+> ## 3. The three code commits
+>
+> This is the method of P1.4 to P1.7. The working tree is never touched. The diffs were built against `229cd5a`; HEAD `59eaac8` changed only `misc/docs/progress.md` and `misc/docs/MIGRATION_PLAN.md`, so they apply to it as they are. For each diff in order, with its message:
+>
+> | # | Diff | Message | Staged diff file |
+> |---|---|---|---|
+> | 1 | `p1-8-rename.diff` | `p1-8-msg-1.txt` | `p1-8-staged-1.diff` |
+> | 2 | `p1-8-b3.diff` | `p1-8-msg-2-v2.txt` | `p1-8-staged-2.diff` |
+> | 3 | `p1-8-name.diff` | `p1-8-msg-3.txt` | `p1-8-staged-3.diff` |
+>
+> For each one:
+> 1. Run `git apply --cached --check "<diff>"`, then `git apply --cached "<diff>"`.
+> 2. Run `git diff --cached --output="<staged diff file>"`, then `cmp` it against the reviewed diff. **They must be identical.**
+> 3. Run `git commit -F "<message>"`.
+> 4. Check the HEAD blobs (`git rev-parse HEAD:<path>`) against the table below.
+>
+> If any step fails or any check differs, stop and report. Don't retry another way. If `git apply` prints a whitespace warning, that isn't a failure: report the lines, check whether each was already in the lines it replaces at HEAD, and commit the diff as reviewed.
+>
+> | After | `Game.php` | `UtilTrait.php` | `states.inc.php` | `firstascent.action.php` | `firstascent.js` |
+> |---|---|---|---|---|---|
+> | commit 1 | `d65316f2988f02fa71eb0e94684f7f082247438d` | `f6b68a818f64916a783805dd872c32006da90abc` (unchanged) | `c603b7ff321fd799942f276dd36d0e101df1cd55` | `1dcc71b90527c80a1290ddec5cd4de6c90837b30` | `6d618df5a0d43a7e44c6c5c3a0b4e81058c15cbf` |
+> | commit 2 | `73f785e3cfcf8a1e013c2771dbc744025175724d` | unchanged | unchanged | unchanged | `f860f13fe1aad8b9cc5997af337a84dac3767a2e` |
+> | commit 3 | `01da169e049c105a18fae6bccbc3a14fec7f0f7e` | `881d21a56b04444f26d0b6a342f6826c39c051f7` | unchanged | unchanged | unchanged |
+>
+> The expected stats, from session 1's entry: commit 1, 4 files, 113 insertions, 162 deletions; commit 2, 2 files, 3 insertions, 4 deletions; commit 3, 2 files, 40 insertions, 40 deletions.
+>
+> After commit 3, `git status --short` must be empty. Report the three commit hashes and `git log --stat -3`, then go on to §4 and §5 without waiting. Nothing is pushed until §6.
+>
+> ## 4. The playtest record
+>
+> The playtest ran on list v2 (`p1-8-playtest-v2.md`) on 2026-11-27, on one table: 2 players and 2 rounds, table 1014841 in the request URLs. IndianaScones0 (id 2369492) was W, with The Dirtbag. IndianaScones1 (id 2369493) was Z, with the Cool-Headed Crimper.
+>
+> Record the three files of §2 in the entry by path and counts. Summarise each step's result from my file, and quote my wording where a summary would lose something. Quote all eight requests' URLs in full, as my file gives them. Two facts are not in my file and come from this message: there was no red banner anywhere after the G1 deploy, and Z climbed Flight of the Gumby in S2.
+>
+> Below are the design discussion's readings. Check each against the files, and against the code where a reading cites it, rather than take it as given. Say where a check agrees and where it doesn't.
+>
+> ### 4.1 What passed
+>
+> - **G1:** all five sizes and line counts as expected (`Game.php` 359,509 / 6,647; `UtilTrait.php` 79,738 / 1,595; `states.inc.php` 16,697 / 333; `firstascent.action.php` 5,255 / 157; `firstascent.js` 740,901 / 13,512). **No red banner anywhere** (my report). So `UtilTrait.php` passed BGA's scan, and the line-744 change is on the server, though nothing in the list reaches it.
+> - **S1:** Z's five cards were Mantle, Arm Bar, Toe Jam, Palming and Smear. These are asset cards 15, 2, 1, 9 and 8 (`material.inc.php`): the stacked deck `1,2,8,9,15` exactly, with no Gear.
+> - **S2: `actConfirmCrimperClimbingCard` in state 60.**
+>   - Z climbed Flight of the Gumby (my report). Its cost is 1 Face, 2 Crack, 1 Slab and 1 Psych (`material.inc.php`), so 4 of Z's 5 cards, which agrees with Z's hand count of 1.
+>   - Z saw Rope sheath is cut and Pocket bacon. The request sent `chosen_id=44&discard_id=66`, plain digits.
+>   - Both tabs logged "IndianaScones1 chooses Rope sheath is cut and discards Pocket bacon", naming Z.
+> - **S3: `actUndoClimbingCard` in state 21.** The request has no payload of its own. Z was back at the two climbing cards and asked to choose one: Undo from state 21 returned to state 60, as session 1's entry reasoned from the savepoint in the climb (`Game.php:1807`). This is the first time any playtest in this project has played Undo Climbing Card.
+> - **S4: `actPassClimbingCard` in state 21.** The request sends **no `player_id`**: B3's client change. Both tabs logged "IndianaScones1 could not choose either option and passed on Rope sheath is cut. He will only draw 1 card during the Rerack phase", naming Z. It was then W's turn.
+> - **S5: `actConfirmPortaledge` in state 33 (`resting`), the six-value form.**
+>   - The request sent six `portaledge_to_draw[]` values, `1, 0, 0, 0, 2, 2`. In the client's order (Gear, Face, Crack and Slab from the Portaledge, then Water and Psych; `onConfirmPortaledge` in `firstascent.js`), that's 1 Gear card, 2 Water and 2 Psych: W's 5 resources. The last two values are read from the page text as strings, and `#[IntArrayParam]` accepted them.
+>   - **Z was allowed to draw only 1 card in the Rerack.** So `rerack_1` held Z's id, which commit 2's entry now takes from the framework's `$activePlayerId`: B3's server change, seen in play.
+>   - Round 2 started with W.
+> - **S6: Whipper (card 53), option b, through states 21, 23, 22 and 24.**
+>   - W climbed Dinkus Dog, with a hand of 3 after the climb. No `debug_giveAssets` call was needed (my report).
+>   - `actConfirmClimbingCardChoice`: `choice=b&card_id=65&card_type=53`, with no `jesus_piece` key.
+>   - `actConfirmSelectedOpponent`: `opponent_id=2369493` (Z) and `jesus_party=false`.
+>   - `actConfirmAssetsForDiscard`: `tucked_card_types=` sent empty, and `hand_card_ids[]=127&hand_card_ids[]=100`; `board_card_ids` and `tucked_card_nums` omitted.
+>   - `actConfirmPortaledge` (state 24): four values, `0, 1, 0, 0`: one Face card.
+>   - The log lines name W (IndianaScones0) in both tabs: the Whipper choice ("Ask your partner to lead it"), "gives Heel Hook and Palming from his hand to IndianaScones1", and the Portaledge draw (Undercling in W's tab, "1 Face card/s" in Z's). My file lists them newest first.
+>   - Hands after the last Confirm: W 2 (3, less 2 given, plus 1 drawn) and Z 4 (1 after the S2 climb, plus 1 in the Rerack, plus 2 from W).
+>   - Both consoles show `climbOrRest`, `climbingCard`, `selectOpponent`, `discardAssets`, `selectPortaledge`, `nextClimb`, `climbOrRest` (states 20, 21, 23, 22, 24, 25, 20). It ended on Z's turn, as round 2's order (W, then Z) requires.
+> - **The consoles:** no game error, no `[FA …]` warning and no raw `${...}` in either. The other lines are the framework's state messages, the Permissions-Policy header notices, the iframe sandbox notice, the blocked `browser-update.org` request, and BGA's sound being blocked by the browser's autoplay rule: many `Uncaught (in promise) NotAllowedError: play() failed` lines from `ly_studio.js` in Z's console, and one `Uncaught (in promise) AbortError: The play() request was interrupted by a call to pause()` in W's console, in `resting`. None of them is the game's.
+>
+> ### 4.2 What my file doesn't give
+>
+> - **The consoles don't cover S1 to S4.** Z's console starts at its last page load, in round 2. W's starts with a page load at W's round-1 turn, after Z's pass, and has one more page load in round 2. Each F5 cleared the console: the list asked for "Preserve log" in the Network tab only, and the Console has its own setting. So no console shows S1 to S4's state sequence (20 → 60 → 21 → 60 → 21 → 25) or their lines. My file gives the requests and log lines of S2 to S4, and I saw no error in either tab during them. Record this as a gap, not as a deviation.
+> - **Not written down:** the debug calls the list's "Before you start" asks me to note (`debug_setAvailableCharacters("10,3,1")`, `debug_stackAssetDeck("1,2,8,9,15")`, `debug_stackClimbingDeck("14,10")` and `("53")`). Their effects show: The Dirtbag and the Crimper were offered, Z's five cards are the stacked ones, and Z and W got the stacked climbing cards.
+>
+> ### 4.3 Not played, and "Done when"
+>
+> - **Not played**, as session 1's entry records: the Bomber Anchor path (P1.9 runs T26 there); `actUndoClimbingCard` in its 9 live states other than 21 (the harness and the static checks); the 26 dead entries (P1.10); a `jesus_piece` that is present (F2, left to the harness) and undeclared arguments (F3), both still UNVERIFIED; the Jesus Piece line in `bespokeClimbingCard` (`UtilTrait.php:744`).
+> - The plan's "Done when" is "each listed action works in every state that allows it":
+>   - `actConfirmCrimperClimbingCard` is live only in 60, and was played there (S2).
+>   - `actConfirmClimbingCardChoice` and `actPassClimbingCard` are live only in 21, and were played there (S6, S4).
+>   - `actUndoClimbingCard` was played in 21 (S3). Its other live states (10, 22, 23, 24, 27, 28, 29, 30, 31) are covered by the harness and the static checks: the body there is the same, only made public without its inner `checkAction`.
+>   - `actConfirmSelectedOpponent` is live only in 23, and `actConfirmAssetsForDiscard` only in 22; both were played there (S6).
+>   - `actConfirmPortaledge` is live in 24 and 33, and was played in both (S6, S5).
+>   - In the other allowing states the client never sends these actions: the 26 dead entries that P1.10 removes.
+> - "Existing tables still work": not checked, by D12.
+>
+> ## 5. The closing docs
+>
+> **`misc/docs/progress.md`:** a new entry at the top, titled "2026-11-27 (P1.8, Autowired actions, group 3: done)". If the session runs on a later day, use that day's date. Model it on P1.7's "done" entry. It holds:
+> - the machine (laptop) and a line-numbers note: lines cited at the final code commit unless a version is given;
+> - the start check;
+> - the three commits: each step of §3, with its counts, hashes and `cmp` result;
+> - the playtest record of §4, with the gaps of §4.2 and the "Done when" reading of §4.3;
+> - **Still open:**
+>   - whether autowiring refuses undeclared arguments (F3), still UNVERIFIED;
+>   - a `jesus_piece` that is present, through `?string` (F2), still UNVERIFIED, left to the harness;
+>   - the 26 dead `possibleactions` entries of P1.8's actions (P1.10);
+>   - the phantom card in `#deck_draw_1` (`TODO.md`, no step assigned).
+> - **What's next:** P1.9, with its own prompt. After P1.8, 11 actions are left in `firstascent.action.php`: `confirmAddTokenToPitch`, `confirmAssetToAssetBoard`, `confirmStealFromAssetBoard`, `confirmChooseSummitBetaToken`, `confirmChooseTechniqueToken`, `confirmPermanentAssets` (B3's third client-sent player id), `confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag` and `confirmRiskSummitBeta`. The space rule widened to underscores applies there too (the P1.8 notes), and the plan suggests running T26 on Bomber Anchor's path in P1.9.
+> - My messages to you in this session, quoted in full, this one included.
+> - **Model and effort:** Sonnet 5.5, High, as this message states.
+>
+> **`misc/docs/MIGRATION_PLAN.md`:** change the "P1.8 status" line to done, with the date. Give:
+> - session 1's `docs:` commit `59eaac8`, then the three code commit hashes with their subjects;
+> - the playtest: list v2, 2026-11-27, one table, as expected, no red banner after the five-file deploy (`progress.md`, the "done" entry);
+> - the "Done when" reading of §4.3;
+> - "Existing tables still work": not checked, by D12;
+> - "Studio after: playable".
+>
+> Keep the line's smoke sentence, its playtest-route sentence, its "Not played" sentence and all of its notes as they are.
+>
+> **Then:**
+> 1. Write the raw docs diff, `p1-8-docs-closing.diff`, and show its counts and SHA-256.
+> 2. Write the `docs:` commit message as `p1-8-docs-closing-msg.txt`: `docs: P1.8 done (three code commits, playtest v2 results, closing docs)`, plus a short body if one is useful, ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+> 3. Stop and wait for my docs review. Don't stage or commit the docs before it.
+>
+> ## 6. Commit docs, then push (on my "commit docs")
+>
+> My docs review will name the docs diff and message to use (the first versions, or `-v2` files if it asks for changes). Then:
+> 1. Stage only `misc/docs/progress.md` and `misc/docs/MIGRATION_PLAN.md`, by explicit path, and commit with the named message.
+> 2. Before pushing, check:
+>    - the `docs:` commit touches exactly those two files, and its diff from its parent equals the named docs diff (SHA-256);
+>    - the chain: the `docs:` commit's parent is commit 3, then commit 2, then commit 1, then `59eaac8`;
+>    - `git status --short` is empty;
+>    - after `git fetch origin`, `origin/main` is still at `59eaac8`.
+> 3. If all four hold, push. If any fails, don't push: report and wait.
+> 4. Report the `docs:` commit's hash, its full message, `git log --oneline -5`, the push result and `git status --short`.
+>
+> Finally, as always: update `misc/docs/progress.md` as §5 says before the session ends.
+
+*Message 2 (docs review):*
+
+> Docs review. Record this message in the progress.md entry, quoted in full, as "Message 2 (docs review)", after message 1, before the entry's last line.
+>
+> The design discussion checked the docs. The three staged diffs are byte-identical to the reviewed diffs, and their per-file stats match. The docs diff (61664fc1…2394) applies on 59eaac8 plus the three code diffs, the quoted prompt is identical to the prompt file, and the lines cited at 7e9b13c are right (Game.php 976–981, 1807, 4739, 4742–4744, 4753 and 5677–5679; firstascent.js 4732, 10499 and 10535). Undercling is a Face card, as the entry says.
+>
+> Three edits, by exact match, keeping each file's line endings:
+>
+> 1. progress.md, the S4 reading: replace "\"W's turn\": the state after the pass is `nextClimb` (25) and then W's `climbOrRest` [inferred; no console covers it]." with "\"W's turn\": the state after the pass is `nextClimb` (25), then W's `climbOrRest`, where W's console begins (its first page load, `IndianaScones0.log` lines 34–40); `nextClimb` itself is not seen [inferred]."
+>
+> 2. progress.md, the line before the quotes: replace "(his messages only: the prompt. The start-check report and the commit reports above are mine and are not quoted. If a docs review follows, its message is added in the next version of this entry.)" with "(his messages only: the prompt and the docs review. The start-check report and the commit reports above are mine and are not quoted.)"
+>
+> 3. The commit message: write p1-8-docs-closing-msg-v2.txt (keep the first), with "the two console gaps" replaced by "the two gaps in the record". Nothing else in it changes.
+>
+> Then write p1-8-docs-closing-v2.diff (don't overwrite the first) and check it against p1-8-docs-closing.diff: the only differences may be edits 1 and 2, this message's quote, and the index lines and hunk headers they change. Check the v2 message against the first: the only difference may be edit 3.
+>
+> If both checks hold, this is my "commit docs": commit with p1-8-docs-closing-msg-v2.txt and push under §6, with p1-8-docs-closing-v2.diff as the named docs diff. If either check fails, stop and report instead.
+
+**Model and effort:** Sonnet 5.5, High (as the prompt states).
+
 ## 2026-11-26 (P1.8, Autowired actions, group 3: in progress, session 1)
 
 P1.8, session 1 of 2: **the seven actions of group 3 are converted** (`confirmClimbingCardChoice`, `passClimbingCard`, `undoClimbingCard`, `confirmCrimperClimbingCard`, `confirmAssetsForDiscard`, `confirmSelectedOpponent`, `confirmPortaledge`) and the change is in the working tree, **uncommitted and unstaged**, as the state after all three planned commits. The three code commits (`struct:` the rename, `fix:` B3 for `passClimbingCard`, `struct:` the names) are session 2's job, after Jonathan's Studio playtest of list v2. This session wrote the change, a smoke stop (played by Jonathan, passed), a harness with a mutation test, a script that checks the names, the stacked diffs and their commit messages, and the playtest list. Nothing was deployed by this session, nothing is on Production, and `TODO.md` was not edited (no new finding). **Model and effort:** Sonnet 5.5, High (as Jonathan's prompts state).
