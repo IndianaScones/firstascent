@@ -2314,7 +2314,7 @@ class Game extends \Bga\GameFramework\Table
         // conditions above, resolutions below
         // *****
 
-        $player_name = $this->getActivePlayerName();
+        $player_name = $this->getPlayerNameById(intval($player_id));
         $climbing_card_name = $climbing_card['description'];
         $climbing_card_for_log = [
             'log' => '/' . '${climbing_card_name}' . '(' . '${card_type}' . ')\\',
@@ -2682,7 +2682,7 @@ class Game extends \Bga\GameFramework\Table
                             foreach(array_keys($names_and_colors) as $id) {
                                 if ($id != $player_id) {
                                     $this->bga->notify->player($id, "confirmSymbolTokenOpponent", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                                        'player_name' => $this->getActivePlayerName(),
+                                        'player_name' => $this->getPlayerNameById(intval($player_id)),
                                         'symbol_for_log' => $symbol_for_log,
                                         'player_id' => $player_id,
                                         'symbol_type' => $symbol_type,
@@ -2694,7 +2694,7 @@ class Game extends \Bga\GameFramework\Table
                             }
 
                             $this->bga->notify->player($player_id, "confirmSymbolToken", clienttranslate('${player_name} gains a ${symbol_for_log} token and all opponents draw a Gear card from the Portaledge'), array(
-                                    'player_name' => $this->getActivePlayerName(),
+                                    'player_name' => $this->getPlayerNameById(intval($player_id)),
                                     'symbol_for_log' => $symbol_for_log,
                                     'symbol_type' => $symbol_type,
                                     'player_id' => $player_id,
@@ -2782,7 +2782,7 @@ class Game extends \Bga\GameFramework\Table
 
                 if ($jesus_piece && $card_type === '65' && $choice === 'a') {
                     $this->bga->notify->all("discardJesusPiece", clienttranslate('${player_name} uses +Jesus Piece(10)+ to avoid the negative effect'), array(
-                        'player_name' => $this->getActivePlayerName(),
+                        'player_name' => $this->getPlayerNameById(intval($player_id)),
                         'player_id' => $player_id,
                     ));
 
@@ -2797,7 +2797,7 @@ class Game extends \Bga\GameFramework\Table
                 }
 
                 $this->bga->notify->all("confirmClimbingChoiceOpponent", '${climbing_log_all}', array(
-                    'player_name' => $this->getActivePlayerName(),
+                    'player_name' => $this->getPlayerNameById(intval($player_id)),
                     'climbing_card_for_log' => $climbing_card_for_log,
                     'choice_flavor' => $choice_flavor_for_log,
                     'choice_effect' => $choice_effect_for_log,
@@ -2838,7 +2838,7 @@ class Game extends \Bga\GameFramework\Table
                     'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                 ));
                 $this->bga->notify->player($player_id, "confirmClimbingChoiceLog", '${climbing_log}', array(
-                    'player_name' => $this->getActivePlayerName(),
+                    'player_name' => $this->getPlayerNameById(intval($player_id)),
                     'climbing_card_for_log' => $climbing_card_for_log,
                     'climbing_log' => $climbing_log,
                     'choice_flavor' => $choice_flavor_for_log,
@@ -2851,7 +2851,7 @@ class Game extends \Bga\GameFramework\Table
 
                 if ($jesus_piece && !($card_type === '65' && $choice === 'a')) {
                     $this->bga->notify->all("discardJesusPiece", clienttranslate('${player_name} uses +Jesus Piece(10)+ to avoid the negative effect'), array(
-                        'player_name' => $this->getActivePlayerName(),
+                        'player_name' => $this->getPlayerNameById(intval($player_id)),
                         'player_id' => $player_id,
                     ));
 
@@ -2899,7 +2899,7 @@ class Game extends \Bga\GameFramework\Table
                             case '25':
                             case '45':
                                 $this->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains a Summit Beta Token'), array(
-                                        'player_name' => $this->getActivePlayerName(),
+                                        'player_name' => $this->getPlayerNameById(intval($player_id)),
                                         'player_id' => $player_id,
                                         'opponent_id' => false,
                                         'last_token' => $last_token,
@@ -2908,7 +2908,7 @@ class Game extends \Bga\GameFramework\Table
                                 ));
             
                                 $this->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
-                                        'player_name' => $this->getActivePlayerName(),
+                                        'player_name' => $this->getPlayerNameById(intval($player_id)),
                                         'player_id' => $player_id,
                                         'opponent_id' => false,
                                         'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
@@ -2935,7 +2935,7 @@ class Game extends \Bga\GameFramework\Table
 
                 if ($gain_summit_beta_token) {
                     $this->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains a Summit Beta Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'last_token' => $last_token,
@@ -2944,7 +2944,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
@@ -2962,7 +2962,7 @@ class Game extends \Bga\GameFramework\Table
                     $player_resources = $this->getGlobalVariable('resource_tracker')->$player_id;
 
                     $this->bga->notify->all("confirmSymbolTokenOpponent", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'symbol_for_log' => $symbol_for_log,
                             'player_id' => $player_id,
                             'symbol_type' => $symbol_type,
@@ -2972,7 +2972,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($player_id, "confirmSymbolToken", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'symbol_for_log' => $symbol_for_log,
                             'symbol_type' => $symbol_type,
                             'player_id' => $player_id,
@@ -3248,7 +3248,7 @@ class Game extends \Bga\GameFramework\Table
         $board_assets = $this->getGlobalVariable('board_assets', true);
 
         $this->bga->notify->all("confirmAssetsForDiscardPublic", '${player_name} ${log_message_opponents}', array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'log_message_opponents' => $log_message_opponents,
             'hand_card_ids_for_public' => $hand_card_ids_for_public,
             'board_card_ids' => $board_card_arr,
@@ -3274,7 +3274,7 @@ class Game extends \Bga\GameFramework\Table
         ));
 
         $this->bga->notify->player($player_id, "confirmAssetsForDiscardPrivate", '${player_name} ${log_message_private}', array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'log_message_private' => $log_message_private,
             'hand_card_ids' => $hand_card_arr,
             'board_card_ids' => $board_card_arr,
@@ -3301,7 +3301,7 @@ class Game extends \Bga\GameFramework\Table
 
         if (($climbing_card_info && $climbing_card_info['give_opponent']) || $risk_it_info) {
             $this->bga->notify->player($opponent_id, "confirmAssetsForDiscardPrivate", '${player_name} ${log_message_private}', array(
-                'player_name' => $this->getActivePlayerName(),
+                'player_name' => $this->getPlayerNameById(intval($player_id)),
                 'log_message_private' => $log_message_private,
                 'hand_card_ids' => $hand_card_arr,
                 'board_card_ids' => $board_card_arr,
@@ -3344,7 +3344,7 @@ class Game extends \Bga\GameFramework\Table
                         $pile_remaining = $this->cards_and_tokens->getCardsInLocation('summit_beta_supply');
                         $last_token = $pile_remaining ? false : true;
                         $this->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains a Summit Beta Token'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'opponent_id' => false,
                                 'last_token' => $last_token,
@@ -3353,7 +3353,7 @@ class Game extends \Bga\GameFramework\Table
                         ));
 
                         $this->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'opponent_id' => false,
                                 'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
@@ -3399,7 +3399,7 @@ class Game extends \Bga\GameFramework\Table
                     $player_resources = $this->getGlobalVariable('resource_tracker')->$player_id;
 
                     $this->bga->notify->all("confirmSymbolTokenOpponent", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'symbol_for_log' => $symbol_for_log,
                             'player_id' => $player_id,
                             'symbol_type' => $symbol_type,
@@ -3409,7 +3409,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($player_id, "confirmSymbolToken", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'symbol_for_log' => $symbol_for_log,
                             'symbol_type' => $symbol_type,
                             'player_id' => $player_id,
@@ -3431,7 +3431,7 @@ class Game extends \Bga\GameFramework\Table
                     $pile_remaining = $this->cards_and_tokens->getCardsInLocation('summit_beta_supply');
                     $last_token = $pile_remaining ? false : true;
                     $this->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains a Summit Beta Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'last_token' => $last_token,
@@ -3440,7 +3440,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
@@ -3502,7 +3502,7 @@ class Game extends \Bga\GameFramework\Table
                         $hand_count = count($this->getHandAssets($player_id));
 
                         $this->bga->notify->all("automaticPortaledgeOpponent", clienttranslate('${player_name} draws a ${portaledge_type_for_log} card from the Portaledge'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'portaledge_type_for_log' => $portaledge_type_for_log,
                                 'portaledge_type' => $portaledge_type,
@@ -3515,7 +3515,7 @@ class Game extends \Bga\GameFramework\Table
                                 'i18n' => ['portaledge_type_for_log'],
                         ));
                         $this->bga->notify->player($player_id, "automaticPortaledge", clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'portaledge_draw' => $portaledge_draw,
                                 'portaledge_draw_for_log' => $portaledge_draw_for_log,
@@ -3572,7 +3572,7 @@ class Game extends \Bga\GameFramework\Table
                         $hand_count = count($this->getHandAssets($player_id));
 
                         $this->bga->notify->all("automaticPortaledgeOpponent", clienttranslate('${player_name} draws a Gear card from the Portaledge'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'portaledge_type' => $portaledge_type,
                                 'hand_count' => $hand_count,
@@ -3582,7 +3582,7 @@ class Game extends \Bga\GameFramework\Table
                                 'preserve' => ['player_id'],
                         ));
                         $this->bga->notify->player($player_id, "automaticPortaledge", clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'portaledge_draw' => $portaledge_draw,
                                 'portaledge_draw_for_log' => $portaledge_draw_for_log,
@@ -3656,7 +3656,7 @@ class Game extends \Bga\GameFramework\Table
         }
         $player_id = $this->getActivePlayerId();
         $names_and_colors = $this->getGlobalVariable('player_names_and_colors', true);
-        $player_name = $this->getActivePlayerName();
+        $player_name = $this->getPlayerNameById(intval($player_id));
         $opponent_name = $opponent_id === 'jesus_piece' ? null : $this->getGlobalVariable('player_names_and_colors', true)[$opponent_id]['name'];
 
         $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
@@ -3689,7 +3689,7 @@ class Game extends \Bga\GameFramework\Table
                     $pile_remaining = $this->cards_and_tokens->getCardsInLocation('summit_beta_supply');
                     $last_token = $pile_remaining ? false : true;
                     $this->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains a Summit Beta Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'last_token' => $last_token,
@@ -3698,7 +3698,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
@@ -3849,7 +3849,7 @@ class Game extends \Bga\GameFramework\Table
 
                     if ($jesus_party) {
                         $this->bga->notify->all("discardJesusPiece", clienttranslate('${player_name} uses +Jesus Piece(10)+ to avoid the negative effect'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_id' => $player_id,
                         ));
 
@@ -3892,7 +3892,7 @@ class Game extends \Bga\GameFramework\Table
                     $opponent_resources = $this->getGlobalVariable('resource_tracker', true)[$opponent_id];
 
                     $this->bga->notify->all("shareEffectPublic", '${party_log_private}', array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_name1' => $climbing_card_info['opponent_name'],
                             'party_log_private' => $party_log_private,
                             'player_id' => $player_id,
@@ -3911,7 +3911,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($player_id, "shareEffectPrivate", '${party_log_me}', array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_name1' => $climbing_card_info['opponent_name'],
                             'card_for_log_player' => $card_for_log_player,
                             'party_log_me' => $party_log_me,
@@ -3934,7 +3934,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($opponent_id, "shareEffectPrivate", '${party_log_opponent}', array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_name1' => $climbing_card_info['opponent_name'],
                             'card_for_log_opponent' => $card_for_log_opponent,
                             'party_log_opponent' => $party_log_opponent,
@@ -4024,7 +4024,7 @@ class Game extends \Bga\GameFramework\Table
                     $last_token = $pile_remaining ? false : true;
 
                     $this->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} chooses ${player_name1} to gain a Summit Beta Token'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_name1' => $opponent_name,
                             'player_id' => $player_id,
                             'opponent_id' => $opponent_id,
@@ -4034,7 +4034,7 @@ class Game extends \Bga\GameFramework\Table
                     ));
 
                     $this->bga->notify->player($opponent_id, "confirmSummitBeta", clienttranslate('${player_name} chooses ${player_name1} to gain ${summit_beta_for_log}'), array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_name1' => $opponent_name,
                             'player_id' => $player_id,
                             'opponent_id' => $opponent_id,
@@ -4180,7 +4180,7 @@ class Game extends \Bga\GameFramework\Table
         $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
         $this->bga->notify->all("confirmPortaledgeOpponent", clienttranslate('${player_name} ${operation} ${cards_for_log_public}${resting_water_psych}'), array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'operation' => $operation,
             'cards_for_log_public' => $cards_for_log_public,
             'resting_water_psych' => $resting_water_psych,
@@ -4201,7 +4201,7 @@ class Game extends \Bga\GameFramework\Table
         ));
 
         $this->bga->notify->player($player_id, "confirmPortaledge", clienttranslate('${player_name} ${operation} ${cards_for_log_private}${resting_water_psych}'), array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'operation' => $operation,
             'cards_for_log_private' => $cards_for_log_private,
             'resting_water_psych' => $resting_water_psych,
@@ -4750,7 +4750,7 @@ class Game extends \Bga\GameFramework\Table
         $climbing_card_for_log = $this->formatLogTitles($formatted_climbing_card_name);
 
         $this->bga->notify->all('passedClimbingCard', clienttranslate('${player_name} could not choose either option and passed on ${climbing_card_for_log}. He will only draw 1 card during the Rerack phase'), [
-                'player_name' => $this->getActivePlayerName(),
+                'player_name' => $this->getPlayerNameById($activePlayerId),
                 'climbing_card_for_log' => $climbing_card_for_log,
                 'i18n' => ['climbing_card_for_log'],
         ]);
@@ -5204,7 +5204,7 @@ class Game extends \Bga\GameFramework\Table
         $formatted_chosen_title = ['/' . $chosen_title . '(' . $chosen_type_arg . ')\\'];
         $chosen_for_log = $this->formatLogTitles($formatted_chosen_title);
         $this->bga->notify->all("confirmCrimperClimbingCard", clienttranslate('${player_name} chooses ${chosen_for_log} and discards ${discard_for_log}'), [
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($this->getActivePlayerId())),
             'chosen_for_log' => $chosen_for_log,
             'discard_for_log' => $discard_for_log,
             'chosen_id' => $chosen_id,

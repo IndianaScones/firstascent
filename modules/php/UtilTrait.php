@@ -741,7 +741,7 @@ trait UtilTrait {
 
                         if ($jesus_piece && $player_id == $this->getActivePlayerId()) {
                             $this->bga->notify->all("discardJesusPiece", clienttranslate('${player_name} uses +Jesus Piece(10)+ to avoid the negative effect'), array(
-                                'player_name' => $this->getActivePlayerName(),
+                                'player_name' => $this->getPlayerNameById(intval($this->getActivePlayerId())),
                                 'player_id' => $player_id,
                             ));
                             $player_idx = array_search($player_id, $sunny_players);
