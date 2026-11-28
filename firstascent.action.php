@@ -31,56 +31,6 @@
       }
   	} 
     
-    public function confirmClimbingCardChoice() {
-        self::setAjaxMode();
-
-        $choice = self::getArg("choice", AT_alphanum);
-        $card_id = self::getArg("card_id", AT_posint);
-        $card_type = self::getArg("card_type", AT_posint);
-        $jesus_piece = self::getArg("jesus_piece", AT_alphanum);
-
-        $this->game->confirmClimbingCardChoice($choice, $card_id, $card_type, $jesus_piece);
-        self::ajaxResponse();
-    }
-
-    public function confirmAssetsForDiscard() {
-        self::setAjaxMode();
-
-        $hand_card_ids = self::getArg("hand_card_ids", AT_numberlist);
-        $board_card_ids = self::getArg("board_card_ids", AT_numberlist);
-        $tucked_card_types = self::getArg("tucked_card_types", AT_alphanum);
-        $tucked_card_nums = self::getArg("tucked_card_nums", AT_numberlist);
-
-        $this->game->confirmAssetsForDiscard($hand_card_ids, $board_card_ids, $tucked_card_types, $tucked_card_nums);
-        self::ajaxResponse();
-    }
-
-    public function confirmSelectedOpponent() {
-        self::setAjaxMode();
-        $opponent_id = self::getArg("opponent_id", AT_alphanum);
-        $jesus_party = self::getArg("jesus_party", AT_bool);
-
-        $this->game->confirmSelectedOpponent($opponent_id, $jesus_party);
-        self::ajaxResponse();
-    }
-
-    public function confirmPortaledge() {
-        self::setAjaxMode();
-        $portaledge_to_draw_raw = self::getArg("portaledge_to_draw", AT_numberlist);
-
-        if (substr($portaledge_to_draw_raw, -1) == ',') {
-            $portaledge_to_draw_raw = substr($portaledge_to_draw_raw, 0, -1);
-        }
-        if ($portaledge_to_draw_raw == '') {
-            $portaledge_to_draw = [];
-        } else {
-            $portaledge_to_draw = explode(',', $portaledge_to_draw_raw);
-        }
-
-        $this->game->confirmPortaledge($portaledge_to_draw);
-        self::ajaxResponse();
-    }
-
     public function confirmAddTokenToPitch() {
         self::setAjaxMode();
 
@@ -130,21 +80,6 @@
         $technique_token_type = self::getArg("technique_token_type", AT_alphanum);
 
         $this->game->confirmChooseTechniqueToken($technique_token_type);
-        self::ajaxResponse();
-    }
-
-    public function passClimbingCard() {
-        self::setAjaxMode();
-
-        $player_id = self::getArg("player_id", AT_alphanum);
-
-        $this->game->passClimbingCard($player_id);
-        self::ajaxResponse();
-    }
-
-    public function undoClimbingCard() {
-        self::setAjaxMode();
-        $this->game->undoClimbingCard();
         self::ajaxResponse();
     }
 
@@ -216,16 +151,6 @@
     public function confirmRiskSummitBeta() {
         self::setAjaxMode();
         $this->game->confirmRiskSummitBeta();
-        self::ajaxResponse();
-    }
-
-    public function confirmCrimperClimbingCard() {
-        self::setAjaxMode();
-
-        $chosen_id = self::getArg("chosen_id", AT_alphanum);
-        $discard_id = self::getArg("discard_id", AT_alphanum);
-
-        $this->game->confirmCrimperClimbingCard($chosen_id, $discard_id);
         self::ajaxResponse();
     }
   }

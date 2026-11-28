@@ -2136,8 +2136,19 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    function confirmClimbingCardChoice($choice, $card_id, $card_type, $jesus_piece) {
-        $this->checkAction('confirmClimbingCardChoice');
+    public function actConfirmClimbingCardChoice(
+        #[StringParam(alphanum: true)] string $choice,
+        #[IntParam(min: 0)] int $card_id,
+        #[IntParam(min: 0)] int $card_type,
+        ?string $jesus_piece = null,
+    ) {
+        // P1.8 type rule: action.php handed this method strings
+        $card_id = strval($card_id);
+        $card_type = strval($card_type);
+        // jesus_piece is 'true' or 'jesus_party' (it contains an underscore), or absent: plain string, checked with the legacy AT_alphanum rule
+        if ($jesus_piece !== null && !preg_match('/^[0-9a-zA-Z_ ]*$/D', $jesus_piece)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: jesus_piece");
+        }
                                
         $player_id = $this->getActivePlayerId();
         $names_and_colors = $this->getGlobalVariable('player_names_and_colors', true);
@@ -2979,8 +2990,32 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
-    function confirmAssetsForDiscard($hand_card_ids, $board_card_ids, $tucked_card_types, $tucked_card_nums) {
-        $this->checkAction('confirmAssetsForDiscard');
+    // P1.8: thin autowired entry in front of the private body confirmAssetsForDiscard (confirmBomberAnchor also calls the body).
+    // assetsForDiscardEntryArgs rebuilds from the typed parameters the four values action.php used to pass to the body.
+    public function actConfirmAssetsForDiscard(
+        #[IntArrayParam] ?array $hand_card_ids = null,
+        #[IntArrayParam] ?array $board_card_ids = null,
+        string $tucked_card_types = '',
+        #[IntArrayParam] ?array $tucked_card_nums = null,
+    ) {
+        $this->confirmAssetsForDiscard(...$this->assetsForDiscardEntryArgs($hand_card_ids, $board_card_ids, $tucked_card_types, $tucked_card_nums));
+    }
+
+    // The type rule (P1.6): the body received the raw strings action.php got from the client, not exploded lists.
+    private function assetsForDiscardEntryArgs(?array $hand_card_ids, ?array $board_card_ids, string $tucked_card_types, ?array $tucked_card_nums): array {
+        // tucked_card_types is the card types joined by spaces ("gear face"): plain string, checked with the legacy AT_alphanum rule
+        if (!preg_match('/^[0-9a-zA-Z_ ]*$/D', $tucked_card_types)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: tucked_card_types");
+        }
+        return [
+            implode(',', $hand_card_ids ?? []),
+            implode(',', $board_card_ids ?? []),
+            $tucked_card_types,
+            implode(',', $tucked_card_nums ?? [])
+        ];
+    }
+
+    private function confirmAssetsForDiscard($hand_card_ids, $board_card_ids, $tucked_card_types, $tucked_card_nums) {
 
         $player_id = $this->getActivePlayerId();
 
@@ -3614,8 +3649,11 @@ class Game extends \Bga\GameFramework\Table
         } 
     }
 
-    function confirmSelectedOpponent($opponent_id, $jesus_party) {
-        $this->checkAction('confirmSelectedOpponent');
+    public function actConfirmSelectedOpponent(string $opponent_id, bool $jesus_party) {
+        // opponent_id is a player id or 'jesus_piece' (it contains an underscore): plain string, checked with the legacy AT_alphanum rule
+        if (!preg_match('/^[0-9a-zA-Z_ ]*$/D', $opponent_id)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: opponent_id");
+        }
         $player_id = $this->getActivePlayerId();
         $names_and_colors = $this->getGlobalVariable('player_names_and_colors', true);
         $player_name = $this->getActivePlayerName();
@@ -4023,8 +4061,17 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
-    function confirmPortaledge($portaledge_to_draw) {
-        $this->checkAction('confirmPortaledge');
+    // P1.8: thin autowired entry in front of the private body confirmPortaledge (confirmBomberAnchor also calls the body).
+    public function actConfirmPortaledge(#[IntArrayParam] array $portaledge_to_draw) {
+        $this->confirmPortaledge(...$this->portaledgeEntryArgs($portaledge_to_draw));
+    }
+
+    // The type rule (P1.6): the body received the trimmed and exploded list, a list of strings.
+    private function portaledgeEntryArgs(array $portaledge_to_draw): array {
+        return [array_map('strval', $portaledge_to_draw)];
+    }
+
+    private function confirmPortaledge($portaledge_to_draw) {
         $player_id = $this->getActivePlayerId();
 
         $total_draw = array_sum($portaledge_to_draw);
@@ -4683,15 +4730,13 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
-    function undoClimbingCard() {
-        $this->checkAction('undoClimbingCard');
+    public function actUndoClimbingCard() {
 
         $this->undoRestorePoint();
         $this->bga->notify->all("undoClimbingCleanup", '', []);
     }
 
-    function passClimbingCard($player_id) {
-        $this->checkAction('passClimbingCard');
+    public function actPassClimbingCard(#[StringParam(alphanum: true)] string $player_id) {
 
         $rerack_1 = $this->getGlobalVariable('rerack_1', true);
         $rerack_1[] = $player_id;
@@ -5141,8 +5186,7 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
-    function confirmCrimperClimbingCard($chosen_id, $discard_id) {
-        $this->checkAction('confirmCrimperClimbingCard');
+    public function actConfirmCrimperClimbingCard(#[StringParam(alphanum: true)] string $chosen_id, #[StringParam(alphanum: true)] string $discard_id) {
 
         $this->cards_and_tokens->insertCardOnExtremePosition($discard_id, 'climbing_discard', true);
 

@@ -49,7 +49,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argDrawAssets",
             "possibleactions" => array("actConfirmAssets", "confirmRerack", "confirmEnergyDrink", "confirmBomberAnchor", 
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextDraw" => 11, "nextClimb" => 25, "zombiePassDraw" => 11, "zombiePassClimb" => 25)
     ),
 
@@ -78,7 +78,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argClimbOrRest",
             "possibleactions" => array("actConfirmRequirements", "actRiskIt", "actConfirmTrade", "actRest", "confirmRerack", "confirmEnergyDrink",
-                                       "actConfirmAssets", "confirmBomberAnchor", "confirmAssetsForDiscard", "confirmPortaledge", "actConfirmBail"),
+                                       "actConfirmAssets", "confirmBomberAnchor", "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actConfirmBail"),
             "transitions" => array("drawClimbingCard" => 21, "selectOpponent" => 23, "nextClimb" => 25, "addTokenToPitch" => 27, "riskSummitBeta" => 50,
                                    "crimperClimbingCards" => 60, "zombiePass" => 25)
     ),
@@ -88,8 +88,8 @@ $machinestates = array(
             "description" => clienttranslate('${actplayer} must resolve a Climbing card'),
             "descriptionmyturn" => clienttranslate('${you} must resolve a Climbing card'),
             "type" => "activeplayer",
-            "possibleactions" => array("confirmClimbingCardChoice", "passClimbingCard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets",
-                                       "confirmBomberAnchor", "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+            "possibleactions" => array("actConfirmClimbingCardChoice", "actPassClimbingCard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets",
+                                       "confirmBomberAnchor", "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "updateGameProgression" => true,
             "transitions" => array("discardAssets" => 22, "selectOpponent" => 23,  "selectPortaledge" => 24, 
                                    "nextClimb" => 25, "portaledgeAll" => 26, "stealFromAssetBoard" => 28, "addAssetToAssetBoard" => 29,
@@ -103,8 +103,8 @@ $machinestates = array(
             "descriptionmyturn" => '${you} ${titlebar_message}',
             "type" => "activeplayer",
             "args" => "argDiscardAssets",
-            "possibleactions" => array("confirmAssetsForDiscard", "actConfirmRequirements", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets",
-                                       "confirmBomberAnchor", "confirmPortaledge", "undoClimbingCard"),
+            "possibleactions" => array("actConfirmAssetsForDiscard", "actConfirmRequirements", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets",
+                                       "confirmBomberAnchor", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("selectOpponent" => 23, "selectPortaledge" => 24, "nextClimb" => 25, 
                                    "stealFromAssetBoard" => 28, "chooseTechniqueToken" => 31, "drawAssets" => 10, "drawClimbingCard" => 21,
                                    "addTokenToPitch" => 27, "crimperClimbingCards" => 60, "zombiePass" => 25)
@@ -116,8 +116,8 @@ $machinestates = array(
             "descriptionmyturn" => '${you} ${titlebar_message}',
             "type" => "activeplayer",
             "args" => "argSelectOpponent",
-            "possibleactions" => array("confirmSelectedOpponent", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+            "possibleactions" => array("actConfirmSelectedOpponent", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("discardAssets" => 22, "nextClimb" => 25, "chooseTechniqueToken" => 31, "zombiePass" => 25, "selectPortaledge" => 24)
     ),
 
@@ -127,8 +127,8 @@ $machinestates = array(
             "descriptionmyturn" => '${you} ${portaledge_message}',
             "type" => "activeplayer",
             "args" => "argSelectPortaledge",
-            "possibleactions" => array("confirmPortaledge", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "undoClimbingCard"),
+            "possibleactions" => array("actConfirmPortaledge", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+                                       "actConfirmAssetsForDiscard", "actUndoClimbingCard"),
             "transitions" => array("confirmPortaledge" => 25, "nextClimb" => 25, "portaledgeAll" => 26, "zombiePassSolo" => 25, "zombiePassAll" => 26)
     ),
 
@@ -157,7 +157,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argAddTokenToPitch",
             "possibleactions" => array("confirmAddTokenToPitch", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
 
@@ -168,7 +168,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argStealFromAssetBoard",
             "possibleactions" => array("confirmStealFromAssetBoard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
 
@@ -179,7 +179,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argAddAssetToAssetBoard",
             "possibleactions" => array("confirmAssetToAssetBoard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
 
@@ -190,7 +190,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argChooseSummitBetaToken",
             "possibleactions" => array("confirmChooseSummitBetaToken", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
 
@@ -201,7 +201,7 @@ $machinestates = array(
             "type" => "activeplayer",
             "args" => "argChooseTechniqueToken",
             "possibleactions" => array("confirmChooseTechniqueToken", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
-                                       "confirmAssetsForDiscard", "confirmPortaledge", "undoClimbingCard"),
+                                       "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "techniqueOpponent" => 32, "zombiePassSolo" => 25, "zombiePassOpponent" => 32)
     ),
 
@@ -220,7 +220,7 @@ $machinestates = array(
             "descriptionmyturn" => clienttranslate('${you} must choose ${rest_num} resources to take'),
             "type" => "activeplayer",
             "args" => "argResting",
-            "possibleactions" => array("confirmPortaledge", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor", "confirmAssetsForDiscard"),
+            "possibleactions" => array("actConfirmPortaledge", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor", "actConfirmAssetsForDiscard"),
             "transitions" => array("nextDraw" => 11, "zombiePass" => 11)
     ),
 
@@ -276,7 +276,7 @@ $machinestates = array(
             "descriptionmyturn" => clienttranslate('${you} may use a Summit Beta Token'),
             "type" => "activeplayer",
             "possibleactions" => array("confirmRerack", "confirmEnergyDrink", "confirmBomberAnchor", "confirmLuckyChalkbag", "actConfirmRequirements",
-                                       "actConfirmAssets", "confirmJesusPiece", "confirmRiskSummitBeta", "confirmAssetsForDiscard", "confirmPortaledge"),
+                                       "actConfirmAssets", "confirmJesusPiece", "confirmRiskSummitBeta", "actConfirmAssetsForDiscard", "actConfirmPortaledge"),
             "transitions" => array("climbOrRest" => 20, "drawClimbingCard" => 21, "selectOpponent" => 23, "selectPortaledge" => 24, "nextClimb" => 25,
                                    "addTokenToPitch" => 27, "zombiePass" => 25)
     ),
@@ -286,8 +286,8 @@ $machinestates = array(
            "description" => clienttranslate('${actplayer} must choose a Climbing Card'),
            "descriptionmyturn" => clienttranslate('${you} must choose a Climbing Card'),
            "type" => "activeplayer",
-           "possibleactions" => array("confirmCrimperClimbingCard", "undoClimbingCard", "confirmRerack", "confirmEnergyDrink", "confirmBomberAnchor",
-                                      "confirmAssetsForDiscard", "confirmPortaledge", "actConfirmAssets"),
+           "possibleactions" => array("actConfirmCrimperClimbingCard", "actUndoClimbingCard", "confirmRerack", "confirmEnergyDrink", "confirmBomberAnchor",
+                                      "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actConfirmAssets"),
            "transitions" => array("climbingCard" => 21, "addTokenToPitch" => 27, "zombiePass" => 25)
     ),
 

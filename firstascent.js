@@ -4392,14 +4392,12 @@ function (dojo, declare, aspect, BgaAutofit) {
             const card_type = this.gamedatas.climbing_card_identifier[card_id];
             const jesus_piece = this.jesus_piece_requirements;
 
-            if (this.checkAction('confirmClimbingCardChoice')) {
-                this.ajaxcall("/firstascent/firstascent/confirmClimbingCardChoice.html", { lock: true,
-                    choice : choice,
-                    card_id : card_id,
-                    card_type : card_type,
-                    jesus_piece : jesus_piece,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmClimbingCardChoice', {
+                choice : choice,
+                card_id : card_id,
+                card_type : card_type,
+                jesus_piece : jesus_piece,
+            });
         },
 
         onSelectAssetForDiscard: function(evt) {
@@ -4534,39 +4532,34 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.disableSummitBetaTokens();
 
-            let hand_card_ids = '';
-            let board_card_ids = '';
+            const hand_card_ids = [];
+            const board_card_ids = [];
             dojo.query('.selected_resource').forEach(card_ele => {
                 const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
-                if (card_ele.classList.contains('played_asset')) { board_card_ids += `${card_id},`; }
-                else { hand_card_ids += `${card_id},`; }
+                if (card_ele.classList.contains('played_asset')) { board_card_ids.push(card_id); }
+                else { hand_card_ids.push(card_id); }
             });
-            hand_card_ids = hand_card_ids.slice(0, -1);
-            board_card_ids = board_card_ids.slice(0,-1);
 
             let tucked_card_types = '';
-            let tucked_card_nums = '';
+            const tucked_card_nums = [];
             dojo.query('.tucked_draw_num').forEach(ele => {
                 if (Number(ele.innerHTML) > 0) {
                     const type = ele.parentElement.id.slice(-14, -9).replace(/_/g, '');
                     tucked_card_types += `${type} `;
-                    tucked_card_nums += `${ele.innerHTML},`;
+                    tucked_card_nums.push(ele.innerHTML);
                 }
             });
             tucked_card_types = tucked_card_types.slice(0, -1);
-            tucked_card_nums = tucked_card_nums.slice(0, -1);
 
             const discard_counter = $('discard_counter');
             if (discard_counter) { discard_counter.remove(); }
 
-            if (this.checkAction('confirmAssetsForDiscard')) {
-                this.ajaxcall("/firstascent/firstascent/confirmAssetsForDiscard.html", { lock: true,
-                    hand_card_ids : hand_card_ids,
-                    board_card_ids : board_card_ids,
-                    tucked_card_types : tucked_card_types,
-                    tucked_card_nums : tucked_card_nums,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmAssetsForDiscard', {
+                hand_card_ids : hand_card_ids,
+                board_card_ids : board_card_ids,
+                tucked_card_types : tucked_card_types,
+                tucked_card_nums : tucked_card_nums,
+            });
         },
 
         onSelectOpponent: function(evt) {
@@ -4597,12 +4590,10 @@ function (dojo, declare, aspect, BgaAutofit) {
                 });
             }
 
-            if (this.checkAction('confirmSelectedOpponent')) {
-                this.ajaxcall("/firstascent/firstascent/confirmSelectedOpponent.html", { lock: true,
-                    opponent_id : opponent_id,
-                    jesus_party : jesus_party,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmSelectedOpponent', {
+                opponent_id : opponent_id,
+                jesus_party : jesus_party,
+            });
         },
 
         onSelectPortaledge: function(evt) {
@@ -4741,32 +4732,30 @@ function (dojo, declare, aspect, BgaAutofit) {
         onConfirmPortaledge: function(evt) {
             dojo.stopEvent(evt);
 
-            let portaledge_to_draw = '';
+            const portaledge_to_draw = [];
             let resting_water_psych = '';
             for (const type of ['portagear', 'portaface', 'portacrack', 'portaslab']) {
 
                 const deck_classes = $(type).classList;
                 const deck_draw_str = deck_classes.item(deck_classes.length - 1);
                 let deck_draw_num = Number(deck_draw_str) || 0;
-                portaledge_to_draw += `${deck_draw_num},`;
+                portaledge_to_draw.push(deck_draw_num);
             }
 
             if (this.gamedatas.gamestate.name === 'resting') {
                 
                 const water_num = $('rest_water_draw_num').innerText;
                 const psych_num = $('rest_psych_draw_num').innerText;
-                portaledge_to_draw += `${water_num},${psych_num}`;
+                portaledge_to_draw.push(water_num, psych_num);
             }
 
             const draw_counter = $('draw_counter');
             if (draw_counter) { draw_counter.remove(); }
             this.utils.disableSummitBetaTokens();
 
-            if (this.checkAction('confirmPortaledge')) {
-                this.ajaxcall("/firstascent/firstascent/confirmPortaledge.html", { lock: true,
-                    portaledge_to_draw : portaledge_to_draw,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmPortaledge', {
+                portaledge_to_draw : portaledge_to_draw,
+            });
         },
 
         onRestWaterPsych: function(evt) {
@@ -5185,11 +5174,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.removeOutsideClickListener();
 
-            if (this.checkAction('passClimbingCard')) {
-                this.ajaxcall("/firstascent/firstascent/passClimbingCard.html", { lock: true,
-                    player_id : this.getActivePlayerId(),
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actPassClimbingCard', {
+                player_id : this.getActivePlayerId(),
+            });
         },
 
         onUndoClimbingCard: function (evt=null) {
@@ -5197,10 +5184,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.removeOutsideClickListener();
 
-            if (this.checkAction('undoClimbingCard')) {
-                this.ajaxcall("/firstascent/firstascent/undoClimbingCard.html", { lock: true,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actUndoClimbingCard');
         },
 
         onSelectPermanentAsset: function (evt) {
@@ -6735,12 +6719,10 @@ function (dojo, declare, aspect, BgaAutofit) {
             const chosen_id = chosen_ele.id.slice(-3).replace(/^\D+/g, '');
             const discard_id = discard_ele.id.slice(-3).replace(/^\D+/g, '');
 
-            if (this.checkAction('confirmCrimperClimbingCard')) {
-                this.ajaxcall("/firstascent/firstascent/confirmCrimperClimbingCard.html", { lock: true,
-                    chosen_id : chosen_id,
-                    discard_id : discard_id
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmCrimperClimbingCard', {
+                chosen_id : chosen_id,
+                discard_id : discard_id
+            });
         },
 
         onSelectCragMama: function(evt) {
