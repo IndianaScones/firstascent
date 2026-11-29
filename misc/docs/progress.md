@@ -2,6 +2,686 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-11-28 (P1.9a, Autowired actions, group 4a: in progress, session 1)
+
+P1.9a, session 1 of 2: **the six actions of group 4a are converted** (`confirmAddTokenToPitch`, `confirmAssetToAssetBoard`, `confirmStealFromAssetBoard`, `confirmChooseSummitBetaToken`, `confirmChooseTechniqueToken`, `confirmPermanentAssets`) and the change is in the working tree, **uncommitted and unstaged**, as the state after all three planned commits. The three code commits (`struct:` the rename, `fix:` B3 for `confirmPermanentAssets`, `struct:` the names) are session 2's job, after Jonathan's Studio playtest of list v3. This session wrote the change, a smoke stop (played by Jonathan, passed), a harness with a mutation test, the names check, the stacked diffs and their commit messages, and the playtest list. P1.9 is split (decision 1): P1.9b (`confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag`, `confirmRiskSummitBeta`, with T26) is the next step. Nothing was deployed by this session (Jonathan deployed the smoke build), nothing is on Production. **Machine:** laptop. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
+
+**Line numbers in this entry** are cited at HEAD `14c0811` unless a version is given. File sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline (`Game.php`, `UtilTrait.php`, `firstascent.js`).
+
+**State at the end of the session**
+- **HEAD:** `14c0811068582f5e5cd6a327bbf60edaf327b005` (`docs: Studio's new upload model and scan; playtest-list rules for the banner and preserved consoles`), parent `c2a1318`, level with `origin/main`. The `docs:` commit that holds this entry goes on top of it.
+- **Staged:** nothing. **Unstaged:** `modules/php/Game.php`, `states.inc.php`, `firstascent.action.php`, `firstascent.js`. `modules/php/UtilTrait.php` (`881d21a5…`) and `modules/utils.js` (`8a0a442d…`) are unchanged. `dbmodel.sql` is LF, 2,130 bytes, blob `40fe4be6…`, never touched.
+- **Final blobs** (`git hash-object`, LF-normalised) and sizes:
+
+  | File | Blob (HEAD → after commit 1 → after commit 2 → final) | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `01da169…` → `fdeb275…` → `6aab96d…` → `a75cda5…` | 361,746 | 6,676 | 6,677 |
+  | `states.inc.php` | `c603b7f…` → `9df7b9d…` | 16,715 | 333 | 333 |
+  | `firstascent.action.php` | `1dcc71b…` → `3afa4be…` | 2,772 | 89 | 89 |
+  | `firstascent.js` | `f860f13…` → `cc0813c…` → `29b0f55…` (unchanged by commit 3) | 739,830 | 13,496 | 13,497 |
+
+  Sizes after commit 1 (the v2 smoke build): `Game.php` 361,513 bytes (6,675 newlines), `firstascent.js` 739,925 (13,498). After commit 2: `Game.php` 361,602 (6,676), `firstascent.js` 739,830 (13,496).
+- **Expected sizes on Studio after Jonathan's deploy** (G1 of list v3, four files): `Game.php` 361,746 bytes, 6,677 lines; `states.inc.php` 16,715 bytes, 333 lines; `firstascent.action.php` 2,772 bytes, 89 lines; `firstascent.js` 739,830 bytes, 13,497 lines. (At the smoke, v2, Jonathan read 361,513 / 6,676, 16,715 / 333, 2,772 / 89 and 739,925 / 13,499, all as expected, and saw no red banner.)
+- **Files outside the repo** (`C:\BGA Studio\`): `p1-9a-smoke.diff` (v1), `p1-9a-smoke-v1.md`, `p1-9a-smoke-v2.diff`, `p1-9a-smoke-v2.md`, `p1-9a-smoke-v2-results\` (Jonathan's results and consoles), `p1-9a-rename.diff`, `p1-9a-b3.diff`, `p1-9a-name.diff`, `p1-9a-all.diff`, `p1-9a-msg-1.txt`, `p1-9a-msg-2.txt`, `p1-9a-msg-3.txt`, `p1-9a-playtest-v1.md`, `p1-9a-playtest-v2.md`, `p1-9a-playtest-v3.md`, `p1-9a-docs.diff`, and `p1-9a-harness\`: the edit scripts `p1-9a-stage-a.php` (commit 1; run twice, see "The slips"), `p1-9a-stage-b.php` (commit 2), `p1-9a-stage-c.php` (commit 3) and `p1-9a-edit-lib.php`; the harness `p1-9a-harness.php` and `p1-9a-lib.php`; the names check `p1-9a-names-check.php` and its result `p1-9a-names-check-HEAD.txt`; the tokenizer counter `p1-9a-count.php`; the result files `p1-9a-harness-results-stage1.txt` (the first v1 run), `-stage1-v2.txt`, `-stage2.txt`, `-stage3.txt`; the snapshots `state1-v1` (smoke v1), `state1` (smoke v2), `state2`; `scratch-repo`, `apply-check`, `p1-9a-apply-check-staged.diff`, `tmp\` (the names check's positive controls), `p1-9a-notes.md`, the message files `p1-9a-m1.txt` to `p1-9a-m5.txt` (quoted below) and the docs edit scripts.
+
+**This session's grant and Jonathan's decisions** are §1 and §3 of message 1 below (quoted in full). The grant was widened once: message 3 added an edit to `PROCEDURES.md`, "Playtest lists" (the Console instruction names "Keep log", Chrome's current label; the Network tab's "Preserve log" is unchanged), in the `docs:` commit.
+
+**Status of each decision and item at the end of this session**
+
+| Part | Status |
+|---|---|
+| §1 The grant (four code files, docs, git, working rules, model and effort) | Used: the four files only; `UtilTrait.php`, `utils.js`, `material.inc.php` read only |
+| §2 Read first | Used |
+| §3 decision 1 (split; stop rule) | Used: no stop condition met |
+| §3 decision 2 (`confirmLuckyChalkbag` for P1.9b) | Recorded in the plan's notes and on P1.10's scope line; not done here |
+| §3 decision 3 (direct entries) | Used: no internal caller of any of the six bodies (checked with a script) |
+| §3 decision 4 (6 `possibleactions` renames) | Used |
+| §3 decision 5 (type rule) | Used (below) |
+| §3 decision 6 (space/underscore rule) | Used for `selected_pitch_id` and `technique_token_type`; applied also to the steal's two strings (below) |
+| §3 decision 7 (`opponent_id`: no other validation) | Used (nothing added) |
+| §3 decision 8 (three commits, in order) | The three states are in the working tree. The commits are session 2's |
+| §3 decision 9 (the names) | Used: the 8 calls, each checked |
+| §3 decision 10 (no replay check; confirm from the diff) | Used |
+| §3 decision 11 (no existing-table check) | Standing |
+| §3 decision 12 (smoke stop A) | Used; passed |
+| §3 decision 13 (testing) | Harness stages 1–3, static checks, smoke, names check: used. The final Studio table: Jonathan's, list v3 |
+| §4 Facts to recheck | Used (below) |
+| §5.1–§5.3, §6–§9 | Used |
+| Stop A review (message 2): `flipped` optional; the `opponent_id` question; `state1-v1`; smoke v2; record the `git checkout` | Used (below) |
+| Smoke results (message 3), corrections 1–4; TODO finding; `PROCEDURES.md` edit | Used (below) |
+| Stop B review (message 4): approvals, list v2 | Used |
+| Message 5: list v3 | Used |
+| Docs review, message 6: four corrections to the diff, v2 | Used |
+
+**The start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD was `14c0811068582f5e5cd6a327bbf60edaf327b005`, parent `c2a13189e88267c2a97a15e43fe76ea322639967`, level with `origin/main`. Nothing staged; `git status --short` empty.
+- Blobs, CRLF bytes and newline counts of the six files: all as the prompt's table (`Game.php` `01da169e` 359,509 / 6,646; `UtilTrait.php` `881d21a5` 79,738 / 1,594; `states.inc.php` `c603b7ff` 16,697 / 333; `firstascent.action.php` `1dcc71b9` 5,255 / 157; `firstascent.js` `f860f13f` 740,901 / 13,511; `utils.js` `8a0a442d` 229,085 / 4,986). `dbmodel.sql`: LF, 2,130 bytes.
+- Tools: PHP 8.4.28, `core.autocrlf` true.
+
+**The §4 facts: where they agree and disagree.** Every fact of §4 was rechecked at `14c0811` and agrees: the six `action.php` methods at `:34`, `:45`, `:54`, `:66`, `:77` and `:86` with the types given; the bodies at `:4261`, `:4292`, `:4360`, `:4608`, `:4684` and `:4762`, each with its `checkAction` on the next line and no internal caller; states 27–31 `activeplayer` and 42 `multipleactiveplayer`; the six `ajaxcall` sites; the tokenizer counts (`Game.php` 17 / 52 / 30 / 11, `UtilTrait.php` 0 / 1 / 4 / 0, `firstascent.js` `ajaxcall(` 11 and `performAction(` 15). The counts after commit 3 are as expected (below). One claim outside §4 turned out wrong: stop A review item 1 said the steal body never reads `$flipped`. It does: `Game.php:4559` (`$flipped_type_arg = $flipped ? [$asset_type_arg] : [];`), used at `:4560` and `:4562`. `$flipped` is therefore not recorded as an unused argument. It is `?bool $flipped = null` because `action.php` passed null for a missing value (and null behaves as false in that line). Still UNVERIFIED from P1.8: F3 (whether autowiring refuses undeclared arguments; no request sends one) and F2 (a present `jesus_piece` through `?string`, as P1.8 recorded it). The client always sends both of the steal's strings, one of them as the empty string (the reading below). The playtest's S5 steal, from a board card, sends `tucked_card_type` as the empty string, so its request URL will be the first Studio record of how it is sent. How the framework hands it to the entry stays UNVERIFIED.
+
+**The §5.2 reading** (`C:\BGA Studio\p1-9a-harness\p1-9a-notes.md`; lines at `14c0811`)
+
+Client payloads:
+- **`confirmAddTokenToPitch`** (`onConfirmAddTokenToPitch` `:4924`, `ajaxcall` `:4934`): `asset_token_type` is `this.asset_token_type`, set at `:4881` from the selected button's id minus `_button`: `gear`, `face`, `crack` or `slab` (buttons `:2690–2717`), never empty, no space or underscore. `pitch_type_arg` is `selected_pitch.nextElementSibling.classList[1].slice(1)` (`:4928`); the template gives `class="pitch p{PITCH}"` (`firstascent_firstascent.tpl:116`, `jstpl_pitch` `:350`), so digits. `selected_pitch_id` is `selected_pitch.id` (`:4937`), the border element `pitch_<hex>_border` (`tpl:115`, `:349`; `:1333–1337`, `:3311`): two underscores.
+- **`confirmAssetToAssetBoard`** (`:4960`, `:4966`): `selected_resource` is the selected card's id `.slice(-3).replace(/^\D+/g, '')` (`:4963`): digits; never empty (Confirm is enabled only after a selection).
+- **`confirmStealFromAssetBoard`** (`onConfirmStealFromAssetBoard` `:5024`, `:5051`): `selected_resource`, `tucked_card_type` and `opponent_id` start as `''` and `flipped` as `false` (`:5026–5029`). With a selected resource (`:5030`): `selected_resource` digits, `opponent_id` the third ancestor's id `.split('_').pop()` (`:5035`), `flipped` from `this.gamedatas.board_assets[...]['flipped'][slot]` (`:5038`). Otherwise, for a tucked draw with a count above 0 (`:5040–5046`): `tucked_card_type` is `gear`, `face`, `crack` or `slab` (underscores stripped, `:5043`), `opponent_id` the fourth ancestor's id `.split('_').pop()`; `selected_resource` stays `''`. So exactly one of the two strings is the empty string at every confirm, and both are **sent**, empty, not undefined.
+- **`confirmChooseSummitBetaToken`** (`onConfirmChooseSummitBetaOpponent` `:5117`, `:5125`): `selected_token_id` and `opponent_token_id` are `this.selected_token_id` and `this.opponent_token_id`, set at `:5079` and `:5082` with `.slice(-3).replace(/^\D+/g, '')`: digits; `opponent_id` is the `.selected_opponent` button's id (`:5122`), `${player.id}` (`:5104`): digits.
+- **`confirmChooseTechniqueToken`** (`onConfirmTechniqueToken` `:5158`, `:5166`): `technique_token_type` is the selected button's id `.slice(0, -7)` (`:5160`): `precision`, `balance`, `pain_tolerance` or `power` (buttons `:2769–2798`).
+- **`confirmPermanentAssets`** (`onConfirmPermanentAssets` `:5224`, `:5246`, inside the confirmation dialog's callback): `player_id` is `this.player_id` (`:5227`); `gained_assets_str` is `gained_assets_list.toString()` (`:5240`): four counts joined by commas, no leading zero, no trailing comma, always four numbers (`0,0,0,0` when none is selected).
+
+**Item 2 of the stop A review (can the steal send `opponent_id` as `''`?): no** [inferred, from reading the code, not played]. The Confirm button is built disabled (`:2745`) and is enabled only while `.selected_resource` exists or `this.selected_tucked.length != 0` (`:5008–5016`). With a `.selected_resource`, `opponent_id` is set from the third ancestor's id (`asset_board_<player id>`). Otherwise it is set inside the loop over `.tucked_draw_num` with a count above 0. `selected_tucked` gets a `push` only when a draw number goes from 0 to 1 (`:4992`) and a `pop` only with a decrement (`:4979`); it is reset together with the draw boxes' removal when the state is left (`:2527–2552`); `sanitizeAssetBoards` (`utils.js:1424`) removes only played cards. So when Confirm is enabled, one of the two branches has run and `opponent_id` is a player id.
+
+The form each value takes, and why:
+- `selected_token_id`, `opponent_token_id`, `opponent_id` of `confirmChooseSummitBetaToken` (AT_posint): `#[IntParam(min: 0)] int`, turned back into strings with `strval`.
+- `asset_token_type`, `pitch_type_arg`, the board's `selected_resource`, the steal's `opponent_id` (AT_alphanum, no space or underscore): `#[StringParam(alphanum: true)] string`.
+- `selected_pitch_id`, `technique_token_type` (decision 6): plain `string`, checked on entry with `'/^[0-9a-zA-Z_ ]*$/D'`, refused with `SystemException("Bad value for: <name>")`.
+- The steal's `selected_resource` and `tucked_card_type`: **not in decision 6's list**. They contain no space or underscore, but each is the empty string whenever the other is chosen, and the framework docs don't say whether `StringParam(alphanum)` accepts an empty string (UNVERIFIED), so no form of decision 5 reproduces them for certain. They are plain `?string = null` with the same check when present: an absent value still gives `null` (what `getArg` gave) and an empty string stays `''`. Jonathan approved the forms at stop A ("Your forms for the steal's two strings … are fine").
+- `flipped` (AT_bool): `?bool = null` (see §4 above). The legacy `AT_bool` refused the text `null` or `undefined`; `performAction` omits an undefined value, so the new code takes `null` there [inferred].
+- `gained_assets_str` (AT_numberlist): `#[IntArrayParam] array $gained_assets`; the client now sends the list (`gained_assets[]=…`, always four values, so never empty or omitted); rebuilt as `action.php` gave it: `[]` when `implode(',', …)` is exactly `'0,0,0,0'`, otherwise `array_map('strval', …)` (the exploded list of strings).
+- `player_id` (AT_alphanum): `#[StringParam(alphanum: true)] string` in commit 1, then B3.
+
+States the client sends each action from: each only from its own state (the buttons are built in `onUpdateActionButtons`' cases for `addTokenToPitch` (27), `stealFromAssetBoard` (28), `addAssetToAssetBoard` (29), `chooseSummitBetaToken` (30; the opponent step is the same state), `chooseTechniqueToken` (31) and `choosePermanentAssets` (42)). Each of the six names appears in exactly one state's `possibleactions` (`states.inc.php:159`, `:170`, `:181`, `:192`, `:203`, `:251`), so there are **no dead entries** from these six; nothing for P1.10. (P1.9b's names in the same states stay as they are.)
+
+**How the playtest reaches each action** (the reading's last item):
+- **27:** after a climb, a card whose type arg is in `['2', '6', '36', '41', '50', '54', '63']` goes straight to `addTokenToPitch` (`Game.php:1824–1826`; for the Cool-Headed Crimper, `:5223–5225`). Card 2 (Chopped bolts; A: add a Gear token to a Pitch; no B) enables only the Gear token (client `:2255–2268`).
+- **28:** card 25 option B (Partner has a meltdown: lose 1 Psych, take 1 Card from another player's Asset Board, add it to your hand), `Game.php:2463`.
+- **29:** card 28 option B (Hecked up the sequence: add 1 Card from your hand onto your Asset Board; no cost), `Game.php:2764–2771`.
+- **30:** card 19 option B (Hangry partner: draw 2 Summit Beta Tokens, keep 1, give the other to another player; no cost), `Game.php:2634–2643`; `debug_stackSummitBeta("3,5")` makes the two tokens Jumar and Extra Water, so no Jesus Piece is drawn.
+- **31:** card 9 option B (Benighted: you and another player gain Technique Tokens of your choice; no cost): state 23 (opponent), then 31 for the climber, then `stTechniqueOpponent` (32) changes the active player to the opponent and returns to 31 (`Game.php:5880–5900`). It plays the action twice and switches the active player in between, which is where commit 3's names matter.
+- **42:** `stFlagPermanentAssets` (`Game.php:6086`) offers a token to each player who holds at least 4 cards of one type (3 for Young Prodigy) on the Asset Board and whose permanent slots aren't full. No debug function sets the Asset Board. The list therefore piles up cards of a target type (Z: Crack, W: Face) by paying each Pitch with them (cards laid for a climb stay on the board, `RULES.md` p. 7), plus the extra card of card 28 option B, and plays S8 in the first Follow Phase that offers a token to both players. A player offered a token alone presses Confirm with none selected, which sends `[0,0,0,0]` and covers the `'0,0,0,0'` case. A bottom-row Pitch lays at most 2 cards of one type, so W can hold 3 Face cards after round 1 and both can reach 4 in round 2 (Jonathan's reasoning, message 4).
+
+**The change** (`Game.php` lines at the final working tree unless a version is given)
+
+*Commit 1 (`struct:`, the rename; the smoke build)* — `p1-9a-stage-a.php`.
+- **Direct entries (P1.6's shape)** for all six: the body becomes the public `act` method, with typed parameters and without the inner `checkAction`; the conversion goes at the top of the method.
+  - `actConfirmAddTokenToPitch(#[StringParam(alphanum: true)] string $asset_token_type, #[StringParam(alphanum: true)] string $pitch_type_arg, string $selected_pitch_id)` with the decision 6 check of `selected_pitch_id`.
+  - `actConfirmAssetToAssetBoard(#[StringParam(alphanum: true)] string $selected_resource)`.
+  - `actConfirmStealFromAssetBoard(#[StringParam(alphanum: true)] string $opponent_id, ?bool $flipped = null, ?string $selected_resource = null, ?string $tucked_card_type = null)`: the required `opponent_id` first, the optional ones after it (PHP treats an optional parameter before a required one as required), and the check of each string when it is not `null`.
+  - `actConfirmChooseSummitBetaToken(#[IntParam(min: 0)] int $selected_token_id, #[IntParam(min: 0)] int $opponent_token_id, #[IntParam(min: 0)] int $opponent_id)` with three `strval`.
+  - `actConfirmChooseTechniqueToken(string $technique_token_type)` with the decision 6 check.
+  - `actConfirmPermanentAssets(#[StringParam(alphanum: true)] string $player_id, #[IntArrayParam] array $gained_assets)`, with `$gained_assets = (implode(',', $gained_assets) == '0,0,0,0') ? [] : array_map('strval', $gained_assets);`.
+- **`states.inc.php`:** the 6 `possibleactions` entries renamed (27, 28, 29, 30, 31, 42). The notification names `confirmAddTokenToPitch`, `confirmAssetToAssetBoard`, `confirmAssetToAssetBoardOpponent`, `confirmStealFromAssetBoard`, `confirmStealFromAssetBoardOpponent`, `confirmChooseSummitBetaTokenPlayer`, `confirmChooseSummitBetaTokenOpponent`, `confirmChooseSummitBetaTokenPublic`, `confirmSymbolToken` and `confirmSymbolTokenOpponent` are not actions and are unchanged.
+- **`firstascent.action.php`:** the six methods deleted (2,772 bytes left; 5 methods and `__default` remain).
+- **`firstascent.js`:** the six handlers (`onConfirmAddTokenToPitch`, `onConfirmAssetToAssetBoard`, `onConfirmStealFromAssetBoard`, `onConfirmChooseSummitBetaOpponent`, `onConfirmTechniqueToken`, `onConfirmPermanentAssets`) move from `checkAction` + `ajaxcall` to `this.bga.actions.performAction('actX', …)`: 39 lines removed and 26 added in all at stage 1. In `onConfirmPermanentAssets` the local `gained_assets_str` became unused (the list is sent) and was removed; no other local became unused (checked by script). `ajaxcall(` 11 → 5, `performAction(` 15 → 21.
+
+*Commit 2 (`fix:` B3 for `confirmPermanentAssets`)* — `p1-9a-stage-b.php`. `actConfirmPermanentAssets(int $currentPlayerId, #[IntArrayParam] array $gained_assets)` with `$player_id = strval($currentPlayerId); // P1.9a type rule, B3: the client used to send this id, as a string` on entry. State 42 is `multipleactiveplayer`, so the magic parameter is `$currentPlayerId`, not `$activePlayerId` (Game.php doc, about line 801). The body uses `$player_id` as a key into `gained_permanent_assets`, for `playerScoreAux->inc` and for `setPlayerNonMultiactive`, so the same string as before is used. The client stops sending `player_id`; its `const player_id = this.player_id;` local becomes unused and is removed. Edits: 2 insertions and 3 deletions (`p1-9a-b3.diff`). This is the third and last of the three client-sent ids (`rest`, `passClimbingCard`, `confirmPermanentAssets`).
+
+*Commit 3 (`struct:` the names)* — `p1-9a-stage-c.php`. The 8 `getActivePlayerName()` calls in the bodies (1 in `actConfirmAddTokenToPitch`, 2 in `actConfirmAssetToAssetBoard`, 2 in `actConfirmStealFromAssetBoard`, 1 in `actConfirmChooseSummitBetaToken`, 2 in `actConfirmChooseTechniqueToken`, none in `actConfirmPermanentAssets`): `getPlayerNameById(intval($player_id))` in the four bodies that set `$player_id = $this->getActivePlayerId()` before their first name call and never assign anything else to it (checked by the harness); `getPlayerNameById(intval($this->getActivePlayerId()))` in `actConfirmAddTokenToPitch`, which never sets `$player_id` (no signature change, as P1.8 did for `actConfirmCrimperClimbingCard`). 8 insertions and 8 deletions.
+- **The check that each call names the same player** (decision 9; `p1-9a-names-check.php`, P1.8's with the list of bodies changed): it takes every `getActivePlayerName()` call in the six bodies and every call of a "changer" (a method that calls `nextState`, `changeActivePlayer`, `activeNextPlayer`, `activePrevPlayer`, a multi-active call, `jumpToState`, `setPrivateState` or `undoRestorePoint`, directly or through another method; 41 such methods). **All 8 calls: none can run after a changer** (`p1-9a-names-check-HEAD.txt`). Positive controls: four mutated copies of HEAD's `Game.php`, each with a name call moved after the last `nextState` of one body (add-token, technique, steal, summit beta), are all flagged. **No call could name a different player, so no stop.**
+- **Tokenizer counts after commit 3** (as §4 expected): `Game.php` `getActivePlayerName` 9 (6 in P1.9b's actions, 3 in P2's state functions), `getPlayerNameById` 60, `getActivePlayerId` 31, `checkAction` 5; `UtilTrait.php` 0 / 1 / 4 / 0; `firstascent.js` `ajaxcall(` 5, `performAction(` 21. After commits 1 and 2 the `Game.php` counts were 17 / 52 / 30 / 5.
+
+**F13: the replay check, confirmed from the diff** (decision 10). The harness shows the values reaching each body are `===` identical to what `action.php` passed, so nothing derived from them changes. Commit 2 changes only a stored id's source (the same string). Commit 3 changes only the `player_name` argument's source: `p1-9a-name.diff` has 8 removed and 8 added lines, and replacing each of the two new forms by `$this->getActivePlayerName()` in the added lines gives exactly the removed lines. No notification's arguments change.
+
+**The slips and corrections** (recorded as Jonathan asked)
+- **The `git checkout`, twice.** The first run of `p1-9a-stage-a.php` was made, then changed (the steal's strings became `?string = null` after the reading showed the client sends them empty), so `modules/php/Game.php`, `states.inc.php`, `firstascent.action.php` and `firstascent.js` were restored with `git checkout -- <the four files>` and the script was rerun (nothing else had changed in the tree). After the stop A review (`?bool $flipped = null`) the same four files were restored again and the script rerun. `state1-v1` holds the first smoke build, `state1` the v2 build. Neither restore touched `dbmodel.sql`.
+- **Stop A review item 1's premise** (above): the body does read `$flipped`; the change was made for the fidelity reason, and `$flipped` is not recorded as unused.
+- **The first harness run** failed three of its own checks (the order of the six methods, the order of the set of removed methods, and a notification-name count where a `checkAction('confirmStealFromAssetBoard')` text had been removed); the checks were wrong, not the code, and were fixed in the harness. A mutant's search text matched P1.8's `tucked_card_types` message as a substring; the search now includes the quotes.
+- **A tool slip:** one inline script call for editing the harness failed on shell quoting before writing anything but the stage script; the stage script's edit had been written and was checked.
+
+**The smoke (stop A), played by Jonathan 2026-11-28** (list `p1-9a-smoke-v2.md`; build v2; results `C:\BGA Studio\p1-9a-smoke-v2-results\`: `p1-9a-smoke-v2-results.txt` 1,522 bytes (`d3b7e9f7…04bd`); `indianascones0.log` (W's tab) 7,338 bytes, 222 lines (`d35c3946…5a11`); `indianascones1.log` (Z's tab) 10,878 bytes, 199 lines (`7791d65e…a9d3`); table 1012302). The three hashes were checked and match Jonathan's message 3. W is IndianaScones0 (The Dirtbag) and Z is IndianaScones1 (The Overstoker, testuser 2369493).
+- **G1:** "Game.php is 361,513 B & 6,676 lines and states.inc.php is 16,715 B & 333 lines, firstascent.action.php is 2,772 B & 89 lines, and firstascent.js is 739,925 B & 13,499 lines." All as expected. "No banner on the project or game page until I report otherwise."
+- **S1:** "W chose The Dirtbag and Z chose The Overstoker. No errors or warnings."
+- **S2:** Jonathan's line as written: "W climbed Rebuffat's Arete and drew the Climbing card "Chopped bolts". Z is then asked to select an Asset Token. No errors or warnings." **Correction (Jonathan, message 3):** that is a slip, **Z climbed**: the request came from Z's tab (testuser 2369493), state 27 keeps the climber active, and character selection runs backwards, so W picking first made Z the starting player.
+- **S3, the request** (Z's tab): `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmAddTokenToPitch.html?asset_token_type=gear&pitch_type_arg=23&selected_pitch_id=pitch_19_border&lock=17741db2-509a-4f58-8259-40fb0d589508&table=1012302&noerrortracking=true&testuser=2369493&dojo.preventCache=1795894518204`. Payload: `asset_token_type` gear, `pitch_type_arg` 23, `selected_pitch_id` pitch_19_border, `lock`, `table`, `noerrortracking`, `testuser`, `dojo.preventCache`: so the underscores in `selected_pitch_id` reached the plain-string entry and the decision 6 check accepted them.
+- Z chose to place the Gear token on the Pitch "Skull", in hex 19, and it shows in both players' tabs. Both players' log line: "IndianaScones1 adds a Gear token to Skull". After the token is placed it is `climbOrRest` and W is the active player. No errors or warnings.
+- **The missing log line for the drawn climbing card is pre-existing at `14c0811`, not a deviation** (Jonathan, message 3): the `drawClimbingCard` notification has an empty message (`Game.php:1816`), and the add-token log line (`:4276`) doesn't name the card. P1.9a changes neither. `TODO.md`: the existing entry about the log lines of the climbing cards that go straight to adding a token (2, 6, 36, 41, 50, 54, 63) was updated (the finding was already recorded there, and Jonathan decided today that the line should be added, with no owning slice yet).
+- **The consoles:** nothing comes from the game: no errors, no `[FA …]` warnings, no raw `${…}` (Jonathan; checked). The other lines are the Permissions-Policy header notices, the blocked `browser-update.org` request and `ly_studio.js` `NotAllowedError: play() failed` lines (autoplay rule). The state sequence in W's console: `climbOrRest`, `addTokenToPitch`, `nextClimb`, `climbOrRest` (states 20, 27, 25, 20).
+- **A gap (Jonathan, message 3):** W's console starts at `climbOrRest`, so it does not cover S1–S2, although "Keep log" was ticked in both tabs' Console settings before the game started. Cause unknown. S3 is covered in both tabs. The Network tab gave the request above.
+
+**The harness** (`C:\BGA Studio\p1-9a-harness\p1-9a-harness.php`; run from the repo root: `php ../p1-9a-harness/p1-9a-harness.php <stage> [nomutants]`)
+- **Old side:** HEAD's `firstascent.action.php`, loaded as it is (`git show`), on the legacy `getArg` stub (strings for every type except AT_bool; null for a missing optional argument), with a recorder for `$this->game`. **New side:** for each direct entry, the entry conversion (everything before the first statement that mentions `$this`) is cut out of the real source and run with the method's own signature (attributes stripped); the compared values are the variables the body works with after it, in the old body's parameter order. Each comparison checks the method name and the values with `===`, keys, order and types included. Stage 1 reads `state1\`, stage 2 `state2\`, stage 3 the working tree.
+- **Part 1: 1,963 comparisons at each stage, none differs**: `confirmAddTokenToPitch` 300, `confirmAssetToAssetBoard` 157, `confirmStealFromAssetBoard` 600, `confirmChooseSummitBetaToken` 470, `confirmChooseTechniqueToken` 5, `confirmPermanentAssets` 431. The cases: every value empty and present (and absent for the optional ones: the steal's two strings and `flipped`, each alone and together); single-, two- and three-digit ids; every asset type and every technique type; the steal with and without a resource, with each tucked type, `flipped` true, false and absent; `gained_assets` as `[0,0,0,0]`, single non-zero counts, several non-zero counts and two-digit counts; `actConfirmPermanentAssets` against the client's id (stage 1) and against `strval($currentPlayerId)` (stages 2 and 3); seeded joint cases.
+- **The check of decision 6**, for `selected_pitch_id`, the steal's `selected_resource` and `tucked_card_type`, and `technique_token_type`: accepted values come back unchanged, and a hyphen, comma, quotes, `<`, `é`, a tab, `.`, `;`, `/`, a carriage return and a final or leading newline are each refused with exactly `Bad value for: <name>`; the steal's absent forms give `null`; each of the steal's strings is still checked when the other is valid; the `[0,0,0,0]` and `[0,2,0,0]` cases of `gained_assets`. **The signatures**, by reflection (name, type, default, attribute and its arguments, public).
+- **Static checks** (by stage: **192 checks at stage 1 (the v2 build), 200 at stage 2, 215 at stage 3; 0 failed at each**, the mutation lines included): `states.inc.php` equals HEAD with the 6 renames and nothing else, state by state, the six in states 27, 28, 29, 30, 31 and 42 one each, with the types `activeplayer` and `multipleactiveplayer`; `action.php` equals HEAD with exactly the six methods cut out and every other method in order; outside the six changed methods `Game.php` equals HEAD (blank lines aside), with as many functions as HEAD and no call of an old name; each body equals HEAD's body after its `checkAction`, with only the conversion block (checked line by line) and, at stage 3, the names; the notification names are unchanged; every `act*` name in `possibleactions` is a method of `Game.php`; at stages 2 and 3 `$player_id = strval($currentPlayerId)` is on entry and the body has no `$activePlayerId`; at stage 3 `$player_id` is set before the first name call and only ever from `getActivePlayerId()`; the signatures at stage 3 are those of commit 2; the tokenizer counts; `UtilTrait.php` (`881d21a5`) and `utils.js` (`8a0a442d`) are unchanged; in the client, everything outside the six handlers equals HEAD, each handler equals HEAD's with exactly the expected edits, one `performAction` per action, each payload holds exactly the entry's declared keys (`player_id` and `gained_assets` at stage 1, `gained_assets` at stages 2 and 3), no `player_id` and no `this.player_id` is left in `onConfirmPermanentAssets` at stages 2 and 3, and no local became unused; the files are pure CRLF.
+- **Mutation test** (the entries' source is mutated in memory; each mutant must make part 1, the check of decision 6 or the signatures fail): **68 mutants at the first stage 1 run, 71 for the v2 build, 74 at stages 2 and 3, all killed, and the unmutated control passes at each stage.** They are: for each of the four decision 6 values (`selected_pitch_id`, the steal's two strings, `technique_token_type`) the check removed, without `D`, without the underscore, without the space, allowing a hyphen, allowing a comma, without the end anchor, and the message changed; the add-token attributes removed, `pitch_type_arg` cast to int, the type and pitch swapped, a default added to `selected_pitch_id`; the board's attribute removed, `selected_resource` cast to int, the entry made private; the steal's defaults `''` instead of `null`, `selected_resource` not optional, `flipped` negated, as a string, as an int, **required again**, default `false`, a plain bool with default `false`, `opponent_id` without its attribute or cast to int, the resource and the tucked type swapped; the summit beta's three `strval` dropped, the token ids swapped, `opponent_id` from the wrong value, the attribute and the `min` changed; the technique token lower-cased and the alphanum attribute added; the permanent assets' `'0,0,0,0'` case broken (compares another list), `[]` replaced by the zeros, the list kept as ints, reversed, the zero case always or never applied, the attribute removed, the array made optional; at stage 1 `player_id`'s attribute removed and cast to int; at stages 2 and 3 **the B3 `strval` dropped (433 failing comparisons), `intval`, `$activePlayerId` in place of `$currentPlayerId` (433 failing), a constant id, and the framework id as a string parameter (killed by the signature check)**.
+- `php -l` on `Game.php`, `UtilTrait.php`, `states.inc.php` and `firstascent.action.php`: no syntax errors after every edit. `php misc/tests/technique_matching.php modules/php/Game.php`: all checks passed after every edit.
+
+**The diffs and the commit messages** (written to `C:\BGA Studio\`; the stacked diffs were built in a scratch clone, `p1-9a-harness\scratch-repo`, one commit per state (`2e0d340`, `5bce84c`, `b281e0f` on `14c0811`), so the real repo's object store is untouched; applied in order to a fresh clone (`apply-check`) the three give a staged diff identical to `p1-9a-all.diff` byte for byte (`cmp`, SHA-256 `caa0b472…4419`); Jonathan replayed them on `14c0811` and got the same, message 4):
+
+| File | Lines | Bytes | SHA-256 | `index` lines | `--stat` |
+|---|---|---|---|---|---|
+| `p1-9a-smoke.diff` (v1 smoke build, kept) | 351 | 17,982 | `4548f75e848ca9a8a1c8f38f8223c6b9eab804c53f87ae7dbb0142fc7d7b3110` | (the build before `?bool $flipped`: Game.php `01da169..77541ba`) | |
+| `p1-9a-rename.diff` (against HEAD) = `p1-9a-smoke-v2.diff` | 351 | 17,990 | `152d83dc2c74fd8f968d080a5e0d1ab75d98223260be37cc038a69377deef511` | action.php `1dcc71b..3afa4be`; js `f860f13..cc0813c`; Game.php `01da169..fdeb275`; states `c603b7f..9df7b9d` | 4 files, 73 insertions, 125 deletions |
+| `p1-9a-b3.diff` (against the rename) | 34 | 1,702 | `df0bee390f5e0684b287b917db0c6cfc41d300c10a3ada963ee857b5a2b986d3` | js `cc0813c..29b0f55`; Game.php `fdeb275..6aab96d` | 2 files, 2 insertions, 3 deletions |
+| `p1-9a-name.diff` (against the B3 state) | 76 | 4,846 | `86c7ee7c1d728140128fe083edc13b748a71a71e32fa8f356ec2d43a8ae50000` | Game.php `6aab96d..a75cda5` | 1 file, 8 insertions, 8 deletions |
+| `p1-9a-all.diff` (`git diff HEAD`) | 431 | 23,057 | `caa0b47260967aa817f033482c17e881c3eac29cdfbca0d3c568685116e34419` | action.php `1dcc71b..3afa4be`; js `f860f13..29b0f55`; Game.php `01da169..a75cda5`; states `c603b7f..9df7b9d` | 4 files, 81 insertions, 134 deletions |
+
+(Line counts are newlines; the diffs are LF.) `git diff HEAD` of the real working tree has the same bytes as `p1-9a-all.diff`. The rename diff and the v2 smoke diff are the same file.
+
+The messages (LF; each ends with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; subjects as the prompt's §8 gives them, word for word). Jonathan approved the diffs and the messages as they are, "for session 2's commits" (message 4), and said not to change them:
+- `p1-9a-msg-1.txt`: 52 lines, 3,184 bytes, SHA-256 `9d7a960f2db72eff1d3a10e798aced07c45c077d0d164a233c78038974063118`.
+- `p1-9a-msg-2.txt`: 18 lines, 1,000 bytes, SHA-256 `576f68cf47238203ce86a009e1cd876db247fc9198e3e11f2d5b52bad698e4de`.
+- `p1-9a-msg-3.txt`: 27 lines, 1,541 bytes, SHA-256 `85b7693c820e82fc5175e7fd632728247ae0dd6a0189cb593cb92269cef071f9`.
+
+**Not played, and why**
+- **The steal's tucked branch** (`tucked_card_type` set, `selected_resource` empty), **an absent `flipped`, and an absent steal string:** the harness and the static checks cover them. The playtest plays the steal once, from a board card.
+- **The decision 6 refusals:** the harness only; the playtest sends the accepted forms (`pitch_<hex>_border` was played in the smoke).
+- **Undeclared arguments (F3), a present `?string` through the framework (F2):** UNVERIFIED, as in P1.8.
+- **Dead entries:** none (above). **Existing tables:** not checked, by D12.
+- **The other five P1.9b actions** are not part of this step.
+
+**The rules check** (smoke and list v3): **no rules finding.** Pages checked in `RULES.md`: p. 5 (setup: no order is given for the character choice ("Each player selects a Character Mat"); the game asks in reverse turn order (`stNextCharacterSelect`, `activePrevPlayer` at `Game.php:5590`); Rack Up of 5 cards for each of two players), p. 6 (the three phases), p. 7 (climbing: the first Pitch on the bottom row; the Assets used are laid face up on the Asset Board and stay there; a Climbing card is drawn after the climb; resting), p. 8 (Climbing Cards: "you must choose the one you can fulfill", "Add Tokens to Pitches", taking a Card from another player's Asset Board and adding it to your hand or board, Technique Tokens) and p. 10 (the Follow Phase's Permanent Assets: 4 Cards of one type on the Asset Board earn a token; the cards may be discarded for it). `RULES.md` has no climbing card texts, so the options come from `material.inc.php` (cards 2, 9, 19, 25 and 28). `RULES_CHECK.md`'s R-3 (players who rested still take part in the Follow Phase's step 2) matches the list's instruction that a player who rested is still offered tokens.
+
+**The playtest list.** Final version **v3** (`C:\BGA Studio\p1-9a-playtest-v3.md`, 162 lines, 8,871 bytes, SHA-256 `914107179682afa12db758228880864e47dfba53749b9ef2204b334621e599f5`), approved by Jonathan (message 5) as the list for session 2 and this entry. v1 (156 lines, 8,689 bytes, `66862d8b5aea7af71875cde73c9bb5af44c1848cb69623c90b32f80e0711e2e8`) and v2 (162 lines, 8,871 bytes, `650f0bc0317cfbbd186ffa34358e4cdd489d400c4f33487eba01dc47102f3b71`) are kept. v1 → v2 (message 4, edits 1–5): the turn-order line (rounds 1, 3 and 5); the new "Every Follow Phase" section and its report; S8 retitled "…the first time both players are offered them", with "This can come before S6 or S7." and its first two bullets, rounds 4–5 bullet and no-token report line removed; the rounds 4–5 bullet moved to the end of S7; W selects Pain Tolerance in S6. v2 → v3: line 1 only ("v1" → "v3"); checked with `diff`.
+
+The list's route, for the record: round 1, Z (The Overstoker, target Crack) climbs with card 2 (state 27); W (Rope Gun, target Face) climbs with card 28 (state 29). Round 2, W climbs with card 19 after `debug_stackSummitBeta("3,5")` (state 30); Z climbs with card 25 (state 28). Round 3, Z climbs with card 9 (state 23, then 31 for Z, then 31 for W); W climbs with card 28. S8 comes at the first Follow Phase that offers a token to both players (it can be right after S5), with Z taking a Crack token and W a Face token (state 42, both players, different choices). The reports ask for each request's URL in full.
+
+**What session 2 does**
+1. After Jonathan's Studio playtest of list v3 (G1 first: the four files' sizes and any red banner), make the three code commits on top of the HEAD it finds, from `p1-9a-rename.diff`, `p1-9a-b3.diff` and `p1-9a-name.diff` (the diffs are against `14c0811`; the code files are unchanged since, and the `docs:` commit of this entry touches only docs), with `p1-9a-msg-1.txt`, `p1-9a-msg-2.txt` and `p1-9a-msg-3.txt`, and check each staged diff against the diff it came from.
+2. Closing docs: the status of P1.9a in `MIGRATION_PLAN.md`, a "done" entry in `progress.md` with Jonathan's playtest results, and `TODO.md` only for new findings.
+3. Then P1.9b (its own prompt): `confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag` (decision 2) and `confirmRiskSummitBeta`, with T26.
+
+**The playtest list v3**, in full:
+
+~~~~markdown
+# P1.9a playtest list v3
+
+## Before you start
+
+- Save each tab's console (Z and W) from the start of the table, as .log files, before closing any tab.
+- In each tab, open DevTools before the table starts and **keep DevTools open in both tabs for the whole game**.
+  - In each tab's Console settings, tick "Keep log" (Chrome's current name for what was called "Preserve log" there).
+  - In each tab's Network tab, tick "Preserve log".
+- Write down every debug call you make, any refused debug call, and any save you restore.
+- After a successful debug call, press F5 in the other tab before acting in it.
+- If an error banner appears ("Unexpected error", "This game action is impossible right now", or any other), stop and copy its full text.
+- On the whole table, report any console error, any `[FA …]` warning, and any raw `${...}` in the log.
+- Never use a Summit Beta token, a Permanent Asset token or a Water or Psych substitution to pay for a Pitch. The Overstoker never uses the Psych substitution.
+- Known problem, not caused by this step: after a climb that draws "Chopped bolts" (S2), the game log has no line naming the drawn Climbing card. Don't report it.
+- Statistics and scores are in phpMyAdmin. Run these wherever a step says "queries":
+  ```
+  SELECT stats_player_id, stats_type, stats_value FROM stats WHERE stats_type IN (81,82,83,84) ORDER BY stats_player_id, stats_type;
+  SELECT player_id, player_score, player_score_aux FROM player;
+  ```
+  - `permanent_gear_assets` (81), `permanent_face_assets` (82), `permanent_crack_assets` (83), `permanent_slab_assets` (84)
+
+---
+
+## G1. Deploy
+
+- Deploy `modules/php/Game.php`, `states.inc.php`, `firstascent.action.php` and `firstascent.js`.
+
+> **Report**
+> - Sizes on Studio:
+>   - `Game.php` 361,746 bytes, 6,677 lines
+>   - `states.inc.php` 16,715 bytes, 333 lines
+>   - `firstascent.action.php` 2,772 bytes, 89 lines
+>   - `firstascent.js` 739,830 bytes, 13,497 lines
+> - Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
+
+---
+
+## Table (2 players, no spectator)
+
+W is the player asked to choose a character first. Z chooses second and is first in round 1. Write down who is who.
+
+- Z plays The Overstoker. Z's target type is Crack.
+- W plays Rope Gun. W's target type is Face.
+- Z goes first in rounds 1, 3 and 5, W goes first in rounds 2 and 4.
+
+Save both consoles (Z and W) as .log files before closing any tab.
+
+### How every climb goes
+
+- Look at the Pitches the player may climb: not occupied, not climbed before by that player, and following the movement rules (a first Pitch must be on the bottom row). Don't pick The Trifecta.
+- Pick the one that lays the most cards of the player's target type. A Pitch's Any Skill slot counts, so pay it with the target type.
+- `debug_giveAssets(player, "…")` the player everything the Pitch needs, plus 1 more card of the target type. Crack is 1–7, Slab 8–14, Face 15–21, Gear 22–37. Put it right before the climb.
+- `debug_stackClimbingDeck("<card>")`, with the card the step names.
+- The player pays with cards, and confirms the climb.
+- Rest only if the player can't afford any Pitch. After a rest, take 5 Assets in the Rerack, Water or Psych if needed, otherwise cards of the target type. The card meant for that climb waits for the player's next climb.
+- In every Rerack, take what the game offers. Never use a Summit Beta token.
+
+### Every Follow Phase
+- If only one player is offered Permanent Asset tokens, that player presses Confirm with no token selected. Write down who, and in which round.
+- The first time both players are offered tokens, play S8 there, then go on with the next step.
+- After S8, in every later Follow Phase, a player offered tokens presses Confirm with no token selected.
+
+> **Report**
+> - For each Confirm with no token selected: who, the round, and the request from that player's Network tab as the full URL.
+
+### S1. New table, characters and Rack Up
+- Create the table.
+- Before anyone chooses a character: `debug_setAvailableCharacters("5,1")`. Press F5 in the other tab.
+- W picks Rope Gun and confirms. Z picks The Overstoker and confirms.
+- Z takes 5 cards, in any mix of The Spread and the deck, and confirms.
+- W takes 5 cards, in any mix, and confirms.
+
+> **Report**
+> - Any error, in either tab.
+
+### S2. Round 1, Z climbs with "Chopped bolts"
+- Z climbs as in "How every climb goes", with `debug_stackClimbingDeck("2")`.
+- Z is asked to select an Asset Token. Z selects the Gear token and presses Confirm.
+- Z selects a Pitch that neither player will climb soon (any Pitch in the top row) and presses Confirm.
+
+> **Report**
+> - **The request of the last Confirm, from the Network tab of Z's tab, as the full URL.**
+> - The Pitch Z chose (its position on the board), and whether it shows the Gear token in Z's tab and in W's tab.
+> - The log line, in both tabs. It names Z.
+> - The state at the end: whose turn it is.
+> - Any error.
+
+### S3. Round 1, W climbs with "Hecked up the sequence"
+- W climbs as in "How every climb goes", with `debug_stackClimbingDeck("28")`.
+- W chooses the second option (add 1 Card from your hand onto your Asset Board).
+- W selects the extra Face card and presses Confirm.
+
+> **Report**
+> - **The request of the Confirm, from the Network tab of W's tab, as the full URL.**
+> - Whether the card is on W's Asset Board in W's tab and in Z's tab.
+> - The log line, in both tabs. It names W.
+> - Any error.
+
+### S4. Round 2, W climbs with "Hangry partner"
+- Before W climbs: `debug_stackSummitBeta("3,5")`. Press F5 in Z's tab.
+- W climbs as in "How every climb goes", with `debug_stackClimbingDeck("19")`.
+- W chooses the second option (draw 2 Summit Beta Tokens; keep 1 and give the other to another player).
+- W selects one of the two tokens, presses Confirm, selects Z as the opponent and presses Confirm.
+
+> **Report**
+> - **The request of the last Confirm, from the Network tab of W's tab, as the full URL.**
+> - The two tokens W was offered, the one W kept and the one Z got.
+> - The log line in W's tab and in Z's tab. Both name W.
+> - Z's Summit Beta tokens and W's, in each tab.
+> - Any error.
+
+### S5. Round 2, Z climbs with "Partner has a meltdown"
+- Z climbs as in "How every climb goes", with `debug_stackClimbingDeck("25")`. Z needs at least 1 Psych left after the climb.
+- Z chooses the second option (lose 1 Psych and take 1 Card from another player's Asset Board, then add it to your hand).
+- Z selects a card on W's Asset Board that is not a Face card (any card if W has only Face cards) and presses Confirm.
+
+> **Report**
+> - **The request of the Confirm, from the Network tab of Z's tab, as the full URL.**
+> - The card Z took, and whether it left W's Asset Board in both tabs.
+> - Z's Psych before and after.
+> - The log line, in both tabs. It names Z.
+> - Any error.
+
+### S6. Round 3, Z climbs with "Benighted"
+- Z climbs as in "How every climb goes", with `debug_stackClimbingDeck("9")`.
+- Z chooses the second option (you and another player gain Technique Tokens of your choice).
+- Z selects W as the opponent and presses Confirm.
+- Z selects a Technique Token (Power) and presses Confirm.
+- W is then asked to choose. W selects a Technique Token (Pain Tolerance) and presses Confirm.
+
+> **Report**
+> - **The request of each of the two Technique Token Confirms, from the Network tab of Z's tab and of W's tab, as full URLs.**
+> - The log line of each, in both tabs. The first names Z, the second names W.
+> - Which token each player got, in both tabs.
+> - Whose turn it is at the end, and the state.
+> - Any error.
+
+### S7. Round 3, W climbs
+- W climbs as in "How every climb goes", with `debug_stackClimbingDeck("28")`. W chooses the second option and adds the extra Face card to the Asset Board, as in S3.
+- If S8 hasn't happened by the end of round 3, play rounds 4 and 5 with every climb as in S7 (`debug_stackClimbingDeck("28")`, second option, the extra target-type card onto the Asset Board). If S8 still hasn't happened by the end of round 5, write "not reached".
+
+> **Report**
+> - Any error.
+
+### S8. Permanent Asset tokens, the first time both players are offered them
+This can come before S6 or S7.
+- Z selects 1 Crack token, W selects 1 Face token, and each confirms. Write down the order they confirmed in.
+- Queries, right after both have confirmed.
+
+> **Report**
+> - **The request of each Confirm that selected a token, from the Network tab of Z's tab and of W's tab, as full URLs.**
+> - The log line for the tokens, in both tabs.
+> - Each player's Asset Board in both tabs: the token it holds and the cards that were turned in.
+> - The queries' results.
+> - The state and the phase after both confirmed.
+> - Any error.
+
+### S9. End
+- Stop the table. Save both consoles as .log files before closing any tab.
+
+> **Report**
+> - Both consoles: any error or warning.
+~~~~
+
+**Jonathan's messages to this session, quoted in full** (his messages only: the prompt, the stop A review, the smoke results, the stop B review, the message that approved list v3 and asked for the docs, and the docs review. The reports above and below are mine and are not quoted.)
+
+*Message 1 (the prompt):*
+
+> Machine: laptop. Repo: C:\BGA Studio\firstascent. Work folder: C:\BGA Studio\.
+>
+> # P1.9a, session 1 of 2: autowired actions, group 4a
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`, one step per session.
+>
+> This session runs **P1.9a**, the first half of P1.9 "Autowired actions" (`MIGRATION_PLAN.md`, "P1.6–P1.9 Autowired actions"), which I have split in two (§3, decision 1). This is session 1 of 2. It **may change code** in these four files only, and only as §5 describes:
+> - `modules/php/Game.php`
+> - `states.inc.php`
+> - `firstascent.action.php`
+> - `firstascent.js`
+>
+> `modules/php/UtilTrait.php`, `modules/utils.js`, `material.inc.php` and `_ide_helper.php` are read only. If the reading finds a reason to change another file, stop and ask.
+>
+> Docs this session may edit:
+> - `misc/docs/progress.md`: a new entry at the top (§10).
+> - `misc/docs/MIGRATION_PLAN.md`:
+>   - in the "P1.6–P1.9 Autowired actions" section: the steps table's P1.9 row split into P1.9a and P1.9b (decision 1), and a new "P1.9a status" line with its notes (§10);
+>   - outside that section, one dated note on P1.10's scope line about `confirmLuckyChalkbag`'s unused parameter, saying that P1.9b removes it (decision 2).
+>   - Nothing else in the file.
+> - `misc/docs/TODO.md`: only to record a new finding, in an existing entry if one fits. Nothing else in the file.
+>
+> Files outside the repo go in `C:\BGA Studio\`, with names starting `p1-9a-`. Put scripts, the harness and the scratch clone in `C:\BGA Studio\p1-9a-harness\`. You may read, and copy from, `C:\BGA Studio\p1-8-harness\` (and any `p1-6-harness` or `p1-7-harness` folder on this machine); don't change anything in them.
+>
+> **Git:**
+> - No code is committed in this session. At the end, the whole change (all three commits' worth) is in the working tree, uncommitted, with nothing staged. Session 2 makes the three code commits after my Studio playtest.
+> - The only commit is the `docs:` commit of §10, staged by explicit path, made and pushed on my approval of the docs.
+>
+> No deploy (I deploy), and nothing on the BGA Production site. No installs without my confirmation (PHP 8.4 CLI is available; node is not). Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** this session runs on Sonnet 5.5 at High effort. Record both in the entry.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is on). `dbmodel.sql` is LF in the working copy: never check it out, restore it or reset it.
+> - Edit files by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at. Lines in this prompt are at HEAD `14c0811`.
+> - Count calls with PHP's tokenizer (`token_get_all`), not `grep -c`.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred].
+> - After every PHP edit, run `php -l` on the changed PHP files and `php misc/tests/technique_matching.php modules/php/Game.php`.
+>
+> ## 2. Read first
+>
+> - `misc/docs/progress.md`: P1.8's two entries ("2026-11-26 … in progress, session 1" and "2026-11-27 … done"), and P1.6's "in progress, session 1" entry. P1.9a follows P1.8's method: the direct-entry shape and the B3 `fix:` (P1.6, `actRest`), the type rule, decision 5's space/underscore rule, the names check, the harness, the static checks and the stacked diffs.
+> - `misc/docs/MIGRATION_PLAN.md`, "P1.6–P1.9 Autowired actions": the shared shape, the type-rule note, P1.7's and P1.8's notes, "Done when" and "Playtest".
+> - `misc/docs/PROCEDURES.md`, "Playtest lists" (G1's banner line and "Preserve log" in the Console are new since `14c0811`), and `misc/docs/BGA_PITFALLS.md`, "Studio file hygiene".
+> - The framework docs in `misc/docs/bga/current/game-files/`: `Main game logic_ Game.php - Board Game Arena.md` (autowired actions, the parameter attributes, and the magic parameters, about line 801: `int $activePlayerId` for ACTIVE_PLAYER states only, `int $currentPlayerId` for MULTIPLE_ACTIVE_PLAYER states), and the Game.js doc's `performAction` section.
+>
+> ## 3. My decisions for P1.9a
+>
+> 1. **P1.9 is split.** P1.9a (this step): `confirmAddTokenToPitch`, `confirmAssetToAssetBoard`, `confirmStealFromAssetBoard`, `confirmChooseSummitBetaToken`, `confirmChooseTechniqueToken` and `confirmPermanentAssets`. P1.9b (the next step): `confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag` and `confirmRiskSummitBeta`, with T26. Stop rule as in P1.8: if any value cannot be rebuilt, from typed parameters, exactly as `action.php` handed it to `Game.php` (types included), stop and report.
+> 2. **Decided for P1.9b, not done here; record it in the plan notes (§10).** `confirmLuckyChalkbag`'s entry will take no argument, and the client will stop sending `current_face`. The client sends `current_face`; `action.php:141–149` also reads `button`, which the client never sends, and passes `($button, $current_face)`. The body (`Game.php:4896`) takes one parameter, `$current_face` (so it receives `button`'s null), and never uses it: the reroll makes its own roll.
+> 3. **One shape: direct entries (P1.6's).** No P1.9a body is called from inside the class (recheck). Each becomes a public `actX`, loses its inner `$this->checkAction(...)`, and does any type conversion at the top of the method.
+> 4. **`possibleactions`:** each of the six is renamed in its one state, 6 renames in all: 27 `addTokenToPitch`, 28 `stealFromAssetBoard`, 29 `addAssetToAssetBoard`, 30 `chooseSummitBetaToken`, 31 `chooseTechniqueToken`, 42 `choosePermanentAssets`. P1.9b's names in the same states stay as they are. Notification names (`confirmAddTokenToPitch`, `confirmChooseSummitBetaTokenPlayer` and the rest) are not actions and are unchanged.
+> 5. **The type rule** (P1.8's decision 4): each value reaches the body with exactly the type and value `action.php` gave it.
+>    - `AT_posint` → `#[IntParam(min: 0)] int`, turned back into a string with `strval`.
+>    - `AT_alphanum` → `#[StringParam(alphanum: true)] string`, except under decision 6.
+>    - `AT_bool` (`flipped`) → `bool`.
+>    - `AT_numberlist` (`gained_assets_str`) → `#[IntArrayParam]`, rebuilt as `action.php` gave it: `[]` when the raw string was exactly `'0,0,0,0'`, otherwise the exploded list of strings. §5.2 confirms what the client can send, so the rebuild matches for every case.
+>    - A value the client may leave out becomes an optional parameter whose default gives what `action.php` gave for a missing argument.
+>    - No validation that `action.php` didn't make.
+> 6. **The space/underscore rule** (P1.8's decision 5): a value that can contain a space or an underscore is a plain `string`, checked on entry with `'/^[0-9a-zA-Z_ ]*$/D'` and refused with `throw new \Bga\GameFramework\SystemException("Bad value for: <name>");`. The values I know of:
+>    - `selected_pitch_id`: the id of the selected pitch's border element, `pitch_<hex>_border` (`firstascent.js:1333–1337`, `:3311`);
+>    - `technique_token_type`: the button's id minus `_button`, which includes `pain_tolerance` (`:2785`).
+>
+>    §5.2 checks every other string value the same way: `asset_token_type`, `pitch_type_arg`, `selected_resource`, `tucked_card_type` and both `opponent_id`s.
+> 7. **`opponent_id` gets no other validation** (D7), as in P1.8's decision 6.
+> 8. **Three code commits**, in this order:
+>    1. `struct:` the rename: the six entries, the 6 renames in `states.inc.php`, the six `action.php` methods deleted, and the six client call sites moved to `this.bga.actions.performAction('actX', …)`. In this commit, `actConfirmPermanentAssets` still takes the client's id: `#[StringParam(alphanum: true)] string $player_id`.
+>    2. `fix:` B3 for `confirmPermanentAssets`: `actConfirmPermanentAssets(int $currentPlayerId, …)` with `$player_id = strval($currentPlayerId);` on entry. State 42 is `multipleactiveplayer` (`states.inc.php:249`), so the magic parameter is `$currentPlayerId`, not `$activePlayerId`. The body uses `$player_id` as a key into the `gained_permanent_assets` global, for `playerScoreAux->inc` and for `setPlayerNonMultiactive` (`Game.php:4762–4780`). The client stops sending `player_id` (`firstascent.js:5227`, `:5247`).
+>    3. `struct:` the names (decision 9).
+> 9. **The names (commit 3).** There are 8 `getActivePlayerName()` calls in these bodies: 1 in `confirmAddTokenToPitch`, 2 in `confirmAssetToAssetBoard`, 2 in `confirmStealFromAssetBoard`, 1 in `confirmChooseSummitBetaToken`, 2 in `confirmChooseTechniqueToken`, and none in `confirmPermanentAssets`.
+>    - The four bodies that set `$player_id = $this->getActivePlayerId()` (`:4294`, `:4362`, `:4611` and again `:4633`, `:4687`) use `$this->getPlayerNameById(intval($player_id))`.
+>    - `confirmAddTokenToPitch` never sets `$player_id`. Its call (`:4278`) becomes `$this->getPlayerNameById(intval($this->getActivePlayerId()))`, with no signature change, as P1.8 did for `confirmCrimperClimbingCard`.
+>    - Before replacing any call, check that it names the same player that `getActivePlayerName()` did. Reuse `p1-8-names-check.php`. If any call could name a different player, stop and report before editing it.
+> 10. **No replay check (F13):** confirm from the diff that no notification's arguments change, as P1.8 did.
+> 11. **No existing-table check** (D12).
+> 12. **A smoke stop (stop A)** after commit 1's change, before commits 2 and 3 (§6).
+> 13. **Testing:** the harness with mutants, the static checks, the smoke stop, and one Studio table on the final code (§9).
+>
+> ## 4. Facts gathered by the design discussion (recheck them)
+>
+> These were read at `14c0811`, not run. Check each one, and say in the entry where you agree and where you don't.
+>
+> - **`action.php`** (`firstascent.action.php`):
+>   - `confirmAddTokenToPitch` `:34`: `asset_token_type`, `pitch_type_arg` and `selected_pitch_id`, all alphanum.
+>   - `confirmAssetToAssetBoard` `:45`: `selected_resource` alphanum.
+>   - `confirmStealFromAssetBoard` `:54`: `selected_resource`, `tucked_card_type` and `opponent_id` alphanum; `flipped` bool.
+>   - `confirmChooseSummitBetaToken` `:66`: `selected_token_id`, `opponent_token_id` and `opponent_id`, all posint.
+>   - `confirmChooseTechniqueToken` `:77`: `technique_token_type` alphanum.
+>   - `confirmPermanentAssets` `:86`: `player_id` alphanum; `gained_assets_str` numberlist, `'0,0,0,0'` gives `[]`, otherwise exploded.
+> - **The bodies** (`modules/php/Game.php`): at `:4261`, `:4292`, `:4360`, `:4608`, `:4684` and `:4762`, each with its own `checkAction` on the next line. No internal callers.
+> - **The states:** 27–31 are `activeplayer`; 42 is `multipleactiveplayer`.
+> - **The client** (`firstascent.js`), the `ajaxcall` sites: `:4934`, `:4966`, `:5051`, `:5125`, `:5166` and `:5246`.
+>   - `asset_token_type` is the button's id minus `_button`: `gear`, `face`, `crack` or `slab` (`:2690–2714`, `:4881`).
+>   - `selected_resource` comes from `.slice(-3).replace(/^\D+/g, '')` (`:4963`). In the steal handler it starts as `''` and is set only if a resource is selected (`:5027`, `:5034`).
+>   - In the steal handler, `tucked_card_type` has its underscores stripped (`:5043`), and `opponent_id` is `split('_').pop()` of an element id (`:5035`, `:5045`).
+>   - `confirmChooseSummitBetaToken`'s `opponent_id` is the `.selected_opponent` element's id (`:5122`).
+>   - For permanent assets, `player_id` is `this.player_id` (`:5227`), and `gained_assets_str` is four counts joined by `toString()` (`:5240`).
+> - **Tokenizer counts at `14c0811`:**
+>   - `Game.php`: `getActivePlayerName` 17, `getPlayerNameById` 52, `getActivePlayerId` 30, `checkAction` 11.
+>   - `UtilTrait.php`: 0, 1, 4 and 0.
+>   - `firstascent.js`, by `grep -o`: `ajaxcall(` 11, `performAction(` 15.
+> - **Expected after commit 3:**
+>   - `Game.php`: `getActivePlayerName` 9 (6 in P1.9b's actions, 3 in P2's state functions), `getPlayerNameById` 60, `getActivePlayerId` 31, `checkAction` 5.
+>   - `UtilTrait.php` unchanged.
+>   - `firstascent.js`: `ajaxcall(` 5, `performAction(` 21.
+>
+>   If a count differs, explain why before going on.
+> - **Still UNVERIFIED from P1.8:** F3 (whether autowiring refuses undeclared arguments) and F2.
+>
+> ## 5. Start check, the reading, and the change
+>
+> ### 5.1 Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `14c0811068582f5e5cd6a327bbf60edaf327b005` (`docs: Studio's new upload model and scan; playtest-list rules for the banner and preserved consoles`), with parent `c2a1318`, level with `origin/main`. Nothing is staged, and the working tree is clean.
+> - The working-tree blobs (`git hash-object`) and CRLF sizes:
+>
+>   | File | Blob | CRLF bytes | Newlines |
+>   |---|---|---|---|
+>   | `modules/php/Game.php` | `01da169e049c105a18fae6bccbc3a14fec7f0f7e` | 359,509 | 6,646 (no final newline) |
+>   | `modules/php/UtilTrait.php` | `881d21a56b04444f26d0b6a342f6826c39c051f7` | 79,738 | 1,594 (no final newline) |
+>   | `states.inc.php` | `c603b7ff321fd799942f276dd36d0e101df1cd55` | 16,697 | 333 |
+>   | `firstascent.action.php` | `1dcc71b90527c80a1290ddec5cd4de6c90837b30` | 5,255 | 157 |
+>   | `firstascent.js` | `f860f13fe1aad8b9cc5997af337a84dac3767a2e` | 740,901 | 13,511 (no final newline) |
+>   | `modules/utils.js` | `8a0a442d06ef3208228a803a269d853ee3b52a87` | 229,085 | 4,986 (no final newline) |
+>
+> - `dbmodel.sql`: LF, 2,130 bytes.
+> - If anything differs, stop and report. Otherwise go on to §5.2 without waiting.
+>
+> ### 5.2 The reading (before any code; decision 1's stop rule)
+>
+> Read the code, and record the results in the entry with line numbers:
+> - For each of the six, the client's payload: what each value can be, where it's built, and whether it can be empty, absent or `undefined`. Note whether it can contain a space, an underscore, a leading zero or a trailing comma. Follow each value to where it's set, as far as needed.
+> - For each value, the form the entry will take (decision 5 or 6), and why.
+> - From which states the client actually sends each action. List any others as dead entries for P1.10.
+> - How the playtest can reach each action's state on Studio with the debug functions (`UtilTrait.php`): which climbing cards (by type arg, from `material.inc.php`) and options lead to states 27–31, and how a game reaches state 42.
+>
+> **Stop and report**, before writing code, if:
+> - any value can't be rebuilt exactly;
+> - the client sends a value that no form of decision 5 or 6 reproduces;
+> - or a fact in §4 is wrong in a way that changes the change.
+>
+> Otherwise go on.
+>
+> ### 5.3 The change
+>
+> Make the change as §3 describes, one commit's worth at a time:
+> 1. Write commit 1's state, and keep a snapshot of it in `p1-9a-harness\state1\`. Then stop A (§6).
+> 2. After my stop A review, write commit 2's state (snapshot in `state2\`), then commit 3's.
+> 3. Keep everything outside the six methods, the 6 `possibleactions` entries, the six `action.php` methods and the six client handlers byte-identical to HEAD.
+> 4. If a handler's local becomes unused after the move to `performAction`, remove it and say so. Change nothing else in the handlers.
+>
+> ## 6. Stop A (the smoke)
+>
+> After commit 1's change:
+> - Write `p1-9a-smoke.diff` (`git diff HEAD`) and a smoke list, `p1-9a-smoke-v1.md`, following `PROCEDURES.md`'s "Playtest lists". Keep it short: one table with 2 players, and a G1 deploy step with the four files' expected sizes and editor lines, then the banner line.
+> - The smoke plays `actConfirmAddTokenToPitch`, whose `selected_pitch_id` always holds underscores. Its report asks for the request's URL in full. Reach it with `debug_stackClimbingDeck`, checked against `RULES.md` first.
+> - Report §5.1, §5.2's results, the change so far and the smoke list, then wait. I'll review, deploy and play it, and send my results and the consoles.
+>
+> ## 7. The harness and the static checks
+>
+> Build them on P1.8's (copy what fits from its folder):
+> - **Old side:** HEAD's `firstascent.action.php`, loaded as it is (`git show`), on the legacy `getArg` stub, with a recorder for `$this->game`.
+> - **New side:** the values each body works with after its entry's conversion, as P1.6 did. Compare the method name and the values with `===`, keys, order and types included. Run the harness at each commit state (stages 1, 2 and 3).
+> - **Cases:**
+>   - every value empty, absent (where the framework omits it) and present;
+>   - single-, two- and three-digit ids;
+>   - every asset type and every technique type;
+>   - the steal with and without a selected resource, and with each tucked type;
+>   - `flipped` true and false;
+>   - `gained_assets_str` as `[0,0,0,0]`, single non-zero counts, several non-zero counts and two-digit counts;
+>   - `actConfirmPermanentAssets` against the client's id (stage 1) and against `strval($currentPlayerId)` (stages 2 and 3);
+>   - seeded joint cases.
+> - **The check of decision 6,** for each value it covers: accepted values passed correctly, and each of these refused with exactly `Bad value for: <name>`: a hyphen, a comma, quotes, `<`, `é`, a tab, `.`, `;`, and a final or leading newline.
+> - **The signatures,** by reflection.
+> - **Static checks,** in the manner of P1.8's, at each stage:
+>   - `states.inc.php` equals HEAD with the 6 renames and nothing else;
+>   - `action.php` equals HEAD with exactly the six methods cut out;
+>   - each body equals HEAD's body with only the expected changes;
+>   - outside the changed methods, `Game.php` equals HEAD;
+>   - the notification names are unchanged;
+>   - the tokenizer counts of §4;
+>   - every `act*` name in `possibleactions` is a method of `Game.php`;
+>   - `UtilTrait.php` and `modules/utils.js` are unchanged;
+>   - the client outside the six handlers equals HEAD, with one `performAction` per action, each payload holding exactly the entry's declared keys, and no `player_id` left in the permanent-assets handler at stages 2 and 3;
+>   - the four files are pure CRLF.
+> - **Mutation test:** one mutant or more per conversion. Examples: a dropped `strval`, the `'0,0,0,0'` case broken, a swapped pair of arguments, a changed default, decision 6's check removed or loosened, `D` dropped, the B3 `strval` dropped, `$activePlayerId` in place of `$currentPlayerId`. Each mutant must be killed, and the unmutated control must pass.
+>
+> ## 8. The diffs and the commit messages
+>
+> Build the stacked diffs in a scratch clone (`p1-9a-harness\scratch-repo`), one commit per state, so the real repo's object store is untouched. Then check that applying them in order to a fresh clone gives a staged diff identical, byte for byte, to `p1-9a-all.diff`.
+>
+> - `p1-9a-rename.diff` (against HEAD), `p1-9a-b3.diff` (against the rename), `p1-9a-name.diff` (against the B3 state) and `p1-9a-all.diff` (`git diff HEAD`).
+> - `p1-9a-msg-1.txt`, `p1-9a-msg-2.txt` and `p1-9a-msg-3.txt`: LF, each ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`, with these subjects:
+>   1. `struct: autowired actions, group 4a: confirmAddTokenToPitch, confirmAssetToAssetBoard, confirmStealFromAssetBoard, confirmChooseSummitBetaToken, confirmChooseTechniqueToken, confirmPermanentAssets (P1.9a)`
+>   2. `fix: confirmPermanentAssets takes the current player's id from the framework, not the client (P1.9a, B3)`
+>   3. `struct: the active player's name from getPlayerNameById in five autowired actions (P1.9a)`
+> - Give each file's lines, bytes, SHA-256, `index` lines and `--stat`, in a table like P1.8's.
+>
+> ## 9. Stop B (the playtest list)
+>
+> Write `p1-9a-playtest-v1.md`, following `PROCEDURES.md`'s "Playtest lists". Check the rules first, as it says.
+> - **One table, 2 players, no spectator.**
+> - **Each of the six played once, on the final code,** from the state the client sends it from:
+>   - `actConfirmAddTokenToPitch` in 27;
+>   - `actConfirmStealFromAssetBoard` in 28;
+>   - `actConfirmAssetToAssetBoard` in 29;
+>   - `actConfirmChooseSummitBetaToken` in 30;
+>   - `actConfirmChooseTechniqueToken` in 31;
+>   - `actConfirmPermanentAssets` in 42, **by both players**, with different choices, so that each player's assets show the B3 fix's player.
+>
+>   The reports ask for each request's URL in full.
+> - **Don't add a step only to send a value with a space or an underscore.** If an action's path sends one anyway, ask for the request.
+> - **Not played, to be recorded in the entry:** the paths the harness and the static checks cover instead, and any dead entries, for P1.10.
+>
+> Report the harness results, the diffs and messages, the list and the rules check, then wait for my review. Any change to them goes in a new versioned file, never an overwrite.
+>
+> ## 10. The docs (on my approval of stop B)
+>
+> **`misc/docs/progress.md`:** a new entry at the top, titled "<date> (P1.9a, Autowired actions, group 4a: in progress, session 1)", using the day the session runs. Model it on P1.8's session 1 entry:
+> - the state at the end, with the final blobs and the expected Studio sizes;
+> - this grant (§1), quoted;
+> - my decisions (§3);
+> - the start check and §5.2's reading;
+> - the change;
+> - the smoke and what it showed;
+> - the harness, with its counts;
+> - the diffs and messages;
+> - what wasn't played, and why;
+> - the rules check, with page numbers;
+> - the playtest list, in full;
+> - what session 2 does;
+> - my messages to this session, quoted in full. Quote only mine, not your own reports.
+>
+> **`misc/docs/MIGRATION_PLAN.md`:** the P1.9 row split into P1.9a and P1.9b, the "P1.9a status" line and its notes (including decision 2 for P1.9b, and this step's dead entries for P1.10), and the dated note on P1.10's scope line (§1).
+>
+> Write the docs diff (`p1-9a-docs.diff`) and stop for my docs review. Commit and push only on my approval, which will name the diff's SHA-256. Before pushing, check that:
+> - the commit touches exactly the docs files;
+> - its diff has the approved SHA-256;
+> - its parent is `14c0811`;
+> - `git status --short` shows only the uncommitted code change;
+> - `origin/main` hasn't moved.
+>
+> Finish by updating `misc/docs/progress.md` as above.
+
+*Message 2 (the stop A review):*
+
+> Stop A review of `C:\BGA Studio\p1-9a-smoke.diff` (SHA-256 4548F75E…7110). It was replayed on `14c0811`: it applies cleanly, the four sizes and editor lines match your G1 table, `php -l` is clean, and the counts are 17/52/30/5, `ajaxcall(` 5 and `performAction(` 21. Your forms for the steal's two strings and the `gained_assets` payload key are fine.
+>
+> Two items before I play the smoke, both in commit 1's state:
+>
+> 1. `actConfirmStealFromAssetBoard`: make `flipped` optional, `?bool $flipped = null`. The body never reads `$flipped` (the server takes it from `board_assets`), and `action.php` passed null when the value was missing, so a required `bool` could refuse a request the old code accepted. The client keeps sending it, as before. In the entry, record `$flipped` as an argument the body doesn't use, for later cleanup. Add harness cases with `flipped` absent, and a mutant that makes it required again.
+> 2. In the reading, confirm from `firstascent.js:5020–5052` and the code that enables its Confirm button that the steal is only sent after one of the two branches has set `opponent_id`, so it is never sent as `''`. If it can be `''`, stop and tell me before changing anything.
+>
+> Then:
+> - rerun harness stage 1 with the mutants. Replace the `state1\` snapshot, keeping the old one as `state1-v1\`;
+> - write `p1-9a-smoke-v2.diff` and `p1-9a-smoke-v2.md`. The list differs from v1 only in G1's `Game.php` size and lines;
+> - also record in the entry that you restored your four files with `git checkout` to rerun the stage-A script.
+>
+> Report v2's SHA-256 and G1 sizes, the harness counts and item 2's answer, then wait. I'll play v2.
+
+Note: the SHA-256 in message 2 ends …7110 as written; the SHA-256 of `p1-9a-smoke.diff` ends …3110 (full value in the diffs table above).
+
+*Message 3 (the smoke results):*
+
+> Smoke v2 results: passed. My report and both tabs' consoles are in `C:\BGA Studio\p1-9a-smoke-v2-results\`:
+> - `p1-9a-smoke-v2-results.txt` (1,522 bytes, SHA-256 d3b7e9f772889fe7bbcdfae0e3c8c70ff333c8bae12288c76ed6019786a804bd)
+> - `indianascones0.log` (W's tab, 7,338 bytes, SHA-256 d35c3946ba051b90d4b6d597d26f3d5137808b08f9a3103868c6d7dcb5745a11)
+> - `indianascones1.log` (Z's tab, 10,878 bytes, SHA-256 7791d65ebe4b7225d0c9e4b571b35f214b6c961875597c493b543f48d548a9d3)
+>
+> Check the hashes; if any differs, say so and use the files as they are. Record the smoke in the entry from my report, with these corrections and notes:
+> 1. My S2 line says W climbed Rebuffat's Arete. That's a slip: Z climbed. The request came from Z's tab (testuser 2369493), state 27 keeps the climber active, and character selection runs backwards, so W picking first made Z the starting player. Quote my line as written and record the correction beside it.
+> 2. The missing log line for the drawn climbing card is pre-existing at `14c0811`: the `drawClimbingCard` notification has an empty message (`Game.php:1816`), and the add-token log line (`:4276`) doesn't name the card. P1.9a doesn't change either. Record it as pre-existing, not a deviation.
+> 3. W's console (`indianascones0.log`) starts at `climbOrRest`, so it doesn't cover S1–S2, although I had "Keep log" checked in both tabs' Console settings before the game started. Cause unknown. Record it as a gap. S3 is covered in both tabs.
+> 4. Nothing in either console comes from the game: no errors, no `[FA …]` warnings, no raw `${…}`.
+>
+> Also record a new finding in `misc/docs/TODO.md` (in an existing entry if one fits): for the seven add-token climbing cards (type args 2, 6, 36, 41, 50, 54, 63), the game log never names the drawn card, while other climbing cards get "<card>: <player> chooses …" (`Game.php:2330`). I've decided the line should be added. It's not part of P1.9a, and it has no owning slice yet.
+>
+> I'm adding one edit to this session's docs grant: in `misc/docs/PROCEDURES.md`, "Playtest lists", change the Console instruction so it names the setting "Keep log" (Chrome's current label in the Console's settings; formerly "Preserve log"). Leave the Network tab's "Preserve log" as it is. Nothing else in the file. Include it in the `docs:` commit and the docs diff.
+>
+> Go ahead with §5.3 step 2:
+> - write commit 2's state (B3), snapshot it in `p1-9a-harness\state2\`, then commit 3's state (the names);
+> - run harness stages 2 and 3 with the mutants (including a dropped B3 `strval` and `$activePlayerId` in place of `$currentPlayerId`), the names check with positive controls, and the static checks at each stage;
+> - build the stacked diffs in the scratch clone and check them against `p1-9a-all.diff` as §8 says, and write the three messages;
+> - write stop B's list, `p1-9a-playtest-v1.md`, as §9 says. Say how the list reaches state 42 and why. In "Before you start", ask for "Keep log" in each tab's Console settings (Chrome's current name for what `PROCEDURES.md` calls "Preserve log" there), as well as "Preserve log" in each tab's Network tab, and ask me to keep DevTools open in both tabs for the whole game.
+>
+> Then report as §9 says (harness results, the tokenizer counts after commit 3, the diffs and messages with their table, the list and the rules check) and wait for my review. No commit, no docs yet.
+
+*Message 4 (the stop B review):*
+
+> Stop B review. I replayed your diffs on `14c0811`: the three apply in order and give a staged diff byte-identical to `p1-9a-all.diff`, the blobs (a75cda5, 9df7b9d, 3afa4be, 29b0f55) and G1's sizes and lines match, `php -l` and `technique_matching.php` pass, and the tokenizer counts are as you report.
+>
+> I approve, as reviewed, for session 2's commits:
+> - the diffs: `p1-9a-rename.diff` (SHA-256 152d83dc2c74fd8f968d080a5e0d1ab75d98223260be37cc038a69377deef511), `p1-9a-b3.diff` (df0bee390f5e0684b287b917db0c6cfc41d300c10a3ada963ee857b5a2b986d3), `p1-9a-name.diff` (86c7ee7c1d728140128fe083edc13b748a71a71e32fa8f356ec2d43a8ae50000) and `p1-9a-all.diff` (caa0b47260967aa817f033482c17e881c3eac29cdfbca0d3c568685116e34419);
+> - the messages: `p1-9a-msg-1.txt` (9d7a960f2db72eff1d3a10e798aced07c45c077d0d164a233c78038974063118), `p1-9a-msg-2.txt` (576f68cf47238203ce86a009e1cd876db247fc9198e3e11f2d5b52bad698e4de) and `p1-9a-msg-3.txt` (85b7693c820e82fc5175e7fd632728247ae0dd6a0189cb593cb92269cef071f9).
+> Don't change any of them.
+>
+> The playtest list needs a v2. Write `p1-9a-playtest-v2.md` from v1 (SHA-256 66862d8b5aea7af71875cde73c9bb5af44c1848cb69623c90b32f80e0711e2e8) with only these edits:
+>
+> 1. "Table": the turn-order line becomes "Z goes first in rounds 1, 3 and 5, W goes first in rounds 2 and 4."
+> 2. Right after "How every climb goes", a new section, before S1:
+>    ### Every Follow Phase
+>    - If only one player is offered Permanent Asset tokens, that player presses Confirm with no token selected. Write down who, and in which round.
+>    - The first time both players are offered tokens, play S8 there, then go on with the next step.
+>    - After S8, in every later Follow Phase, a player offered tokens presses Confirm with no token selected.
+>    with a report block: for each Confirm with no token selected, who, the round, and the request from that player's Network tab as the full URL.
+>    Why: a bottom-row Pitch lays at most 2 cards of one type, so W can hold 3 Face cards after round 1 (2 plus S3's extra card) and both players can reach 4 in round 2. S8 can then come right after S5, before S6.
+> 3. S8: title "S8. Permanent Asset tokens, the first time both players are offered them". Add one line at the top: "This can come before S6 or S7." Remove its first bullet ("Each Follow Phase, a player who holds…"), its second bullet (the one-player case, now in "Every Follow Phase"), its rounds 4–5 bullet (moved by edit 4) and its report line for Confirms with no token selected. Keep the rest as it is.
+> 4. At the end of S7's steps, a new last bullet: "If S8 hasn't happened by the end of round 3, play rounds 4 and 5 with every climb as in S7 (`debug_stackClimbingDeck("28")`, second option, the extra target-type card onto the Asset Board). If S8 still hasn't happened by the end of round 5, write "not reached"."
+> 5. S6: W selects Pain Tolerance instead of Balance, in the step and in the report ("Which token each player got"). Its request URL is already asked for.
+>
+> Nothing else changes. Report v2's lines, bytes and SHA-256 and its diff against v1, then wait. No docs yet.
+
+*Message 5 (list v3 and the docs):*
+
+> v2 reviewed: its diff against v1 is exactly my edits 1–5, and your note on edit 5 is right.
+>
+> One leftover: line 1 still reads "# P1.9a playtest list v1". Write `p1-9a-playtest-v3.md` from v2 (SHA-256 650f0bc0317cfbbd186ffa34358e4cdd489d400c4f33487eba01dc47102f3b71) with line 1 changed to "# P1.9a playtest list v3" and nothing else. Check that `diff` against v2 shows only line 1. If it does, I approve v3 as the playtest list for session 2 and the entry; quote v3 in full there. If anything else differs, stop and tell me.
+>
+> Then go ahead with §10: write the docs diff (`progress.md` entry, the `MIGRATION_PLAN.md` edits, the `TODO.md` finding and the `PROCEDURES.md` "Keep log" edit) and stop for my docs review. In your report, give v3's lines, bytes and SHA-256 with its diff against v2, and the docs diff's SHA-256. No commit yet.
+
+*Message 6 (the docs review):*
+
+> Docs review of `p1-9a-docs.diff` (SHA-256 4ea125e5ce07819f30e47d089e9e805aa6a6a68ee09841c60ce4794a5287f186). I replayed it on `14c0811`: it applies cleanly to the four files (676 insertions, 4 deletions), the list quoted in the entry is byte-identical to v3, and the facts I checked hold. Adding to the existing `TODO.md` entry was right.
+>
+> Four corrections. Write `p1-9a-docs-v2.diff` from v1 with only these edits:
+>
+> 1. `progress.md`, the "§4 facts" paragraph, the sentence on F3 and F2: describe F2 as P1.8 recorded it (a present `jesus_piece` through `?string`), and replace "the steal's two strings arrive as present empty strings in no smoke; the playtest's steal sends one of them" with: the client always sends both of the steal's strings, one as the empty string (your reading above). The playtest's S5 steal, from a board card, sends `tucked_card_type` as the empty string, so its request URL will be the first Studio record of how it is sent. How the framework hands it to the entry stays UNVERIFIED.
+> 2. `progress.md`, "The rules check": p. 5 gives no order for choosing characters ("Each player selects a Character Mat"). Replace "character choice in reverse order" with: no order is given for the character choice; the game asks in reverse turn order (`stNextCharacterSelect`, `activePrevPlayer` at `Game.php:5590`). The rest of the p. 5 item stays.
+> 3. `progress.md`, message 2's quote: keep it exactly as sent. Directly after it, add one line, not quoted: "Note: the SHA-256 in message 2 ends …7110 as written; the SHA-256 of `p1-9a-smoke.diff` ends …3110 (full value in the diffs table above)." (I rebuilt the v1 smoke diff from v2 and got your full hash, blob `77541ba` and 17,982 bytes.)
+> 4. `PROCEDURES.md`: "as well as "Preserve log" in the Network tab's (otherwise" becomes "as well as "Preserve log" in the Network tab (otherwise".
+>
+> Also quote this message in full as message 6, add its row to the status table, and add "the docs review" to the list of messages in the line that introduces the quotes.
+>
+> Nothing else changes. Report v2's lines, bytes and SHA-256, and the `diff` between the two docs diffs, then wait for my approval. No commit yet.
+
 ## 2026-11-28 (Docs: Studio's new upload model)
 
 Docs only. This session records Studio's new upload model (in force since 2026-11-25) and two playtest-list rules in six docs. **No code file was edited, staged or committed, nothing was deployed, and Studio wasn't touched.** The `docs:` commit and the push wait for Jonathan's review of `C:\BGA Studio\studio-docs-v2.diff` and his approval, which names the diff's SHA-256 (the prompt's §5 and §6). When this entry was written, HEAD was `c2a1318` and `origin/main` was `c2a13189e88267c2a97a15e43fe76ea322639967`. **Machine:** laptop. **Model and effort:** Sonnet 5.5, High (Jonathan's message 2).
