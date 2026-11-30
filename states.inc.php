@@ -156,7 +156,7 @@ $machinestates = array(
             "descriptionmyturn" => clienttranslate('${you} must select an Asset Token'),
             "type" => "activeplayer",
             "args" => "argAddTokenToPitch",
-            "possibleactions" => array("confirmAddTokenToPitch", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+            "possibleactions" => array("actConfirmAddTokenToPitch", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
                                        "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
@@ -167,7 +167,7 @@ $machinestates = array(
             "descriptionmyturn" => '${you} ${steal_message}',
             "type" => "activeplayer",
             "args" => "argStealFromAssetBoard",
-            "possibleactions" => array("confirmStealFromAssetBoard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+            "possibleactions" => array("actConfirmStealFromAssetBoard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
                                        "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
@@ -178,7 +178,7 @@ $machinestates = array(
             "descriptionmyturn" => '${you} ${add_to_board_message}',
             "type" => "activeplayer",
             "args" => "argAddAssetToAssetBoard",
-            "possibleactions" => array("confirmAssetToAssetBoard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+            "possibleactions" => array("actConfirmAssetToAssetBoard", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
                                        "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
@@ -189,7 +189,7 @@ $machinestates = array(
             "descriptionmyturn" => clienttranslate('${you} must select a Summit Beta token to keep'),
             "type" => "activeplayer",
             "args" => "argChooseSummitBetaToken",
-            "possibleactions" => array("confirmChooseSummitBetaToken", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+            "possibleactions" => array("actConfirmChooseSummitBetaToken", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
                                        "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "zombiePass" => 25)
     ),
@@ -200,7 +200,7 @@ $machinestates = array(
             "descriptionmyturn" => clienttranslate('${you} must select a Technique Token'),
             "type" => "activeplayer",
             "args" => "argChooseTechniqueToken",
-            "possibleactions" => array("confirmChooseTechniqueToken", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
+            "possibleactions" => array("actConfirmChooseTechniqueToken", "confirmRerack", "confirmEnergyDrink", "actConfirmAssets", "confirmBomberAnchor",
                                        "actConfirmAssetsForDiscard", "actConfirmPortaledge", "actUndoClimbingCard"),
             "transitions" => array("nextClimb" => 25, "techniqueOpponent" => 32, "zombiePassSolo" => 25, "zombiePassOpponent" => 32)
     ),
@@ -248,7 +248,7 @@ $machinestates = array(
             "descriptionmyturn" => clienttranslate('${you} must decide which Permanent Asset Token(s) to gain'),
             "type" => "multipleactiveplayer",
             "args" => "argChoosePermanentAssets",
-            "possibleactions" => array("confirmPermanentAssets"),
+            "possibleactions" => array("actConfirmPermanentAssets"),
             "transitions" => array("grantPermanentAssets" => 43)
     ),
 

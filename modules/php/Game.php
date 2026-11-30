@@ -4258,8 +4258,15 @@ class Game extends \Bga\GameFramework\Table
         } else if ($this->gamestate->state()['name'] === 'resting') { $this->gamestate->nextState('nextDraw'); }
     }
 
-    function confirmAddTokenToPitch($asset_token_type, $pitch_type_arg, $selected_pitch_id) {
-        $this->checkAction('confirmAddTokenToPitch');
+    public function actConfirmAddTokenToPitch(
+        #[StringParam(alphanum: true)] string $asset_token_type,
+        #[StringParam(alphanum: true)] string $pitch_type_arg,
+        string $selected_pitch_id,
+    ) {
+        // selected_pitch_id is the id of a pitch's border element ("pitch_<hex>_border", it contains underscores): plain string, checked with the legacy AT_alphanum rule
+        if (!preg_match('/^[0-9a-zA-Z_ ]*$/D', $selected_pitch_id)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: selected_pitch_id");
+        }
         $this->pitches[$pitch_type_arg]['requirements'][$asset_token_type]++;
         $pitch_title = $this->pitches[$pitch_type_arg]['description'];
         $formatted_pitch_title = ['{' . $pitch_title . '(' . $pitch_type_arg . ')}'];
@@ -4289,8 +4296,7 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    function confirmAssetToAssetBoard($selected_resource) {
-        $this->checkAction('confirmAssetToAssetBoard');
+    public function actConfirmAssetToAssetBoard(#[StringParam(alphanum: true)] string $selected_resource) {
         $player_id = $this->getActivePlayerId();
         $asset_type_arg = $this->getGlobalVariable('asset_identifier', true)[$selected_resource];
         $asset_type = $this->asset_cards[$asset_type_arg]['skills'];
@@ -4357,8 +4363,20 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    function confirmStealFromAssetBoard($selected_resource, $tucked_card_type, $opponent_id, $flipped) {
-        $this->checkAction('confirmStealFromAssetBoard');
+    public function actConfirmStealFromAssetBoard(
+        #[StringParam(alphanum: true)] string $opponent_id,
+        ?bool $flipped = null,
+        ?string $selected_resource = null,
+        ?string $tucked_card_type = null,
+    ) {
+        // selected_resource and tucked_card_type are each the empty string when the other one is chosen (the framework's handling of an
+        // empty alphanum string is not documented): plain strings, checked with the legacy AT_alphanum rule when present
+        if ($selected_resource !== null && !preg_match('/^[0-9a-zA-Z_ ]*$/D', $selected_resource)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: selected_resource");
+        }
+        if ($tucked_card_type !== null && !preg_match('/^[0-9a-zA-Z_ ]*$/D', $tucked_card_type)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: tucked_card_type");
+        }
         $player_id = $this->getActivePlayerId();
         $board_assets = $this->getGlobalVariable('board_assets', true);
         $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
@@ -4605,8 +4623,15 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    function confirmChooseSummitBetaToken($selected_token_id, $opponent_token_id, $opponent_id) {
-        $this->checkAction('confirmChooseSummitBetaToken');
+    public function actConfirmChooseSummitBetaToken(
+        #[IntParam(min: 0)] int $selected_token_id,
+        #[IntParam(min: 0)] int $opponent_token_id,
+        #[IntParam(min: 0)] int $opponent_id,
+    ) {
+        // P1.9a type rule: action.php handed this method strings
+        $selected_token_id = strval($selected_token_id);
+        $opponent_token_id = strval($opponent_token_id);
+        $opponent_id = strval($opponent_id);
 
         $player_id = $this->getActivePlayerId();
         $hand_token_tracker = $this->getGlobalVariable('hand_token_tracker', true);
@@ -4681,8 +4706,11 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    function confirmChooseTechniqueToken($technique_token_type) {
-        $this->checkAction('confirmChooseTechniqueToken');
+    public function actConfirmChooseTechniqueToken(string $technique_token_type) {
+        // technique_token_type is a technique's name ("pain_tolerance" contains an underscore): plain string, checked with the legacy AT_alphanum rule
+        if (!preg_match('/^[0-9a-zA-Z_ ]*$/D', $technique_token_type)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: technique_token_type");
+        }
 
         $player_id = $this->getActivePlayerId();
         $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
@@ -4759,8 +4787,9 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    function confirmPermanentAssets($player_id, $gained_assets) {
-        $this->checkAction('confirmPermanentAssets');
+    public function actConfirmPermanentAssets(#[StringParam(alphanum: true)] string $player_id, #[IntArrayParam] array $gained_assets) {
+        // P1.9a type rule: action.php handed this method [] for the raw list '0,0,0,0', and otherwise the exploded list of strings
+        $gained_assets = (implode(',', $gained_assets) == '0,0,0,0') ? [] : array_map('strval', $gained_assets);
 
         $gained_permanent_assets = $this->getGlobalVariable('gained_permanent_assets', true);
 

@@ -4930,13 +4930,11 @@ function (dojo, declare, aspect, BgaAutofit) {
             for (const ele of this.pitch_handlers) { ele.onclick = null; }
             this.pitch_handlers = [];
 
-            if (this.checkAction('confirmAddTokenToPitch')) {
-                this.ajaxcall("/firstascent/firstascent/confirmAddTokenToPitch.html", { lock: true,
-                    asset_token_type : this.asset_token_type,
-                    pitch_type_arg : pitch_type_arg,
-                    selected_pitch_id : selected_pitch.id,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmAddTokenToPitch', {
+                asset_token_type : this.asset_token_type,
+                pitch_type_arg : pitch_type_arg,
+                selected_pitch_id : selected_pitch.id,
+            });
         },
 
         onSelectAssetToAssetBoard: function(evt) {
@@ -4962,11 +4960,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             let selected_resource = dojo.query('.selected_resource')[0].id.slice(-3).replace(/^\D+/g, '');
 
-            if (this.checkAction('confirmAssetToAssetBoard')) {
-                this.ajaxcall("/firstascent/firstascent/confirmAssetToAssetBoard.html", { lock: true,
-                    selected_resource : selected_resource
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmAssetToAssetBoard', {
+                selected_resource : selected_resource,
+            });
         },
 
         onSelectStealFromAssetBoard: function(evt) {
@@ -5047,14 +5043,12 @@ function (dojo, declare, aspect, BgaAutofit) {
                 })
             }
 
-            if (this.checkAction('confirmStealFromAssetBoard')) {
-                this.ajaxcall("/firstascent/firstascent/confirmStealFromAssetBoard.html", { lock: true,
-                    selected_resource : selected_resource,
-                    tucked_card_type : tucked_card_type,
-                    opponent_id : opponent_id,
-                    flipped : flipped,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmStealFromAssetBoard', {
+                selected_resource : selected_resource,
+                tucked_card_type : tucked_card_type,
+                opponent_id : opponent_id,
+                flipped : flipped,
+            });
         },
 
         onSelectChooseSummitBetaToken: function(evt) {
@@ -5121,13 +5115,11 @@ function (dojo, declare, aspect, BgaAutofit) {
             const opponent_token_id = this.opponent_token_id;
             const opponent_id = dojo.query('.selected_opponent')[0].id;
 
-            if (this.checkAction('confirmChooseSummitBetaToken')) {
-                this.ajaxcall("/firstascent/firstascent/confirmChooseSummitBetaToken.html", { lock: true,
-                    selected_token_id : selected_token_id,
-                    opponent_token_id : opponent_token_id,
-                    opponent_id : opponent_id,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmChooseSummitBetaToken', {
+                selected_token_id : selected_token_id,
+                opponent_token_id : opponent_token_id,
+                opponent_id : opponent_id,
+            });
         },
 
         onSelectTechniqueToken: function (evt) {
@@ -5162,11 +5154,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.removeActionButtons();
             this.utils.disableSummitBetaTokens();
 
-            if (this.checkAction('confirmChooseTechniqueToken')) {
-                this.ajaxcall("/firstascent/firstascent/confirmChooseTechniqueToken.html", { lock: true,
-                    technique_token_type : this.technique_token_type,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmChooseTechniqueToken', {
+                technique_token_type : this.technique_token_type,
+            });
         },
 
         onPassClimbingCard: function (evt) {
@@ -5237,17 +5227,14 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
             });
 
-            const gained_assets_str = gained_assets_list.toString();
             this.utils.clicksOff('hard_off');
             this.confirmationDialog('',
                 () => {
                     this.utils.clicksOn('hard_on');
-                    if (this.checkAction('confirmPermanentAssets')) {
-                        this.ajaxcall("/firstascent/firstascent/confirmPermanentAssets.html", { lock: true,
-                            player_id : player_id,
-                            gained_assets_str : gained_assets_str
-                        }, this, function(result) {} );
-                    }
+                    this.bga.actions.performAction('actConfirmPermanentAssets', {
+                        player_id : player_id,
+                        gained_assets : gained_assets_list,
+                    });
                 },
                 () => { this.utils.clicksOn('hard_on'); }
             );
