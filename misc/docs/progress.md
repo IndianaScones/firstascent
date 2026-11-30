@@ -2,6 +2,765 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-11-30 (P1.9b, Autowired actions, group 4b: in progress, session 1)
+
+P1.9b, session 1 of 2: **the five actions of group 4b are converted** (`confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag`, `confirmRiskSummitBeta`) and the change is in the working tree, **uncommitted and unstaged**, as the state after both planned commits. The two code commits (`struct:` the rename, `struct:` the names) are session 2's job, after Jonathan's Studio playtest of list v3. There is no `fix:` commit: none of the five sends a player id. This session wrote the change, a smoke stop (played by Jonathan, passed), a harness with a mutation test, the names check, the stacked diffs and their commit messages, and the playtest list (three versions). Nothing was deployed by this session (Jonathan deployed the smoke build), nothing is on Production. **Machine:** desktop. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
+
+**Line numbers in this entry** are cited at HEAD `aa4b1fd` unless a version is given ("the final tree" means the working tree at the end of the session). File sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline (`Game.php`, `UtilTrait.php`, `firstascent.js`).
+
+**State at the end of the session**
+- **HEAD:** `aa4b1fd3e2035e093788f0e0cef73d0c41d23780` (`docs: P1.9a done (three code commits, playtest v3 results, closing docs)`), parent `cb5febd`, level with `origin/main` (checked again when the docs were written). The `docs:` commit that holds this entry goes on top of it.
+- **Staged:** nothing. **Unstaged:** `modules/php/Game.php`, `states.inc.php`, `firstascent.action.php`, `firstascent.js`. `modules/php/UtilTrait.php` (`881d21a5…`) and `modules/utils.js` (`8a0a442d…`) are unchanged. `dbmodel.sql` is LF, 2,130 bytes, never touched. **The stash** is as it was found: `stash@{0}: On main: superseded by handoff`.
+- **Final blobs** (`git hash-object`, LF-normalised) and sizes:
+
+  | File | Blob (HEAD → after commit 1 → final) | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `a75cda5…` → `23df879…` → `257c495…` | 362,224 | 6,674 | 6,675 |
+  | `states.inc.php` | `9df7b9d…` → `f923cc3…` (unchanged by commit 2) | 16,847 | 333 | 333 |
+  | `firstascent.action.php` | `3afa4be…` → `f1ed9ec…` (unchanged by commit 2) | 996 | 35 | 35 |
+  | `firstascent.js` | `29b0f55…` → `fb23ae2…` (unchanged by commit 2) | 738,935 | 13,481 | 13,482 |
+
+  Sizes after commit 1 (the smoke build): `Game.php` 362,128 bytes (6,674 newlines, 6,675 editor lines), the other three as above.
+- **Expected sizes on Studio after Jonathan's deploy** (G1 of list v3, four files): `Game.php` 362,224 bytes, 6,675 lines; `states.inc.php` 16,847 bytes, 333 lines; `firstascent.action.php` 996 bytes, 35 lines; `firstascent.js` 738,935 bytes, 13,482 lines. (At the smoke, Jonathan read 362,128 / 6,675, 16,847 / 333, 996 / 35 and 738,935 / 13,482, all as expected, and saw no red banner.)
+- **Files outside the repo** (`D:\Documents\BGA Studio\`): `p1-9b-smoke.diff`, `p1-9b-smoke-v1.md`, `p1-9b-smoke-v1-results\` (Jonathan's results and consoles), `p1-9b-rename.diff`, `p1-9b-name.diff`, `p1-9b-all.diff`, `p1-9b-msg-1.txt`, `p1-9b-msg-2.txt`, `p1-9b-playtest-v1.md`, `p1-9b-playtest-v2.md`, `p1-9b-playtest-v3.md`, `p1-9b-playtest-v1-v2.diff`, `p1-9b-docs.diff`, `p1-9b-docs-v2.diff`, `p1-9b-docs-msg.txt`; and `p1-9b-harness\`: the edit scripts `p1-9b-stage-a.php` (commit 1) and `p1-9b-stage-b.php` (commit 2) with `p1-9b-edit-lib.php`; the harness `p1-9b-harness.php` with `p1-9b-lib.php`; the names check `p1-9b-names-check.php` and its result `p1-9b-names-check-HEAD.txt`; the tokenizer counter `p1-9b-count.php`; a scratch lister of climbing cards `p1-9b-cards.php`; the result files `p1-9b-harness-results-stage1.txt` and `-stage2.txt`; the snapshots `state1` (smoke build) and `state2` (final tree); `scratch-repo`, `apply-check`, `p1-9b-apply-check-staged.diff`, `tmp\`, `p1-9b-notes.md` and `docs\` (the quoted messages and this entry's source).
+- **`p1-9a-harness\` is not on this machine.** `p1-8-harness\` and `p1-6-harness\` are. The harness (`p1-9b-harness.php`) was built from `p1-8-harness\p1-8-harness.php` and its libraries, and the names check was rebuilt from P1.9a's description in this log ("The check that each call names the same player"); neither is a copy of P1.9a's scripts.
+
+**This session's grant and Jonathan's decisions** are §1 and §3 of message 1 below (quoted in full): the four code files only (`UtilTrait.php`, `utils.js`, `material.inc.php` read only); no code committed; the only commit is this `docs:` commit; decisions 1 to 12 (scope and stop rule; `confirmLuckyChalkbag` takes no argument; direct entries; 44 renames; the type rule; two `struct:` commits and no `fix:`; the names; no replay check (F13); no existing-table check (D12); a smoke stop; testing; the three findings for P5.10). The grant was not widened.
+
+**Status of each decision at the end of this session**
+
+| Part | Status |
+|---|---|
+| §1 The grant | Used: the four files only; the three read-only files not touched |
+| §2 Read first | Used |
+| §3 decision 1 (scope; stop rule) | Used: no stop condition met |
+| §3 decision 2 (`confirmLuckyChalkbag`, no argument) | Done in commit 1 |
+| §3 decision 3 (direct entries) | Used: no internal caller of any of the five bodies (the harness checks it at HEAD) |
+| §3 decision 4 (44 renames) | Used |
+| §3 decision 5 (type rule) | Used (below); no space or underscore in any value |
+| §3 decision 6 (two commits, no `fix:`) | The two states are in the working tree; the commits are session 2's |
+| §3 decision 7 (the names) | Used: the 6 calls, each checked first |
+| §3 decision 8 (no replay check) | Used: confirmed from the diff |
+| §3 decision 9 (no existing-table check) | Standing |
+| §3 decision 10 (stop A) | Used; passed |
+| §3 decision 11 (testing) | Harness stages 1 and 2, static checks, names check, smoke: used. The final Studio table: Jonathan's, list v3 |
+| §3 decision 12 (three findings) | Confirmed (below); recorded in `TODO.md` |
+| §4 Facts to recheck | Used (below) |
+| §5.1–§5.3, §6–§9 | Used |
+| Stop A review (message 2): five points | Used |
+| Stop B review (message 3): five edits to the list | Used (list v2) |
+| Message 4: list v3 | Used |
+| Docs review (message 5): five corrections to the docs diff | Used (docs v2) |
+
+**The start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD was `aa4b1fd3e2035e093788f0e0cef73d0c41d23780`, parent `cb5febd0b12b3d001adcf678483266cfdfb45c80`, **level with `origin/main`**. Nothing staged; `git status --short` empty. `core.autocrlf` `true`. `git stash list`: the one entry, as above.
+- Blobs, CRLF bytes and newline counts of the six files: all as the prompt's table (`Game.php` `a75cda59` 361,746 / 6,676; `UtilTrait.php` `881d21a5` 79,738 / 1,594; `states.inc.php` `9df7b9d5` 16,715 / 333; `firstascent.action.php` `3afa4be0` 2,772 / 89; `firstascent.js` `29b0f554` 739,830 / 13,496; `utils.js` `8a0a442d` 229,085 / 4,986). `dbmodel.sql`: LF (0 CR bytes), 2,130 bytes.
+- Tools: PHP 8.4.28. `p1-9a-harness\` absent; `p1-8-harness\` and `p1-6-harness\` present.
+
+**The §4 facts: where they agree and disagree.** Every fact of §4 was rechecked at `aa4b1fd` and agrees: the five `action.php` methods at `:34`, `:47`, `:54`, `:73` and `:83` with the arguments given; the five bodies at `Game.php:4813`, `:4876`, `:4899`, `:4926` and `:5159`, each with its `checkAction` on the next line, no internal caller (the harness searches `->name(` and `::name(` in `Game.php` and `UtilTrait.php`: 0); the Bomber Anchor calls of P1.8's private bodies at `:4919–4920`; `actConfirmAssetsForDiscard` `:2995`, `assetsForDiscardEntryArgs` `:3005`, the body `:3018`, its explode of `$hand_card_ids` at `:3029`; `actConfirmPortaledge` `:4065`, `portaledgeEntryArgs` `:4070`, the body `:4074`; the two `bomber_anchor` returns at `:3640–3642` and `:4255–4256`; the 14 states all `activeplayer` (checked by script); the client's five `ajaxcall` sites and `checkAction` lines; the Rerack button (`:5306–5307`, `:5350–5353`, `:5362–5367`); Bomber Anchor's two payloads (`:5744–5749`, `:5751–5758`); `current_face` (`:6195`, `:6199`); Continue's button (`:2862`); the 14 `enableSummitBetaTokens` calls (each in the `onEnteringState` case of one of the 14 states, by script: `drawAssets`, `climbOrRest`, `climbingCard`, `resting`, `discardAssets`, `selectOpponent`, `selectPortaledge`, `addTokenToPitch`, `addAssetToAssetBoard`, `stealFromAssetBoard`, `chooseSummitBetaToken`, `chooseTechniqueToken`, `riskSummitBeta`, `crimperClimbingCards`) and the condition at `:2171`; `utils.js:3940–3945` and `:4055–4061`; the roads into state 50 (`Game.php:1951`, `:1984`, `:2546`, `:2584`); the three debug functions (`UtilTrait.php:1009`, `:1036`, `:1270`); the tokenizer counts at HEAD (`Game.php` 9 / 60 / 31 / 5, `UtilTrait.php` 0 / 1 / 4 / 0, `firstascent.js` `ajaxcall(` 5, `performAction(` 21, `this.checkAction(` 7); the six name calls and the four `$player_id` assignments (`:4816`, `:4879`, `:4902`, `:4932`). Still UNVERIFIED from earlier steps: F3 (whether autowiring refuses undeclared arguments), F2 (a present `?string`), and what the steal's entry receives for an empty `tucked_card_type`; no P1.9b request reaches them.
+
+**Where the readings and the code differ**
+- **No line number or range given in the prompt was wrong.** Every one of §1, §3, §4 and decision 12 was checked against the file at `aa4b1fd`.
+- **One count:** `current_face` occurs three times in `firstascent.js` at HEAD, in two lines: `:6195` (built) and `:6199` (`current_face : current_face`, two occurrences). The reading said "built and sent" without a count; the harness checks three at HEAD and none after.
+- **Three line numbers of the re-entry paragraph (my own errors, caught in the docs review, Jonathan's message 5):** the first version of this entry cited `notif_bomberAnchorCleanup` at `firstascent.js:12907` and the `restoreServerGameState()` call in `onUndoSummitBeta` at `:6245`, which are the lines in the final tree; at `aa4b1fd` they are `:12922` and `:6258`. It also said the call at `:6400` (final tree; `:6413` at `aa4b1fd`) was "called from" `onUndoSummitBeta`: it is a separate `restoreServerGameState()` call, in a handler that calls `onUndoSummitBeta()` first.
+
+**The §5.2 reading** (lines at `aa4b1fd`)
+
+Client payloads:
+- **`confirmRerack`** (`onConfirmRerack`, `:5356`; `ajaxcall` `:5373`): `reracked_assets` is built from every `.selected_resource` element, `ele.id.slice(-3).replace(/^\D+/g, '')` (`:5362–5367`): digits only, no space, no underscore, no leading zero (the id's last three characters minus leading non-digits; card ids are at most 3 digits here [inferred]), one trailing comma. Never `undefined`: the string starts as `''`. **Empty**: the Confirm button is built with the `disabled` class (`:5306–5307`) and enabled only while exactly 2 `.selected_resource` exist (`:5350–5353`), so the normal payload is two ids. Whether a click on a button with the `disabled` class still sends the request is **UNVERIFIED**: the handler has no guard of its own, and the framework's click handling of `addActionButton` is not visible in the code or the docs read. Decision 5's form covers one id, three ids and an empty value either way.
+- **`confirmEnergyDrink`** (`onConfirmSummitBetaEnergyDrink`, `:5421`; `ajaxcall` `:5428`): no payload (`{lock: true,}` only). It is built disabled when Water and Psych are both full (`:5409–5414`).
+- **`confirmBomberAnchor`** (`onConfirmSummitBetaBomberAnchorAssets`, `:5741`; `ajaxcall` `:5769`): `discard_ids` is the `.selected_resource` ids (hand cards only: the selection handler is bound to `.hand_asset_wrap > .asset`, `:5660–5668`), each followed by a comma, the last one sliced off (`:5744–5749`): digits, no trailing comma; empty only if nothing is selected, which the Confirm button prevents (enabled only when the discard count equals the draw count and is above 0, `:5713–5717`). `portaledge_to_draw` is four values `Number(<last class of the pile>) || 0` (`:5751–5758`), each followed by a comma: always four numbers, never empty or `undefined`, no leading zero, one trailing comma.
+- **`confirmLuckyChalkbag`** (`onConfirmSummitBetaLuckyChalkbag`, `:6192`; `ajaxcall` `:6198`): sent `current_face` only, `$('die_wrapper').lastElementChild.id.slice(-1)` (one character, `:6195`); `button` was never sent, so `action.php` read `null` for it. The old handler threw before sending if `die_wrapper` had no last child; the new one sends anyway [inferred]. Both are dropped (decision 2).
+- **`confirmRiskSummitBeta`** (Continue, `onConfirmRiskSummitBeta`, `:6419`; `ajaxcall` `:6427`, inside the confirmation dialog's callback): no payload.
+
+The form each value takes, and why:
+- `reracked_assets` (AT_numberlist, one final comma stripped, then explode): `#[IntArrayParam] ?array = null`, rebuilt as `['']` when empty or absent (what `explode` gives for `''`, and for the `null` an absent argument gave), otherwise `array_map('strval', …)`. Optional because the framework omits an empty list; an empty or absent value is [''] either way.
+- `discard_ids` (AT_numberlist, passed raw): `#[IntArrayParam] ?array = null`, rebuilt as `implode(',', … ?? [])`, the comma string `action.php` handed over, as P1.8's `assetsForDiscardEntryArgs` rebuilds its lists.
+- `portaledge_to_draw` (AT_numberlist, one final comma stripped, `''` gives `[]`): `#[IntArrayParam] ?array = null`, rebuilt as `array_map('strval', … ?? [])`.
+- `current_face` and `button`: dropped.
+- **No value contains a space or an underscore**, so P1.8's plain-string rule is not used. No validation that `action.php` didn't make. That an empty list reaches the entry as an absent key is read in the framework docs (the note at `IntArrayParam`), not seen: **UNVERIFIED**. Decision 5's forms give `action.php`'s value for `null`, `[]` and an absent key alike. An absent `discard_ids` on the old side (the legacy `getArg` with no default: not known; the stub gives `null`) cannot arise, since the client always sends the key; the harness compares the present-empty `''`.
+
+States the client sends each action from: `enableSummitBetaTokens()` is called in the `onEnteringState` case of all 14 states (above) and enables tokens 1 (Rerack), 4 (Energy Drink), 7 and 9 (Bomber Anchor) whatever the state (`utils.js:3940–3945`), and token 11 in `riskSummitBeta` only (`:4055–4061`, `firstascent.js:2384`); Continue is added in `riskSummitBeta` only (`:2862`). So Rerack, Energy Drink and Bomber Anchor are sent from each of the 14 states (the call in `selectOpponent`, state 23, is conditional on `climbing_card_type || this.risk_it`, `:2171`, which holds on every road into that state that was read), and Lucky Chalkbag and Continue from state 50. **Dead entries for P1.10: none found** (all 44 look live) [inferred, read not played]. `confirmJesusPiece` (state 50) has no method and stays for P1.10.
+
+**How the playtest reaches each action** (with the debug functions):
+- **Tokens:** each Summit Beta token exists once; `debug_giveSummitBeta(typeArg, playerId)` (`UtilTrait.php:1036`) accepts a token that is in the supply, in the used pile (`summit_beta_discard`) or in another player's hand, so a used token can be given again. Types: 1 Rerack, 4 Energy Drink, 9 Bomber Anchor, 11 Lucky Chalkbag.
+- **State 50 by a risk-it roll:** the climber holds token 1, 4, 7 or 11 and rolls a 2 or 3 (`Game.php:1951`, `:1984`); `debug_forceDie(2)` (`UtilTrait.php:1270`, Studio only, read and cleared by `rollRiskDie`) forces one roll.
+- **`selectPortaledge` (24) with Bomber Anchor in hand:** climbing card 44 "Second wind", option b (lose 1 Water, gain 1 card from the Portaledge), goes to state 24 for the climber. (Card 53 "Whipper!", option b, also gets there, through 21, 23 and 22.)
+- **At least 2 cards in the Asset discard pile for Rerack:** no debug function puts cards there. Bomber Anchor's discards go to it (the smoke showed Chicken Wing as the top card of the discard pile), so Bomber Anchor comes before Rerack; Rerack's Confirm needs exactly 2 selected.
+- **A Follow Phase that offers tokens:** 4 cards of one type on a player's Asset Board (`RULES.md` p. 10). No debug function sets the Asset Board; P1.9a's route is to pay each Pitch with the target type (Z: Crack, W: Face), which stays on the board. The list plays up to round 4 until a player is offered, and has that player confirm with none selected.
+
+**Decision 12's three findings: all confirmed at `aa4b1fd`** (read, not played; [inferred] where the effect is described):
+- **(a) Confirmed.** `confirmRiskSummitBeta` branches on `$face_rolled = getGlobalVariable('face_rolled')` (`Game.php:5168`; branches `:5173`, `:5196`). Only the risk-it path sets the global (`:1953`, `:1986`). The climbing-card path into state 50 (`:2546–2553` for a roll of 2, `:2584–2588` for a 3) sets `climbing_card_info` (`:2550`, `:2585`) and `riskSummitBetaFace` (`:2551`, `:2586`) only. So after a climbing card's roll `face_rolled` is `null`: Continue sends `retractRiskDie` and clears `riskSummitBetaFace` (`:5170–5171`), neither branch runs, and the state stays 50. Unless the player holds Lucky Chalkbag, the turn stalls [inferred]. One detail to add: the die is also retracted on the client, since the notification is sent first.
+- **(b) Confirmed.** `confirmLuckyChalkbag` sets `riskSummitBetaFace` to `null` (`:4929`) and nothing in it touches `face_rolled`; the only `setGlobalVariable('face_rolled', …)` calls are the two sets of the risk-it path (`:1953`, `:1986`) and the four clears inside Continue (`:5178`, `:5191`, `:5201`, `:5214`). After Lucky Chalkbag on a risk-it roll, `face_rolled` keeps the first face, and a later Continue after a climbing card's roll would take the risk-it branch with the climbing card's `climbing_card_info` set [inferred].
+- **(c) Confirmed.** `:5122` (`else if ($available_assets < 2)`) reads `$available_assets`, which `confirmLuckyChalkbag` never sets (the same name is set in `confirmClimbingCardChoice`, `:2522`, a different method). PHP 8 gives an undefined-variable warning, and `null < 2` is true, so the branch runs exactly when `$available_cards <= 1`, as intended.
+
+All three are in `TODO.md` (Server bugs) for P5.10.
+
+**The change** (`Game.php` lines at the final tree unless a version is given)
+
+*Commit 1 (`struct:`, the rename; the smoke build)* — `p1-9b-stage-a.php`.
+- **Direct entries (P1.6's shape)** for all five: each body becomes the public `act` method itself, without the inner `checkAction`, with any conversion at the top.
+  - `actConfirmRerack(#[IntArrayParam] ?array $reracked_assets = null)` with `$reracked_assets = empty($reracked_assets) ? [''] : array_map('strval', $reracked_assets);`.
+  - `actConfirmEnergyDrink()`.
+  - `actConfirmBomberAnchor(#[IntArrayParam] ?array $discard_ids = null, #[IntArrayParam] ?array $portaledge_to_draw = null)` with `$discard_ids = implode(',', $discard_ids ?? []);` and `$portaledge_to_draw = array_map('strval', $portaledge_to_draw ?? []);`; its two calls of P1.8's private bodies are unchanged.
+  - `actConfirmLuckyChalkbag()`: no parameter, and the body never named `$current_face` or `$button`.
+  - `actConfirmRiskSummitBeta()`.
+- **`states.inc.php`:** 44 `possibleactions` entries renamed: `actConfirmRerack`, `actConfirmEnergyDrink` and `actConfirmBomberAnchor` in each of the 14 states 10, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31, 33, 50 and 60 (42), and `actConfirmLuckyChalkbag` and `actConfirmRiskSummitBeta` in state 50 (2). `confirmJesusPiece` untouched. The notification names (`confirmEnergyDrink`, `confirmRerackPublic`, `confirmRerackPrivate`, `bomberAnchorCleanup`) and the label in `rollRiskDie('confirmLuckyChalkbag')` are not actions and are unchanged.
+- **`firstascent.action.php`:** the five methods deleted (996 bytes left: `__default` only).
+- **`firstascent.js`:** the five handlers move from `checkAction` + `ajaxcall` to `this.bga.actions.performAction('actX', …)`: 31 lines removed and 16 added in all. Rerack and Bomber Anchor send lists (`const reracked_assets = []`, `discard_ids`, `portaledge_to_draw`, with `push`; the `slice(0, -1)` of `discard_ids` is gone); Energy Drink, Lucky Chalkbag and Continue have no payload; `current_face` and the line that builds it are removed. No local became unused (the only local removed, `current_face`, was removed with its last use). `ajaxcall(` 5 → 0, `performAction(` 21 → 26, `this.checkAction(` 7 → 2 (the other two are not these five). The side effects before the old `checkAction` (`removeActionButtons`, `enabled_summit_beta_tokens--`, the handler clean-ups) stay.
+
+*Commit 2 (`struct:` the names)* — `p1-9b-stage-b.php`. The 6 `getActivePlayerName()` calls in the bodies (2 in `actConfirmRerack`, 1 in `actConfirmEnergyDrink`, 1 in `actConfirmBomberAnchor`, 2 in `actConfirmLuckyChalkbag`, none in `actConfirmRiskSummitBeta`) become `getPlayerNameById(intval($player_id))`: each of the four bodies sets `$player_id = $this->getActivePlayerId()` before its first name call and never assigns anything else to it (checked by the names check and the harness). 6 insertions and 6 deletions; no signature change.
+- **The check that each call names the same player** (decision 7; `p1-9b-names-check.php`, rebuilt from P1.9a's description): it takes every `getActivePlayerName()` call in the five bodies and every call of a "changer" (a method that calls `nextState`, `changeActivePlayer`, `activeNextPlayer`, `activePrevPlayer`, a multi-active call, a private-state call, `jumpToState` or `undoRestorePoint` or `setAtomicAction`, directly or through another method of `Game.php` or `UtilTrait.php`: **41 methods**, the same number as P1.9a's). A call is safe when no changer call stands before it in the body and it is not inside a loop that holds one; `$player_id` must be written once, from `getActivePlayerId()`, before the first name call. **All 6 calls: none can run after a changer** (`p1-9b-names-check-HEAD.txt`). Positive controls (7, all flagged): a `nextState` before the public Rerack notification, one before the private one (the second call only), a transitive changer (`confirmPortaledge`) before Energy Drink's notification, Energy Drink's call inside a loop that holds a `nextState`, `confirmAssetsForDiscard` before Bomber Anchor's notification, a `nextState` before Lucky Chalkbag's second call, and a second write of `$player_id` in Lucky Chalkbag. The first run flagged `'player_id' => $player_id` (an array key, read as a foreach target); the script was corrected to treat `=>` as a write only inside a `foreach` header, and rerun (the first output was overwritten). **No call could name a different player, so no stop.**
+- **Tokenizer counts after commit 2** (as §4 expected): `Game.php` `getActivePlayerName` 3 (the state functions, P2), `getPlayerNameById` 66, `getActivePlayerId` 31, `checkAction` 0; `UtilTrait.php` 0 / 1 / 4 / 0; `firstascent.js` `ajaxcall(` 0, `performAction(` 26, `this.checkAction(` 2. After commit 1 the `Game.php` counts were 9 / 60 / 31 / 0.
+
+**F13: the replay check, confirmed from the diff** (decision 8). The harness shows the values reaching each body are `===` identical to what `action.php` passed (the one exception, Lucky Chalkbag's two dropped arguments, was never read by the body), so nothing derived from them changes. `p1-9b-name.diff` has 6 removed and 6 added lines, and replacing the new form by `$this->getActivePlayerName()` in each added line gives exactly the removed line (checked by script). No notification's arguments change.
+
+**The smoke (stop A), played by Jonathan 2026-11-30, 15:31:49 CT** (`dojo.preventCache` 1796074309915; table 1012503; list `p1-9b-smoke-v1.md`; build = `p1-9b-smoke.diff`; results `D:\Documents\BGA Studio\p1-9b-smoke-v1-results\`: `p1-9b-smoke-v1-results.txt` 1,572 bytes, CRLF, 21 lines with no final newline (`658f3e32…2c51b`); `IndianaScones0.log` (W's tab) 5,396 bytes, 84 lines (`a6ae1cc5…b5685`); `IndianaScones1.log` (Z's tab) 5,642 bytes, 100 lines (`8ce061dd…06ab16`). The three hashes were checked and match Jonathan's message 2.) W is IndianaScones0 (Bold Brit), Z is IndianaScones1 (The Overstoker, `testuser` 2369493).
+- **G1:** "After the deploy, Game.php is 362,128 B & 6,675 lines, states.inc.php is 16,847 B & 333 lines, firstascent.action.php is 996 B & 35 lines, and firstascent.js is 738,935 B & 13,482 lines." All as expected. **No red banner** on the project page or the table (message 2).
+- **S1:** "W picked Bold Brit, Z picked The Overstoker. No errors or warnings."
+- **S2: `actConfirmBomberAnchor`, state 20.** "Z's hand count is 5: Chalk Bag, Pinch, Undercling, Arm Bar, and Chicken Wing. After the Bomber Anchor, Z's and W's hand counts remain at 5 in both tabs." The request (Z's tab):
+  `https://studio.boardgamearena.com/1/firstascent/firstascent/actConfirmBomberAnchor.html?lock=47df5da7-11d3-4d33-8dd7-76ec2e32d737&table=1012503&noerrortracking=true&testuser=2369493&discard_ids%5B%5D=167&discard_ids%5B%5D=98&portaledge_to_draw%5B%5D=1&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=0&portaledge_to_draw%5B%5D=1&dojo.preventCache=1796074309915`
+  "Z discarded Undercling and Chicken Wing and drew Harness and Smear from The Portaledge. The drawn cards are in Z's hand, and Chicken Wing is the top card of the discard pile in both tabs. The Bomber Anchor token is atop the Summit Beta discard pile in both tabs." Log lines, W's: "IndianaScones1 draws 1 Gear and 1 Slab card/s from the Portaledge", "IndianaScones1 loses Undercling and Chicken Wing from his hand", "IndianaScones1 uses Bomber Anchor"; Z's: "IndianaScones1 draws Harness and Smear from the Portaledge", then the same two. "The state is `climbOrRest` and the active player remains Z. No errors or warnings."
+
+*What the smoke showed*
+- **The request** sent each list as repeated `name[]` keys: `discard_ids[]=167&discard_ids[]=98` and four `portaledge_to_draw[]` values (1, 0, 0, 1). It is the first Studio record of Bomber Anchor through `IntArrayParam`, and of the raw-string rebuild that `confirmAssetsForDiscard` receives from the entry. The cards that left Z's hand were the two selected, and the draws match the four counts (1 Gear, 1 Slab). Both private bodies took the Bomber Anchor path: no state change, Z still active in `climbOrRest`, hand counts unchanged (5 and 5), the discards on the discard pile, and the token on the used pile.
+- **The consoles:** no game error, no `[FA …]` warning, no raw `${…}` (0 matches for `[FA` and `${` in each file). The other lines are the framework's (Permissions-Policy header notices, the iframe sandbox notice, the blocked `browser-update.org` request, and Chrome's `[Violation]` notices: a `setTimeout` handler that took 436 ms and a forced reflow that took 434 ms in W's console, a non-passive `touchstart` listener in Z's).
+- **Not shown by the smoke:** the empty forms, and that an empty list arrives as an absent key (**UNVERIFIED**, read in the framework docs, not seen).
+
+**An observation, not a finding: a same-state re-entry** (Jonathan's message 2, point 5; read-only look, no code changed, no playtest step added). After the Bomber Anchor, both consoles show one `Leaving state: climbOrRest` then `Entering state: climbOrRest` (with an `onUpdateActionButtons: climbOrRest` between them), with no state change on the server (the `Leaving` / `onUpdateActionButtons` / `Entering` triple is at lines 82–84 of W's `IndianaScones0.log` and 98–100 of Z's `IndianaScones1.log`; lines 81 and 97 are the `Entering` after the last page load).
+- It shows in W's tab, which is not the active player's, and `notif_bomberAnchorCleanup` (`firstascent.js:12922`) does its work only `if (this.isCurrentPlayerActive())`, so it is not from that handler. The client's own `restoreServerGameState()` calls (in `onUndoSummitBeta`, `:6258`, and at `:6413` and others) run in the active player's tab only [inferred].
+- **The same pair appears in consoles from before autowiring:** P1.5 v4 (`T1-IndianaScones0.log` four pairs, `T1-IndianaScones1.log` two, `T1-spectator.log` two, `T2-IndianaScones0.log` one, `T3` in both players' tabs and the spectator one each; all `climbOrRest`; every action then was a legacy `ajaxcall`) and P1.6 v2 (three pairs in each tab, the spectator's included); none in P1.7 v3's, P1.9a's (smoke v2 and v3) or the P1.5 `E-` consoles. So it is **not caused by autowiring or by P1.9b** [inferred from the consoles; the other consoles were counted with a script, not read line by line].
+- **What triggers it is UNVERIFIED.** The framework docs searched (`game-files/`, `studio/`, `guides/`: Game.js, Game.php, State classes) say nothing about the client re-entering a state it is already in; the only documented route to `Entering` is a state change or `restoreServerGameState`. The pair carries an `onUpdateActionButtons`, which is how the client reacts to a state notification from the server (the `gameStateChange` family), so the server side or the framework likely re-sends the current state [inferred].
+- **For P5's re-entry work (D5):** the client must expect `onEnteringState` for the state it is already in, without a server transition, in every tab, active or not. `MIGRATION_PLAN.md` already lists the `riskSummitBeta` entry block and `notif_bomberAnchorCleanup` among the re-entry hazards (the P5.10 row).
+
+**The harness** (`D:\Documents\BGA Studio\p1-9b-harness\p1-9b-harness.php`; run from the repo root: `php ../p1-9b-harness/p1-9b-harness.php <stage> [nomutants]`)
+- **Old side:** HEAD's `firstascent.action.php`, loaded as it is (`git show`), on the legacy `getArg` stub (strings for every type except AT_bool; `null` for a missing optional argument), with a recorder for `$this->game`. **New side:** for each direct entry, the entry conversion (everything before the first statement that mentions `$this`) is cut out of the real source and run with the method's own signature (attributes stripped); the compared values are the variables the body works with after it, in the old body's parameter order. Each comparison checks the method name and the values with `===`, keys, order and types included. Stage 1 reads `state1\`, stage 2 the working tree.
+- **Part 1: 637 comparisons at each stage, none differs**: `confirmRerack` 181, `confirmEnergyDrink` 1, `confirmBomberAnchor` 450, `confirmLuckyChalkbag` 4, `confirmRiskSummitBeta` 1. The cases: Rerack with two ids of 1, 2 and 3 digits (all nine pairs, with and without the trailing comma), one id, three ids, four ids, ids 0 and 0, and the empty forms (old `''`, `','` and absent against new `null`, `[]` and absent); Bomber Anchor with 256 draw patterns (four counts from 0 to 3 in each place) across five discard sets of 1 to 3 ids of 1 to 3 digits, all zeros, two-digit counts, four counts with no trailing comma, an empty `discard_ids` (old `''` against new `null`, `[]` and absent) and an empty `portaledge_to_draw` (old `''`, `','` and absent against new `null`, `[]` and absent), both empty; Lucky Chalkbag with `current_face` `'1'`, `'2'`, `'3'` and none (the old call is `(null, face)`, the new call has no arguments, and the body names neither variable: checked on HEAD's body and on the new one); Energy Drink and Continue (no arguments); 150 seeded joint cases of Rerack and Bomber Anchor.
+- **Signatures, by reflection:** the five entries (names, types, defaults, attributes `IntArrayParam` with no arguments, public), and P1.8's two entries, two helpers and two bodies unchanged (private bodies still private).
+- **Static checks** (by stage: **144 checks at stage 1 (the smoke build), 162 at stage 2; 0 failed at each**, the mutation lines included): the four files pure CRLF; HEAD has no caller of the five bodies and five `$this->checkAction(` calls; `states.inc.php` equals HEAD with the 44 renames and nothing else, state by state (the entries sit in the 14 states, three each and five in state 50, all `activeplayer`; `confirmJesusPiece` untouched; no old name left; the text equals HEAD with the renames applied inside `possibleactions` only); `action.php` equals HEAD with exactly the five methods cut out, only `__default` left; outside the five methods `Game.php` equals HEAD (blank lines aside), with the same 65 functions in the same order, the five renamed; each body equals HEAD's body after its `checkAction`, with only the conversion block (checked line by line) and, at stage 2, the names; each header is exactly the expected text; every `act*` name in `possibleactions` is a method of `Game.php`; the five new names have 14, 14, 14, 1 and 1 entries; the notification names (`'confirmRerackPublic'`, `'confirmRerackPrivate'`, `notify->all('confirmEnergyDrink'`, `'bomberAnchorCleanup'`, `'retractRiskDie'`, `"rollDie"`) and the `rollRiskDie('confirmLuckyChalkbag')` label are unchanged; no call of an old name anywhere in `Game.php` or `UtilTrait.php`; at stage 2 each of the four bodies assigns `$player_id` once, from `$this->getActivePlayerId()`, before the first name call; the tokenizer counts; `UtilTrait.php` (`881d21a5`) and `utils.js` (`8a0a442d`) unchanged; in the client, everything outside the five handlers equals HEAD, each handler equals HEAD's with exactly the expected edits, one `performAction` per action, each payload holds exactly the declared keys (`reracked_assets`; `discard_ids` and `portaledge_to_draw`; none for Energy Drink, Lucky Chalkbag and Continue), no `checkAction` or `.html` URL of the five is left, `current_face` is gone (three occurrences at HEAD), and no local became unused.
+- **Mutation test** (the entries' source is mutated in memory; each mutant must make part 1, the signatures or the body checks fail): **39 mutants at stage 1, 45 at stage 2, all killed, and the unmutated control passes at each stage.** They are: Rerack's `strval` dropped, `['']` replaced by `[]`, `null` not mapped, `[]` not mapped, no conversion, ids reversed, `strval` replaced by `intval`, attribute removed, made required again, not nullable, `checkAction` kept, made private; Bomber Anchor's `discard_ids` imploded with a space or a semicolon, left as an array, `?? []` removed, `null` kept as `null`, turned into a list of strings, and `portaledge_to_draw`'s `strval` dropped, `?? []` removed, imploded, reversed, made required again, `discard_ids` made required, attributes removed, the two parameters swapped, the two arguments swapped in the body calls, made private, `checkAction` kept; Lucky Chalkbag with `current_face` kept as a parameter (optional and required), made private, `checkAction` kept; Energy Drink and Continue made private, given a parameter, `checkAction` kept; and at stage 2 six name mutants (Energy Drink and Lucky Chalkbag's second call from a constant id, Bomber Anchor's from a different id, Rerack's public call without `intval`, and Lucky Chalkbag's first and Rerack's private call put back to `getActivePlayerName()`).
+- `php -l` on `Game.php`, `UtilTrait.php`, `states.inc.php` and `firstascent.action.php`: no syntax errors after every edit. `php misc/tests/technique_matching.php modules/php/Game.php`: all checks passed after every edit.
+- **The first harness run** failed three of its own checks (the count of `current_face`, the notification-name count for `'confirmEnergyDrink'` (HEAD also has it in a `checkAction`) and `'rollDie'` (written with double quotes)): the checks were wrong, not the code, and were fixed in the harness. A first attempt to patch the harness with an inline script failed on shell quoting before writing anything; the edits were then made with the editor tool.
+
+**The diffs and the commit messages** (written to `D:\Documents\BGA Studio\`; the stacked diffs were built in a scratch clone, `p1-9b-harness\scratch-repo`, one commit per state (`4b757c7`, `f92608c` on `aa4b1fd`), so the real repo's object store is untouched; applied in order to a fresh clone (`apply-check`) the two give a staged diff identical to `p1-9b-all.diff` byte for byte (`cmp`), and `p1-9b-all.diff` is identical to `git diff HEAD` of the real working tree. `p1-9b-rename.diff` is byte-identical to the smoke diff Jonathan approved (message 2). `git apply` warns of one trailing space, in a `states.inc.php` line that already had it at HEAD):
+
+| File | Lines | Bytes | SHA-256 | `index` lines | `--stat` |
+|---|---|---|---|---|---|
+| `p1-9b-smoke.diff` (= `p1-9b-rename.diff`) | 373 | 22,141 | `ffe9a03ad4fea9792af648cf25fc807057cb8a8f62c778a37e23e771961717be` | action.php `3afa4be..f1ed9ec`; js `29b0f55..fb23ae2`; Game.php `a75cda5..23df879`; states `9df7b9d..f923cc3` | 4 files, 44 insertions, 115 deletions |
+| `p1-9b-rename.diff` (against HEAD) | 373 | 22,141 | `ffe9a03ad4fea9792af648cf25fc807057cb8a8f62c778a37e23e771961717be` | as above | as above |
+| `p1-9b-name.diff` (against the rename) | 58 | 3,176 | `10a6b5e1e940091dd2241c70e0719188f73f3e90f34505168ef32229cdbc76a4` | Game.php `23df879..257c495` | 1 file, 6 insertions, 6 deletions |
+| `p1-9b-all.diff` (`git diff HEAD`) | 424 | 25,100 | `ab8d49cd4b54e5a06c76861778c91f151cdfcb4701f7cef111ed4d74da2a564b` | action.php `3afa4be..f1ed9ec`; js `29b0f55..fb23ae2`; Game.php `a75cda5..257c495`; states `9df7b9d..f923cc3` | 4 files, 50 insertions, 121 deletions |
+
+(Line counts are newlines; the diffs are LF.) The messages (LF; each ends with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; subjects as the prompt's §8 gives them, word for word). Jonathan approved the diffs and the messages as they are, "for session 2's commits", and said not to change them (message 3):
+- `p1-9b-msg-1.txt`: 46 lines, 2,618 bytes, SHA-256 `76fe4e80f67d4eb92f56b1e13e40911ec0b2b722f6e0132778e6c6512e301de4`.
+- `p1-9b-msg-2.txt`: 24 lines, 1,396 bytes, SHA-256 `b3180a1375d744f7991b95aab44e0e9c352a4a1a598a6af74d65e3e2492de706`.
+
+**Not played, and why**
+- **Covered by the harness and the static checks instead:**
+  - the other allowing states of Rerack, Energy Drink and Bomber Anchor (the 14 states: the list plays them in 20, 24 and 50, and Rerack and Energy Drink in one other state each);
+  - the empty forms of decision 5 (`null`, `[]` and an absent key for both lists, Rerack's `['']`), and one-id and three-id Rerack payloads;
+  - Lucky Chalkbag's climbing-card path (a roll of a climbing card sends the climber to state 50 only with token 11 in hand: `Game.php:2546`, `:2584`), and Continue after a climbing card's roll (decision 12 (a): the list stacks a card with no die and says to stop and report if it ever happens).
+- **Dead entries for P1.10:** none found; all 44 renamed entries look live [inferred, read not played].
+- **F2, F3** (a present `?string`, undeclared arguments) and the steal's empty `tucked_card_type`: UNVERIFIED, as before; no P1.9b request reaches them.
+- **Existing tables:** not checked, by D12.
+
+**The rules check** (smoke and list v3): **no rules finding.** Pages checked in `RULES.md`: p. 5 (setup: 5 cards each for 2 players; character choice in reverse order, as `PROCEDURES.md` says), p. 6 (the three phases), p. 7 (climbing; "risk it": the cards laid down and Water/Psych used, the roll of the die, giving 2 cards or losing a Card and a Psych to another player, retreating if the die can't be paid), p. 8 (Climbing Cards: choosing the option one can fulfil, "Gain Asset Cards", the Portaledge; Summit Beta tokens "may use at any time on your turn": Rerack, Energy Drink, Bomber Anchor and Lucky Chalkbag are used on the owner's turn only), p. 9 (movement; the first Pitch on the bottom row), p. 10 (the Follow Phase: 4 Cards of one type on the Asset Board earn a Permanent Asset; no obligation to take it) and p. 11 (the Rerack Phase; the last player of a round starts the next, which gives Z first in round 1 and W in round 2). The climbing card options (44 "Second wind": A all players gain 1 Psych, B lose 1 Water and gain 1 card from the Portaledge; 2 "Chopped bolts": add 1 Gear token to a Pitch) and the token texts (Rerack: search the discard pile for 2 Asset cards; Energy Drink: +1 Psych +1 Water; Bomber Anchor: trade up to 3 cards from your hand for up to 3 from the Portaledge; Lucky Chalkbag: reroll the Risk Die) come from `material.inc.php`, since `RULES.md` has no card texts. `RULES_CHECK.md` has no item about these actions. Not a rules question: whether Energy Drink may be used with both Water and Psych full (the client disables its Confirm button; the list has a fallback).
+
+**The playtest list.** Final version **v3** (`D:\Documents\BGA Studio\p1-9b-playtest-v3.md`, 185 lines, 12,316 bytes, SHA-256 `80d66194d6e1975b95aef6f058561c87a21898eca73dab875f0ab00500c6775f`), approved by Jonathan (message 4) as the list for session 2 and this entry. v1 and v2 are kept:
+
+| Version | Lines | Bytes | SHA-256 |
+|---|---|---|---|
+| v1 | 181 | 11,818 | `1bc6eeb58f53d9e024352c00849b1acc6e1e2ae66bba6a48f6e68354e5a6130d` |
+| v2 | 185 | 12,316 | `d9bf27e914d5e992fdbf9054cd38fda4be1997de17a61dc38f6b649c9453f35e` |
+| v3 | 185 | 12,316 | `80d66194d6e1975b95aef6f058561c87a21898eca73dab875f0ab00500c6775f` |
+
+- **v1 → v2 (Jonathan's message 3, five edits, and line 1):** (1) S6: Bomber Anchor before Rerack, because by S6 the Asset discard pile probably holds 1 card (S2's Rerack takes back S2's 2 discards, S3's Bomber Anchor adds 1, nothing else discards) and Rerack's Confirm needs exactly 2 selected (`firstascent.js:5350–5353`); the report's requests and cards in the same order. (2) The cards laid for a risky climb stay in the hand on the server until the climb resolves (the server only records their ids, `Game.php:1841–1844`): S4's W gives 2 of the extra cards (ones the Pitch doesn't use), S6's Bomber Anchor discards 2 of them, and both reports ask "Whether any card laid for the Pitch could be selected." (3) S3: "If Z has no Water after the climb, stop and report: the second option costs 1 Water." (4) S6's report: after `debug_forceDie(1)` reloads Z's page, the die face shown and whether the Lucky Chalkbag token can still be selected and Continue still shows. (5) S7: rounds 3 and 4 climb with `debug_stackClimbingDeck("2")`. Line 1 "v2". Checked with `diff` against v1 (`p1-9b-playtest-v1-v2.diff`).
+- **v2 → v3:** line 1 ("v3") and S6's title (`### S6. Round 2, Z: risks it, then Bomber Anchor, Rerack and Lucky Chalkbag`, which still said Rerack first). Checked with `diff`: two lines only.
+
+The list's route, for the record: round 1, Z (The Overstoker, target Crack) first. S2: Bomber Anchor, then Rerack, in `climbOrRest` (state 20). S3: Z climbs with card 44 "Second wind" (`debug_stackClimbingDeck("44")`), takes option b (state 24), uses Bomber Anchor and Energy Drink there, then chooses its card. S4: W (Rope Gun, target Face) risks it with `debug_forceDie(2)` holding token 11, reaches state 50, presses Continue, gives 2 extra cards, places the Gear token of card 2, and the token 11 is then moved to Z with `debug_giveSummitBeta(11, Z)`. Round 2, W first. S5: W's Energy Drink at the start of the turn (fallback to Z if Water and Psych are both full). S6: Z risks it with `debug_forceDie(2)`, state 50: Bomber Anchor, Rerack, then `debug_forceDie(1)` and Lucky Chalkbag (a checkmark: the climb succeeds). S7 and "Every Follow Phase": any player offered Permanent Asset tokens presses Confirm with none selected, up to round 4. Tokens are given again with `debug_giveSummitBeta` after use. The reports ask for each request's URL in full. In every Rerack after round 1 players take cards only (no Water, no Psych), so Energy Drink has something to restore.
+
+**What session 2 does**
+1. After Jonathan's Studio playtest of list v3 (G1 first: the four files' sizes and any red banner), make the two code commits on top of the HEAD it finds. The working tree of this desktop holds the change; if it still does, stage each diff in the index only (`git apply --cached` of `p1-9b-rename.diff`, then `p1-9b-name.diff`, each checked against its staged diff with `cmp`), commit with `p1-9b-msg-1.txt` and `p1-9b-msg-2.txt`, and check the HEAD blobs (`23df879`, then `257c495` for `Game.php`; `f923cc3`, `f1ed9ec` and `fb23ae2` for the other three) and that the working tree then equals HEAD. If the tree does not hold the change, apply the diffs to the index the same way and check out exactly the four code files. Never touch `dbmodel.sql` or the stash.
+2. Closing docs: the status of P1.9b in `MIGRATION_PLAN.md`, a "done" entry in `progress.md` with Jonathan's playtest results, and `TODO.md` only for new findings.
+3. Then P1.10 (delete `action.php`, remove the dead entries: `selectCharacter`, `confirmJesusPiece`, state 97's `selectPortaledge`; `confirmLuckyChalkbag`'s parameter is already gone).
+
+**The playtest list v3**, in full:
+
+~~~~markdown
+# P1.9b playtest list v3
+
+## Before you start
+
+- Save each tab's console (Z and W) from the start of the table, as .log files, before closing any tab.
+- In each tab, open DevTools before the table starts and **keep DevTools open in both tabs for the whole game**.
+  - In each tab's Console settings, tick "Keep log".
+  - In each tab's Network tab, tick "Preserve log".
+- Write down every debug call you make, any refused debug call, and any save you restore.
+- After a successful debug call, press F5 in the other tab before acting in it.
+- If an error banner appears ("Unexpected error", "This game action is impossible right now", or any other), stop and copy its full text.
+- On the whole table, report any console error, any `[FA …]` warning, and any raw `${...}` in the log.
+- Never use a Summit Beta token, a Permanent Asset token or a Water or Psych substitution to pay for a Pitch. Use a Summit Beta token only in the step that says so. The Overstoker never uses the Psych substitution.
+- Never press "Continue" on the Summit Beta screen after a die roll from a Climbing Card. This list never needs it. If a Climbing Card's roll ever brings a player to that screen, stop, write down the card, and report.
+- Known problems, not caused by this step. Don't report them:
+  - after a Portaledge draw, a card can show twice on screen and stay in `#deck_draw_1`;
+  - after a climb that draws "Chopped bolts", the game log has no line naming the Climbing Card.
+- Bomber Anchor in the Portaledge choice and in the Summit Beta screen has not been played on Studio since the October fixes. If anything there looks wrong, write down exactly what you see.
+- Statistics are in phpMyAdmin. Run this wherever a step says "query":
+  ```
+  SELECT stats_player_id, stats_type, stats_value FROM stats WHERE stats_type IN (81,82,83,84) ORDER BY stats_player_id, stats_type;
+  ```
+  - `permanent_gear_assets` (81), `permanent_face_assets` (82), `permanent_crack_assets` (83), `permanent_slab_assets` (84)
+
+---
+
+## G1. Deploy
+
+- Deploy `modules/php/Game.php`, `states.inc.php`, `firstascent.action.php` and `firstascent.js`.
+
+> **Report**
+> - Sizes on Studio:
+>   - `Game.php` 362,224 bytes, 6,675 lines
+>   - `states.inc.php` 16,847 bytes, 333 lines
+>   - `firstascent.action.php` 996 bytes, 35 lines
+>   - `firstascent.js` 738,935 bytes, 13,482 lines
+> - Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
+
+---
+
+## Table (2 players, no spectator)
+
+W is the player asked to choose a character first. Z chooses second and is first in round 1. Write down who is who.
+
+- Z plays The Overstoker. Z's target type is Crack.
+- W plays Rope Gun. W's target type is Face.
+- Z goes first in rounds 1 and 3, W goes first in rounds 2 and 4.
+
+Save both consoles (Z and W) as .log files before closing any tab.
+
+### How every climb goes
+
+- Look at the Pitches the player may climb: not occupied, not climbed before by that player, and following the movement rules (a first Pitch must be on the bottom row). Don't pick The Trifecta.
+- Pick the one that lays the most cards of the player's target type. A Pitch's Any Skill slot counts, so pay it with the target type. If two tie, pick the one that needs Water or Psych.
+- `debug_giveAssets(player, "…")` the player everything the Pitch needs, plus 1 more card of the target type. Crack is 1–7, Slab 8–14, Face 15–21, Gear 22–37. Put it right before the climb.
+- `debug_stackClimbingDeck("<card>")`, with the card the step names.
+- The player pays with cards, and confirms the climb.
+- On a Climbing Card that adds a Token to a Pitch, put it on a Pitch in the top row.
+- After the first round, in every Rerack, take cards only: no Water and no Psych.
+
+### Every Follow Phase
+- A player offered Permanent Asset tokens presses Confirm with no token selected. Write down who, and in which round.
+
+> **Report**
+> - For each Confirm with no token selected: who, the round, and the request from that player's Network tab as the full URL.
+> - The state after it. Whether that player's Asset Board kept its cards and gained no token.
+> - After the first such Confirm, the query: no value above 0 for that player.
+
+### S1. New table, characters and Rack Up
+- Create the table.
+- Before anyone chooses a character: `debug_setAvailableCharacters("5,1")`. Press F5 in the other tab.
+- W picks Rope Gun and confirms. Z picks The Overstoker and confirms.
+- Z takes 5 cards, in any mix of The Spread and the deck, and confirms.
+- W takes 5 cards, in any mix, and confirms.
+
+> **Report**
+> - Any error, in either tab.
+
+### S2. Round 1, Z: Bomber Anchor, then Rerack, at the start of the turn
+- `debug_giveSummitBeta(9, Z)` and `debug_giveSummitBeta(1, Z)`. Press F5 in both tabs.
+- Z selects the Bomber Anchor token and presses Confirm.
+- Z selects 2 cards in the hand to discard.
+- Z draws 2 cards from The Portaledge and presses Confirm.
+- Z selects the Rerack token and presses Confirm.
+- Z selects the 2 cards just discarded, in the discard pile, and presses Confirm.
+
+> **Report**
+> - **The request of the Bomber Anchor Confirm, and the request of the Rerack Confirm, from the Network tab of Z's tab, each as the full URL.**
+> - The 2 cards discarded and the 2 cards drawn. The 2 cards taken back with Rerack.
+> - Z's hand, in Z's tab, after each Confirm, and Z's hand count in W's tab.
+> - Where the two tokens are now, in both tabs.
+> - The log lines, in both tabs. They name Z.
+> - The state at the end: whose turn it is and what Z can do now.
+> - Any error.
+
+### S3. Round 1, Z climbs: Bomber Anchor and Energy Drink while choosing a Portaledge card
+- `debug_giveSummitBeta(9, Z)` and `debug_giveSummitBeta(4, Z)`. Press F5 in both tabs.
+- Z climbs as in "How every climb goes", with `debug_stackClimbingDeck("44")`.
+- Write down Z's Water and Psych after the climb.
+- If Z has no Water after the climb, stop and report: the second option costs 1 Water.
+- Z takes the second option of the Climbing Card ("Lose 1 Water and gain 1 Card from The Portaledge").
+- Z is asked to choose 1 card from The Portaledge. Don't choose it yet.
+- Z selects the Bomber Anchor token and presses Confirm.
+- Z selects 1 card in the hand to discard, draws 1 card from The Portaledge, and presses Confirm.
+- Z selects the Energy Drink token and presses Confirm.
+- Z chooses 1 card from The Portaledge and confirms.
+
+> **Report**
+> - **The request of the Bomber Anchor Confirm, the request of the Energy Drink Confirm and the request of the last Confirm, from the Network tab of Z's tab, each as the full URL.**
+> - After the Bomber Anchor Confirm: what the title bar says, and whether Z can still choose a card from The Portaledge.
+> - Z's Water and Psych before the Energy Drink and after it.
+> - Z's hand count after each Confirm, and W's hand count.
+> - The log lines, in both tabs. They name Z.
+> - The state at the end: whose turn it is.
+> - Any error.
+
+### S4. Round 1, W: risks it, then Continue
+- `debug_giveSummitBeta(11, W)` and `debug_stackClimbingDeck("2")`.
+- W selects a Pitch on the bottom row that W has enough Water and Psych for, and reads what it needs. Don't select any card yet.
+- W must be short exactly one Skill card, and must still hold at least 2 cards after laying the others down. `debug_giveAssets(W, "…")` W every card the Pitch needs except that one, and at least 3 more cards the Pitch doesn't use. Write down W's hand count after.
+- `debug_forceDie(2)`. Press F5 in both tabs.
+- W selects the Pitch again, selects every card and resource W can for it, and presses "Risk it".
+- The Summit Beta screen shows, with a Continue button. W presses Continue and confirms.
+- W chooses Z as the opponent, selects 2 of the extra cards (ones the Pitch doesn't use) to give, and confirms.
+- W puts the Gear token from "Chopped bolts" on a Pitch in the top row.
+- `debug_giveSummitBeta(11, Z)`. Press F5 in both tabs.
+
+> **Report**
+> - The Pitch's name and what it needs. Which Skill card W was short.
+> - **The request of the Continue press, from the Network tab of W's tab, as the full URL.**
+> - What the screen shows after the die: the die face, the buttons, which tokens W can select.
+> - The state W is in after Continue, and after giving the 2 cards.
+> - The log lines for the risk, the die and the 2 cards, in both tabs.
+> - W's hand count before Risk it, after giving the 2 cards, and Z's hand count before and after.
+> - Whether any card laid for the Pitch could be selected.
+> - W's climber and rope are on the Pitch in both tabs.
+> - Any error.
+
+### Between the rounds
+- Follow Phase: see "Every Follow Phase". Rerack Phase: cards only. Round 2 starts with W.
+
+### S5. Round 2, W: Energy Drink at the start of the turn
+- `debug_giveSummitBeta(4, W)`. Press F5 in both tabs.
+- Look at W's Water and Psych. If both are full, the Confirm button is disabled: write that down, press Undo Token, and go on. Z does this step at the start of Z's turn instead.
+- Otherwise W selects the Energy Drink token and presses Confirm.
+- W climbs as in "How every climb goes", with `debug_stackClimbingDeck("2")`.
+
+> **Report**
+> - W's Water and Psych before and after the Energy Drink, or "both full".
+> - **The request of the Energy Drink Confirm, from the Network tab of W's tab, as the full URL.**
+> - The log line, in both tabs. It names W.
+> - Any error.
+
+### S6. Round 2, Z: risks it, then Bomber Anchor, Rerack and Lucky Chalkbag
+- `debug_giveSummitBeta(1, Z)` and `debug_giveSummitBeta(9, Z)`. Z already holds Lucky Chalkbag. Press F5 in both tabs.
+- If S5 wasn't done for W, do it now for Z: `debug_giveSummitBeta(4, Z)`, Z uses Energy Drink at the start of the turn.
+- `debug_stackClimbingDeck("2")`.
+- Z selects a Pitch Z may climb, and reads what it needs. Don't select any card yet.
+- Z must be short exactly one Skill card, and must hold at least 2 other cards. `debug_giveAssets(Z, "…")` Z every card the Pitch needs except that one, and at least 3 more cards the Pitch doesn't use.
+- `debug_forceDie(2)`. Press F5 in both tabs.
+- Z selects the Pitch again, selects every card and resource Z can for it, and presses "Risk it".
+- The Summit Beta screen shows. Z selects the Bomber Anchor token and presses Confirm, selects 2 of the extra cards (ones the Pitch doesn't use) to discard, draws 2 cards from The Portaledge, and presses Confirm.
+- Z selects the Rerack token and presses Confirm, selects the 2 cards just discarded, in the discard pile, and presses Confirm.
+- `debug_forceDie(1)`. Press F5 in W's tab. Z's page reloads on the same screen.
+- Z selects the Lucky Chalkbag token and presses Confirm.
+- Z puts the Gear token from "Chopped bolts" on a Pitch in the top row.
+
+> **Report**
+> - The Pitch's name and what it needs. Which Skill card Z was short.
+> - **The request of the Bomber Anchor Confirm, the request of the Rerack Confirm and the request of the Lucky Chalkbag Confirm, from the Network tab of Z's tab, each as the full URL.** (The Network log goes on across the reload.)
+> - After the first roll: the die face, the buttons, which tokens Z can select.
+> - After each Confirm: the state Z is in, and whether the Summit Beta screen still shows.
+> - The 2 cards discarded and the 2 drawn with Bomber Anchor, then the 2 cards taken back with Rerack.
+> - Whether any card laid for the Pitch could be selected.
+> - After `debug_forceDie(1)` reloads Z's page: the die face shown, and whether the Lucky Chalkbag token can still be selected and Continue still shows.
+> - The die face after Lucky Chalkbag, and whether the climb succeeded: Z's climber and rope on the Pitch, in both tabs.
+> - The log lines for the three tokens, the die and the climb, in both tabs.
+> - Z's hand count before Risk it, after each Confirm, and W's hand count.
+> - Any error.
+
+### S7. Follow Phases until a no-token Confirm
+- Every Follow Phase from round 1 on follows "Every Follow Phase". If nobody has been offered tokens by the end of round 2's Follow Phase, play round 3 (Z first) and, if needed, round 4: each player climbs as in "How every climb goes", with `debug_stackClimbingDeck("2")`, no tokens and no special steps. Stop after round 4's Follow Phase at the latest and say so.
+
+> **Report**
+> - The round in which a player was first offered tokens, and who. If nobody was by the end of round 4, say so.
+~~~~
+
+**Jonathan's messages to this session, quoted in full** (his messages only; the reports above and below are mine and are not quoted. My approval of the docs diff, which names its SHA-256, is not quoted.)
+
+*Message 1 (the prompt):*
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio\.
+>
+> # P1.9b, session 1 of 2: autowired actions, group 4b
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`, one step per session.
+>
+> This session runs **P1.9b**, the second half of P1.9 "Autowired actions" (`MIGRATION_PLAN.md`, "P1.6–P1.9 Autowired actions"). This is session 1 of 2. It **may change code** in these four files only, and only as §5 describes:
+> - `modules/php/Game.php`
+> - `states.inc.php`
+> - `firstascent.action.php`
+> - `firstascent.js`
+>
+> `modules/php/UtilTrait.php`, `modules/utils.js`, `material.inc.php` and `_ide_helper.php` are read only. If the reading finds a reason to change another file, stop and ask.
+>
+> Docs this session may edit:
+> - `misc/docs/progress.md`: a new entry at the top (§10).
+> - `misc/docs/MIGRATION_PLAN.md`, in the "P1.6–P1.9 Autowired actions" section only:
+>   - a new "P1.9b status" line with its notes (§10);
+>   - the section's "Repros" line, which still says "P1.9": reword it for P1.9b, which runs T26 for the first time.
+>   - Nothing else in the file.
+> - `misc/docs/TODO.md`: the three findings of decision 12, and any new finding, each in an existing entry if one fits. Nothing else in the file.
+>
+> Files outside the repo go in `D:\Documents\BGA Studio\`, with names starting `p1-9b-`. Put scripts, the harness and the scratch clone in `D:\Documents\BGA Studio\p1-9b-harness\`. You may read, and copy from, `p1-9a-harness\` and `p1-8-harness\` in that folder if they are on this machine; don't change anything in them. They may exist only on the laptop. If neither is here, build from their descriptions in `progress.md` and say so in the entry.
+>
+> **Git:**
+> - No code is committed in this session. At the end, the whole change (both commits' worth) is in the working tree, uncommitted, with nothing staged. Session 2 makes the two code commits after my Studio playtest.
+> - The only commit is the `docs:` commit of §10, staged by explicit path, made and pushed on my approval of the docs.
+> - `git stash list` shows `stash@{0}: On main: superseded by handoff` (old P1.8 files). Leave it alone.
+>
+> No deploy (I deploy), and nothing on the BGA Production site. No installs without my confirmation (PHP 8.4 CLI is available; node is not). Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** this session runs on Sonnet 5.5 at High effort. Record both in the entry.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is on). `dbmodel.sql` is LF in the working copy: never check it out, restore it or reset it.
+> - Edit files by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at. Lines in this prompt are at HEAD `aa4b1fd`. Check every line and range I give against the file. Record each one that's wrong in the entry, in a list titled "Where the readings and the code differ".
+> - Count calls with PHP's tokenizer (`token_get_all`), not `grep -c`.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred].
+> - After every PHP edit, run `php -l` on the changed PHP files and `php misc/tests/technique_matching.php modules/php/Game.php`.
+>
+> ## 2. Read first
+>
+> - `misc/docs/progress.md`:
+>   - P1.9a's two entries: "2026-11-28 … in progress, session 1" (its prompt is the model for this one) and "2026-11-30 … done".
+>   - P1.8's "2026-11-26 … in progress, session 1" entry. That is where `confirmAssetsForDiscard` and `confirmPortaledge` became private bodies behind thin entries.
+>   
+>   P1.9b follows P1.9a's method: the direct-entry shape, the type rule, the names check, the harness, the static checks and the stacked diffs.
+> - `misc/docs/MIGRATION_PLAN.md`:
+>   - in "P1.6–P1.9 Autowired actions": the shared shape, the type-rule note, the notes of P1.7, P1.8 and P1.9a (especially P1.9a's "For P1.9b" note), "Done when", "Playtest" and "Repros";
+>   - the T26 row of the test table, and P5.10's row.
+> - `misc/docs/PROCEDURES.md`, "Playtest lists", and `misc/docs/BGA_PITFALLS.md`, "Studio file hygiene".
+> - `misc/docs/TODO.md`, "Test scenarios": the Bomber Anchor line.
+> - The framework docs in `misc/docs/bga/current/game-files/`:
+>   - `Main game logic_ Game.php - Board Game Arena.md`: autowired actions and the parameter attributes. `IntArrayParam` is at about line 858, with its note: "if the array can be empty, type it as `#[IntArrayParam()] ?array` and consider null values as empty arrays".
+>   - The Game.js doc's `performAction` section.
+>
+> ## 3. My decisions for P1.9b
+>
+> 1. **Scope:** `confirmRerack`, `confirmEnergyDrink`, `confirmBomberAnchor`, `confirmLuckyChalkbag` and `confirmRiskSummitBeta`, with T26 (Bomber Anchor in `selectPortaledge` and `riskSummitBeta`). **Stop rule** as in P1.8 and P1.9a: if any value cannot be rebuilt from typed parameters exactly as `action.php` handed it to `Game.php` (types included), stop and report.
+> 2. **`confirmLuckyChalkbag` (decided 2026-11-28):**
+>    - Its entry takes no argument. `action.php:73–81` reads `button`, which the client never sends, and `current_face`, and passes `($button, $current_face)`. The body (`Game.php:4926`) takes one parameter and never uses it: it rolls its own face, `rollRiskDie('confirmLuckyChalkbag')` (`:4936`).
+>    - The client stops sending `current_face`, and the line that builds it (`firstascent.js:6195`) is removed.
+>    - This goes in commit 1: nothing the body does changes.
+> 3. **One shape: direct entries (P1.6's).** None of the five bodies is called from inside the class (recheck). Each becomes a public `actX`, loses its inner `$this->checkAction(...)`, and does any type conversion at the top of the method.
+> 4. **`possibleactions`: 44 renames.**
+>    - `confirmRerack`, `confirmEnergyDrink` and `confirmBomberAnchor` are renamed in each of the 14 states that list them: 10, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31, 33, 50 and 60.
+>    - `confirmLuckyChalkbag` and `confirmRiskSummitBeta` are renamed in state 50.
+>    - `confirmJesusPiece` (state 50, `states.inc.php:279`) has no method and is already in P1.10's scope. Don't rename it.
+>    - These are not actions and stay unchanged:
+>      - the notification names `confirmEnergyDrink`, `confirmRerackPublic`, `confirmRerackPrivate` and `bomberAnchorCleanup`;
+>      - the label in `rollRiskDie('confirmLuckyChalkbag')` (`Game.php:4936`), as P1.7 kept `rollRiskDie('riskIt')`.
+> 5. **The type rule:** each value reaches the body with exactly the type and value `action.php` gave it, for every input, empty included.
+>    - **`reracked_assets`** (AT_numberlist; `action.php` strips one final comma and explodes): `#[IntArrayParam] ?array $reracked_assets = null`. Rebuild it as `['']` when it is `null` or empty (what `explode` gives for an empty string; P1.7's `trifecta_selections` did the same), otherwise as `array_map('strval', …)`. No `min`/`max`.
+>    - **`discard_ids`** (AT_numberlist, passed **raw**): `#[IntArrayParam] ?array $discard_ids = null`, rebuilt as `implode(',', $discard_ids ?? [])`. That is the comma string `action.php` handed over, as P1.8's `assetsForDiscardEntryArgs` already rebuilds it.
+>    - **`portaledge_to_draw`** (AT_numberlist; final comma stripped, `[]` if empty, otherwise exploded): `#[IntArrayParam] ?array $portaledge_to_draw = null`, rebuilt as `array_map('strval', $portaledge_to_draw ?? [])`.
+>    - No validation that `action.php` didn't make.
+>    - No P1.9b value can hold a space or an underscore, so P1.8's plain-string rule has no use here; §5.2 confirms.
+> 6. **Two code commits**, in this order:
+>    1. `struct:` the rename: the five entries, the 44 renames in `states.inc.php`, the five `action.php` methods deleted (only `__default` is left), the five client call sites moved to `this.bga.actions.performAction('actX', …)`, and decision 2.
+>    2. `struct:` the names (decision 7).
+>    
+>    There is no `fix:` commit: none of the five sends a player id (recheck).
+> 7. **The names (commit 2).**
+>    - There are 6 `getActivePlayerName()` calls in these bodies: 2 in `confirmRerack` (`:4848`, `:4862`), 1 in `confirmEnergyDrink` (`:4891`), 1 in `confirmBomberAnchor` (`:4914`), 2 in `confirmLuckyChalkbag` (`:4933`, `:4983`), and none in `confirmRiskSummitBeta`.
+>    - Each of the four bodies sets `$player_id = $this->getActivePlayerId()` first (`:4816`, `:4879`, `:4902`, `:4932`), so each call becomes `$this->getPlayerNameById(intval($player_id))`.
+>    - Before replacing any call, check that it names the same player that `getActivePlayerName()` did. Reuse the names check (`p1-9a-names-check.php` or `p1-8-names-check.php`, or rebuild it), with positive controls. If any call could name a different player, stop and report before editing it.
+> 8. **No replay check (F13):** confirm from the diff that no notification's arguments change, as P1.9a did.
+> 9. **No existing-table check** (D12).
+> 10. **A smoke stop (stop A)** after commit 1's change, before commit 2 (§6).
+> 11. **Testing:** the harness with mutants, the static checks, the names check, the smoke stop, and one Studio table on the final code (§9).
+> 12. **Three findings from the design reading. Record them in `TODO.md` for P5.10 ("Summit Beta II"); don't fix them here.** All three were read at `aa4b1fd`, not played. Confirm or correct each in §5.2.
+>     - **(a) Continue in state 50 after a climbing card's roll does nothing.**
+>       - `confirmRiskSummitBeta` branches on the `face_rolled` global (`Game.php:5168`, branches `:5173` and `:5196`).
+>       - Only the risk-it path sets that global (`:1953`, `:1986`). The climbing-card path into state 50 (`:2546–2553`, `:2584–2588`) sets only `riskSummitBetaFace` (`:2551`, `:2586`).
+>       - So `face_rolled` is `null`, neither branch runs, and the state doesn't change. Unless the player uses Lucky Chalkbag, the turn stalls [inferred].
+>     - **(b) A stale `face_rolled`.** `confirmLuckyChalkbag` clears `riskSummitBetaFace` (`:4929`) but never `face_rolled`. If Lucky Chalkbag is used after a risk-it roll, the global keeps that face. A later Continue after a climbing card's roll would then take the risk-it branch, with the climbing card's info still set [inferred].
+>     - **(c) An undefined variable.** In `confirmLuckyChalkbag`'s climbing-card "-2 cards" branch, `:5122` reads `$available_assets`, which is never set. PHP 8 gives a warning, and `null < 2` is true, so the outcome is still right.
+>
+> ## 4. Facts gathered by the design discussion (recheck them)
+>
+> These were read at `aa4b1fd`, not run. Check each one, and say in the entry where you agree and where you don't.
+>
+> - **`action.php`** (`firstascent.action.php`):
+>   - `confirmRerack` `:34`: `reracked_assets` numberlist; one final comma stripped, then `explode(',')`.
+>   - `confirmEnergyDrink` `:47`: no arguments.
+>   - `confirmBomberAnchor` `:54`:
+>     - `discard_ids` numberlist, passed raw;
+>     - `portaledge_to_draw` numberlist; one final comma stripped; `''` gives `[]`, otherwise exploded.
+>   - `confirmLuckyChalkbag` `:73`: `button` and `current_face`, both alphanum, passed as two arguments.
+>   - `confirmRiskSummitBeta` `:83`: no arguments.
+> - **The bodies** (`modules/php/Game.php`): at `:4813`, `:4876`, `:4899`, `:4926` and `:5159`, each with its own `checkAction` on the next line. No internal callers.
+> - **Bomber Anchor and P1.8's private bodies:**
+>   - **The calls:** `confirmBomberAnchor` calls `$this->confirmAssetsForDiscard($discard_ids, [], [], [])` and `$this->confirmPortaledge($portaledge_to_draw)` (`:4919–4920`). Those two lines stay as they are.
+>   - **Discard side:** `actConfirmAssetsForDiscard` `:2995` → `assetsForDiscardEntryArgs` `:3005` → the private body `:3018`. The body explodes `$hand_card_ids` only when it isn't empty (`:3029`).
+>   - **Portaledge side:** `actConfirmPortaledge` `:4065` → `portaledgeEntryArgs` `:4070` → the private body `:4074`.
+>   - **With `bomber_anchor` set,** both bodies return without a state change (`:3640–3642`, `:4255–4256`).
+> - **The states:** all 14 of decision 4 are `activeplayer`.
+> - **The client** (`firstascent.js`):
+>   - **Call sites:** the `ajaxcall` sites are `:5373`, `:5428`, `:5769`, `:6198` and `:6427`, each inside `if (this.checkAction('…'))` (`:5372`, `:5427`, `:5768`, `:6197`, `:6426`).
+>   - **Rerack:** the Confirm button is built disabled (`:5306–5307`) and is enabled only while exactly 2 `.selected_resource` elements exist (`:5350–5353`). The payload is each id followed by a comma (`:5362–5367`).
+>   - **Bomber Anchor:** `discard_ids` is each id followed by a comma, with the final comma sliced off (`:5744–5749`). `portaledge_to_draw` is four counts, each followed by a comma (`:5751–5758`).
+>   - **Lucky Chalkbag:** `current_face` is built at `:6195` and sent at `:6199`.
+>   - **No payload:** Energy Drink and Continue. Continue is added in `onUpdateActionButtons`' `riskSummitBeta` case (`:2862`).
+> - **Live states** [inferred, read not played]:
+>   - **Where tokens are enabled:** each of the 14 states' `onEnteringState` case calls `utils.enableSummitBetaTokens` for the active player (`firstascent.js:1877`, `1923`, `1972`, `1999`, `2113`, `2171`, `2194`, `2257`, `2279`, `2304`, `2350`, `2367`, `2384` and `2397`). The call at `2171` has a condition: `climbing_card_type || this.risk_it`.
+>   - **Which tokens:** that function enables tokens 1, 4, 7 and 9 whatever the state (`modules/utils.js:3940–3945`), and token 11 (Lucky Chalkbag) in state 50 (`:4055–4061`).
+>   - **So all 44 renamed entries look live.** Any entry the client never sends goes in the record as a dead entry for P1.10.
+> - **How the game reaches state 50:**
+>   - **After a risk-it roll of 2 or 3,** when the climber holds token 1, 4, 7 or 11 (`Game.php:1951`, `:1984`).
+>   - **After a climbing card's roll of 2 or 3,** when the climber holds token 11 (`:2546`, `:2584`).
+> - **Debug functions** (`UtilTrait.php`): `debug_stackSummitBeta` `:1009`, `debug_giveSummitBeta(int $typeArg, int $playerId)` `:1036`, `debug_forceDie(int $face)` `:1270`.
+> - **Tokenizer counts at `aa4b1fd`:**
+>   - `Game.php`: `getActivePlayerName` 9 (6 in these bodies, 3 in P2's state functions), `getPlayerNameById` 60, `getActivePlayerId` 31, `checkAction` 5.
+>   - `UtilTrait.php`: 0, 1, 4 and 0.
+>   - `firstascent.js`, by `grep -o`: `ajaxcall(` 5, `performAction(` 21, `this.checkAction(` 7.
+> - **Expected after commit 2:**
+>   - `Game.php`: `getActivePlayerName` 3, `getPlayerNameById` 66, `getActivePlayerId` 31, `checkAction` 0.
+>   - `UtilTrait.php` unchanged.
+>   - `firstascent.js`: `ajaxcall(` 0, `performAction(` 26, `this.checkAction(` 2.
+>   - `firstascent.action.php`: only `__default`.
+>
+>   If a count differs, explain why before going on.
+> - **Still UNVERIFIED from earlier steps:** F3 (whether autowiring refuses undeclared arguments), F2, and what the steal's entry receives for an empty `tucked_card_type`. No P1.9b request reaches them.
+>
+> ## 5. Start check, the reading, and the change
+>
+> ### 5.1 Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `aa4b1fd3e2035e093788f0e0cef73d0c41d23780` (`docs: P1.9a done (three code commits, playtest v3 results, closing docs)`), with parent `cb5febd`, level with `origin/main`. Nothing is staged, and the working tree is clean.
+> - The working-tree blobs (`git hash-object`) and CRLF sizes:
+>
+>   | File | Blob | CRLF bytes | Newlines |
+>   |---|---|---|---|
+>   | `modules/php/Game.php` | `a75cda591fd8c405a0f3acb9d930d4e64d722f01` | 361,746 | 6,676 (no final newline) |
+>   | `modules/php/UtilTrait.php` | `881d21a56b04444f26d0b6a342f6826c39c051f7` | 79,738 | 1,594 (no final newline) |
+>   | `states.inc.php` | `9df7b9d55521ea179b01c21cf5e815a1f0260a3e` | 16,715 | 333 |
+>   | `firstascent.action.php` | `3afa4be0f17bded068a69ae90de2e10977b57461` | 2,772 | 89 |
+>   | `firstascent.js` | `29b0f5546d237a35d4cf70f9cb2a64589e301c94` | 739,830 | 13,496 (no final newline) |
+>   | `modules/utils.js` | `8a0a442d06ef3208228a803a269d853ee3b52a87` | 229,085 | 4,986 (no final newline) |
+>
+> - `dbmodel.sql`: LF, 2,130 bytes.
+> - Tools: PHP version, `core.autocrlf`, and whether `p1-9a-harness\` and `p1-8-harness\` exist in the work folder.
+> - If anything differs, stop and report. Otherwise go on to §5.2 without waiting.
+>
+> ### 5.2 The reading (before any code; decision 1's stop rule)
+>
+> Read the code, and record the results in the entry with line numbers:
+> - **Each action's client payload:** what each value can be, where it's built, and whether it can be empty, absent or `undefined`. Note whether it can contain a space, an underscore, a leading zero or a trailing comma, and follow each value to where it's set. For Rerack, also say whether a Confirm button with the `disabled` class can still send the request. If you can't tell from the code, say so; decision 5's form covers both cases.
+> - **The form each value takes** (decision 5), and why.
+> - **Which states the client actually sends each action from.** List any others as dead entries for P1.10.
+> - **How the playtest can reach each action's state on Studio with the debug functions:**
+>   - state 50 by a risk-it roll;
+>   - `selectPortaledge` with Bomber Anchor in hand;
+>   - at least 2 cards in the Asset discard pile for Rerack;
+>   - a Follow Phase that offers Permanent Asset tokens to a player (P1.9a's route is in its entry).
+> - **Decision 12's three findings:** confirm or correct each.
+>
+> **Stop and report**, before writing code, if:
+> - any value can't be rebuilt exactly;
+> - the client sends a value that decision 5 doesn't cover;
+> - or a fact in §4 is wrong in a way that changes the change.
+>
+> Otherwise go on.
+>
+> ### 5.3 The change
+>
+> Make the change as §3 describes, one commit's worth at a time:
+> 1. Write commit 1's state, and keep a snapshot of it in `p1-9b-harness\state1\`. Then stop A (§6).
+> 2. After my stop A review, write commit 2's state.
+> 3. Keep everything else byte-identical to HEAD: everything outside the five methods, the 44 `possibleactions` entries, the five `action.php` methods and the five client handlers.
+> 4. If a handler's local becomes unused after the move to `performAction`, remove it and say so. Change nothing else in the handlers: their side effects before the old `checkAction` stay.
+>
+> ## 6. Stop A (the smoke)
+>
+> After commit 1's change:
+> - Write `p1-9b-smoke.diff` (`git diff HEAD`) and a smoke list, `p1-9b-smoke-v1.md`, following `PROCEDURES.md`'s "Playtest lists". Keep it short: one table with 2 players, and a G1 deploy step with the four files' expected sizes and editor lines, then the banner line.
+> - **What the smoke plays:** `actConfirmBomberAnchor` in `climbOrRest` (state 20), with at least one card discarded and at least one Portaledge card drawn. It sends both list arguments and runs P1.8's two private bodies on the Bomber Anchor path. The report asks for the request's URL in full.
+>   - Set it up with `debug_giveSummitBeta`, checked against `RULES.md` first.
+> - Report §5.1, §5.2's results, the change so far and the smoke list, then wait. I'll review, deploy and play it, and send my results and the consoles.
+>
+> ## 7. The harness and the static checks
+>
+> Build them on P1.9a's (or P1.8's) harness:
+> - **Old side:** HEAD's `firstascent.action.php`, loaded as it is (`git show`), on the legacy `getArg` stub (strings; `null` for a missing optional argument), with a recorder for `$this->game`. Feed it the string the old client handler builds for a selection.
+> - **New side:** the values each body works with after its entry's conversion, fed with the list the new handler sends for the same selection.
+> - **Comparisons:** the method name and the values, with `===`, keys, order and types included. Run the harness at each commit state (stages 1 and 2).
+> - **Cases:**
+>   - Rerack: two ids, each of 1, 2 and 3 digits; and, for decision 5's empty form, `null`, `[]`, one id and three ids;
+>   - Bomber Anchor's `discard_ids`: 1, 2 and 3 ids of 1 to 3 digits, and empty (old side `''`, new side `null` and `[]`);
+>   - `portaledge_to_draw`: four counts from 0 to 3 in each place, all zeros, and empty (old side `''`, new side `null` and `[]`);
+>   - Lucky Chalkbag: the old call with `current_face` `'1'`, `'2'` and `'3'`. The new entry takes nothing, and the body never names `$current_face` or `$button`;
+>   - Energy Drink and Continue: no arguments;
+>   - seeded joint cases.
+> - **The signatures,** by reflection.
+> - **Static checks,** in the manner of P1.9a's, at each stage:
+>   - `states.inc.php` equals HEAD with the 44 renames and nothing else, state by state. `confirmJesusPiece` is untouched;
+>   - `action.php` equals HEAD with exactly the five methods cut out, leaving `__default`;
+>   - outside the five methods, `Game.php` equals HEAD;
+>   - each body equals HEAD's body after its `checkAction`, with only the conversion block and, at stage 2, the names;
+>   - the notification names and the `rollRiskDie('confirmLuckyChalkbag')` label are unchanged;
+>   - every `act*` name in `possibleactions` is a method of `Game.php`, and no old name is left in `possibleactions` or called anywhere;
+>   - at stage 2, `$player_id` is set before the first name call in each of the four bodies and only ever from `getActivePlayerId()`;
+>   - the tokenizer counts of §4;
+>   - `UtilTrait.php` and `modules/utils.js` are unchanged;
+>   - the client:
+>     - outside the five handlers, it equals HEAD;
+>     - there is one `performAction` per action, and each payload holds exactly the entry's declared keys (Lucky Chalkbag's and Continue's are empty);
+>     - no `current_face` is left in the file;
+>     - no local became unused;
+>   - the four files are pure CRLF.
+> - **Mutation test:** one mutant or more per conversion. Examples:
+>   - Rerack's `strval` dropped; `['']` replaced by `[]`; `null` not mapped to `['']`;
+>   - `discard_ids` imploded with another separator, or left as an array; `?? []` removed;
+>   - `portaledge_to_draw`'s `strval` dropped; made required again;
+>   - the two Bomber Anchor arguments swapped;
+>   - `current_face` kept as a parameter;
+>   - an entry made private;
+>   - at stage 2, a name call with `$this->getActivePlayerId()` replaced by a constant id.
+>   
+>   Each mutant must be killed, and the unmutated control must pass.
+>
+> ## 8. The diffs and the commit messages
+>
+> Build the stacked diffs in a scratch clone (`p1-9b-harness\scratch-repo`), one commit per state, so the real repo's object store is untouched. Then check that applying them in order to a fresh clone gives a staged diff identical, byte for byte, to `p1-9b-all.diff`.
+>
+> - The diffs: `p1-9b-rename.diff` (against HEAD), `p1-9b-name.diff` (against the rename) and `p1-9b-all.diff` (`git diff HEAD`).
+> - The messages: `p1-9b-msg-1.txt` and `p1-9b-msg-2.txt`, LF, each ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`, with these subjects:
+>   1. `struct: autowired actions, group 4b: confirmRerack, confirmEnergyDrink, confirmBomberAnchor, confirmLuckyChalkbag, confirmRiskSummitBeta (P1.9b)`
+>   2. `struct: the active player's name from getPlayerNameById in four autowired actions (P1.9b)`
+> - Give each file's lines, bytes, SHA-256, `index` lines and `--stat`, in a table like P1.9a's.
+>
+> ## 9. Stop B (the playtest list)
+>
+> Write `p1-9b-playtest-v1.md`, following `PROCEDURES.md`'s "Playtest lists". Check the rules first, as it says.
+> - **One table, 2 players, no spectator, on the final code.**
+> - **What it plays:**
+>   - `actConfirmRerack` and `actConfirmEnergyDrink`: each once in `climbOrRest` (20) and once in another state;
+>   - `actConfirmBomberAnchor` three times: in `climbOrRest`, in `selectPortaledge` (24) and in `riskSummitBeta` (50). The last two are T26;
+>   - `actConfirmLuckyChalkbag` once, in state 50 after a **risk-it** roll;
+>   - `actConfirmRiskSummitBeta` (Continue) once, in state 50 after a **risk-it** roll;
+>   - one Follow Phase in which a player who is offered Permanent Asset tokens confirms none (`actConfirmPermanentAssets` with `[0,0,0,0]`, not played in P1.9a).
+> - **Don't press Continue in state 50 after a climbing card's roll** (decision 12 (a)). If the route can take a climbing card's roll into state 50, say in the list what the player does there.
+> - **Reports:** ask for each request's URL in full.
+> - **Not played, to be recorded in the entry:**
+>   - the states and paths the harness and the static checks cover instead: the other allowing states, the empty forms of decision 5, and Lucky Chalkbag's climbing-card path;
+>   - any dead entries, for P1.10.
+>
+> Report the harness results, the diffs and messages, the names check, the list and the rules check, then wait for my review. Any change to them goes in a new versioned file, never an overwrite.
+>
+> ## 10. The docs (on my approval of stop B)
+>
+> **`misc/docs/progress.md`:** a new entry at the top, titled "<date> (P1.9b, Autowired actions, group 4b: in progress, session 1)", using the day the session runs. Model it on P1.9a's session 1 entry:
+> - the state at the end, with the final blobs and the expected Studio sizes;
+> - this grant (§1) and my decisions (§3);
+> - the start check and §5.2's reading;
+> - "Where the readings and the code differ";
+> - the change;
+> - the smoke and what it showed;
+> - the harness, with its counts, and the names check;
+> - the diffs and messages;
+> - what wasn't played, and why;
+> - the rules check, with page numbers;
+> - the playtest list, in full;
+> - what session 2 does;
+> - my messages to this session, quoted in full. Quote only mine, not your own reports.
+>
+> **`misc/docs/MIGRATION_PLAN.md`:** the "P1.9b status" line and its notes (the shape, the type rule as applied, the names, the dead entries for P1.10 if any, testing), and the reworded "Repros" line (§1).
+>
+> **`misc/docs/TODO.md`:** decision 12's three findings, as confirmed or corrected in §5.2, for P5.10.
+>
+> Write the docs diff (`p1-9b-docs.diff`) and stop for my docs review. Commit and push only on my approval, which will name the diff's SHA-256. Before pushing, check that:
+> - the commit touches exactly the docs files;
+> - its diff has the approved SHA-256;
+> - its parent is `aa4b1fd`;
+> - `git status --short` shows only the uncommitted code change;
+> - `origin/main` hasn't moved.
+>
+> Finish by updating `misc/docs/progress.md` as above.
+
+*Message 2 (stop A review):*
+
+> Stop A review of `D:\Documents\BGA Studio\p1-9b-smoke.diff` (SHA-256 ffe9a03a…717be). It was replayed on `aa4b1fd`: it applies cleanly, the four blobs, sizes and editor lines match your G1 table, `php -l` is clean, and the counts are `checkAction` 0, `getActivePlayerName` 9, `ajaxcall(` 0, `performAction(` 26 and `this.checkAction(` 2. The 44 renames were checked state by state, with nothing else changed in `states.inc.php`. Approved as it is.
+>
+> **The smoke passed.** My results and both consoles are in `D:\Documents\BGA Studio\p1-9b-smoke-v1-results\`:
+> - `p1-9b-smoke-v1-results.txt`: 1,572 bytes, CRLF, 21 lines with no final newline, SHA-256 `658f3e3259d43bb06aefa8c870198fd865352c600dc55274aa0c8407ab62c51b`;
+> - `IndianaScones0.log` (W's tab): 5,396 bytes, LF, 84 lines, SHA-256 `a6ae1cc53d5939d55a7088405d7e99b42875e4a14d2d507f056a57d254cb5685`;
+> - `IndianaScones1.log` (Z's tab): 5,642 bytes, LF, 100 lines, SHA-256 `8ce061dd031e8db5751a0a5e00ddff40842dab019605f9ed952838088b06ab16`.
+>
+> Check the hashes. Two facts that aren't in the file:
+> - There was no red banner on the project page or the table after the G1 deploy.
+> - The date: the request's `dojo.preventCache` is 1796074309915, which is 2026-11-30, 15:31:49 CT. The table is 1012503.
+>
+> For the entry:
+> 1. The request sent each list as repeated `name[]` keys (`discard_ids[]=167&discard_ids[]=98`, and four `portaledge_to_draw[]` values). This is the first Studio record of Bomber Anchor through `IntArrayParam`, and of the raw-string rebuild that `confirmAssetsForDiscard` receives. The cards that left Z's hand were the two selected, and the draws match the four counts (1 Gear, 1 Slab).
+> 2. Record, as [inferred], that the old Lucky Chalkbag handler failed before sending when `die_wrapper` had no last child, and that the new one sends anyway.
+> 3. Tag your statement that an empty list arrives as an absent key as UNVERIFIED (read, not seen). It doesn't change the change: decision 5's forms give `action.php`'s value either way.
+> 4. Record that `p1-9a-harness\` is not on this machine, and that the harness and the names check were built from `p1-8-harness\` and from P1.9a's entry.
+> 5. **An observation, not a finding:** after the Bomber Anchor, both consoles show one `Leaving state: climbOrRest` then `Entering state: climbOrRest`, with no state change on the server. It shows in W's tab too, so it isn't from Z's client [inferred].
+>    - Look, read-only and briefly, for where it comes from: the framework docs on autowired actions and state updates, or the client.
+>    - Record what you find, with its tag, for P5's re-entry work (D5).
+>    - Change no code for it, and don't add a playtest step for it.
+>
+> Go on to commit 2's state, the rest of §7–§8, and stop B.
+
+*Message 3 (stop B review):*
+
+> Stop B review. The diffs and messages were replayed on `aa4b1fd`: `p1-9b-rename.diff` (SHA-256 ffe9a03a…717be) is byte-identical to the approved smoke diff; `p1-9b-name.diff` (10a6b5e1…cc76a4) applies on top of it; together they stage exactly `p1-9b-all.diff` (ab8d49cd…a564b). The final `Game.php` is `257c495`, 362,224 bytes, `php -l` clean, `technique_matching` passing, counts 3 / 66 / 31 / 0. Each of the name diff's 6 added lines gives its removed line when the call is swapped back.
+>
+> **Approved for session 2's commits, unchanged:** `p1-9b-rename.diff`, `p1-9b-name.diff`, `p1-9b-all.diff`, `p1-9b-msg-1.txt` (76fe4e80…01de4) and `p1-9b-msg-2.txt` (b3180a13…2de706). Don't change them.
+>
+> **The re-entry observation:** recorded as you describe it (seen before autowiring, in P1.5 and P1.6 consoles; cause UNVERIFIED). Fine.
+>
+> **List v1 needs five edits. Write them as `p1-9b-playtest-v2.md` and keep v1:**
+>
+> 1. **S6: Bomber Anchor before Rerack.** By S6 the Asset discard pile probably holds 1 card: S2's Rerack takes back S2's 2 discards, S3's Bomber Anchor adds 1, and nothing else in the list discards. Rerack's Confirm needs exactly 2 selected (`firstascent.js:5350–5353`), so as written S6 gets stuck. New order:
+>    - Z selects the Bomber Anchor token and presses Confirm, selects 2 cards to discard, draws 2 cards from The Portaledge, and presses Confirm.
+>    - Z selects the Rerack token and presses Confirm, selects the 2 cards just discarded, in the discard pile, and presses Confirm.
+>    - Put the report's requests and cards in the same order.
+> 2. **The cards laid for a risky climb.** During a risk, those cards stay in the player's hand on the server until the climb resolves: the server only records their ids (`Game.php:1841–1844`), and the climb is resolved from that record later. So:
+>    - S4: "W chooses Z as the opponent, selects 2 of the extra cards (ones the Pitch doesn't use) to give, and confirms."
+>    - S6, Bomber Anchor: Z selects 2 of the extra cards (ones the Pitch doesn't use) to discard.
+>    - Add to both reports: "Whether any card laid for the Pitch could be selected."
+> 3. **S3: check for Water.** Before Z takes the second option: "If Z has no Water after the climb, stop and report: the second option costs 1 Water."
+> 4. **S6: the reload.** Add to the report: "After `debug_forceDie(1)` reloads Z's page: the die face shown, and whether the Lucky Chalkbag token can still be selected and Continue still shows."
+> 5. **S7: name the card.** Rounds 3 and 4: each climb uses `debug_stackClimbingDeck("2")`.
+>
+> Also change line 1 to "v2". Report the diff from v1 to v2 and wait for my review. Don't go on to the docs yet.
+
+*Message 4 (list v3 approved; the docs):*
+
+> List v2 reviewed (SHA-256 d9bf27e9…f35e): the diff from v1 holds exactly the five edits and line 1. One leftover: S6's title still reads "risks it, then Rerack, Bomber Anchor and Lucky Chalkbag", but the steps now play Bomber Anchor first.
+>
+> Write `p1-9b-playtest-v3.md`, changing only:
+> - line 1: "v3";
+> - S6's title: `### S6. Round 2, Z: risks it, then Bomber Anchor, Rerack and Lucky Chalkbag`.
+>
+> Check with `diff` that v3 differs from v2 in those two lines only, and keep v1 and v2.
+>
+> **List v3 is approved** as the list for session 2 and this entry. Go on to §10: write the docs and `p1-9b-docs.diff`, then stop for my docs review. In the entry, record v1 → v2 (my five edits and why) and v2 → v3 (the title), with each version's lines, bytes and SHA-256.
+
+*Message 5 (the docs review):*
+
+> Docs review of `p1-9b-docs.diff` (SHA-256 f5427d9f…ab75). It was replayed on `aa4b1fd`: it applies cleanly and touches exactly the three docs files (+750 −1). My four messages were extracted from the entry and compared with what I sent: all four match. The list v3 in the entry is byte-identical to `p1-9b-playtest-v3.md` (80d66194…775f), and the line references, counts and hashes I spot-checked are right, apart from the items below. The commit message (6601f540…b361) is fine as it is.
+>
+> Five corrections. Write them as `p1-9b-docs-v2.diff`, keeping v1:
+>
+> 1. **Three line numbers in the re-entry paragraph are from the final tree, not from `aa4b1fd`** (the entry cites `aa4b1fd` unless it says otherwise):
+>    - `notif_bomberAnchorCleanup` is `firstascent.js:12922` at `aa4b1fd` (12907 is the final tree);
+>    - the `restoreServerGameState()` call in `onUndoSummitBeta` is `:6258` at `aa4b1fd` (6245 is the final tree);
+>    - `:6413` at `aa4b1fd` (6400 in the final tree) is a separate `restoreServerGameState()` call, in a handler that calls `onUndoSummitBeta()` first. It isn't "called from" `onUndoSummitBeta`. Reword that part, for example: "The client's own `restoreServerGameState()` calls (in `onUndoSummitBeta`, `:6258`, and at `:6413` and others) run in the active player's tab only [inferred]."
+>    
+>    Add these three to "Where the readings and the code differ", as your own errors caught in the docs review.
+> 2. **The console ranges:** the `Leaving` / `onUpdateActionButtons` / `Entering` triple is at lines 82–84 of `IndianaScones0.log` and 98–100 of `IndianaScones1.log`. Lines 81 and 97 are the `Entering` after the last page load.
+> 3. **Two paragraphs need a blank line before them,** or they render inside the bullet above: "All three are in `TODO.md` (Server bugs) for P5.10." and "**An observation, not a finding: a same-state re-entry** …".
+> 4. **The smoke consoles:** "The other lines are the framework's (…)" also needs Chrome's `[Violation]` notices (a `setTimeout` handler, a forced reflow, a non-passive `touchstart` listener).
+> 5. **This message:** quote it in full as *Message 5 (the docs review)*, and add its row to the status table. Replace "(The docs review that follows this entry is recorded in it when it arrives.)" with: "(My approval of the docs diff, which names its SHA-256, is not quoted.)". Add `p1-9b-docs-msg.txt` to the list of files outside the repo.
+>
+> Check with `diff` that v2 differs from v1 only by these edits, and report v2's lines, bytes and SHA-256 with the diff of v1 to v2. Then wait for my approval; don't commit yet.
+
 ## 2026-11-30 (P1.9a, Autowired actions, group 4a: done)
 
 P1.9a, session 2 of 2: **the three code commits are made and the playtest is recorded.** Session 1 (the "in progress" entry below) ran on the laptop and left its change in that machine's working tree, uncommitted; this desktop's working tree did not hold it. This session edited no code: it applied the three reviewed diffs (copied to the work folder) to the index one at a time, checked each staged diff with `cmp` against the diff it came from, and committed each with its approved message. It then ran the one `git checkout` of the four code files that brought the working tree to the committed versions. Jonathan played list v3 on Studio on 2026-11-30 (one table, 2 players, rounds 1 to 3, table 1010982); the result is as expected, apart from S7, which he did not play, and a few things he did not write down (below). Nothing was deployed by this session, nothing is on Production, and `TODO.md` was not edited (the playtest has no new finding). When this entry was written `origin/main` was still at `5297201`; the push of the four commits follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §6. **Machine:** desktop (session 1 ran on the laptop). **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
