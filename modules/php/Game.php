@@ -4282,7 +4282,7 @@ class Game extends \Bga\GameFramework\Table
 
         $this->bga->notify->all("confirmAddTokenToPitch", clienttranslate('${player_name} adds a ${asset_type} token to ${pitch_for_log}'), array(
             'player_id' => $this->getActivePlayerId(),
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($this->getActivePlayerId())),
             'asset_type' => $asset_type,
             'pitch_for_log' => $pitch_for_log,
             'pitch_type_arg' => $pitch_type_arg,
@@ -4331,7 +4331,7 @@ class Game extends \Bga\GameFramework\Table
         $resource_for_log = $this->formatLogTitles($formatted_asset_title);
 
         $this->bga->notify->all("confirmAssetToAssetBoardOpponent", clienttranslate('${player_name} places ${resource_for_log} from his hand onto his Asset Board'), array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'board_assets' => $this->getGlobalVariable('board_assets', true),
             'resource_for_log' => $resource_for_log,
             'player_id' => $player_id,
@@ -4344,7 +4344,7 @@ class Game extends \Bga\GameFramework\Table
         ));
 
         $this->bga->notify->player($player_id, "confirmAssetToAssetBoard", clienttranslate('${player_name} places ${resource_for_log} from his hand onto his Asset Board'), array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'board_assets' => $this->getGlobalVariable('board_assets', true),
             'resource_for_log' => $resource_for_log,
             'player_id' => $player_id,
@@ -4583,7 +4583,7 @@ class Game extends \Bga\GameFramework\Table
         $to_board_for_log = $to_board ? ' ' . clienttranslate('and adds it to his Asset Board') : '';
 
         $this->bga->notify->all('confirmStealFromAssetBoardOpponent', clienttranslate('${player_name} steals ${asset_for_log} from ${player_name1}\'s Asset Board${to_board_for_log}'), array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'asset_for_log' => $asset_for_log,
             'to_board_for_log' => $to_board_for_log,
             'to_board' => $to_board,
@@ -4600,7 +4600,7 @@ class Game extends \Bga\GameFramework\Table
         ));
 
         $this->bga->notify->player($player_id, 'confirmStealFromAssetBoard', clienttranslate('${player_name} steals ${asset_for_log} from ${player_name1}\'s Asset Board${to_board_for_log}'), array(
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'asset_for_log' => $asset_for_log,
             'to_board_for_log' => $to_board_for_log,
             'to_board' => $to_board,
@@ -4656,7 +4656,7 @@ class Game extends \Bga\GameFramework\Table
         $opponent_token_for_log = $this->formatLogTitles($formatted_opponent_token_name);
 
         $player_id = $this->getActivePlayerId();
-        $player_name = $this->getActivePlayerName();
+        $player_name = $this->getPlayerNameById(intval($player_id));
         $this->bga->notify->player($player_id, "confirmChooseSummitBetaTokenPlayer", clienttranslate('${player_name} kept ${player_token_for_log} and gave ${opponent_token_for_log} to ${player_name1}'), array(
             'player_name' => $player_name,
             'player_name1' => $player_name1,
@@ -4727,7 +4727,7 @@ class Game extends \Bga\GameFramework\Table
         $player_resources = $this->getGlobalVariable('resource_tracker')->$player_id;
 
         $this->bga->notify->all("confirmSymbolTokenOpponent", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                'player_name' => $this->getActivePlayerName(),
+                'player_name' => $this->getPlayerNameById(intval($player_id)),
                 'symbol_for_log' => $symbol_for_log,
                 'player_id' => $player_id,
                 'symbol_type' => $technique_token_type,
@@ -4737,7 +4737,7 @@ class Game extends \Bga\GameFramework\Table
         ));
 
         $this->bga->notify->player($player_id, "confirmSymbolToken", clienttranslate('${player_name} gains a ${symbol_for_log} Token'), array(
-                'player_name' => $this->getActivePlayerName(),
+                'player_name' => $this->getPlayerNameById(intval($player_id)),
                 'symbol_for_log' => $symbol_for_log,
                 'symbol_type' => $technique_token_type,
                 'player_id' => $player_id,
