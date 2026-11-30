@@ -4787,7 +4787,8 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    public function actConfirmPermanentAssets(#[StringParam(alphanum: true)] string $player_id, #[IntArrayParam] array $gained_assets) {
+    public function actConfirmPermanentAssets(int $currentPlayerId, #[IntArrayParam] array $gained_assets) {
+        $player_id = strval($currentPlayerId); // P1.9a type rule, B3: the client used to send this id, as a string
         // P1.9a type rule: action.php handed this method [] for the raw list '0,0,0,0', and otherwise the exploded list of strings
         $gained_assets = (implode(',', $gained_assets) == '0,0,0,0') ? [] : array_map('strval', $gained_assets);
 

@@ -5214,7 +5214,6 @@ function (dojo, declare, aspect, BgaAutofit) {
         onConfirmPermanentAssets: function (evt) {
             dojo.stopEvent(evt);
 
-            const player_id = this.player_id;
             let gained_assets_list = [0,0,0,0];
             dojo.query('.selected_asset_type').forEach(ele => {
 
@@ -5232,7 +5231,6 @@ function (dojo, declare, aspect, BgaAutofit) {
                 () => {
                     this.utils.clicksOn('hard_on');
                     this.bga.actions.performAction('actConfirmPermanentAssets', {
-                        player_id : player_id,
                         gained_assets : gained_assets_list,
                     });
                 },
