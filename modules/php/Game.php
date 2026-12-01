@@ -4810,8 +4810,9 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->setPlayerNonMultiactive($player_id, 'grantPermanentAssets');
     }
 
-    function confirmRerack($reracked_assets) {
-        $this->checkAction('confirmRerack');
+    public function actConfirmRerack(#[IntArrayParam] ?array $reracked_assets = null) {
+        // P1.9b type rule: action.php handed this method the exploded list of strings, and [''] for an empty value
+        $reracked_assets = empty($reracked_assets) ? [''] : array_map('strval', $reracked_assets);
 
         $player_id = $this->getActivePlayerId();
         $this->cards_and_tokens->moveCards($reracked_assets, $player_id);
@@ -4873,9 +4874,7 @@ class Game extends \Bga\GameFramework\Table
         ]);
     }
 
-    function confirmEnergyDrink() {
-        $this->checkAction('confirmEnergyDrink');
-
+    public function actConfirmEnergyDrink() {
         $player_id = $this->getActivePlayerId();
         $this->updateResourceTracker($player_id, 'add', 1, 1);
         $hand_sb_tokens = $this->getHandSummitBetaTokens($player_id);
@@ -4896,8 +4895,10 @@ class Game extends \Bga\GameFramework\Table
         ]);
     }
 
-    function confirmBomberAnchor($discard_ids, $portaledge_to_draw) {
-        $this->checkAction('confirmBomberAnchor');
+    public function actConfirmBomberAnchor(#[IntArrayParam] ?array $discard_ids = null, #[IntArrayParam] ?array $portaledge_to_draw = null) {
+        // P1.9b type rule: action.php handed this method discard_ids as the raw comma string, and portaledge_to_draw as the list of strings ([] when empty)
+        $discard_ids = implode(',', $discard_ids ?? []);
+        $portaledge_to_draw = array_map('strval', $portaledge_to_draw ?? []);
 
         $player_id = $this->getActivePlayerId();
 
@@ -4923,9 +4924,7 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->notify->all('bomberAnchorCleanup', '', []);
     }
 
-    function confirmLuckyChalkbag($current_face) {
-        $this->checkAction('confirmLuckyChalkbag');
-
+    public function actConfirmLuckyChalkbag() {
         $this->setGlobalVariable('riskSummitBetaFace', null);
         
 
@@ -5156,8 +5155,7 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
-    function confirmRiskSummitBeta() {
-        $this->checkAction('confirmRiskSummitBeta');
+    public function actConfirmRiskSummitBeta() {
         $player_id = $this->getActivePlayerId();
         $resource_tracker = $this->getGlobalVariable('resource_tracker', true)[$player_id];
         $resource_tracker['skills']['any_asset'] = array_sum($resource_tracker['skills']);

@@ -5359,21 +5359,19 @@ function (dojo, declare, aspect, BgaAutofit) {
             for (const ele of this.rerack_handlers) { ele.onclick = null; }
             this.rerack_handlers = [];
 
-            let reracked_assets = '';
+            const reracked_assets = [];
             const selected_assets = dojo.query('.selected_resource');
             selected_assets.forEach(ele => {
                 const id = ele.id.slice(-3).replace(/^\D+/g, '');
-                reracked_assets += `${id},`;
+                reracked_assets.push(id);
             });
 
             this.enabled_summit_beta_tokens--;
             if (this.enabled_summit_beta_tokens < 1 && document.getElementById('available_sb_message')) { document.getElementById('available_sb_message').remove(); }
 
-            if (this.checkAction('confirmRerack')) {
-                this.ajaxcall("/firstascent/firstascent/confirmRerack.html", { lock: true,
-                    reracked_assets : reracked_assets
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmRerack', {
+                reracked_assets : reracked_assets
+            });
         },
 
         onSummitBetaEnergyDrink: function (evt) {
@@ -5424,9 +5422,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.enabled_summit_beta_tokens--;
             if (this.enabled_summit_beta_tokens < 1 && document.getElementById('available_sb_message')) { document.getElementById('available_sb_message').remove(); }
 
-            if (this.checkAction('confirmEnergyDrink')) {
-                this.ajaxcall("/firstascent/firstascent/confirmEnergyDrink.html", {lock: true,}, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmEnergyDrink');
         },
 
         onSummitBetaSimulClimb: function (evt) {
@@ -5741,20 +5737,19 @@ function (dojo, declare, aspect, BgaAutofit) {
         onConfirmSummitBetaBomberAnchorAssets: function(evt) {
             dojo.stopEvent(evt);
 
-            let discard_ids = '';
+            const discard_ids = [];
             dojo.query('.selected_resource').forEach(card_ele => {
                 const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
-                discard_ids += `${card_id},`;
+                discard_ids.push(card_id);
             });
-            discard_ids = discard_ids.slice(0, -1);
 
-            let portaledge_to_draw = '';
+            const portaledge_to_draw = [];
             for (const type of ['portagear', 'portaface', 'portacrack', 'portaslab']) {
 
                 const deck_classes = $(type).classList;
                 const deck_draw_str = deck_classes.item(deck_classes.length - 1);
                 let deck_draw_num = Number(deck_draw_str) || 0;
-                portaledge_to_draw += `${deck_draw_num},`;
+                portaledge_to_draw.push(deck_draw_num);
             }
 
             for (const ele of this.portaledge_selection_handlers) { if (ele) { ele.onclick = null; } }
@@ -5765,12 +5760,10 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.enabled_summit_beta_tokens--;
             if (this.enabled_summit_beta_tokens < 1 && document.getElementById('available_sb_message')) { document.getElementById('available_sb_message').remove(); }
 
-            if (this.checkAction('confirmBomberAnchor')) {
-                this.ajaxcall("/firstascent/firstascent/confirmBomberAnchor.html", { lock: true,
-                    discard_ids : discard_ids,
-                    portaledge_to_draw : portaledge_to_draw,
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmBomberAnchor', {
+                discard_ids : discard_ids,
+                portaledge_to_draw : portaledge_to_draw,
+            });
         },
 
         onSummitBetaBorrowedRack: function(evt) {
@@ -6192,13 +6185,7 @@ function (dojo, declare, aspect, BgaAutofit) {
         onConfirmSummitBetaLuckyChalkbag(evt) {
             dojo.stopEvent(evt);
 
-            const current_face = $('die_wrapper').lastElementChild.id.slice(-1);
-
-            if (this.checkAction('confirmLuckyChalkbag')) {
-                this.ajaxcall("/firstascent/firstascent/confirmLuckyChalkbag.html", { lock: true,
-                    current_face : current_face
-                }, this, function(result) {} );
-            }
+            this.bga.actions.performAction('actConfirmLuckyChalkbag');
         },
 
         onUndoSummitBeta: async function() {
@@ -6423,9 +6410,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.confirmationDialog('',
                 () => {
                     this.utils.clicksOn('hard_on');
-                    if (this.checkAction('confirmRiskSummitBeta')) {
-                        this.ajaxcall("/firstascent/firstascent/confirmRiskSummitBeta.html", { lock: true }, this, function(result) {} );
-                    }
+                    this.bga.actions.performAction('actConfirmRiskSummitBeta');
                 },
                 () => { this.utils.clicksOn('hard_on'); }
             );
