@@ -41,6 +41,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - Write statistics as `name (id)`.
 - At the top of each table, give a short role setup and a reminder to save each tab's console as a `.log` file before closing any tab.
 - Put instructions that apply across rounds before round 1.
+- Anything a report asks about that is gone by the end of the step (a die face, the buttons on a screen, the title bar) is asked for in the sub-step where it shows, as well as in the Report block. Jonathan plays all of a step's sub-steps first and reads its Report afterwards.
 
 **Content.**
 - Name who goes first in each round. With 2 players, turn order alternates between rounds.
@@ -51,6 +52,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - After a successful debug call, the list says to press F5 in the other tab. `debug_giveAssets`, for one, reloads only the caller's page.
 - G1, the deploy step, lists each file to deploy with its size and editor lines, then this line, verbatim (the banner is the only sign that BGA's scan refused a file; `BGA_PITFALLS.md`, "Studio file hygiene"):
   > Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
+- A step where a player risks it must not forbid a character ability that the game counts when it decides whether the Pitch can be risked (The Overstoker's Psych substitution, for one). Give that climb to a character without such an ability, or allow the ability in that step.
 
 **Jonathan's results.**
 - He reports step by step in a text file, with each tab's console as a `.log` file. Read both. Read log lines by content, not by their order.
