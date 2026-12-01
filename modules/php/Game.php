@@ -4846,7 +4846,7 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->playerStats->inc("played_summit_beta_tokens", 1, $player_id);
 
         $this->bga->notify->all('confirmRerackPublic', clienttranslate('${player_name} uses +Rerack(1)+ and gains ${assets_for_log} from the discard pile'), [
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'player_id' => $player_id,
             'name_1' => $asset_name_1,
             'type_arg_1' => $type_arg_1,
@@ -4860,7 +4860,7 @@ class Game extends \Bga\GameFramework\Table
         ]);
 
         $this->bga->notify->player($player_id, 'confirmRerackPrivate', clienttranslate('${player_name} uses +Rerack(1)+ and gains ${assets_for_log} from the discard pile'), [
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'name_1' => $asset_name_1,
             'type_arg_1' => $type_arg_1,
             'name_2' => $asset_name_2,
@@ -4887,7 +4887,7 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->playerStats->inc("played_summit_beta_tokens", 1, $player_id);
 
         $this->bga->notify->all('confirmEnergyDrink', clienttranslate('${player_name} uses +Energy Drink(4)+ and gains 1 Water and 1 Psych'), [
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
             'player_id' => $player_id,
         ]);
         $this->bga->notify->player($player_id, 'updatePlayerTokenTracker', '', [
@@ -4912,7 +4912,7 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->playerStats->inc("played_summit_beta_tokens", 1, $player_id);
 
         $this->bga->notify->all('log_only', clienttranslate('${player_name} uses +Bomber Anchor(9)+'), [
-            'player_name' => $this->getActivePlayerName(),
+            'player_name' => $this->getPlayerNameById(intval($player_id)),
         ]);
 
         $this->setGlobalVariable('bomber_anchor', true);
@@ -4929,7 +4929,7 @@ class Game extends \Bga\GameFramework\Table
         
 
         $player_id = $this->getActivePlayerId();
-        $player_name = $this->getActivePlayerName();
+        $player_name = $this->getPlayerNameById(intval($player_id));
         $resource_tracker = $this->getGlobalVariable('resource_tracker', true)[$player_id];
         $available_psych = $resource_tracker['psych'];
         $face_rolled = $this->rollRiskDie('confirmLuckyChalkbag');
@@ -4979,7 +4979,7 @@ class Game extends \Bga\GameFramework\Table
             $available_cards = count($this->getHandAssets($player_id)) + count($this->getBoardAssets($player_id));
         }
 
-        $player_name = $this->getActivePlayerName();
+        $player_name = $this->getPlayerNameById(intval($player_id));
         function dieLog($face_rolled, $available_cards, $available_psych, $use_case, $player_name) {
 
             $die_log = [
