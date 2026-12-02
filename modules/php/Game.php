@@ -5723,7 +5723,7 @@ class Game extends \Bga\GameFramework\Table
 
         } else if ($bailed_pitch[$player_id] !== null && !in_array($player_id, $finished_drawing)) {
             $this->bga->notify->all('log_only', clienttranslate('${player_name} bailed out and does not gain any Assets during Rerack'), [
-                'player_name' => $this->getActivePlayerName(),
+                'player_name' => $this->getPlayerNameById(intval($player_id)),
             ]);
             switch ($draw_step) {
                 case 10:
