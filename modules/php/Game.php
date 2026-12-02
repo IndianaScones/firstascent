@@ -887,7 +887,6 @@ class Game extends \Bga\GameFramework\Table
 
     /*
         Each time a player is doing some game action, one of the methods below is called.
-        (note: each method below must match an input method in firstascent.action.php)
     */
 
     public function actConfirmCharacter(int $activePlayerId, #[IntParam(min: 0)] int $character) {
@@ -5728,7 +5727,6 @@ class Game extends \Bga\GameFramework\Table
             ]);
             switch ($draw_step) {
                 case 10:
-                    case 10:
                     if (count($finished_drawing) < $player_count) {
                         $this->setGlobalVariable('draw_step', 11);
                         $finished_drawing[] = $player_id;

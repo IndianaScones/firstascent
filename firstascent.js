@@ -3034,7 +3034,7 @@ function (dojo, declare, aspect, BgaAutofit) {
         onSelectCharacter: function(evt) {
             dojo.stopEvent(evt);
 
-            if (this.checkAction('selectCharacter')) {
+            if (this.checkAction('actConfirmCharacter')) {
 
                 const player_id = this.getActivePlayerId();
                 const character_ele = evt.currentTarget;
