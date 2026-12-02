@@ -2,6 +2,669 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-12-01 (P1.10, Delete action.php; remove dead entries: in progress, session 1)
+
+P1.10, session 1 of 2, on the desktop (model Sonnet 5.5, effort High): **`firstascent.action.php` is deleted and the dead `possibleactions` entries are removed**, and the change is in the working tree, **uncommitted and unstaged**, as the state after both planned commits. The two code commits (`struct:` the deletion, `struct:` the entries) are session 2's job. There is no `fix:` commit, and no harness of the P1.6–P1.9 kind: no action's values change. This session wrote the change, two static-check stages with a mutation test, a smoke stop (stop A, played by Jonathan: the U17 probe), the diffs and messages, and a playtest list (stop B, played by Jonathan, as expected). **U17: outcome (ii), final: U17(b) failed, U17(a) open** (below).
+
+**Line numbers in this entry** are cited at HEAD `f85c453` unless a version is given ("the final tree" means the working tree at the end of the session). File sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline (`Game.php`, `firstascent.js`).
+
+**State at the end of the session**
+- **HEAD:** `f85c45325fc6146a4e330ac0b57ba9c94d1c3dea` (`docs: P1.9b done (two code commits, playtest v3 results, closing docs)`), parent `938c701`, level with `origin/main` (checked again when the docs were written). The `docs:` commit that holds this entry goes on top of it.
+- **Staged:** nothing. **Unstaged:** `firstascent.action.php` (deleted in the working tree, not `git rm`), `modules/php/Game.php`, `states.inc.php`, `firstascent.js`. `modules/php/UtilTrait.php`, `modules/utils.js`, `firstascent.view.php`, `firstascent_firstascent.tpl` and `dbmodel.sql` (LF, 2,130 bytes, never touched) are unchanged. **The stash** is as it was found: `stash@{0}: On main: superseded by handoff`.
+- **Final blobs** (`git hash-object`, LF-normalised) and sizes:
+
+  | File | Blob (HEAD → after commit 1 → final) | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `257c495…` → `257c495…` → `672c55b…` (`672c55bafb19d7b4145bc919b324bdab1a6ff1be`) | 362,106 | 6,672 | 6,673 |
+  | `states.inc.php` | `f923cc3…` → `f923cc3…` → `d9b258d…` (`d9b258d01626a9530ce35853a49fa194f5423943`) | 15,746 | 324 | 324 |
+  | `firstascent.js` | `fb23ae2…` → `fb23ae2…` → `31265c7…` (`31265c752a3f55fcd6d93495ed5efffcca58f2ef`) | 738,939 | 13,481 | 13,482 |
+  | `firstascent.action.php` | `f1ed9ec…` → gone → gone | (996 at HEAD) | (35 at HEAD) | (35 at HEAD) |
+
+  After commit 1 (the stop A build) the three other files are HEAD's (`Game.php` 362,224 / 6,675 lines, `states.inc.php` 16,847 / 333, `firstascent.js` 738,935 / 13,482).
+- **Expected sizes on Studio after Jonathan's deploy** (G1 of list v1, three files; `firstascent.action.php` stays deleted): `Game.php` 362,106 bytes, 6,673 lines; `states.inc.php` 15,746 bytes, 324 lines; `firstascent.js` 738,939 bytes, 13,482 lines. (Jonathan reported these three, as expected.)
+- **Files outside the repo** (`D:\Documents\BGA Studio\`): `p1-10-smoke.diff`, `p1-10-smoke-v1.md`, `p1-10-smoke-v1-results\` (his results and consoles), `p1-10-delete.diff`, `p1-10-entries.diff`, `p1-10-all.diff`, `p1-10-msg-1.txt`, `p1-10-msg-1-v2.txt`, `p1-10-msg-1-v1-v2.diff`, `p1-10-msg-2.txt`, `p1-10-playtest-v1.md`, `p1-10-playtest-v1-results\` (his results and consoles), `p1-10-docs.diff`, and `p1-10-harness\` (`p1-10-checks.php`, `p1-10-stage2.php`, `p1-10-harness-results-stage1.txt`, `p1-10-harness-results-stage2.txt`, `dump-states.php`, `tokcount.php`, `state1\` and `state2-states.inc.php` (snapshots), `scratch-repo\`, `apply-check\`, `p1-10-apply-check-staged.diff`). `p1-9b-harness\`, `p1-8-harness\` and `p1-6-harness\` were read, not changed.
+
+**This session's grant and Jonathan's decisions** are §1 and §3 of message 1 below (quoted in full): the four code files only (`UtilTrait.php`, `utils.js`, `material.inc.php`, `_ide_helper.php`, `view.php` and the `.tpl` read only); no code committed; the only commit is this `docs:` commit; decisions 1 to 10; the playtest, stop A and stop B.
+
+**Status of each decision at the end of this session**
+
+| Part | Status |
+|---|---|
+| §1 The grant | Used: the four files only; the read-only files not touched. Game.php: two lines in all (decision 5's, and the comment line, Jonathan's message 2) |
+| §2 Read first | Used |
+| §3 decision 1 (scope; stop rule) | Used: all 31 entries read as dead; no stop |
+| §3 decision 2 (U17, the probe) | Used: outcome (ii) at stop A (provisional) and at stop B's S0 (final): U17(b) failed, U17(a) open. Commit 1 stands |
+| §3 decision 3 (`selectCharacter`, client check) | Done in commit 2; played in stop B's S1 (no message on click) |
+| §3 decision 4 (state 97) | Done in commit 2 |
+| §3 decision 5 (duplicate `case 10:`) | Done in commit 2 |
+| §3 decision 6 (the 31 entries) | Done in commit 2; each checked first (the reading below) |
+| §3 decision 7 (two code commits) | The two states are in the working tree; the commits are session 2's |
+| §3 decision 8 (testing) | Static checks with a mutation test, the U17 probe and launch smoke, one Studio table on the final code: used. No replay check: confirmed from the diff. No existing-table check (D12) |
+| §3 decision 9 (`drawAsset` finding) | Confirmed (below); recorded in `TODO.md` |
+| §3 decision 10 (PROCEDURES line) | Written, with the new rule of message 5 |
+| §4 Facts to recheck | Used (below) |
+| §5.1–§5.3, §6–§9 | Used |
+| Stop A review (message 2): two answers, one addition | Used: the Game.php comment line removed with the duplicate label; `notifwindow` left out, recorded as not played |
+| Stop B review (message 4): msg-1 v2; list v1 approved | Used |
+| Playtest results (message 5): four items for the entry, a TODO entry, a PROCEDURES rule | Used |
+
+**The start check** (read-only)
+- `git fetch origin` ran without error. HEAD was `f85c45325fc6146a4e330ac0b57ba9c94d1c3dea`, parent `938c7014e45bc37854d2f1ca35e464137d8f40ad`, **level with `origin/main`**. Nothing staged; `git status --short` empty. `core.autocrlf` `true`. `git stash list`: `stash@{0}: On main: superseded by handoff`. `dbmodel.sql`: LF, 2,130 bytes.
+- Blobs and sizes of §4's table: all as the prompt's, except that **`firstascent.view.php` and `firstascent_firstascent.tpl` are LF in the working copy**: 3,773 and 25,768 bytes, not the 3,878 and 26,196 CRLF bytes the table gave (their blobs and newline counts, 105 and 428, are right). Read-only files; nothing changes. Jonathan confirmed that his CRLF sizes for these two were wrong.
+- Tools: PHP 8.4.28. `p1-3-harness`, `p1-4-harness`, `p1-5-harness`, `p1-5a-harness`, `p1-6-harness`, `p1-7-harness`, `p1-8-harness` and `p1-9b-harness` are in the work folder.
+
+**The §4 facts: where they agree and disagree.** Every fact of §4 agrees at `f85c453`, with the three exceptions listed under "Where the readings and the code differ". `action.php` has 35 lines and only `__default` (`:20`); its two branches are `:22–26` (`common_notifwindow`) and the other (`firstascent_firstascent`, and `self::trace` at `:30`). Loaded in PHP, `states.inc.php` has 118 `possibleactions` entries in 30 states. The client has `this.checkAction(` 2 (`:1202`, `:3037`), `performAction(` 26, `ajaxcall(` 0. `Game.php` by tokenizer: `checkAction` 0, `getActivePlayerName` 3, `getPlayerNameById` 66, `getActivePlayerId` 31, `checkPossibleAction` 0; `UtilTrait.php`: 0, 0, 1, 4, 0. No PHP line names `testEnd`, `selectCharacter` or `confirmJesusPiece`; case-insensitively, no client line names `confirmJesusPiece` (`onSummitBetaJesusPiece`, `js:6110`, selects a token and sends nothing).
+
+**Where the readings and the code differ**
+1. `firstascent.view.php` and `firstascent_firstascent.tpl` are LF in the working copy (sizes above). Not CRLF.
+2. `action.php:28–30` (the second branch): `else` is at `:27`, the brace at `:28`, the view at `:29`, the trace at `:30`. A loose range, not a difference of substance.
+3. **Jonathan's correction (message 2):** state 60's second switch case in `onUpdateActionButtons` is at `js:2882`, not `:2889` (a blank line); my reading's "(`js:2865–2870`, `:2889`)" cited the wrong line. The verdict is unchanged.
+4. **The Troubleshooting doc does not call "Ooooops" legacy-specific.** `MIGRATION_PLAN.md`'s U17 row says it is legacy-framework specific **[inferred]**; the doc (`Troubleshooting - Board Game Arena.md:120–126`) says a table that is created but redirects to `index.php` on launch is "most likely" missing the action file, with no mention of the framework generation. The autowired-actions doc (`Game.php` doc `:785`) says "You don't need to use action.php file anymore" and (`:799`) a function declared in `action.php` is used instead of the autowiring. Nothing in the docs ties the action file to the view.
+5. **Jonathan's message 5, item 3 (the console error):** he says the Show/Hide button "exists only in states 21, 22 and 60", the listener is installed at `js:4310`, and `js:6246` has a null check. At HEAD (`firstascent.js` is unchanged by the final tree except `:3037`): `onUpdateActionButtons` adds `show_hide_card_button` in states **21** (`:2622`), **27** (`:2724`) and **60** (`:2868`) for the active player, and in 21, 27 and 60 for the others (`:2875`, `:2879`, `:2883`); **not in 22** (`case 'discardAssets'` at `:2631` has no such button). The call that installs the outside-click listener for the card is at **`:4307`** (the "show" branch of `onShowHideCard`), and there are two more, at `:1253` (page load in states 21 and 27) and `:13258` (the card shown by a notification); each has the same unguarded `closePopup`. The null check is at **`:6247`** (the `const` at `:6246`). So the reading "it likely depends on a Show/Hide click in 22" is not supported by the button list: the cause is not found (below, and `TODO.md`).
+6. **Jonathan's message 5, item 4:** the private Portaledge notification (card names, to the drawer) is sent at **`Game.php:4202`** (`confirmPortaledge`, with `cards_for_log_private` at `:4205`); his `:4209` is another argument line of the same call. The public one is at `:4181` (`confirmPortaledgeOpponent`). His `js:7222` (the drawer's tab ignores the public one) is right.
+7. **Jonathan's message 4, `Game.php` comments `:893`, `:969` and `:1198`:** those are final-tree lines; at HEAD they are `:894`, `:970` and `:1199` (the removed comment at `:890` shifts them by one). At HEAD 13 lines of `Game.php` name `action.php`; after commit 2, 12 remain (`:890` removed), all history.
+8. Jonathan's results file gives `Game.php`'s editor lines as "6.673" (a typo for 6,673).
+
+**The §5.2 reading** (read, not played, so [inferred] where it reasons from the client's structure; lines at `f85c453`)
+
+Per entry:
+
+| Entry | Where the client sends or checks it | Verdict |
+|---|---|---|
+| `actConfirmRequirements` in 22, 50 | `performAction` at `:4189` (`onConfirmRequirements`, `:4103`; `actRiskIt` at `:4176`), bound only to the "Climb" and "Risk it" buttons: made in `onConfirmPitch` (`:3450`, `:3473`) and `updateRequirementsForSB` (`utils.js:4317`, `:4330`). `onConfirmPitch` (`:3375`) is bound only to state 20's Confirm (`:2605`) and called from `:7112` and `utils.js:2174`, inside that flow (both need `.selected_pitch`). `updateRequirementsForSB` is reached only from the specific-time token handlers (`:5831`, `:5905`, `:5966`, `:6076`), enabled only by `enableSummitBetaTokens('climb_pitch')` (`:3329`). State 22's Confirm is `onConfirmAssetsForDiscard` (`:2632`); state 50's button is Continue, `onConfirmRiskSummitBeta` (`:2862`). No `checkAction` of the name | dead in 22 and 50 (live only in 20) |
+| `actConfirmAssetsForDiscard` in 10, 20, 21, 23, 24, 27, 28, 29, 30, 31, 33, 50, 60 | `performAction` at `:4557` (`onConfirmAssetsForDiscard`, `:4530`), bound only at `:2632` (state 22). Bomber Anchor sends `actConfirmBomberAnchor` (`:5763`), which calls the private bodies `confirmAssetsForDiscard` and `confirmPortaledge` (`Game.php:4920–4921`), not the actions | dead in the 13 (live only in 22) |
+| `actConfirmPortaledge` in 10, 20, 21, 22, 23, 27, 28, 29, 30, 31, 50, 60 | `performAction` at `:4756` (`onConfirmPortaledge`, `:4732`), bound only at `:2668` (state 24) and `:2681` (state 33); no other binding or call | dead in the 12 (live in 24 and 33) |
+| `actUndoClimbingCard` in 60 | `performAction` at `:5175` (`onUndoClimbingCard`, `:5170`). Buttons: state 10 (`:2592`), 21 (`:2627`, Cool-Headed Crimper only), 22 (`:2638`), 23 (`:2663`), 24 (`:2676`), 27 (`:2729`, Cool-Headed Crimper only, and `:4920`, in `onConfirmAssetType`), 29 (`:2739`), 28 (`:2749`), 30 (`:2760`), 31 (`:2808`). `utils.js:926` re-adds the button only if it existed before. State 60 has no undo button in either switch (`:2865–2870`, `:2882–2885`) | dead in 60 (live in 10, 21, 22, 23, 24, 27–31) |
+| `confirmJesusPiece` (state 50, `:279`) | No mention in the client, `utils.js`, the `.tpl`, `view.php`, `material.inc.php` or PHP, case-insensitively | dead (no method) |
+| `selectCharacter` (state 2, `:32`) | Only the `checkAction` at `:3037`, in `onSelectCharacter`; no server method | dead as an action; the client check is changed (decision 3) |
+| `selectPortaledge` in state 97 (`:299`) | No client or server mention as an action (the state 24 name is a state) | dead (removed with the state) |
+
+- **`actConfirmAssets` (14 states): live in all 14.** `performAction` at `:3246` (`onConfirmAssets`, bound at `:2587`, state 10) and `:5558` (`onConfirmSummitBetaSimulClimbAssets`, bound at `:5482` inside `onConfirmSummitBetaSimulClimb`, with no state test). `enableSummitBetaTokens` (`utils.js:3927`) enables token types 1, 4, 7 and 9 together, whatever the state (`:3940–3945`), and each of the 14 states' `onEnteringState` case calls it (`:1877`, `:1923`, `:1972`, `:1999`, `:2113`, `:2171`, `:2194`, `:2257`, `:2279`, `:2304`, `:2350`, `:2367`, `:2384`, `:2397`; each under `isCurrentPlayerActive()` or equivalent, state 23's call conditional on `climbing_card_type || this.risk_it`, as P1.9b read). Played in state 10 by earlier steps and in state 20 in stop B (S5).
+- **Bomber Anchor** calls the private bodies, not the actions (above): it needs none of the removed entries. The server has no internal caller of the two actions: the private bodies are called at `Game.php:3001` and `:4066` (from the actions) and `:4920` and `:4921` (from `actConfirmBomberAnchor`).
+- **Decision 3:** `onSelectCharacter` is bound only in state 2 (`:1859`, `case 'characterSelection'`); `onConfirmCharacter` is bound only to state 2's Confirm (`:2582`). `performAction` itself checks the action against the state's possible actions and the active player (Game.js doc `:848–850`), so `checkAction('actConfirmCharacter')` passes in state 2 whenever `checkAction('selectCharacter')` did (`actConfirmCharacter` is in state 2's list). The client has `this.bga.actions.checkAction` nowhere.
+- **Decision 4:** the only way into state 97 is `debug_goToState` (`UtilTrait.php:928–933`, `jumpToState`). No `nextState('testEnd')` or other `jumpToState` exists; `stPreGameEnd` (`Game.php:6436`) calls only `nextState('gameEnd')` (`:6546`).
+- **Decision 5:** the two `case 10:` labels are at `Game.php:5730–5731` (the second indented by 20 spaces).
+- **Decision 9:** `git log -S'"drawAsset"' -- states.inc.php` finds no commit: no state ever listed `drawAsset`. At `cf6cb3e` (2023-05-25, the commit that wrote `firstascent.js:1202`), state 10 listed `selectAsset` and `confirmAssets`. So `this.checkAction('drawAsset', true)` is always false and its block never runs; the effect on play is UNVERIFIED.
+- **Decision 2, what `__default` does:** a normal page load runs the second branch (`$this->view = "firstascent_firstascent"`, then `self::trace( "Complete reinitialization of board game" )`, `:29–30`); `notifwindow` runs the first. The Studio logs doc (`Studio logs - Board Game Arena.md:15`, `:63–67`) says `trace` writes to the "BGA request&SQL logs". What it does that a framework default might not: it names the legacy view (the `.view.php` and `.tpl` pair, which stay until P6.2) and serves the `notifwindow` page (`common_notifwindow`). The docs don't say how the action file and the view relate (the legacy action doc has no mention of `__default` or `view`). The `notifwindow` page: no client, `.tpl` or `view.php` code links to it; untested, UNVERIFIED (Jonathan's message 2).
+- **Other files that name `action.php`** (code and docs, `misc/docs/bga/` excluded): `CLAUDE.md` lines 9 and 20 (edited, below) and 43 (about the legacy docs folder: nothing); `Game.php` comments (13 at HEAD: `:890` removed in commit 2, the rest are history); `BGA_PITFALLS.md:20` and `FREEZE_INVESTIGATION.md` (history); `TODO.md:89` (history); `MIGRATION_PLAN.md` and `progress.md` (history and plans).
+
+**The change** (final tree)
+
+*Commit 1 (`struct:`, the deletion; the stop A build):* `firstascent.action.php` deleted in the working tree (`rm`, not `git rm`). `git diff HEAD` shows 1 file, 35 deletions. Snapshot in `p1-10-harness\state1\`.
+
+*Commit 2 (`struct:`, the entries)* — `p1-10-stage2.php` (exact-match edits, CRLF kept):
+- **`states.inc.php`:** 31 `possibleactions` entries removed (`selectCharacter` in 2; `actConfirmAssetsForDiscard` and `actConfirmPortaledge` in 10, 20, 21, 23, 27, 28, 29, 30, 31; `actConfirmRequirements` and `actConfirmPortaledge` in 22; `actConfirmAssetsForDiscard` in 24 and 33; `actConfirmRequirements`, `confirmJesusPiece`, `actConfirmAssetsForDiscard` and `actConfirmPortaledge` in 50; `actUndoClimbingCard`, `actConfirmAssetsForDiscard` and `actConfirmPortaledge` in 60; `selectPortaledge` in 97), and state 97 (8 lines and the blank line after it) and state 98's `"testEnd" => 97`. Each name goes with its separator; no continuation line became empty, so no line was reflowed (state 10's line 51 keeps its trailing space). After: 87 entries in 29 states.
+- **`firstascent.js:3037`:** `this.checkAction('selectCharacter')` → `this.checkAction('actConfirmCharacter')`. Counts unchanged (`this.checkAction(` 2, `performAction(` 26, `ajaxcall(` 0).
+- **`Game.php`:** the second `case 10:` of `stNextDraw` (`:5731`), and the comment line `:890` ("(note: each method below must match an input method in firstascent.action.php)"), which the deletion made stale (Jonathan's message 2, answer 1). The other comments that mention `action.php` are history and stay.
+- `php -l` on `Game.php` and `states.inc.php`, and `php misc/tests/technique_matching.php modules/php/Game.php` (all checks passed), after the edits.
+
+**F13: the replay check, confirmed from the diff** (decision 8). The change touches `possibleactions`, one client `checkAction` argument, one comment line and one duplicate case label. No notification and no notification argument changes. B3's third point (a client could call `confirmPortaledge` directly in about a dozen states) is closed: the entry now exists only in 24 and 33, `actConfirmAssetsForDiscard` only in 22.
+
+**The smoke (stop A) and U17**, played by Jonathan 2026-12-01 (list `p1-10-smoke-v1.md`, 80 lines, 3,762 bytes, SHA-256 `3b13674896b3dc487a77ad9d73383df0a2dc5d9e0cc128926604cca9cc1e8e9a`; build = `p1-10-smoke.diff`; results `D:\Documents\BGA Studio\p1-10-smoke-v1-results\`: `p1-10-smoke-v1-results.txt` (1,984 bytes, SHA-256 `1830a05005833dbccb2078065372851f934eb2cb1d58c66a06a648db7a135509`), `IndianaScones0.log` (W's tab, 3,570 bytes, 55 lines, `473c8d80…`) and `IndianaScones1.log` (Z's tab, 4,021 bytes, 79 lines, `5f4e28e4…`); hashes checked). The list used two tables: A (before the deletion, only for the log) and B.
+- **Before the deletion:** the workspace root listed `firstascent.action.php` (with `_ide_helper.php`, `bga-framework.d.ts`, `dbmodel.sql`, `firstascent.css`, `firstascent.js`, `firstascent.view.php`, `firstascent_firstascent.tpl`, `gameinfos.inc.php`, `gameoptions.json`, `LICENSE_BGA`, `material.inc.php`, `states.inc.php`, `stats.json`, `version.php`, and the folders `img/`, `misc/`, `modules/`; the workspace's `LICENSE_BGA` is spelled differently from the repo's `LICENCE_BGA`, boilerplate, not acted on). **Table A (1011653)** wrote the trace line: `01/12 20:25:24 [info] [T1011653] [ip] [player/IndianaScones0] Complete reinitialization of board game 0` (the address and ids are left out here). Every line of the log (the last 100) carries the table's number, so the probe works: the line is there.
+- **G1:** `firstascent.action.php` deleted from the workspace; no file uploaded. The new root list no longer shows it. No red banner on the project page.
+- **After the deletion, table B (1014653):** launched normally, and **still wrote the line** (`01/12 20:40:26 … [T1014653] … IndianaScones1 … Complete reinitialization of board game 0`). S1 on table B: W picked Crag Mama, Z picked Free Soloist; title bar "You must choose a character [Confirm] [Cancel]" and a popup with the character board and asset board; each Confirm worked on the first press; no "not authorized" message (expected: that build kept HEAD's `states.inc.php`). Consoles: only the framework's `Permissions-Policy` lines; no game error, no `[FA …]`, no raw `${…}`. Table A's express stop was not reported (inconsequential).
+- **Outcome (ii), provisional at stop A:** a deletion with no upload may not trigger an update of the game server's bundle at all [inferred] (Jonathan's addition to decision 2), so stop B's S0 repeated the check after a three-file upload.
+- **The log times** look like UTC+1: 20:25:24 would be 13:25:24 CT, which fits the time of Jonathan's results [inferred].
+
+**Stop B (the playtest), played by Jonathan 2026-12-01** (list `p1-10-playtest-v1.md`, v1, approved as written; results `D:\Documents\BGA Studio\p1-10-playtest-v1-results\`: `p1-10-playtest-v1-results.txt` (13,341 bytes, CRLF, 128 newlines, SHA-256 `368ffb74a6dd4fb050da4a3aca9c0646b73927282842d328728c19154ee140ca`), `IndianaScones0.log` (Z's tab, 28,251 bytes, 427 lines, `71df2bb4…`) and `IndianaScones1.log` (W's tab, 29,729 bytes, 465 lines, `38058f55…`); hashes checked). One table (2 players, no spectator, table 1015063). **As expected, with the gaps and the one new console error below.**
+- **G1:** the three files as the list's sizes (`Game.php` 362,106 bytes, 6,673 lines; `states.inc.php` 15,746 bytes, 324 lines; `firstascent.js` 738,939 bytes, 13,482 lines). No red banner (assumed: he did not mention one; `PROCEDURES.md`, "Jonathan's results").
+- **S0, U17 (final):** table 1015063 launched, and its page load wrote the trace line again: `01/12 22:18:56 … [T1015063] … IndianaScones1 … Complete reinitialization of board game 0`; every line of the log carries the table's number. **Outcome (ii), final: U17(b) failed, U17(a) open.** A file deleted from the workspace stays on the game server, even after later uploads. Whether the framework needs `firstascent.action.php` is still unknown. **Weakness [inferred]:** the text is BGA's template text, so a framework default could print the same line. **Also [inferred]:** while the old `action.php` runs on the game server, its `__default` keeps naming the legacy view, so P6.2's replacement of `.view.php` and `.tpl` may not take effect on Studio. **U17 must be resolved before P6.2 and before release (P7.4).** Jonathan will ask on BGA's developer Discord how a deleted file is removed from the game server. **"Done when"** ("no action file exists") holds for the repo and the workspace; the game server's state is U17's recorded result. Stop B, not stop A, settled U17.
+- **S1:** the new client check (decision 3): no message on clicking a character; both `actConfirmCharacter` requests as expected (`character=1` for W's Rope Gun, `character=5` for Z's The Overstoker); each Confirm worked on the first press.
+- **S2 (Z climbs and plays Whipper):** the climb through `actConfirmRequirements` in 20 (Rebuffat's Arete; `selected_hex=1`, `selected_pitch=4`, `requirements[]` of 7, `selected_resources` 168 and 109). `actConfirmClimbingCardChoice` (`choice=b`, `card_type=53`) three times, `actConfirmSelectedOpponent` (`opponent_id` W's, `jesus_party=false`) twice, **`actUndoClimbingCard` twice: in state 23 and in state 22, each back to Whipper with its two options** (title bar "You must resolve a Climbing card [Confirm] [Hide Card]"; the log: "takes back his move" twice), then `actConfirmAssetsForDiscard` in 22 (`hand_card_ids[]` 186 and 93, `tucked_card_types` empty) and `actConfirmPortaledge` in 24 (`portaledge_to_draw[]` 0, 0, 1, 0). Counts add up: Z 5 cards, 3 after the climb, 2 at the end; W 7. The state at the end: `climbOrRest`, W active. No `debug_giveAssets` was needed (Z's hand of 5 was enough). **The two log blocks Jonathan pasted are labelled the wrong way round [inferred]:** the server sends the card names only to the drawer (`Game.php:4202`) and the client skips the public line in the drawer's own tab (`js:7222`), so "draws Hand Jam from the Portaledge" was Z's tab and "draws 1 Crack card/s from the Portaledge" was W's.
+- **S3 (W risks it):** the Pitch was The Trifecta (Sunny Arete): the only bottom-row Pitch W was exactly one card short for (a Crack card); `debug_giveAssets` 25 for W (3 cards left after risking it, not 2). `actRiskIt` (`selected_pitch=36`, `trifecta_selections=sunny%20arete`), then **`actConfirmRiskSummitBeta` (Continue, state 50) with no argument** (the request has no `face_rolled` or other key), `actConfirmSelectedOpponent` (23) and `actConfirmAssetsForDiscard` (22; `hand_card_ids[]` 142 and 186), then the Gear token from "Chopped bolts" in `addTokenToPitch` (27): the state after Continue was `selectOpponent`, after giving the 2 cards `addTokenToPitch`. The Follow Phase offered no Permanent Asset token; each player drew 3 cards in the Rerack. **One new console error (below).**
+- **S4:** F5 in both tabs in `climbOrRest` (the same screen after each), then `actRest`; at the end `climbOrRest`, Z active.
+- **S5:** Z's hand 7 before and 10 after Simul Climb: **`actConfirmAssets` in state 20** (`deck_assets=2`, `simul_climb=true`, `spread_assets[]=87`, `spread_slots[]=2`); the token on the Summit Beta discard pile in both tabs, The Spread showing the same 4 cards in the same 4 slots, Z's turn going on with the `climbOrRest` buttons; then Z's climb through `actConfirmRequirements` (Flight of the Gumby). The log: "uses Simul Climb and takes Flag from the Spread and Undercling and Tape from the deck" in Z's tab, "… and 2 Asset/s from the deck" in W's. No repetition of the S3 error.
+- **S6:** W's Water, Psych and hand 4/3/4 before and 5/5/6 after: **`actConfirmPortaledge` in state 33** (the six-value form: `portaledge_to_draw[]` 0, 2, 0, 0, 1, 2, i.e. 2 Face, 1 Water, 2 Psych). Z's Rerack draw: 3 cards from the deck. Round 3 started, Z active.
+- **Deviations and gaps** (all inconsequential): S2 needed no `debug_giveAssets`; S3's Pitch was The Trifecta; the F5 in `resting` (S6) is not reported; no Follow Phase offered a Permanent Asset token; the die screen after the roll and Z's hand count before Whipper were asked only in the end reports, so Jonathan gave them from memory or not at all (the cause of the new `PROCEDURES.md` rule).
+- **The new console error, not caused by P1.10 [inferred]** (`IndianaScones1.log:257`, W's tab): `firstascent.js:4301 Uncaught TypeError: Cannot read properties of null (reading 'click')`, in `closePopup` (the Climbing Card popup's outside-click callback), through `utils.js:1818` and `:1804` (`triggerOutsideClickClose`, the window listener), while W placed the Gear token from "Chopped bolts" in `addTokenToPitch` (27): the line comes right after `Entering state: addTokenToPitch`, before `Leaving state`. Nothing visible went wrong and nothing needed an extra click; Z's later "Chopped bolts" placement (S5) gave no error, and P1.9b's v3 played the same step without it. `closePopup` calls `$('show_hide_card_button').click()` with no null check (`:4301`; the same unguarded body is at `:1247` and `:13252`), unlike `:6247`. Jonathan's reading is that it depends on a Show/Hide click in 22 [inferred]; the button list does not support that (item 5 of "Where the readings and the code differ"), and the cause is not found. In `TODO.md`, "Client bugs", as a candidate for P5.1 (popups and outside-click listeners). Not fixed in P1.10.
+- **Consoles:** apart from that error, only the framework's `Permissions-Policy` lines; no `[FA …]` warning, no raw `${…}`.
+
+**The static checks** (`p1-10-checks.php`, run from the repo root: `php ../p1-10-harness/p1-10-checks.php <1|2> [nomutants]`; results `p1-10-harness-results-stage1.txt` and `-stage2.txt`; the scratch clone runs with `P110_BASE=f85c453`)
+- **Stage 1** (the deletion): the file set (only `D firstascent.action.php`; `states.inc.php`, `Game.php` and `firstascent.js` equal HEAD; the read-only files' blobs and `dbmodel.sql` unchanged; the changed files pure CRLF). **Control passes; 8 of 8 mutants killed** (a state entry removed, a case label removed, the client check changed, the action file still present, an extra file changed, a read-only file changed, no deletion, an LF line ending).
+- **Stage 2** (the final state): the file set (four files); `states.inc.php` loaded in PHP and compared with HEAD's state by state (exactly the 31 entries, state 97 and `testEnd` gone; every other key, value and order equal; 29 states, 87 entries); the exact text (HEAD with each removed name and one separator taken out, state 97's block with its blank line and the `, "testEnd" => 97` taken out: layout kept), and the whitespace-free text; every live pair of the reading present; every remaining name a public method of `Game.php`; every transition target an existing state; `Game.php` equals HEAD without `:890` and `:5731`; `firstascent.js` equals HEAD with `:3037` changed; no `selectCharacter`, `confirmJesusPiece` or `testEnd` left in `Game.php`, `UtilTrait.php`, `utils.js`, `firstascent.js` or `states.inc.php`; `selectPortaledge` is not an action in any state; the tokenizer counts of §4 (`Game.php` 0 / 3 / 66 / 31 / 0, `firstascent.js` 2 / 26 / 0); sizes and newline counts (324, 6,672, 13,481); pure CRLF. **Control passes; 35 of 35 mutants killed** (the six live entries removed, among them `actConfirmAssetsForDiscard` from 22, `actConfirmPortaledge` from 33, `actUndoClimbingCard` from 21, `actConfirmRequirements` from 20, `actConfirmAssets` from 33, `actConfirmCharacter` from 2; four dead entries left; two neighbours removed with it; an order swap; an entry with no method; two layout mutants; state 97 left in place, and removed with its transition left; a transition to a missing state; the first `case 10:` removed instead of the second, both removed, the duplicate left, the `:890` comment left, an unrelated `Game.php` line changed, a `checkAction(` added; the client check left unchanged, changed to another action, an unrelated line changed, an `ajaxcall(` added, an LF ending; the action file present, an extra file changed, a read-only file changed, `dbmodel.sql` changed, a removed name left in `utils.js`). Two layout mutants first survived the whitespace-free text check; an exact-layout check was added and both died.
+- `php -l` on `Game.php`, `UtilTrait.php` and `states.inc.php`: no syntax errors. `php misc/tests/technique_matching.php modules/php/Game.php`: all checks passed.
+
+**The diffs and the commit messages** (written to `D:\Documents\BGA Studio\`; the stacked diffs were built in a scratch clone, `p1-10-harness\scratch-repo`, one commit per state (`62a6a2a`, `7c1fc99` on `f85c453`), so the real repo's object store is untouched; applying `p1-10-delete.diff` and then `p1-10-entries.diff` to a fresh clone gives a staged diff identical, byte for byte, to `p1-10-all.diff` (`p1-10-apply-check-staged.diff`), which is identical to `git diff HEAD` in the real repo; Jonathan rebuilt commit 2 independently and the three blobs and the SHA-256 of `p1-10-entries.diff` and `p1-10-all.diff` match):
+
+| File | Lines | Bytes | SHA-256 | `index` lines | `--stat` |
+|---|---|---|---|---|---|
+| `p1-10-smoke.diff` (= `p1-10-delete.diff`) | 41 | 1,165 | `a65036d322a9180b42600d18b3203090c474f0f5c876aa42b9f88c0d74452dd4` | action.php `f1ed9ec..0000000` | 1 file, 35 deletions |
+| `p1-10-entries.diff` (against the deletion) | 197 | 12,532 | `f186f93001e109d9a7636fa8b52d27d67b5b98b03e3326e45d7c001d30c9ec64` | js `fb23ae2..31265c7`; Game.php `257c495..672c55b`; states `f923cc3..d9b258d` | 3 files, 20 insertions, 31 deletions |
+| `p1-10-all.diff` (`git diff HEAD`) | 238 | 13,697 | `2bcc77f1a08efb9831e689b58ef1b8f02041280adabc2ae468f5f2110dfed9cd` | all four of the above | 4 files, 20 insertions, 66 deletions |
+
+(Line counts are newlines; the diffs are LF.) The messages (LF; each ends with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; subjects as the prompt's §8 gives them, word for word). **Session 2 uses `p1-10-msg-1-v2.txt` and `p1-10-msg-2.txt`.**
+- `p1-10-msg-1.txt` (v1): 17 lines, 866 bytes, SHA-256 `d1163e925b0715941674771e3c090b74c3d6fb0659a5a254182e30032ad33911`.
+- `p1-10-msg-1-v2.txt`: 18 lines, 974 bytes, SHA-256 `92fbd44e0828d58cb0c6210d2caa3f5419b4d6093761e4b47de2958c3a6ce184`. It differs from v1 in Jonathan's two edits only (message 4): "loads or calls the file … only comments in `Game.php` still mention `action.php`, as history", and "P1.10's smoke and playtest check it on Studio, and `progress.md` records the result" (the paragraph re-wrapped at 84 columns). The v1-to-v2 diff is `p1-10-msg-1-v1-v2.diff` (17 lines, 878 bytes, `0d810e218ad97dc7e390fa52ed820779ff399203ccb18c82a10db194629c7ea1`).
+- `p1-10-msg-2.txt`: 32 lines, 1,916 bytes, SHA-256 `a8a1871348904407692181740df5fafa1d98e19f743056e9d088ca4bcd6bbbf5`.
+
+**Not played, and why**
+- **Covered by the static checks and the reading instead:** `actConfirmAssets` in the 12 states other than 10 and 20 (live by the reading, which is the same code path as Rerack, Energy Drink and Bomber Anchor, played in 14 states' worth by P1.9b); `actUndoClimbingCard` in 10, 21, 24, 27 to 31 (its button list is in the reading; played in 23 and 22); `actConfirmAssetsForDiscard` and `actConfirmPortaledge` only where live (the removed entries are by definition never sent).
+- **Not played at all:** the removed entries (dead: no client path sends them, and `performAction` would refuse them); `debug_goToState(97)` (state 97 is gone, as intended); the `notifwindow` page (untested, UNVERIFIED; Jonathan's message 2); the Follow Phase's Permanent Asset token choice (no Follow Phase offered one; the step does not touch it); F5 in `resting` (the list asked for it; not reported); existing tables (D12).
+- **Still UNVERIFIED from earlier steps:** F3, F2, the steal's entry for an empty `tucked_card_type`, that an empty list arrives as an absent key (S6's six-value Portaledge request and S3's `tucked_card_types=` empty value are the usual forms), and what triggers the same-state re-entry. P1.10 doesn't reach them.
+
+**The rules check** (smoke and list v1): **no rules finding.** Pages checked in `RULES.md`: p. 5 (Rack Up: 5 cards for each of the first two players; character choice in reverse order, as `PROCEDURES.md` says), p. 7 (Climb Phase: climb or rest; "risk it": lay the other Assets, roll the die, "Give 2 Cards"), p. 8 (Climbing Cards: choose one option; gain a card from the Portaledge; add a token to a Pitch; Summit Beta tokens "use at any time on your turn"), p. 10 (the Follow Phase), p. 11 (the Rerack Phase: climbers draw 3 from The Spread and the deck; a player who rested takes 5 Assets from the Portaledge, Water or Psych; the first player passes). **Simul Climb** and **Whipper**'s text are not in `RULES.md` (the card and token faces are not transcribed): the list asks only what the screen shows and what the requests are, and writes no expected result for them.
+
+**The playtest list.** Final version **v1** (`D:\Documents\BGA Studio\p1-10-playtest-v1.md`, 178 lines, 11,067 bytes, SHA-256 `20cc10c0a72d913386f87e0126161ef5732f72b87c33cc52979034ccdacd3869`), approved by Jonathan (message 4) as written; he added one report line to S0 by hand (whether the table launches, and if not the address and the page's text, then stop). The list's route, for the record: round 1, Z (The Overstoker) climbs with `debug_stackClimbingDeck("53")` (Whipper), takes the second option, presses Undo in state 23 and again in state 22 and plays on, giving 2 cards (22) and drawing 1 from the Portaledge (24); W (Rope Gun) risks it holding Lucky Chalkbag with a forced die of 2, presses Continue in state 50, gives 2 cards and places Chopped bolts' Gear token. Round 2, W rests (F5 first); Z uses Simul Climb in state 20, then climbs; after the Follow Phase and Rerack, W's rest draws 5 Assets in state 33 (F5 first). S-smoke's five steps are covered (step 1: S1; step 2: round 2; step 3: S2; step 4: the Rerack of rounds 1 and 2; step 5: S4 and S6).
+
+~~~~markdown
+# P1.10 playtest list v1
+
+## Before you start
+
+- Save each tab's console (Z and W) from the start of the table, as .log files, before closing any tab.
+- In each tab, open DevTools before the table starts and **keep DevTools open in both tabs for the whole game**.
+  - In each tab's Console settings, tick "Keep log".
+  - In each tab's Network tab, tick "Preserve log".
+- Write down every debug call you make, any refused debug call, and any save you restore.
+- After a successful debug call, press F5 in the other tab before acting in it.
+- If an error banner appears ("Unexpected error", "This game action is impossible right now", "not authorized", or any other), stop and copy its full text.
+- On the whole table, report any console error, any `[FA …]` warning, and any raw `${...}` in the log.
+- For every request this list asks for: copy the URL in full from the Network tab, and write down any "not authorized" or "impossible" message that shows.
+- Never use a Summit Beta token, a Permanent Asset token or a Water or Psych substitution to pay for a Pitch. Use a Summit Beta token only in the step that says so. The Overstoker never uses the Psych substitution.
+- Never press "Continue" on the Summit Beta screen after a die roll from a Climbing Card. This list never needs it. If a Climbing Card's roll ever brings a player to that screen, stop, write down the card, and report.
+- Known problems, not caused by this step. Don't report them:
+  - after a Portaledge draw, a card can show twice on screen and stay in `#deck_draw_1`;
+  - after a climb that draws "Chopped bolts", the game log has no line naming the Climbing Card.
+
+---
+
+## G1. Deploy
+
+- Deploy `modules/php/Game.php`, `states.inc.php` and `firstascent.js`.
+- `firstascent.action.php` stays deleted. Don't upload it.
+
+> **Report**
+> - Sizes on Studio:
+>   - `Game.php` 362,106 bytes, 6,673 lines
+>   - `states.inc.php` 15,746 bytes, 324 lines
+>   - `firstascent.js` 738,939 bytes, 13,482 lines
+> - Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
+
+---
+
+## Table (2 players, no spectator)
+
+W is the player asked to choose a character first. Z chooses second and is first in round 1. Write down who is who.
+
+- Z plays The Overstoker. Z's target type is Crack.
+- W plays Rope Gun. W's target type is Face.
+- Z goes first in rounds 1 and 3, W goes first in round 2.
+
+Save both consoles (Z and W) as .log files before closing any tab.
+
+### How every climb goes
+
+- Look at the Pitches the player may climb: not occupied, not climbed before by that player, and following the movement rules (a first Pitch must be on the bottom row). Don't pick The Trifecta.
+- Pick the one that lays the most cards of the player's target type. A Pitch's Any Skill slot counts, so pay it with the target type. If two tie, pick the one that needs Water or Psych.
+- `debug_giveAssets(player, "…")` the player everything the Pitch needs, plus 1 more card of the target type. Crack is 1–7, Slab 8–14, Face 15–21, Gear 22–37. Put it right before the climb.
+- `debug_stackClimbingDeck("<card>")`, with the card the step names.
+- The player pays with cards, and confirms the climb.
+- On a Climbing Card that adds a Token to a Pitch, put it on a Pitch in the top row.
+
+### S0. New table: does it launch, and does the log show its line?
+
+- Create the table with 2 players. Launch it.
+- On the game's Studio page, open the "BGA request&SQL logs" and search for `Complete reinitialization`.
+
+> **Report**
+> - The table's number.
+> - The log line for this table, in full, with its table number. Or "not found".
+> - Whether any line at all carries this table's number.
+
+### S1. Characters and Rack Up
+- Before anyone chooses a character: `debug_setAvailableCharacters("5,1")`. Press F5 in the other tab.
+- W clicks Rope Gun. Write down any message in the title bar and any popup. W presses Confirm.
+- Z clicks The Overstoker. Write down any message in the title bar and any popup. Z presses Confirm.
+- Z takes 5 cards, in any mix of The Spread and the deck, and confirms.
+- W takes 5 cards, in any mix, and confirms.
+
+> **Report**
+> - **The request of each character Confirm, from the Network tab of each tab, as the full URL.**
+> - Any message in the title bar or any popup when a character was clicked, in either tab. Or "none".
+> - Whether each Confirm worked on the first press.
+> - Any error, in either tab.
+
+---
+
+### Round 1 (Z first)
+
+### S2. Z climbs and plays Whipper, with an Undo in two states
+- `debug_stackClimbingDeck("53")`. Press F5 in W's tab.
+- Z climbs as in "How every climb goes". Before the climb, also `debug_giveAssets` Z at least 3 more cards of any kind, so Z can give 2 and still hold cards. Write down Z's hand count after.
+- Z confirms the climb. The Climbing Card is Whipper.
+- Z selects the second option of **Whipper** (give another player 2 Cards, draw 1 Card from The Portaledge) and presses Confirm.
+- Z is asked to choose an opponent. **Z presses "Undo Climbing Card".** Write down what the title bar and the buttons show, and which Climbing Card is shown.
+  - If Whipper shows with its two options: Z selects the second option again and presses Confirm.
+  - Anything else: stop this step, and report what shows.
+- Z selects W as the opponent and presses Confirm.
+- Z is asked to choose 2 cards from the hand. **Z presses "Undo Climbing Card".** Write down what the title bar and the buttons show, and which Climbing Card is shown.
+  - If Whipper shows with its two options: Z selects the second option again, selects W again, and presses Confirm each time.
+  - Anything else: stop this step, and report what shows.
+- Z selects any 2 cards from the hand and presses Confirm.
+- Z selects 1 card from The Portaledge, any, and presses Confirm.
+
+> **Report**
+> - The Pitch climbed. Z's hand count after the climb, before Z chooses the Whipper option.
+> - **The requests, from the Network tab of Z's tab, each as the full URL:** the climb Confirm; the Whipper option Confirm (each time); the opponent Confirm (each time); each Undo press; the 2-cards Confirm; the Portaledge Confirm.
+> - After each Undo: what the title bar and the buttons show, and which Climbing Card is shown.
+> - The log lines of the presses, in both tabs. They name Z.
+> - Z's hand count and W's hand count after the last Confirm.
+> - The state at the end: whose turn it is.
+> - Any error or "not authorized" or "impossible" message.
+
+### S3. Round 1, W: risks it, then Continue
+- `debug_giveSummitBeta(11, W)` and `debug_stackClimbingDeck("2")`.
+- W selects a Pitch on the bottom row that W has enough Water and Psych for, and reads what it needs. Don't select any card yet.
+- W must be short exactly one Skill card, and must still hold at least 2 cards after laying the others down. `debug_giveAssets(W, "…")` W every card the Pitch needs except that one, and at least 3 more cards the Pitch doesn't use. Write down W's hand count after.
+- `debug_forceDie(2)`. Press F5 in both tabs.
+- W selects the Pitch again, selects every card and resource W can for it, and presses "Risk it".
+- The Summit Beta screen shows, with a Continue button. W presses Continue and confirms.
+- W chooses Z as the opponent, selects 2 of the extra cards (ones the Pitch doesn't use) to give, and confirms.
+- W puts the Gear token from "Chopped bolts" on a Pitch in the top row.
+
+> **Report**
+> - The Pitch's name and what it needs. Which Skill card W was short.
+> - **The requests, from the Network tab of W's tab, each as the full URL:** the Risk it press; the Continue press; the opponent Confirm; the 2-cards Confirm.
+> - What the screen shows after the die: the die face, the buttons, which tokens W can select.
+> - The state W is in after Continue, and after giving the 2 cards.
+> - The log lines for the risk, the die and the 2 cards, in both tabs.
+> - W's climber and rope are on the Pitch in both tabs.
+> - Any error or "not authorized" or "impossible" message.
+
+### Between the rounds
+- Follow Phase: a player offered Permanent Asset tokens presses Confirm with no token selected. Write down who, and in which round.
+- Rerack Phase: each player draws as many cards as the game allows, in any mix of The Spread and the deck. Write down how many each player drew.
+- Round 2 starts with W.
+
+> **Report**
+> - For each Follow Phase Confirm with no token selected: who, the round, and the request from that player's Network tab as the full URL.
+> - How many cards each player drew in the Rerack.
+> - Any error or "not authorized" or "impossible" message.
+
+---
+
+### Round 2 (W first)
+
+### S4. W rests
+- With W's turn on screen (Climb and Rest are available), press F5 in W's tab. Press F5 in Z's tab too.
+- W presses Rest and confirms.
+
+> **Report**
+> - **The request of the Rest Confirm, from the Network tab of W's tab, as the full URL.**
+> - After each F5: the state shown, and whether the buttons are the same as before.
+> - The state at the end: whose turn it is.
+> - Any error or "not authorized" or "impossible" message.
+
+### S5. Z uses Simul Climb at the start of the turn, then climbs
+- `debug_giveSummitBeta(7, Z)`. Press F5 in both tabs.
+- Z selects the Simul Climb token and presses Confirm.
+- Z takes 3 cards, with at least 1 from The Spread and at least 1 from the deck, and presses Confirm. Write down Z's hand count before and after.
+- Z stays in the same turn. `debug_stackClimbingDeck("2")`. Z climbs as in "How every climb goes".
+
+> **Report**
+> - **The requests, from the Network tab of Z's tab, each as the full URL:** the last Confirm of Simul Climb; the climb Confirm.
+> - Z's hand count before and after Simul Climb. The Spread shows 4 cards again in both tabs, the same in each. Where the token is now, in both tabs.
+> - After the draw: whether Z's turn goes on, and which buttons show.
+> - The log lines for Simul Climb and the climb, in both tabs.
+> - Any error or "not authorized" or "impossible" message.
+
+### S6. Follow Phase and Rerack: W's rest
+- Follow Phase: a player offered Permanent Asset tokens presses Confirm with no token selected.
+- Rerack Phase: Z draws as many cards as the game allows, in any mix of The Spread and the deck.
+- When W is asked for the 5 Assets: press F5 in W's tab. Press F5 in Z's tab too.
+- W takes 5 from Water, Psych and The Portaledge, in any mix within the caps, with at least 1 card from The Portaledge. If a cap stops a Water or a Psych, W takes it as a card instead. Write down W's Water, Psych and hand count before and after. W presses Confirm.
+
+> **Report**
+> - **The request of W's Confirm for the 5 Assets, from the Network tab of W's tab, as the full URL.**
+> - After the F5: the state shown, and whether the buttons and the counts are the same as before.
+> - W's Water, Psych and hand count before and after.
+> - The log lines, in both tabs.
+> - Round 3 starts, and Z is to go first.
+> - Any error or "not authorized" or "impossible" message.
+
+### Last report
+> - Both consoles, saved as .log files.
+> - Any console error, any `[FA …]` warning, any raw `${...}`, on the whole table.
+~~~~
+
+**What session 2 does**
+1. After this docs commit is pushed, make the two code commits on top of the HEAD it finds, as P1.9b's session 2 did. The working tree of this desktop holds the change; if it still does, stage each diff in the index only (`git apply --cached --check`, then `git apply --cached`: commit 1 from `p1-10-delete.diff`, commit 2 from `p1-10-entries.diff`), check each staged diff with `cmp` against the diff it came from, commit with `p1-10-msg-1-v2.txt` and `p1-10-msg-2.txt`, and check the HEAD blobs (after commit 1: no `firstascent.action.php`, the other three files at HEAD's blobs; after commit 2: `672c55b` for `Game.php`, `d9b258d` for `states.inc.php`, `31265c7` for `firstascent.js`) and that the working tree then equals HEAD. The working tree is never touched. If it does not hold the change, apply the diffs to the index the same way, then bring exactly those four paths in the working tree to HEAD (check out the three code files; remove `firstascent.action.php`). Never touch `dbmodel.sql` or the stash.
+2. Closing docs: the status of P1.10 in `MIGRATION_PLAN.md` (the commit hashes), a "done" entry in `progress.md`, and `TODO.md` only for new findings. U17(a) stays open, carried to P7.4, and must be resolved before P6.2 (Jonathan asks on BGA's developer Discord how a file deleted from the workspace leaves the game server).
+3. Then the next step of the plan: P2.1 (`characterSelection` and `nextCharacterSelect` as State classes), or whichever Jonathan names.
+
+**Jonathan's messages to this session, quoted in full** (only his; none of this session's reports). Message 1 is the session prompt.
+
+**Message 1: the session 1 prompt** (2026-12-01; the grant is its §1, his decisions its §3)
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio\.
+>
+> # P1.10, session 1 of 2: delete action.php; remove dead entries
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`, one step per session.
+>
+> This session runs **P1.10** ("Delete `action.php`; remove dead entries", `MIGRATION_PLAN.md`, about line 769 at `f85c453`). This is session 1 of 2. It **may change code** in these four files only, and only as §5 describes:
+> - `firstascent.action.php` (deleted)
+> - `states.inc.php`
+> - `modules/php/Game.php` (one line, decision 5)
+> - `firstascent.js` (one line, decision 3)
+>
+> `modules/php/UtilTrait.php`, `modules/utils.js`, `material.inc.php`, `_ide_helper.php`, `firstascent.view.php` and `firstascent_firstascent.tpl` are read only. If the reading finds a reason to change another file, stop and ask.
+>
+> Docs this session may edit:
+> - `misc/docs/progress.md`: a new entry at the top (§10).
+> - `misc/docs/MIGRATION_PLAN.md`, only where §10 lists.
+> - `misc/docs/TODO.md`: the new "Client bugs" entry of decision 9, and any new finding, each in an existing entry if one fits. Nothing else in the file.
+> - `misc/docs/PROCEDURES.md`: one line under "Playtest lists", "Jonathan's results" (decision 10). Nothing else in the file.
+> - `CLAUDE.md`: lines 9 and 20, which still describe `firstascent.action.php` as a live file. Nothing else in the file.
+>
+> Files outside the repo go in `D:\Documents\BGA Studio\`, with names starting `p1-10-`. Put scripts and the scratch clone in `D:\Documents\BGA Studio\p1-10-harness\`. You may read and copy from `p1-9b-harness\`, `p1-8-harness\` and `p1-6-harness\` in that folder; don't change anything in them.
+>
+> **Git:**
+> - No code is committed in this session. At the end, the whole change (both commits' worth) is in the working tree, uncommitted, with nothing staged. The deletion is a plain working-tree deletion, not `git rm`. Session 2 makes the code commits after my Studio playtest.
+> - The only commit is the `docs:` commit of §10, staged by explicit path, made and pushed on my approval of the docs.
+> - `git stash list` shows `stash@{0}: On main: superseded by handoff` (old P1.8 files). Leave it alone.
+>
+> No deploy and no Studio file operation (I do both), and nothing on the BGA Production site. No installs without my confirmation (PHP 8.4 CLI is available; node is not). Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** this session runs on Sonnet 5.5 at High effort. Record both in the entry.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is on). `dbmodel.sql` is LF in the working copy: never check it out, restore it or reset it.
+> - Edit files by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at. Lines in this prompt are at HEAD `f85c453`. Check every line and range I give against the file. Record each one that's wrong in the entry, in a list titled "Where the readings and the code differ".
+> - Count calls with PHP's tokenizer (`token_get_all`), not `grep -c`.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred].
+> - After every PHP edit, run `php -l` on the changed PHP files and `php misc/tests/technique_matching.php modules/php/Game.php`.
+>
+> ## 2. Read first
+>
+> - `misc/docs/progress.md`: P1.9b's two entries, "2026-11-30 … in progress, session 1" (its prompt is the model for this one) and "2026-12-01 … done".
+> - `misc/docs/MIGRATION_PLAN.md`:
+>   - P1.10's section;
+>   - in "P1.6–P1.9 Autowired actions": the "Dead entries left for P1.10" notes of P1.7, P1.8, P1.9a and P1.9b;
+>   - §1.7, item 3, and its 2026-11-28 note; the U17 row (about line 261);
+>   - the B3 and B6 rows of the bugs table (about lines 1418–1423);
+>   - the P2.6 row of the P2 steps table (about line 804), and §6.2's line "`testEnd` itself is removed in P2.6" (about line 1557);
+>   - P6.2 (deleting `.tpl` and `.view.php`), and §2.2's S-smoke.
+> - `misc/docs/PROCEDURES.md`, "Playtest lists", and `misc/docs/BGA_PITFALLS.md`, "Studio file hygiene".
+> - The framework docs:
+>   - `misc/docs/bga/current/studio/Troubleshooting - Board Game Arena.md`, lines 120–126 ("Ooooops");
+>   - `misc/docs/bga/current/studio/Studio logs - Board Game Arena.md`, "BGA request&SQL logs" and "Custom trace";
+>   - `misc/docs/bga/current/game-files/Main game logic_ Game.php - Board Game Arena.md`, "Actions (autowired)" (about line 780);
+>   - `misc/docs/bga/legacy/game-files/Players actions_ yourgamename.action.php - Board Game Arena.md`.
+>
+> ## 3. My decisions for P1.10
+>
+> 1. **Scope and stop rule.** Delete `firstascent.action.php`, and remove from `states.inc.php` the 31 entries of decision 6 plus state 97 (decision 4). **Stop rule:** if the reading finds that any entry to be removed is live (the client sends that action from that state, or checks that name in that state, for example with `checkAction`), stop and report before writing code.
+> 2. **U17: the trace-line probe at stop A.** `__default` (`firstascent.action.php:20`) sets `$this->view = "firstascent_firstascent"` on a normal page load and calls `self::trace( "Complete reinitialization of board game" )` (`:30`). By the Studio logs doc, `trace` writes to the "BGA request&SQL logs". The legacy view (`firstascent.view.php`, `.tpl`) stays until P6.2, so whether a table still launches without the file is a real question. So is whether a file deleted from Studio's SFTP workspace leaves the game server. Stop A tests both:
+>    - **Before the deletion,** on the current Studio build: a new table's page load writes the line. This shows the probe works.
+>    - **After the deletion,** on a new table:
+>      - **(i) The table launches and no line is written:** the file is gone from the game server and the framework doesn't need it. U17 passes. Commit 1 stands.
+>      - **(ii) The table launches and the line is still written:** the deletion didn't reach the game server, and whether the framework needs the file is still unknown. Commit 1 stands (no action file in the repo or the workspace). Record U17(b) as failed and U17(a) as open, carried to P7.4. I'll ask on BGA's developer Discord myself.
+>      - **(iii) "Ooooops", or the table doesn't launch:** the framework still needs the file while the legacy view is in use. I upload the file again. You restore it in the working tree (`git checkout HEAD -- firstascent.action.php`, that file only), commit 1 is dropped, P1.10 goes on with commit 2 only, and the deletion moves to P6.2 with a dated note there.
+>    - **If the "before" check finds no line,** the probe can't tell. Record that and wait for my stop A review.
+>    - **Weakness, to record [inferred]:** the text is BGA's template text, so a framework default could print the same line. Unlikely, but it would make (ii) ambiguous.
+>    - **"Done when"** ("no action file exists") means in the repo and in the workspace. The game server's state is U17's recorded result.
+> 3. **`selectCharacter`.** It has no server method, but the client's `onSelectCharacter` gates on `this.checkAction('selectCharacter')` (`firstascent.js:3037`), which reads the state's `possibleactions`. Change that one line to `this.checkAction('actConfirmCharacter')`, which checks the same state and the same active player (`actConfirmCharacter` is sent at `:3129`). Then remove the `selectCharacter` entry from state 2 (`states.inc.php:32`).
+> 4. **State 97 (`testEnd`), removed whole.** Remove the state's block (`states.inc.php:294–301`, with the blank line after it) and the `"testEnd" => 97` transition of state 98 (`:308`). State 98's transitions become `array("gameEnd" => 99)`. It can't be reached: `stPreGameEnd` (`Game.php:6436`) calls only `nextState('gameEnd')` (`:6546`), nothing calls `nextState('testEnd')`, and `debug_endGameSoon` replaced it in P1.1 (Q-T6). `debug_goToState(97)` stops working, as intended. This takes the item from P2.6.
+> 5. **The duplicate `case 10:`.** In `stNextDraw` (`Game.php:5694`), the `switch ($draw_step)` has two consecutive `case 10:` labels (`:5730–5731`). Remove the second (`:5731`). Both labels lead to the same code, so behavior is unchanged. B6 names it.
+> 6. **The entries to remove: check each, then remove.** From the earlier steps' notes, 28 dead entries:
+>    - `actConfirmRequirements` in states 22 and 50 (live only in 20);
+>    - `actConfirmAssetsForDiscard` in 10, 20, 21, 23, 24, 27, 28, 29, 30, 31, 33, 50 and 60 (live only in 22);
+>    - `actConfirmPortaledge` in 10, 20, 21, 22, 23, 27, 28, 29, 30, 31, 50 and 60 (live in 24 and 33);
+>    - `actUndoClimbingCard` in 60 (live in 10, 21 for the Cool-Headed Crimper only, 22, 23, 24 and 27–31).
+>
+>    Plus three names with no method: `selectCharacter` (decision 3), `confirmJesusPiece` (state 50, `:279`) and state 97's `selectPortaledge` (`:299`, removed with the state). That's 31 entries.
+>    - Before removing each one, confirm from the client's send sites and its `checkAction` calls that the action is never sent or checked from that state, as P1.8 did.
+>    - `actConfirmAssets` (in 14 states) is not on the list. Simul Climb (token type 7) is enabled by `utils.enableSummitBetaTokens` (`modules/utils.js:3927`) together with Rerack, Energy Drink and Bomber Anchor, so it looks live in all 14 [inferred]. Confirm it.
+>    - Bomber Anchor calls the private bodies `confirmAssetsForDiscard` and `confirmPortaledge`, not the actions, so it doesn't need those entries. Confirm it.
+>    - The removal also closes B3's third point (a client could call `confirmPortaledge` directly in about a dozen states).
+> 7. **Two code commits**, in this order:
+>    1. `struct:` delete `firstascent.action.php`.
+>    2. `struct:` the 31 entries, the client check (decision 3), state 97 and its transition (decision 4), and the duplicate `case 10:` (decision 5).
+>
+>    No `fix:` commit. If (iii) of decision 2 happens, commit 2 is the only one.
+> 8. **Testing:** the static checks with a mutation test (§7), the U17 probe and a launch smoke at stop A (§6), and one Studio table on the final code (§9). No harness of the P1.6–P1.9 kind: no action's values change. **No replay check (F13):** confirm from the diff that no notification or its arguments change. **No existing-table check** (D12).
+> 9. **A finding for `TODO.md`, "Client bugs", no step assigned; don't fix it.** Setup's `this.checkAction('drawAsset', true)` (`firstascent.js:1202`) names an action that no state has listed since the line was written (`cf6cb3e`, 2023-05-25; state 10 then listed `selectAsset`). So it is always false, and its block (deck and Spread styled selectable on a page load during `drawAssets`) never runs. The effect on play is UNVERIFIED.
+> 10. **A rule for `PROCEDURES.md`,** under "Jonathan's results", in my words: "Assume there was no red banner unless Jonathan mentions one. Don't ask for it, and don't treat a missing banner line as a gap."
+>
+> ## 4. Facts gathered by the design discussion (recheck them)
+>
+> These were read at `f85c453`, not run. Check each one, and say in the entry where you agree and where you don't.
+>
+> - **`firstascent.action.php`:** 35 lines, only `__default` (`:20`): the `notifwindow` branch (`:22–26`) sets the view `common_notifwindow`; the other branch sets `firstascent_firstascent` and calls `self::trace` (`:28–30`).
+> - **`states.inc.php`:** 118 `possibleactions` entries in 30 states (states 1 and 99 included), by loading the file in PHP. After the change: 87 entries in 29 states.
+> - **The client** (`firstascent.js`): `this.checkAction(` 2 (`:1202` and `:3037`), `performAction(` 26, `ajaxcall(` 0. No client line names `confirmJesusPiece`. `modules/utils.js` has no `checkAction`.
+> - **`Game.php`** (tokenizer): `checkAction` 0, `getActivePlayerName` 3, `getPlayerNameById` 66, `getActivePlayerId` 31. No `checkPossibleAction`. No PHP line names `testEnd`, `selectCharacter`, `confirmJesusPiece` or the `selectPortaledge` action (the state 24 name `selectPortaledge` is a state, not an action: leave every use of it alone).
+> - **Blobs at HEAD** (LF), and the expected working copy (CRLF):
+>
+>   | File | Blob | CRLF bytes | Newlines |
+>   |---|---|---|---|
+>   | `modules/php/Game.php` | `257c495e11387648b0fcb3642fde79fcea087c1f` | 362,224 | 6,674 (no final newline) |
+>   | `modules/php/UtilTrait.php` | `881d21a56b04444f26d0b6a342f6826c39c051f7` | 79,738 | 1,594 (no final newline) |
+>   | `states.inc.php` | `f923cc36e3051e83d2cf63936a688953d03711ea` | 16,847 | 333 |
+>   | `firstascent.action.php` | `f1ed9ecc05695f393adc9e0fb82ec83446663d11` | 996 | 35 |
+>   | `firstascent.js` | `fb23ae2a09946c2ab12bca118a948a104c9b4c3b` | 738,935 | 13,481 (no final newline) |
+>   | `modules/utils.js` | `8a0a442d06ef3208228a803a269d853ee3b52a87` | 229,085 | 4,986 (no final newline) |
+>   | `firstascent.view.php` | `4f9b6d67bce038582efcd1e2878b15ec332d217c` | 3,878 | 105 |
+>   | `firstascent_firstascent.tpl` | `9a837cf77cfad5e6361bc5740a5429370ddb918d` | 26,196 | 428 |
+>
+> - **Expected after commit 2:** `Game.php` counts unchanged; `firstascent.js` counts unchanged (`this.checkAction(` 2, `performAction(` 26, `ajaxcall(` 0); `UtilTrait.php`, `utils.js`, `view.php` and `.tpl` unchanged; no action file. If a count differs, explain why before going on.
+> - **Still UNVERIFIED from earlier steps:** F3, F2, the steal's entry for an empty `tucked_card_type`, that an empty list arrives as an absent key, and what triggers the same-state re-entry. P1.10 doesn't reach them.
+>
+> ## 5. Start check, the reading, and the change
+>
+> ### 5.1 Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `f85c45325fc6146a4e330ac0b57ba9c94d1c3dea` (`docs: P1.9b done (two code commits, playtest v3 results, closing docs)`), with parent `938c701`, level with `origin/main`. Nothing is staged, and the working tree is clean.
+> - The working-tree blobs (`git hash-object`) and CRLF sizes of §4's table.
+> - `dbmodel.sql`: LF, 2,130 bytes.
+> - Tools: PHP version, `core.autocrlf`, and which `p1-*-harness\` folders exist in the work folder.
+> - If anything differs, stop and report. Otherwise go on to §5.2 without waiting.
+>
+> ### 5.2 The reading (before any code; decision 1's stop rule)
+>
+> Read the code, and record the results in the entry with line numbers:
+> - **For each of the 31 entries:** the action's client send sites (or, for the three with no method, every client and server mention), the states each send site can run in (through which `onEnteringState` / `onUpdateActionButtons` case or handler binding), and any `checkAction` of that name. A verdict per entry: dead, or live (stop).
+> - **For `actConfirmAssets`:** the same, for all 14 states.
+> - **Decision 3:** confirm that `onSelectCharacter` and `onConfirmCharacter` run only in state 2, and that `checkAction('actConfirmCharacter')` passes there whenever `checkAction('selectCharacter')` did.
+> - **Decision 4:** confirm that nothing reaches state 97 (`nextState`, `jumpToState`, a transition) except `debug_goToState`.
+> - **Decision 2:** confirm from the docs and the code that `__default`'s trace runs on a normal page load, and what else (if anything) the file does that a framework default might not. Note how the docs say the action file and the view relate, with lines.
+> - **Every other file that names `action.php`** (code and docs, `misc/docs/bga/` excluded), and what each needs.
+>
+> **Stop and report**, before writing code, if an entry is live, or a fact in §4 is wrong in a way that changes the change. Otherwise go on.
+>
+> ### 5.3 The change
+>
+> 1. Write commit 1's state (the deletion), and keep a snapshot of it in `p1-10-harness\state1\`. Then stop A (§6).
+> 2. After my stop A review, write commit 2's state as §3 describes. In `states.inc.php`, remove each name with its separator and keep each list's layout. Reflow a line only where a continuation line would otherwise become empty.
+> 3. Keep everything else byte-identical to HEAD.
+>
+> ## 6. Stop A (the U17 probe and a launch smoke)
+>
+> After commit 1's change:
+> - Write `p1-10-smoke.diff` (`git diff HEAD`) and a smoke list, `p1-10-smoke-v1.md`, following `PROCEDURES.md`'s "Playtest lists". One table with 2 players, no spectator.
+> - **What the list does, in order:**
+>   1. **Before the deploy,** on the current Studio build: make a new table and launch it. Open the "BGA request&SQL logs" (the "Errors in production" block at the bottom of the game's Studio page, per the Studio logs doc), and find the line "Complete reinitialization of board game" for this table. The report asks for the line in full, with its table number, or "not found".
+>   2. **G1:** delete `firstascent.action.php` from Studio's workspace. No file is uploaded. Then the banner line, verbatim. The report asks for the root file list of the workspace after the deletion.
+>   3. **A new table:** does it launch? If it doesn't, the report asks for the address it lands on and the page's text, and the list stops here.
+>   4. **The log again,** for the new table: the trace line in full, or "not found".
+>   5. **S-smoke step 1:** character selection (each player clicks a character and confirms), then the Rack Up draws. The report asks for any message in the title bar or a popup when clicking a character.
+> - Report §5.1, §5.2's results, the change so far and the smoke list, then wait. I'll review, run the list, and send my results and the consoles. Then follow decision 2's outcome.
+>
+> ## 7. The static checks
+>
+> At each commit state (stages 1 and 2), by script:
+> - **The file set:** after stage 1, `firstascent.action.php` is gone and nothing else changed. After stage 2, only the four files of §1 differ from HEAD.
+> - **`states.inc.php`**, loaded in PHP and compared with HEAD's, state by state: exactly the 31 entries and state 97 are gone, and state 98's `testEnd` transition. Every other key, value and order is unchanged. Textually, the file equals HEAD with those removals only.
+> - **Every live pair from §5.2's table** (action, state) is still in `possibleactions`. Every remaining `possibleactions` name is a public method of `Game.php`.
+> - **Every transition target** is an existing state id.
+> - **`Game.php`** equals HEAD without line `:5731`.
+> - **`firstascent.js`** equals HEAD with line `:3037` changed as decision 3 says.
+> - **No removed name is left** as an action anywhere in the code (state names excepted).
+> - **§4's tokenizer counts.**
+> - `UtilTrait.php`, `utils.js`, `view.php` and `.tpl` are unchanged. The changed files are pure CRLF.
+> - **Mutation test:** one mutant or more per check, each killed, with the unmutated control passing. Examples:
+>   - a live entry removed (`actConfirmAssetsForDiscard` from 22, `actConfirmPortaledge` from 33, `actUndoClimbingCard` from 21);
+>   - a dead entry left;
+>   - `selectCharacter` removed but the client check left;
+>   - state 97 removed but its transition left;
+>   - the first `case 10:` removed instead of the second;
+>   - an entry's neighbor removed with it.
+>
+> ## 8. The diffs and the commit messages
+>
+> Build the stacked diffs in a scratch clone (`p1-10-harness\scratch-repo`), one commit per state, so the real repo's object store is untouched. Then check that applying them in order to a fresh clone gives a staged diff identical, byte for byte, to `p1-10-all.diff`.
+>
+> - The diffs: `p1-10-delete.diff` (against HEAD), `p1-10-entries.diff` (against the deletion) and `p1-10-all.diff` (`git diff HEAD`).
+> - The messages: `p1-10-msg-1.txt` and `p1-10-msg-2.txt`, LF, each ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`, with these subjects:
+>   1. `struct: delete firstascent.action.php, now that every action is autowired (P1.10)`
+>   2. `struct: remove dead possible actions, the unreachable testEnd state and a duplicate case label (P1.10)`
+> - Give each file's lines, bytes, SHA-256, `index` lines and `--stat`, in a table like P1.9b's.
+>
+> ## 9. Stop B (the playtest list)
+>
+> Write `p1-10-playtest-v1.md`, following `PROCEDURES.md`'s "Playtest lists". Check the rules first, as it says.
+> - **One table, 2 players, no spectator, on the final code.** G1 deploys `states.inc.php`, `modules/php/Game.php` and `firstascent.js`, with sizes and editor lines, then the banner line.
+> - **What it plays:**
+>   - S-smoke (`MIGRATION_PLAN.md` §2.2), including both players' character selection, and F5 in `climbOrRest` and in `resting`;
+>   - a climb through `actConfirmRequirements` (20);
+>   - `actConfirmAssetsForDiscard` in `discardAssets` (22), through a climbing card that discards;
+>   - `actConfirmPortaledge` in `selectPortaledge` (24) and in `resting` (33);
+>   - `actUndoClimbingCard` in two of its live states;
+>   - Simul Climb (`actConfirmAssets`) in one state other than `drawAssets` (10);
+>   - Continue (`actConfirmRiskSummitBeta`) in `riskSummitBeta` (50) after a **risk-it** roll. Don't press Continue there after a climbing card's roll (a known P5.10 bug).
+> - **Reports:** for each of these requests, the URL in full, and any "not authorized" or "impossible" message.
+> - **Not played, to be recorded in the entry:** what the static checks cover instead, and why.
+>
+> Report the static checks and their mutants, the diffs and messages, the list and the rules check, then wait for my review. Any change to them goes in a new versioned file, never an overwrite.
+>
+> ## 10. The docs (on my approval of stop B)
+>
+> **`misc/docs/progress.md`:** a new entry at the top, titled "<date> (P1.10, Delete action.php; remove dead entries: in progress, session 1)", using the day the session runs. Model it on P1.9b's session 1 entry:
+> - the state at the end, with the final blobs and the expected Studio sizes;
+> - this grant (§1) and my decisions (§3), with a status table;
+> - the start check and §5.2's reading (the per-entry table);
+> - "Where the readings and the code differ";
+> - the change;
+> - the smoke, U17's outcome and what it showed;
+> - the static checks, with the mutation counts;
+> - the diffs and messages;
+> - what wasn't played, and why;
+> - the rules check, with page numbers;
+> - the playtest list, in full;
+> - what session 2 does;
+> - my messages to this session, quoted in full. Quote only mine, not your own reports.
+>
+> **`misc/docs/MIGRATION_PLAN.md`:**
+> - P1.10's section: a "P1.10 status" line and its notes (U17's outcome, the entries removed, decisions 3 to 5, testing).
+> - The U17 row: the result.
+> - The B6 row and B3's third point: what P1.10 closed.
+> - The P2.6 row and §6.2's "`testEnd` itself is removed in P2.6" line: a dated note that P1.10 removed it.
+> - If decision 2 (iii) happened: a dated note in P6.2 that it also deletes `firstascent.action.php`.
+> - Nothing else in the file.
+>
+> **`misc/docs/TODO.md`:** decision 9's entry. **`misc/docs/PROCEDURES.md`:** decision 10's line. **`CLAUDE.md`:** lines 9 and 20, per U17's outcome.
+>
+> Write the docs diff (`p1-10-docs.diff`) and stop for my docs review. Commit and push only on my approval, which will name the diff's SHA-256. Before pushing, check that:
+> - the commit touches exactly the docs files;
+> - its diff has the approved SHA-256;
+> - its parent is `f85c453`;
+> - `git status --short` shows only the uncommitted code change;
+> - `origin/main` hasn't moved.
+>
+> Finish by updating `misc/docs/progress.md` as above.
+
+**Message 2: stop A review** (2026-12-01)
+
+> Stop A review of D:\Documents\BGA Studio\p1-10-smoke.diff (SHA-256 a65036d3…2dd4). It was replayed on f85c453: it applies cleanly and deletes only firstascent.action.php (35 lines). Approved as it is. The smoke list v1 is approved too. I'll add one report line to steps 1 and 3 by hand: whether any line at all carries the table's number.
+>
+> The reading checks out against the code. One correction for "Where the readings and the code differ": state 60's second switch case in onUpdateActionButtons is at js:2882, not :2889 (a blank line). The verdict is unchanged. The CRLF sizes I gave for firstascent.view.php and the .tpl were wrong; record that as you did.
+>
+> Your questions:
+> 1. Game.php:890: remove that comment line, "(note: each method below must match an input method in firstascent.action.php)", in commit 2, with the duplicate case 10. It's a comment only. The static check for Game.php becomes "equals HEAD without :890 and :5731". Leave the other comments that mention action.php: they are history.
+> 2. The notifwindow page: leave it out. No client, .tpl or view.php code links to it. Record it in "not played" as untested, UNVERIFIED.
+>
+> One addition to decision 2: a deletion with no upload may not trigger an update of the game server's bundle at all [inferred]. So if stop A gives outcome (ii), treat it as provisional. Stop B's list repeats the log check on its new table, after its three-file deploy: the trace line in full or "not found", and whether any line carries the table's number. If (iii) first shows at stop B, decision 2's recovery applies then. Record which stop settled U17.
+>
+> I'll play the list and send my results and the consoles next.
+
+**Message 3: stop A results** (2026-12-01)
+
+> Stop A results. My files are in D:\Documents\BGA Studio\p1-10-smoke-v1-results\:
+> - p1-10-smoke-v1-results.txt: 1,984 bytes, CRLF, 64 newlines with no final newline (65 lines), SHA-256 1830a05005833dbccb2078065372851f934eb2cb1d58c66a06a648db7a135509;
+> - IndianaScones0.log (W's tab): 3,570 bytes, LF, 55 lines, SHA-256 473c8d8015b73b16ddc34c7f286185464d1290713e7e39bd7489013dda8f1373;
+> - IndianaScones1.log (Z's tab): 4,021 bytes, LF, 79 lines, SHA-256 5f4e28e475e04f884fd72190af9363f1c5b60d76857f022ff45c1fb13e154d28.
+> Check the hashes.
+>
+> For the entry:
+> 1. U17: outcome (ii), provisional. Table A (1011653) wrote the trace line before the deletion (log time 20:25:24, IndianaScones0). After G1 the workspace root no longer lists firstascent.action.php, and table B (1014653) launched normally and still wrote the line (20:40:26, IndianaScones1). The deletion was made with no upload, so U17(b) is not settled and U17(a) stays open. Stop B's S0 settles it. Commit 1 stands.
+> 2. The log times look like UTC+1: 20:25:24 would be 13:25:24 CT, which fits the time of my results [inferred]. Give CT in the entry only with that tag.
+> 3. S1 showed no "not authorized" message. That was expected at stop A, since that build kept HEAD's states.inc.php. The new client check is first played in stop B's S1.
+> 4. Not reported, and inconsequential: table A's express stop.
+> 5. Consoles: only the framework's Permissions-Policy lines. No game error, no [FA …] warning, no raw ${…}.
+>
+> Stop B: commit 2 was rebuilt independently from the prompt, and the three blobs (672c55ba, d9b258d0, 31265c75) and the SHA-256 of p1-10-entries.diff and p1-10-all.diff match yours. My review of playtest list v1 and the two commit messages follows. Don't change them in the meantime.
+
+**Message 4: stop B review** (2026-12-01)
+
+> Stop B review.
+>
+> Commit 2: approved. I rebuilt it independently from the prompt. Game.php (672c55ba), states.inc.php (d9b258d0) and firstascent.js (31265c75) match yours, and so do the SHA-256 of p1-10-entries.diff (f186f930…) and p1-10-all.diff (2bcc77f1…).
+>
+> p1-10-msg-2.txt (a8a18713…): approved as it is.
+>
+> p1-10-msg-1.txt (d1163e92…): two edits, in p1-10-msg-1-v2.txt. Nothing else may differ from v1:
+> 1. Replace "Nothing in the code or the client names the file or the class action_firstascent." with "Nothing in the code or the client loads or calls the file or the class action_firstascent; only comments in Game.php still mention action.php, as history." (Game.php comments such as :893, :969 and :1198 name action.php.)
+> 2. Replace "it is checked on Studio before the next commit." with "P1.10's smoke and playtest check it on Studio, and progress.md records the result." (Session 2 commits after both, and the message can't carry the result.)
+> Re-wrap the paragraph to the file's line width. Give me the v1-to-v2 diff, and the lines, bytes and SHA-256 of v2.
+>
+> p1-10-playtest-v1.md (20cc10c0…): approved as it is. I'll add one report line to S0 by hand: whether the table launches, and if not, the address and the page's text, then stop. If S0 shows outcome (iii), I upload firstascent.action.php from HEAD again, make a new table and play the list on it; commit 2 doesn't depend on the deletion. Record it that way if it happens.
+>
+> I'll play the list and send my results and the consoles.
+
+**Message 5: playtest results, approvals, and the docs request** (2026-12-01)
+
+> Playtest v1 results, and approvals.
+>
+> p1-10-msg-1-v2.txt (92fbd44e…, 18 lines, 974 bytes): approved. It differs from v1 only in my two edits. Session 2 uses msg-1-v2 and msg-2.
+>
+> My results are in D:\Documents\BGA Studio\p1-10-playtest-v1-results\:
+> - p1-10-playtest-v1-results.txt: 13,341 bytes, CRLF, 128 newlines with no final newline (129 lines), SHA-256 368ffb74a6dd4fb050da4a3aca9c0646b73927282842d328728c19154ee140ca;
+> - IndianaScones0.log (Z's tab): 28,251 bytes, LF, 427 lines, SHA-256 71df2bb4d5246413d745c0475086bc8dd0531d789fd2fcc61e73041a0bc09207;
+> - IndianaScones1.log (W's tab): 29,729 bytes, LF, 465 lines, SHA-256 38058f55aecc23a49a5cea8b623dcff8b8666cad462260504de2a3d0eb9630a3.
+> Check the hashes. In this table IndianaScones0 is Z and IndianaScones1 is W.
+>
+> For the entry:
+> 1. U17: outcome (ii), now final. After G1 uploaded three files, table 1015063 launched and its page load still wrote the trace line (log time 22:18:56, IndianaScones1). So a file deleted from the workspace stays on the game server even after later uploads, and whether the framework needs firstascent.action.php is still unknown. Weakness [inferred]: a framework default could print the same BGA template text. In the U17 row, record U17(b) as failed and U17(a) as open. Also [inferred]: while the old action.php runs on the game server, its __default keeps naming the legacy view, so P6.2's replacement of .view.php and .tpl may not take effect on Studio. U17 must be resolved before P6.2 (add a dated note in P6.2; this extends §10's list) and before release (P7.4). I'll ask on BGA's developer Discord how a deleted file is removed from the game server. "Done when" holds for the repo and the workspace.
+> 2. Every request had its expected shape, and nothing was refused:
+>    - both character Confirms, with the new client check (no message on click);
+>    - the climbs through actConfirmRequirements in 20;
+>    - Whipper's give in 22 and draw in 24;
+>    - Undo in 23 and in 22, each back to Whipper with its options;
+>    - Risk it, then Continue in 50 with no argument, then the give in 22;
+>    - Rest;
+>    - Simul Climb in 20 (actConfirmAssets, simul_climb=true; 7 to 10 cards);
+>    - the rest's Portaledge draw in 33 (2 Face, 1 Water, 2 Psych; Water/Psych/hand 4/3/4 to 5/5/6).
+>    S2's counts add up: Z 5, 3 after the climb, 2 at the end; W 7.
+> 3. A new console error in W's tab, not caused by P1.10 [inferred]: IndianaScones1.log:257, "firstascent.js:4301 Uncaught TypeError: Cannot read properties of null (reading 'click')". It is in closePopup (the Climbing Card popup's outside-click callback), through utils.js:1818 and :1804, while W placed the Gear token from Chopped bolts in addTokenToPitch (27). My reading: the listener is installed when a card is shown again with the Show/Hide button (js:4310); that button exists only in states 21, 22 and 60; and closePopup calls $('show_hide_card_button').click() with no null check (js:6246 has one). P1.9b's v3 played the same step without it, so it likely depends on a Show/Hide click in 22 [inferred]. Nothing visible went wrong, and Z's later Chopped bolts placement (S5) gave no error. Add it to TODO.md, "Client bugs", with these lines, as a candidate for P5.1 (popups and outside-click listeners). Not fixed in P1.10.
+> 4. In my notes for S2, the two log blocks are labeled the wrong way round [inferred]. The server sends the card names only to the drawer (Game.php:4209), and the client skips the public line in the drawer's own tab (js:7222). So "draws Hand Jam" was Z's tab and "draws 1 Crack card/s" was W's. Record it that way.
+> 5. Deviations and gaps, all inconsequential:
+>    - S2 needed no debug_giveAssets: Z's hand of 5 was enough.
+>    - S3's Pitch was The Trifecta (Sunny Arete), the only bottom-row Pitch W was exactly one card short for (Crack).
+>    - The F5 in resting (S6) isn't reported.
+>    - No Follow Phase offered a Permanent Asset token.
+>    - What the screen showed after the die, and Z's hand count before Whipper, were asked only in the end reports, so I gave them from memory or not at all.
+> 6. Consoles: apart from item 3, only the framework's Permissions-Policy lines. No [FA …] warning, no raw ${…}.
+>
+> A new rule for PROCEDURES.md, "Playtest lists", "Format". It replaces the 2026-12-01 rule about things that are gone by the end of a step: "Each report item goes as a sub-point under the sub-step after which it can be reported. Only items that can still be reported after the whole step is done go in the step's Report block at the end." Edit only that rule, besides decision 10's line.
+>
+> Go on to §10: the docs, with these results, decision 10's line and this new rule. Then stop for my docs review.
+
 ## 2026-12-01 (P1.9b, Autowired actions, group 4b: done)
 
 P1.9b, session 2 of 2: **the two code commits are made and the playtest is recorded.** Session 1 (the "in progress" entry below) left its change in this desktop's working tree, uncommitted. This session edited no code: it applied the two reviewed diffs to the index one at a time, checked each staged diff with `cmp` against the diff it came from, and committed each with its approved message. The working tree was never touched; after commit 2 it equals HEAD. Jonathan played list v3 on Studio on 2026-12-01 (one table, 2 players, rounds 1 to 3, table 1010123): the result is as expected, with the deviations and gaps below, no red banner, and one new finding (the order of log lines in the player's own tab when Bomber Anchor is used in `riskSummitBeta`, for P5.10). Nothing was deployed by this session, nothing is on Production. When this entry was written `origin/main` was still at `21220ad`; the push of the three commits follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §6. **Machine:** desktop, as session 1. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).

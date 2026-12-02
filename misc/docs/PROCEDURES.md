@@ -41,7 +41,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - Write statistics as `name (id)`.
 - At the top of each table, give a short role setup and a reminder to save each tab's console as a `.log` file before closing any tab.
 - Put instructions that apply across rounds before round 1.
-- Anything a report asks about that is gone by the end of the step (a die face, the buttons on a screen, the title bar) is asked for in the sub-step where it shows, as well as in the Report block. Jonathan plays all of a step's sub-steps first and reads its Report afterwards.
+- Each report item goes as a sub-point under the sub-step after which it can be reported. Only items that can still be reported after the whole step is done go in the step's Report block at the end.
 
 **Content.**
 - Name who goes first in each round. With 2 players, turn order alternates between rounds.
@@ -60,6 +60,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - Record anything played differently from the list as a deviation, quoting his file.
 - Record the files in the entry by path and counts.
 - If he asks for a change to a list, write a new version in the same style. Don't make a separate fill-in template.
+- Assume there was no red banner unless Jonathan mentions one. G1 still asks for it; don't ask him again about a missing banner line, and don't treat it as a gap.
 
 ## Work folder and machines
 Files outside the repo (diffs, playtest lists, handoff patches, scratch outputs) go in the work folder: the folder that contains the clone.
