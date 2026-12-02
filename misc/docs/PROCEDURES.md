@@ -43,6 +43,11 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - At the top of each table, give a short role setup and a reminder to save each tab's console as a `.log` file before closing any tab.
 - Put instructions that apply across rounds before round 1.
 - Each report item goes as a sub-point under the sub-step after which it can be reported. Only items that can still be reported after the whole step is done go in the step's Report block at the end.
+- Sub-steps are laid out in the exact order Jonathan does them, so that each item is what he does or records at that moment. Never ask him to record something after a later action has replaced it (P2.2's smoke, S7, asked for three tokens' title bars after all three were played); repeat a sub-sub-step under several sub-steps instead.
+- "Until someone is asked to act" goes in the same sub-step as the action that starts it, not in a sub-sub-step under it.
+- "Afterwards" in a step means after the game has settled: the title bar of the following state, not during animations. If a list wants a title bar during animations, it says so explicitly.
+- Jonathan can't record title bars during animations in two tabs at once. Ask for one tab's title bars per action.
+- Routine debug calls are reported only if they fail or give an unexpected result. A list asks for a debug call's result only when it has a specific reason.
 
 **Content.**
 - Name who goes first in each round. With 2 players, turn order alternates between rounds.
@@ -62,6 +67,8 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - Record the files in the entry by path and counts.
 - If he asks for a change to a list, write a new version in the same style. Don't make a separate fill-in template.
 - Assume there was no red banner unless Jonathan mentions one. G1 still asks for it; don't ask him again about a missing banner line, and don't treat it as a gap.
+- Jonathan mentions errors and warnings only when there are some: no mention means none. A report block needn't ask "any error".
+- After a player quits, the other players see a banner with [Continue] and [Quit Game]; Jonathan presses [Continue], again after each refresh. Lists don't need to say so.
 
 ## Work folder and machines
 Files outside the repo (diffs, playtest lists, handoff patches, scratch outputs) go in the work folder: the folder that contains the clone.

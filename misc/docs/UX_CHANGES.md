@@ -97,6 +97,39 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Before and after:** before, any click outside the popup and `#generalactions` closes it, in live play and in replays. After: only a click inside `#FirstAscent_table_display` can close it. In a replay that is already so.
 - **Playtest check:** in live play, once the live half is made: with the Portaledge open in `resting`, a click on the log, a player panel or the top bar leaves it open, and a click on an empty part of the board hides it, with the red "Show Portaledge" button. In a replay: "Next move" at a `resting` state leaves the Portaledge open (seen at the four rests in trial 2; no `selectPortaledge` state came up). Related, from `TODO.md`: "when selecting a crimper card, hitting the confirm button hides the popup" (T7, `MIGRATION_PLAN.md` §8.1), another case of the same listener **[inferred]**.
 
+### UX-7 "Asset card/s" in the draw title
+- **Date:** 2026-12-02.
+- **Source:** Jonathan, in P2.2's smoke (table 1019904, S5; `progress.md`, the 2026-12-02 P2.2 entry).
+- **Observation and proposal:** the title bar of `drawAssets` read "You must draw a total of 1 Asset cards from the deck and The Spread" for a draw of one card. In his words:
+  > everywhere, this titlebar message should change to "You/Username must draw a total of X Asset card/s from the deck and The Spread". In other words, a front slash should be added before the s in "cards".
+- **Decision:** Jonathan, 2026-12-02.
+- **Status:** decided; scheduled P8 (D10). Nothing is implemented now.
+- **Affected component or slice:** state 10's `description` and `descriptionMyTurn` (`modules/php/States/DrawAssets.php:25–26` from P2.2; `states.inc.php:29–30` at `c9d4e5e`), whose `${x_cards}` comes from `argDrawAssets` (`Game.php:5268–5285` at `c9d4e5e`). They are the only title with this text: no client code sets it (`firstascent.js` and `modules/utils.js` have no "draw a total"). Other titles that say "Asset Cards" or "Asset cards" are different messages, not in this item: `firstascent.js:5304` ("Choose 2 Asset Cards") and `:5461` ("Choose 3 Asset cards from the Deck and/or Spread"), and the server's title strings at `Game.php:2557–2558`, `:2593–2594`, `:5113–5114`, `:5137–5138`, `:5326` (which already says "1 Asset card" for one), `:5425–5426` and `:5437–5438` **[inferred]**. The strings are `clienttranslate` strings, so the change is a new string for translators **[inferred]**.
+- **Before and after:** before, "You must draw a total of 1 Asset cards from the deck and The Spread"; after, "You must draw a total of 1 Asset card/s from the deck and The Spread", and "<name> must draw a total of X Asset card/s from the deck and The Spread" in the other tabs.
+- **Playtest check:** the `drawAssets` title in the Rack Up, in a Rerack draw of 3 and in a Rerack draw of 1, in the active player's tab and in another tab, and again after F5.
+
+### UX-8 The title of the Spread-only draw (card 57, option b)
+- **Date:** 2026-12-02.
+- **Source:** Jonathan, in P2.2's smoke (table 1019904, S5).
+- **Observation and proposal:** after "Missed the belay" (card 57), option b ("Lose 1 Gear Card and draw a Card from The Spread"), `drawAssets` shows its usual title, "… must draw a total of 1 Asset cards from the deck and The Spread", though the draw is from The Spread only. In his words:
+  > for this particular Climbing card effect, the titlebar message should read "You/Username must draw 1 Asset card from The Spread"
+- **Decision:** Jonathan, 2026-12-02.
+- **Status:** decided; scheduled P8 (D10). Nothing is implemented now.
+- **Affected component or slice:** `argDrawAssets` (`Game.php:5271–5274` at `c9d4e5e`) sets `x_cards` 1 and `spread_draw` true when `climbing_card_info` has `spread_draw`, which `actConfirmClimbingCardChoice` sets from the card's option (`:2246`; `material.inc.php:3976`). The title itself is state 10's fixed descriptions (`DrawAssets.php:25–26`), so this title needs either a description built from an arg or a client-side title in `drawAssets`'s cases when `args.spread_draw` is true (`firstascent.js:1867`, `:2586`) **[inferred]**. The two paths into this draw: `confirmAssetsForDiscard` (`Game.php:3603–3604`) and, with Jesus Piece, `actConfirmClimbingCardChoice` (`:2870–2872`).
+- **Before and after:** before, "You must draw a total of 1 Asset cards from the deck and The Spread"; after, "You must draw 1 Asset card from The Spread", and "<name> must draw 1 Asset card from The Spread" in the other tabs.
+- **Playtest check:** card 57, option b, with and without Jesus Piece: the title in the active player's tab and in another tab, after F5, and after "Undo Climbing Card" and option b again.
+
+### UX-9 A title while the climber moves after a bail
+- **Date:** 2026-12-02.
+- **Source:** Jonathan, in P2.2's playtest (table 1013314, A3).
+- **Observation and proposal:** in his words:
+  > When bailing, there should be a titlebar message that shows while the meeple is animating that says "Moving Climber".
+- **Decision:** Jonathan, 2026-12-02.
+- **Status:** decided; scheduled P8 (D10). Nothing is implemented now.
+- **Affected component or slice:** `notif_confirmBail` (`firstascent.js:8942`; the climber's animation from `:8962`, back to the previous Pitch or off the board when `bailed_pitch` is `'0'`, `:8956`) sets no title of its own today. Other animations set one with `this.utils.updateTitlebar(…)`, for example "Placing Rope and Climber" (`modules/utils.js:2443`). After the migration, such titles belong to P5.1's `StatusBar` (titles with an owner) **[inferred]**.
+- **Before and after:** before, no title is set for the climber's move **[inferred]**; after, "Moving Climber" while the climber moves.
+- **Playtest check:** a bail back to the previous Pitch and a bail off the board, watching the title bar in the bailing player's tab, then in another tab on a second bail.
+
 ## Source: the BGA review message
 
 The message that `TODO.md` quoted under "BGA review feedback", copied unchanged. Its closing list of Studio Guidelines names A.1 (layout arrangement), A.2, B.1, C.2, C.4 (sizing and responsiveness), E.1 (design for all) and F.2. Nothing in it has been turned into an entry beyond UX-1 to UX-4.

@@ -2,6 +2,667 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-12-02 (P2.2, drawAssets, nextDraw, nextRound and resting as State classes: in progress, session 1)
+
+P2.2, session 1 of 2, on the desktop (model Opus 5.5, effort High): **states 10 (`drawAssets`), 11 (`nextDraw`), 12 (`nextRound`) and 33 (`resting`) are State classes, with the first two traits** (`AnyTimeSummitBetaActions`, `UndoClimbingCardAction`). The change is in the working tree, **uncommitted and unstaged** (the four classes and the `Traits` folder untracked), as the state after both planned commits. The two code commits (`struct:` the classes, the traits and the zombie port; `struct:` decision 5's name line) are session 2's job. There is no `fix:` commit, and no harness of the P1.6–P1.9 kind: no action's input values change. This session wrote the change, two static-check stages with a mutation test, a smoke stop (stop A, played by Jonathan, table 1019904), the diffs and messages, and a playtest list (stop B, played by Jonathan, tables 1013314 and 1013514), all as expected. **U4 passes for ordinary states in both directions, U5 for an ordinary class state, and U6's trait part passes: all five trait actions were offered and ran in class states.** F13 passes.
+
+**Line numbers in this entry** are cited at HEAD `c9d4e5e` unless a version is given ("the final tree" means the working tree at the end of the session; it differs from HEAD's line numbers in `Game.php` only after `:6573`, and in `states.inc.php` from `:27`). Sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline (`Game.php`).
+
+**State at the end of the session**
+- **HEAD:** `c9d4e5e0023e7989823525d78ea09e8e3288c0b7` (`docs: P2.1 done (two code commits, closing docs)`), parent `71b0422`, level with `origin/main` (checked again when the docs were written). The `docs:` commit that holds this entry goes on top of it.
+- **Staged:** nothing. **Unstaged:** `modules/php/Game.php`, `states.inc.php`. **Untracked:** `modules/php/States/DrawAssets.php`, `NextDraw.php`, `NextRound.php`, `Resting.php`, and `modules/php/States/Traits/` with `AnyTimeSummitBetaActions.php` and `UndoClimbingCardAction.php` (no `git add`, no `git add -N`). `modules/php/States/CharacterSelection.php`, `NextCharacterSelect.php`, `firstascent.js`, `modules/utils.js`, `modules/php/UtilTrait.php`, `material.inc.php`, `firstascent.view.php`, `firstascent_firstascent.tpl` and `dbmodel.sql` (LF, 2,130 bytes, never touched) are unchanged. **The stash** is as it was found: `stash@{0}: On main: superseded by handoff`.
+- **Final blobs** (`git hash-object`, LF-normalised) and sizes:
+
+  | File | Blob (HEAD → after commit 1 → final) | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `36c9033…` → `59e7c5e…` → `a5cec55…` (`a5cec553dfc2448ae52fa9d6debeb92de8dafc9c`) | 361,496 | 6,661 | 6,662 |
+  | `states.inc.php` | `f0ed573…` → `c28c87a…` → `c28c87a…` (`c28c87abde6e234870b0f5bcd3fdb787032fc3e0`) | 13,031 | 267 | 267 |
+  | `modules/php/States/DrawAssets.php` | new → `d1d9b3f…` (`d1d9b3f15512ee81ab81263e65f22e50747b8da2`) | 1,608 | 50 | 50 |
+  | `modules/php/States/NextDraw.php` | new → `005b6be…` (`005b6be3ac7e1f07b412548bd8dca78d03fd4653`) | 923 | 36 | 36 |
+  | `modules/php/States/NextRound.php` | new → `ec8beee…` (`ec8beeeb1499968f285faf0d957f8050ec08b06d`) | 829 | 32 | 32 |
+  | `modules/php/States/Resting.php` | new → `2ff5eb9…` (`2ff5eb90b8b798587ae55f4508bc8317bcf1af01`) | 1,500 | 50 | 50 |
+  | `modules/php/States/Traits/AnyTimeSummitBetaActions.php` | new → `fc90859…` (`fc9085921b00375c0025d5e55e3623f8fb04d392`) | 1,530 | 42 | 42 |
+  | `modules/php/States/Traits/UndoClimbingCardAction.php` | new → `eaff7af…` (`eaff7afb32f1520b93dd1206a68f4db17f07790b`) | 498 | 17 | 17 |
+
+  After commit 1 (the stop A build), `Game.php` was 361,480 bytes, 6,661 newlines, 6,662 editor lines; the other seven files are as final. Every file is pure CRLF, and each new file ends in exactly one CRLF.
+- **Expected sizes on Studio after Jonathan's deploys** (G1 of the smoke and of list v1): the eight files as in the table. Jonathan reported both deploys as expected.
+- **Files outside the repo** (`D:\Documents\BGA Studio\`): `p2-2-smoke.diff`, `p2-2-smoke-v1.md`, `p2-2-smoke-v1-results\` (his results and consoles), `p2-2-classes.diff`, `p2-2-names.diff`, `p2-2-all.diff`, `p2-2-msg-1.txt`, `p2-2-msg-2.txt`, `p2-2-playtest-v1.md`, `p2-2-playtest-v1-results\` (his results and consoles), `p2-2-docs.diff` (the docs diff), and `p2-2-harness\` (`p2-2-stage1.php`, `p2-2-stage2.php`, `p2-2-checks.php`, `p2-2-harness-results-stage1.txt`, `p2-2-harness-results-stage2.txt`, `outcome-tables-stopA.md`, `outcome-tables-stopB.md`, `stopA-console-states.txt`, `methcount.php`, `lines.php`, `states-load.php` and `eol.php` (copied from `p2-1-s2\`), `statesinfo.php`, `cards.php` and `cards.txt` (the climbing cards' options, for the lists), `p2-2-docs.php`, `docs\` (this entry's sources), `state1\` (snapshot of commit 1's eight files), `scratch-repo\` (stage commits `6c38601` and `e2be9e3` on `c9d4e5e`), `apply-check\`, `p2-2-apply-check-staged.diff`). `p2-1-harness\` and `p2-1-s2\` were read, not changed.
+
+**This session's grant and Jonathan's decisions** are §1 and §3 of message 1 below (quoted in full): the eight code files only (the read-only list untouched); no code committed; the only commit is this `docs:` commit; decisions 1 to 10; stop A and stop B. Message 3 extended the grant to `UX_CHANGES.md` (UX-7, UX-8) and `PROCEDURES.md` (four list rules); message 5 to UX-9, one `TODO.md` entry and three more list rules.
+
+**Status of each decision at the end of this session**
+
+| Part | Status |
+|---|---|
+| §1 The grant | Used: the eight code files only; the read-only files not touched; message 3's and message 5's extensions used |
+| §2 Read first | Used |
+| §3 decision 1 (scope and shape; two stop rules) | Done in commit 1's state; no stop: nothing breaks the shape, and the trait location was UNVERIFIED, not found unsafe; it launched (stop A) |
+| §3 decision 2 (delegation; `getArgs`) | Done in commit 1's state; `getArgs` reached the client (stop A, S2 and S6) |
+| §3 decision 3 (the two traits) | Done in commit 1's state; U6's trait part held: offered in both classes (stop A) and all five actions ran (stop A; Energy Drink at stop B) |
+| §3 decision 4 (the zombie port) | Done in commit 1's state; `DrawAssets::zombie()` ran twice at stop A (U5) |
+| §3 decision 5 (the name line) | Done in commit 2's state; path-checked; ran at stop B (table 1013314), naming the bailed player |
+| §3 decision 6 (two code commits) | The two states are in the working tree; the commits are session 2's |
+| §3 decision 7 (`state()` after a transition) | No code change; one transition at the Rack Up's end and at two round ends (stop A, stop B) |
+| §3 decision 8 (stop A, outcome tables) | Used: tables written before the list went out; every step on its expected row |
+| §3 decision 9 (testing) | Static checks with a mutation test, stop A, stop B with F13: used. No harness: confirmed. No existing-table check (D12) |
+| §3 decision 10 (rules check) | Three items, R-16 to R-18, ACCEPTED; R-2's dated note added |
+| §4 Facts to recheck | Used (below) |
+| §5–§10 | Used |
+| Message 2 (smoke list approved) | Used |
+| Message 3 (stop A results; UX-7, UX-8; four list rules; on to commit 2 and stop B, with Energy Drink) | Used |
+| Message 4 (playtest list approved) | Used |
+| Message 5 (stop B results; R-2's note; UX-9; one `TODO.md` entry; three list rules; the docs) | Used |
+
+**The start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD was `c9d4e5e0023e7989823525d78ea09e8e3288c0b7`, parent `71b04229370b2aa05fe0fe0772df4bb39539a940`, **level with `origin/main`**. Nothing staged; `git status --short` empty, nothing untracked under `modules/`. `core.autocrlf` `true`. `git stash list`: `stash@{0}: On main: superseded by handoff`. `dbmodel.sql`: LF (0 CR bytes), 2,130 bytes, blob `40fe4be…` as at HEAD.
+- The blobs, sizes and newline counts of §4's table: all as the prompt gave them (`RULES_CHECK.md` LF, 15,632 bytes, 162 newlines).
+- Tools: PHP 8.4.28. `p1-3-harness`, `p1-4-harness`, `p1-5-harness`, `p1-5a-harness`, `p1-6-harness`, `p1-7-harness`, `p1-8-harness`, `p1-9b-harness`, `p1-10-harness`, `p2-1-harness` and `p2-1-s2` are in the work folder.
+
+**The §4 facts: where they agree and disagree.** Every fact of §4 agrees at `c9d4e5e`. Checked one by one: the four `states.inc.php` entries (`:27–36`, `:38–45`, `:47–54`, `:199–207`), the 39 lines to remove (`:27–55`, `:199–208`; state 10's `possibleactions` line `:33` ends with a trailing space), the loaded file (27 states, 86 `possibleactions`); the transitions into the four states (21, 22, 44) and out of them (25, 20); every `Game.php` line (`:962`, `:1162`, `:1164–1167`, `:4064`, `:4073`, `:4171`, `:4257`, `:4760`, `:1806`, `:1821`, `:4812`, `:4876`, `:4897`, `:4917–4922`, `:5268`, `:5570`, `:5693`, `:5695`, `:5711`, `:5722`, `:5724–5727`, `:5768`, `:5772`, `:5842`, `:5847`, `:6409`, `:2872` in `:2138`, `:3604` in `:3017`, `:6567`, `:6574–6581`); the tokenizer counts at HEAD (`getActivePlayerName` 2 at `:5726` and `:6523`, `getPlayerNameById` 67, `nextState` 117, `getActivePlayerId` 32, `checkAction` 0); the 14 states with the four Summit Beta actions, `actUndoClimbingCard` in 10, 21–24 and 27–31, `actConfirmPortaledge` in 24 and 33; the `UtilTrait.php` lines (`:251`, `:260`, `:263`, `:1076`, the six debug functions); the client's cases and sends; the stub's lines (`:93`, `:96–151`, `:154`, `:872`, `:933`, `:1161`, `:1187`, `:2101`, `:2109`); the States doc's ranges and the plan's, `PROCEDURES.md`'s, `RULES.md`'s and `RULES_CHECK.md`'s lines. The expected counts after commit 2 were recounted and agree (static checks, below).
+
+**Where the readings and the code differ**
+1. The Game.php doc's "Undo moves" section runs to `:1717`, not `:1715` ("### Manually remove game logs" is `:1719`). Its "Important note" at `:1717` bears on the undo: reading state right after `undoRestorePoint()`, without a state change or `reloadState()`, "won't work properly". `actUndoClimbingCard` does neither; at stop A the client reloaded after it (below).
+
+**The §5.2 reading** (read, not played, so [inferred] where it reasons from the code; lines at `c9d4e5e`)
+- **Every reference to states 10, 11, 12 and 33, and what each needs from the classes.**
+  - `states.inc.php`: transitions into them from 21 and 22 (`drawAssets` → 10) and 44 (`nextDraw` → 11), and their own (checked on the loaded array). Need the ids.
+  - `Game.php` bodies: `nextState('nextDraw')` `:1167` and `:6200` (`stFlipPlayedAssets`), `('drawAssets')` `:2872`, `:3604`, `:5689`, `:5711`, `:5847`, `('resting')` `:5722`, `('nextDraw')` `:5772` (the self-transition), `('nextRound')` `UtilTrait.php:263`, `('climbOrRest')` `UtilTrait.php:260` and `Game.php:6431`. Need the transition names declared.
+  - The deprecated `state()` reads: `getAllDatas` (`:798`, `:835`, `:839`), `confirmPortaledge` (`:4171`, `:4257`, the name `'resting'`), `stNextDraw` (`:5768`, `:5842`, the name `'nextDraw'`). Need the legacy names.
+  - `UtilTrait.php`: `debug_setSharedObjectives` checks `getCurrentMainState()->name` for `'drawAssets'` (`:1075–1076`); `debug_goToState` (`:928–933`) takes ids. Need the legacy name.
+  - The client: the `'drawAssets'` cases (`js:1867`, `:2444`, `:2586`), the `'resting'` cases (`:1211` through `gamedatas.current_state`, `:1989`, `:2498`, `:2680`, `:4602`, `:4745`, `utils.js:3226`, `:4140`). Need the legacy names. The sends carry the parameter names of the `Game` methods: `actConfirmAssets` (`spread_assets`, `spread_slots`, `deck_assets`, `simul_climb`; `:3246`, `:5558`), `actConfirmPortaledge` (`portaledge_to_draw`; `:4756`), `actConfirmRerack` (`reracked_assets`; `:5372`), `actConfirmBomberAnchor` (`discard_ids`, `portaledge_to_draw`; `:5763`), `actConfirmEnergyDrink` and `actUndoClimbingCard` (none).
+  - No PHP code reads `possibleactions`. **No reference breaks decision 1's shape: the first stop rule did not fire.**
+- **The class shape.** As P2.1 recorded: the stub's constructor (`_ide_helper.php:96–151`), `name` defaulting to the class name (States doc `:77`), `descriptionMyTurn` mandatory for active states (`:180`), `zombie()` mandatory in non-GAME states (`:461`), so classes 10 and 33 have one and 11 and 12 none. A no-argument `getArgs(): array` is the doc's own form (`:49`, `:164`); `GameState` declares no `getArgs`, so any signature is valid; its return is what the description's `${…}` reads (`:154–168`).
+- **How the framework finds State classes** (decision 1's second stop rule): the docs say only that classes in subfolders of the States folder need namespaces that follow the folders, "for autoloading to work" (`:491–493`). That implies the framework scans subfolders, but nothing says whether it skips a trait found there. The stub has no discovery code. So the location was UNVERIFIED, not found unsafe: **the second stop rule did not fire**, and the launch row of the outcome tables caught the risk. At stop A the table launched, and `DrawAssets`, which uses both traits, loaded.
+- **Decisions 2 and 3.** The framework reads `#[PossibleAction]` and the parameter attributes by reflection [inferred], and PHP's reflection lists a trait's methods, with their attributes, as the using class's [inferred: PHP semantics]; UNVERIFIED until stop A. Each trait method copies its `Game` method's parameters exactly, the magic `int $activePlayerId` of `actConfirmAssets` included (Game.php doc `:781–811`; States doc `:407–420`), so each client argument reaches its `Game` method as the same value as today: no harness. No method returns a redirection, so the `nextState` calls stay in the `Game` bodies (States doc `:637`).
+- **Decision 4.** Today the only path into `zombieTurn`'s `drawAssets` case is the framework calling `zombieTurn` for a zombie active in state 10. For class states the stub has `runStateClassZombie` (`:1187`). With the case gone, a `zombieTurn` call for class state 10 would reach its `default`, `nextState("zombiePass")`, which state 10 doesn't have: that makes U5 observable.
+- **Decision 5's path check** (by script, `p2-2-checks.php`, on HEAD's `stNextDraw`): after `activeNextPlayer` (`:5695`), the bail branch's path skips the two earlier branches' blocks (`:5704–5713`, `:5713–5724`) and runs only `getGlobalVariable` (`:5696–5699`, `:5702`), `getPlayersNumber` (`:5701`), `in_array` (`:5704`, `:5713`, `:5724`), `clienttranslate` and `notify->all` (`:5725`) before `:5726`. No call changes the active player, so `$player_id` is the active player at `:5726` [inferred].
+- **Decision 7.** `stNextDraw` reads `state()` after a possible `nextRound()` at `:5768` (the bail branch, cases 10–15) and `:5842` (the other branch, cases 2–5 and 10–15). The first such read on a 2- or 3-player table is at the end of the Rack Up (case 2 or 3 → `nextRound()` → `nextState('climbOrRest')` → `:5842`), earlier than the round end; the round end is the nested case (`nextState('nextRound')` → class 12 → `stNextRound` → `nextState('climbOrRest')` → `:5842`). Both got outcome-table rows.
+- **The undo.** The savepoint is taken in `confirmRequirements` (`:1821`), whose transition is to `climbingCard` (21) for card 57; the framework stores it after the action's transaction (Game.php doc `:1704`), so an undo from class 10 should restore state 21, as P1.10's undos from 22 and 23 did [inferred; UNVERIFIED until stop A].
+- **Bundling** of `modules/php/States/Traits/*.php`: UNVERIFIED before stop A; the launch shows it.
+
+**The change** (final tree)
+
+*Commit 1 (`struct:`, the classes, the traits and the zombie port; the stop A build)* — `p2-2-stage1.php` (exact-match edits, CRLF kept):
+- **`states.inc.php`:** states 10, 11 and 12 removed, with the blank line after each (`:27–55`), and state 33 with its blank line (`:199–208`): 39 lines. Everything else byte-identical.
+- **`modules/php/States/DrawAssets.php`** (new): namespace `Bga\Games\FirstAscent\States`, `declare(strict_types=1)`, extends `GameState`, uses both traits, constructor `(protected Game $game)` passing `id: 10`, `type: StateType::ACTIVE_PLAYER`, `name: 'drawAssets'`, both descriptions character for character, `transitions: ['nextDraw' => 11, 'nextClimb' => 25, 'zombiePassDraw' => 11, 'zombiePassClimb' => 25]`; `getArgs(): array` returning `$this->game->argDrawAssets()`; `zombie(int $playerId): string` (below).
+- **`modules/php/States/NextDraw.php`** (new): `id: 11`, `StateType::GAME`, `name: 'nextDraw'`, `description: ''`, `transitions: ['drawAssets' => 10, 'resting' => 33, 'climbOrRest' => 20, 'nextRound' => 12, 'nextDraw' => 11]`, `updateGameProgression: true`; `onEnteringState(): void` calling `stNextDraw()`.
+- **`modules/php/States/NextRound.php`** (new): `id: 12`, `StateType::GAME`, `name: 'nextRound'`, `description: clienttranslate('Passing Starting Player token')`, `transitions: ['climbOrRest' => 20]`, `updateGameProgression: true`; `onEnteringState(): void` calling `stNextRound()`.
+- **`modules/php/States/Resting.php`** (new): uses `AnyTimeSummitBetaActions`; `id: 33`, `StateType::ACTIVE_PLAYER`, `name: 'resting'`, both descriptions, `transitions: ['nextDraw' => 11, 'zombiePass' => 11]`; `getArgs(): array` returning `argResting()`; `#[PossibleAction] actConfirmPortaledge(#[IntArrayParam] array $portaledge_to_draw): void` delegating; `zombie()`.
+- **`modules/php/States/Traits/AnyTimeSummitBetaActions.php`** (new): namespace `Bga\Games\FirstAscent\States\Traits`; `#[PossibleAction]` `actConfirmAssets(int $activePlayerId, #[IntParam(min: 0)] int $deck_assets = 0, #[IntArrayParam] ?array $spread_assets = null, #[IntArrayParam] ?array $spread_slots = null, bool $simul_climb = false): void`, `actConfirmRerack(#[IntArrayParam] ?array $reracked_assets = null): void`, `actConfirmEnergyDrink(): void`, `actConfirmBomberAnchor(#[IntArrayParam] ?array $discard_ids = null, #[IntArrayParam] ?array $portaledge_to_draw = null): void`, each passing its arguments in order to the `Game` method.
+- **`modules/php/States/Traits/UndoClimbingCardAction.php`** (new): `#[PossibleAction] actUndoClimbingCard(): void` delegating.
+- **`modules/php/Game.php`:** `zombieTurn`'s `case 'drawAssets':` and the blank line after it removed (`:6574–6581`); the `default` branch stays for the array states.
+- **The residual of the zombie port** (`MIGRATION_PLAN.md` §2.1): `DrawAssets::zombie()` against `:6575–6579`, after its first line `$this->game->addZombiePlayer($playerId);`: `$this->getGlobalVariable` → `$this->game->getGlobalVariable`, `$this->gamestate->nextState("zombiePassClimb");` → `return 'zombiePassClimb';`, `nextState("zombiePassDraw")` → `return 'zombiePassDraw';`. `Resting::zombie()` against `:6601` (the `default`), after the same first line: `$this->gamestate->nextState("zombiePass");` → `return 'zombiePass';`.
+- Snapshot in `p2-2-harness\state1\`.
+
+*Commit 2 (`struct:`, the name line)* — `p2-2-stage2.php`: `Game.php:5726` `'player_name' => $this->getActivePlayerName(),` → `'player_name' => $this->getPlayerNameById(intval($player_id)),` (matched with the line before it).
+
+`php -l` on the eight files and P2.1's two classes, and `php misc/tests/technique_matching.php modules/php/Game.php` (all checks passed), after each stage. Under strict types, every call the new files make matches its callee: `argDrawAssets()`, `argResting()`, `stNextDraw()`, `stNextRound()`, the six `act*` methods, `addZombiePlayer(int)`, `getGlobalVariable(string, $asArray)`, `clienttranslate(string)` and the parent constructor (run against fakes with the real signatures, below).
+
+**F13 from the diff** (decision 9): no notification and no notification argument's value changes. The zombie port calls the same `addZombiePlayer` (whose `addZombie` notification is unchanged); the bail line's `player_name` keeps its value (the active player, who is the bailed player, by another method).
+
+**The outcome tables** (stop A, written before the smoke list went out, decision 8; full text in `p2-2-harness\outcome-tables-stopA.md`, 102 lines, 9,424 bytes, SHA-256 `e4474d895f65a037a7af6a0aac3b0fbe302612e63f1cf43a3ff2a303aec6d5e8`). Every console step had the row "`gameui is not defined`": switch the context and paste again (it did not happen).
+
+| Probe | Outcome rows (the expected first) | Result |
+|---|---|---|
+| 1. Launch, trait location (S1, S2, S4) | A. launches; `drawAssets` with 5 → B. no launch (stop; Jonathan decides the location) / C. error at the end of selection naming a class or trait / D. raw `${x_cards}` | **A** |
+| S2's console line | E. state `drawAssets`, the five actions, `x_cards` 5 → F. trait actions missing (stop) / G. actions absent (behaviour decides) / H. no `x_cards` (stop) | **E** |
+| F5 in 10 and 33 | I. the same title, number and buttons → J. anything differs (stop) | **I** (both) |
+| 2. Zombie (S3) | A. X's draw passes once, W asked to draw 6; `nextDraw`, `drawAssets`; no exception → B. error naming `zombiePass` (`zombieTurn` ran) / C. error naming `zombiePassDraw` / D. double move / E. W asked for 5 | **A** |
+| 3. Decision 7 at the Rack Up's end (S4) | A. `nextDraw`, `climbOrRest`, nothing more; Round 1 → B. a later `drawAssets` (double) / C. error | **A** |
+| 3. Decision 7 at the round end (S7) | A. `nextDraw`, `nextRound`, `climbOrRest`; the new starting player W; Round 2 → B. double / C. wrong starting player or two lines / D. error | **A** |
+| 4. Card 57, option b (S5) | A. "must draw a total of 1 …" with Undo; B. then 25 → … → 44 → 11 → 33 → C. other state or error | **A**, **B** |
+| 5. Undo (S5) | A. back to the card's choice, the Gear back, "takes back his move" → B. refused / C. the screen unchanged until F5 / D. another state / E. error | **A** |
+| 6. U6's trait part, per token (S6, S7) | A. offered and ran → B. not offered (a client message, no request) / C. refused (request, "impossible") / D. the turn ended / E. (Simul Climb) the Rerack draw not offered again until F5 | **A** for Bomber Anchor, Rerack, Simul Climb; Energy Drink not run (Water and Psych full) |
+| 7. The rest (S6) | A. "rests, gaining …", then X's draw passes and W asked for 3 → B. no verb or "draws" / C. Z still asked / D. error | **A** |
+
+**The smoke (stop A)**, played by Jonathan 2026-12-02 (list `p2-2-smoke-v1.md`, 157 lines, 10,474 bytes, LF, SHA-256 `ae002a58b9221094362edd41003e89aa46ee15391f7bc14dce68b80777a26de4`, approved as written (message 2); build = `p2-2-smoke.diff`; results `D:\Documents\BGA Studio\p2-2-smoke-v1-results\`: `p2-2-smoke-v1-results.txt` (9,533 bytes, CRLF, 138 newlines, SHA-256 `5f62c94f9acbfce0548559329dd77dd16c6d804c90457c085fcaf3c89741fca6`), `IndianaScones2.log` (W's tab, 19,005 bytes, 309 lines, `043fa348…`), `IndianaScones1.log` (X's tab, 8,906 bytes, 141 lines, `0e86702f…`) and `IndianaScones0.log` (Z's tab, 21,731 bytes, 328 lines, `8f10e791…`)). One table, 3 players, no spectator: **table 1019904**. W is IndianaScones2, X IndianaScones1, Z IndianaScones0.
+- **G1:** the eight files' sizes and line counts as expected. No red banner (assumed).
+- **S1 (launch):** the table launched and `debug_setAvailableCharacters` succeeded. X picked Crag Mama. After Z's Confirm, Z's title bar "You must draw a total of 5 Asset cards from the deck and The Spread [Confirm] 0/5", W's "IndianaScones0 must draw a total of 5 Asset cards from the deck and The Spread". **Class state 3 → class state 10 works, `getArgs` reaches the description, and `States/Traits/` is bundled and safe** (`DrawAssets` uses both traits).
+- **S2:** the printed line: `{"state":"drawAssets","actions":["actConfirmAssets","actConfirmRerack","actConfirmEnergyDrink","actConfirmBomberAnchor","actUndoClimbingCard"],"args":{"climbing_card_info":[],"x_cards":5,"spread_draw":false,"phase":"Rack Up!"}}`. **The client got all five possible actions of class 10, four of them from a trait and one from the other trait (U6's trait part, "offered").** F5 in Z's and W's tabs: everything the same. Afterwards X's title bar "You must draw a total of 5 Asset cards from the deck and The Spread [Confirm] 0/5".
+- **S3 (U5):** after X quit, W asked to draw 6. W's console: `Leaving state: drawAssets`, `Entering state: nextDraw`, `Leaving state: nextDraw`, `Entering state: drawAssets`. No line for the table in "BGA unexpected exceptions logs". Nobody but W asked to draw. **`DrawAssets::zombie()` ran and its `'zombiePassDraw'` moved the game once; `zombieTurn` was not called for class 10** (it would have asked for `zombiePass`). Z's console shows the same zombie pass again in round 1's Rerack (`resting` → `nextDraw` → `drawAssets` (X) → `nextDraw` → `drawAssets` (W)).
+- **S4 (decision 7, Rack Up end):** Z's title bar "You must choose a Pitch, Rest, or Trade Assets [Confirm] [Rest] [Trade]", W's "IndianaScones0 must choose a Pitch, Rest, or Trade Assets"; W's console `nextDraw` → `climbOrRest`; nobody asked to draw again. **`nextState` inside class 11's `onEnteringState` took effect at once, and the `state()` read at `:5842` saw `climbOrRest`.**
+- **S5 (card 57, undo):** W climbed Rebuffat's Arete. After the Gear's discard: Z's title bar "IndianaScones2 must draw a total of 1 Asset cards from the deck and The Spread", W's "You must draw a total of 1 Asset cards from the deck and The Spread [Confirm] 0/1" (**array 22 → class 10**). After "Undo Climbing Card": W's title bar "You must resolve a Climbing card [Confirm] [Hide Card]", "Missed the belay" shown, the discarded Gear back in W's hand; W's log "IndianaScones2 takes back his move" (above the earlier "loses Belay Device from his hand" and the choice line); W's console `drawAssets`, then "Starting game setup", `climbingCard` (**the client reloaded, and the undo from class 10 restored state 21**, as reasoned). W chose b again, discarded, and took 1 card from The Spread; W's console then `nextClimb`, `matchingTechniques`, `flagPermanentAssets`, `flipPlayedAssets`, `nextDraw`, `resting` (**class 10 → array 25, array 44 → class 11, class 11 → class 33**). The Follow Phase titles went too fast to copy; "everything I saw was as expected".
+- **S6 (rest):** the printed line `{"state":"resting","actions":["actConfirmPortaledge","actConfirmAssets","actConfirmRerack","actConfirmEnergyDrink","actConfirmBomberAnchor"],"args":{"rest_num":"5"}}` (the class's own action first, then the trait's). F5 in both tabs: the same. **Z could not use Energy Drink: Z's Water and Psych were both at the cap**, so Z took 5 cards from The Portaledge; the log "IndianaScones0 rests, gaining Quick Draws, Mantle, Flag, Finger Lock, and Palming from the Portaledge" (**`confirmPortaledge`'s `state()` read at `:4171` saw `resting`, and the one at `:4257` moved on**: W acted next). The debug calls as expected.
+- **S7 (U6's trait part, decision 7 at the round end):** W's requests, with `table=1019904` (the `lock`, `testuser` and `dojo.preventCache` values left out here): `actConfirmBomberAnchor.html?…&discard_ids[]=203&discard_ids[]=94&portaledge_to_draw[]=1&portaledge_to_draw[]=1&portaledge_to_draw[]=0&portaledge_to_draw[]=0`, `actConfirmRerack.html?…&reracked_assets[]=94&reracked_assets[]=203`, `actConfirmAssets.html?deck_assets=2&simul_climb=true&…&spread_assets[]=115&spread_slots[]=3`. W's hand 6 before Simul Climb and 9 after; the titles "nothing out of the ordinary". W's log (newest first): "IndianaScones2 is the new starting player", "takes Mono Pocket, Undercling, and Harness from the deck", "uses Simul Climb and takes Cams from the Spread and Alpine Draws and Stemming from the deck", "uses Rerack and gains Hand-Foot Match and Hand-Fist Stack from the discard pile", "draws Nuts and Pinch from the Portaledge", "loses Hand-Fist Stack and Hand-Foot Match from his hand", "uses Bomber Anchor"; Z's the same with counts for the hidden cards. W's console after the draw: `nextDraw` → `nextRound` → `climbOrRest`. **Bomber Anchor, Rerack and Simul Climb ran through the trait in class 10, and the round end was a single transition, class 11 → class 12 → array 20.**
+- **Consoles:** only the framework's lines (`Permissions-Policy`, the sandbox warning, `browser-update.org` blocked, a `[Violation]` in W's and X's). No game error, no `[FA …]` warning, no raw `${…}`, no `gameui is not defined`.
+- **Observation, not a P2.2 finding** (message 3): a `Leaving state` / `Entering state` pair for the state already current, with no server transition, after each token: `drawAssets` three times (Bomber Anchor, Rerack, Simul Climb) and `resting` once in Z's console, before Z's Confirm. The same pattern was recorded before autowiring (`MIGRATION_PLAN.md:764`, D5, U18); its cause is UNVERIFIED.
+- **Deviations:** X picked Crag Mama; W needed no `debug_giveAssets`; Z took 5 Portaledge cards, not the list's 3 cards, 1 Water and 1 Psych, and Energy Drink was not run (Water and Psych full); Jonathan's S6 copy of Z's state lines starts at X's `drawAssets` (the console has the whole sequence, `resting`, `nextDraw`, `drawAssets`, `nextDraw`, `drawAssets`); S7's three tokens' title bars could not be recorded (the list asked for them after all three; message 3's rule) and the title bars "until someone is asked to act" were not caught.
+- **The list's error:** S5 said W had 1 Water and 1 Psych. A character starts at its mat's value (`Game.php:927–928`): Rope Gun at 4, The Overstoker at 6, its cap. That is also why Z's Energy Drink could not run.
+- **Jonathan's notes for future lists** (his results file; message 3 made them `PROCEDURES.md` rules): "afterwards" means after the game settles; the quit banner's [Continue]; sub-steps in the order he does them; "until someone is asked to act" in the action's own sub-step. And two UX items, UX-7 and UX-8 (`UX_CHANGES.md`).
+
+**The static checks** (`p2-2-checks.php`, run from the repo root: `php ../p2-2-harness/p2-2-checks.php <1|2> [nomutants]`; results `p2-2-harness-results-stage1.txt` (110 lines, 14,135 bytes) and `-stage2.txt`). The framework stubs come from `_ide_helper.php` itself, with a fake `Game` whose methods copy the real declarations (each checked to occur once at HEAD). Each mutant runs in its own PHP process, so a mutant that doesn't even load counts as caught, with its message.
+- **Both stages:** the file set (exactly `states.inc.php` and `Game.php` modified, the six new files untracked; the eleven read-only files, P2.1's two classes included, unchanged; `dbmodel.sql` LF 2,130 bytes; the eight files pure CRLF; one final CRLF in each new file); `states.inc.php` loaded and equal to HEAD's minus 10, 11, 12 and 33, key by key and in order (23 states, 76 `possibleactions`), and textually HEAD without `:27–55` and `:199–208`; each trait (strict types first, its namespace, exactly its methods, no properties); each class against HEAD's entry (id, type value, name, description and `descriptionMyTurn`, wrapped in `clienttranslate` exactly where the entry wraps them, transitions compared with `===`, `updateGameProgression`, `initialPrivate` null, every target an existing state or class, the `#[PossibleAction]` set with the traits' equal to `possibleactions`, own `act` methods only `actConfirmPortaledge` in `Resting`, `getArgs` only for 10 and 33 returning exactly the entry's `args` function's value, `onEnteringState` only for 11 and 12 calling exactly the entry's `action` and returning nothing, `zombie()` only for 10 and 33, the constructor `(protected Game $game)`); every delegating method's parameters (position, name, type, optional, default, attributes with their arguments) equal to the `Game` method's, `public`, `void`, passing its arguments through in order under strict types, with explicit values and with the defaults; both zombies (calls and returned transition, `DrawAssets::zombie()` with a card, with `[]` and with `null`); `Game.php` equal to HEAD with exactly the stage's edits, with the residuals above; the counts.
+- **Counts** (tokenizer, a method call being a name after `->`, `?->` or `::` and before `(`): stage 1 `getActivePlayerName` 2, `getPlayerNameById` 67, `nextState` 115, `getActivePlayerId` 32, `checkAction` 0, `addZombiePlayer` 1; stage 2 the same with 1 and 68. The new files call no `nextState`, `getActivePlayerName`, `jumpToState` or `changeActivePlayer`. `nextState` 115 is §4's expectation (the removed case's two calls). No `case 'drawAssets'` left in `Game.php`.
+- **Stage 1: control passes; 84 of 84 mutants caught.** Class arguments (four transition targets, a string and a `::class` target, two transition names, the self-transition dropped, two order swaps, an extra transition, three description characters, `clienttranslate` dropped with the same string twice, state 11's description, `descriptionMyTurn` dropped, three names, three types, two ids, `updateGameProgression` dropped, false and added); `#[PossibleAction]` dropped in a class and in each trait; a trait's `use` dropped twice and an extra one added; an extra trait action; delegated arguments swapped twice and one dropped; a parameter attribute dropped and changed, a default dropped and changed, a parameter renamed and made nullable, the magic parameter dropped; an `act` returning a transition and one not delegating; `getArgs` calling the wrong function, returning `[]` and dropped; `onEnteringState` calling the wrong function, not delegating and returning a transition; zombies returning the wrong transition, swapped branches, the global read without `asArray`, `addZombiePlayer` skipped twice, a zombie added to a game state; strict types dropped twice, the trait namespace, the constructor not protected; LF endings, no final newline, two final newlines; a class and a trait missing; the case left in `zombieTurn` and its blank line; an unrelated `Game.php` line; states 33 and 12 left; blank lines in `states.inc.php`; state 44's transition and state 24's `possibleactions` changed; P2.1's class, `UtilTrait.php` and `firstascent.js` changed; decision 5's line applied at stage 1. The first run's script had an interpolation bug (`{$N` in double quotes) that stopped it from parsing; it was fixed before any result was used.
+- **Stage 2: control passes; 87 of 87 mutants caught** (the stage 1 set less its decision 5 mutant, plus decision 5's line left as it was, without `intval`, by `getActivePlayerId`, and applied at `stPreGameEnd` too).
+
+**The diffs and the commit messages** (written to `D:\Documents\BGA Studio\`; built in the scratch clone `p2-2-harness\scratch-repo`, one commit per state (`6c38601`, `e2be9e3` on `c9d4e5e`), so the real repo's object store is untouched; applying `p2-2-classes.diff` and then `p2-2-names.diff` with `git apply --cached` to a fresh clone at `c9d4e5e` (`p2-2-harness\apply-check`) gives a staged diff identical, byte for byte, to `p2-2-all.diff` (`p2-2-apply-check-staged.diff`), with the working tree's eight blobs):
+
+| File | Lines | Bytes | SHA-256 | `index` lines | `--stat` |
+|---|---|---|---|---|---|
+| `p2-2-smoke.diff` (= `p2-2-classes.diff`) | 339 | 11,646 | `56cfa7dcc0f13cc73bc8dd492a9e672c154841895545f731d279df61d635aee9` | Game.php `36c9033..59e7c5e`; the six new files `0000000..` (`d1d9b3f`, `005b6be`, `ec8beee`, `2ff5eb9`, `fc90859`, `eaff7af`); states `f0ed573..c28c87a` | 8 files, 227 insertions, 47 deletions |
+| `p2-2-names.diff` (against commit 1) | 13 | 673 | `2b3f5d72862a060d1232082d007e389618b53e54f6b18837d06b8e4cc66a08ee` | Game.php `59e7c5e..a5cec55` | 1 file, 1 insertion, 1 deletion |
+| `p2-2-all.diff` (HEAD to the final tree) | 348 | 12,178 | `1d7cb9c60039deb3da162d68763eb6e3621f9a2e00557815da3a2f6736c3b1c9` | Game.php `36c9033..a5cec55`; the other seven as above | 8 files, 228 insertions, 48 deletions |
+
+(Line counts are newlines; the diffs are LF.) The messages (LF; each ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; read as accurate by Jonathan, message 4, their formal approval in session 2's prompt):
+- `p2-2-msg-1.txt`: `struct: drawAssets, nextDraw, nextRound and resting as State classes (P2.2)`; 29 lines, 1,681 bytes, SHA-256 `b9602ebf05036bfbd591f9072da01c807e5226e8223308f03061142ecd5cece3`.
+- `p2-2-msg-2.txt`: `struct: read the bailed player's name by id in stNextDraw (P2.2)`; 9 lines, 472 bytes, SHA-256 `7879d77f0ae3e8ab1643ee3657da436e38f6aa98ec779c7a5b0f8f9f11a0399d`.
+
+**Stop B (the playtest), played by Jonathan 2026-12-02** (list `p2-2-playtest-v1.md`, v1, approved as written (message 4); outcome tables `p2-2-harness\outcome-tables-stopB.md`, written before the list went out; results `D:\Documents\BGA Studio\p2-2-playtest-v1-results\`: `p2-2-playtests-v1-results.txt` (4,900 bytes, CRLF, 73 newlines, SHA-256 `6b5729c692edc57b99d1f4d31379d2ea3e60f76435d188749c4c9e4e77a90521`), `A-IndianaScones0.log` (table A, W, 23,608 bytes, 357 lines, `4a853e6b…`), `A-IndianaScones1.log` (table A, Z, 26,906 bytes, 420 lines, `c99581dd…`), `B-IndianaScones0.log` (table B, Z, 11,230 bytes, 186 lines, `0ac4a533…`), `B-IndianaScones1.log` (table B, W, 12,839 bytes, 236 lines, `e7dd3201…`), `Replay-IndianaScones0.log` (Z's seat, 24,081 bytes, 563 lines, `61618a50…`) and `Replay-IndianaScones1.log` (W's seat, 13,507 bytes, 256 lines, `38eb2bb1…`)). **As expected.**
+- **G1:** `Game.php` uploaded; the eight files' sizes and line counts as expected. No red banner (assumed).
+- **Table A (1013314; W IndianaScones0, Z IndianaScones1): R-2 and decision 5's line.** P1 Rebuffat's Arete, P2 Dr. Rubio's Wild Ride, X Bird Cage. After Z's bail, Z's Water and Psych 3 and 5; the log "IndianaScones1 bails out. He loses 1 Water and 1 Psych and will not take any Assets during the next Rerack Phase". After W's climb (card 32, option b) and the Follow Phase (its three titles as expected), W asked to act, W's Water and Psych 4 and 1. W's log: "IndianaScones1 bailed out and does not gain any Assets during Rerack" (**decision 5's line, naming Z, the player who bailed**), "No players are eligible for Permanent Asset Tokens", "No 2-Point Tokens are awarded for matching Techniques", the card's line, the climb's line. W's console: `flipPlayedAssets`, `nextDraw`, `nextDraw`, `drawAssets` (**state 11's self-transition, class to class**). Z was not asked to draw.
+- **Table A, A4: Energy Drink (U6's fourth action).** `actConfirmEnergyDrink.html?…&table=1013314&…` (no arguments); W's Water and Psych 4/1 → 5/2; the log "IndianaScones0 uses Energy Drink and gains 1 Water and 1 Psych"; then W's title bar "You must draw a total of 3 Asset cards from the deck and The Spread [Confirm] 0/3" (**the trait's action ran in class 10**). After W's draw: "IndianaScones0 is the new starting player", Round 4, W holds the starting player token; W's console `nextDraw` → `nextRound` → `climbOrRest` (**one transition**). **R-2 still behaves as fixed on the ported code:** Z drew nothing, W drew 3, and round 4 began. The consoles show the same-state pair after Energy Drink (the observation above).
+- **Table B (1013514; Z IndianaScones0, W IndianaScones1): F13.** Z climbed in rounds 1, 2 and 3; W rested in round 1 (`resting` in the Rerack) and climbed in round 2; `debug_endGameSoon(Z)` at the start of round 3; the final-round banner after Z's third climb; the end-of-game screen in both tabs ("End of game:" with the winner's name, the scorecard). The consoles go `… flipPlayedAssets`, `preGameEnd`, `gameEnd`. **Both replays reached `gameEnd`** (W's seat and Z's). Their only warnings are the known display-only `[FA missing element]` kinds: Z's seat `notif_confirmCharacter` (no `.character_placeholder`; no `#asset_board_2369492`, board created) and `notif_confirmYourRequirements` (no `.selected_pitch`) three times, for Z's three climbs; W's seat the same two at the start and one `notif_confirmYourRequirements`, for W's climb. No `[FA animation fallback]`, no console error. The Rope totals at the end were "5 and 7, respectively" (Jonathan's words), the known divergence after `debug_endGameSoon`. **F13 passes on P2.2's code**, through classes 10, 11, 12 and 33 in both replays.
+- **Consoles (both tables):** only the framework's lines. No `[FA …]` warning outside the replays, no raw `${…}`.
+- **Deviations:** in A2, Z needed `debug_giveAssets(1, 15)` and W used The Overstoker's Psych substitution to climb X, and again in A3 (the list said never to); the climbs and the R-2 route are otherwise as listed. B3's "end-of-game screen" step was unclear to Jonathan; he described it.
+- **Jonathan's notes for future lists** (message 5 made them `PROCEDURES.md` rules): routine debug calls are reported only when they fail or surprise; no mention of errors means none; title bars during animations in one tab at a time. And two roadmap items: UX-9 (`UX_CHANGES.md`) and the "Giving Asset/s to" title (`TODO.md`).
+
+**Not played, and why**
+- **Left out of list v1** (stop A showed them on commit 1's code, and commit 2 changes only the bail line): the launch, F5 in classes 10 and 33, the zombie, card 57 and the undo, Bomber Anchor, Rerack and Simul Climb.
+- **Not shown by P2.2:** the Jesus Piece path into `drawAssets` (`:2872`); `zombiePassClimb` (a zombie in a climbing card's draw); a zombie in `resting`; the 12 other states that allow the any-time actions (still array states, P2.3–P2.5); the States doc's "any state" fallback (P2.7); existing tables (D12).
+- **Can't happen:** F5 inside classes 11 and 12 (GAME states).
+- **Still UNVERIFIED from earlier steps:** F3, F2, the steal's entry for an empty `tucked_card_type`, that an empty list arrives as an absent key, what triggers the same-state re-entry (D5, U18). P2.2 doesn't reach them.
+
+**The rules check** (decision 10; the four states' own entry, exit and args, against `RULES.md` p. 5 (Rack Up), p. 6 (the round), p. 11 (Rerack Phase) and p. 15 (Free Soloist, `:552`, and Phil, `:564`, against `argResting`'s `'2'` and `'8'`)). Three items, recorded in `RULES_CHECK.md`'s new section "Draws, rests and the First Player Marker", each ACCEPTED (Jonathan's answers, message 6): **R-16** resting with Water or Psych at the maximum (rules silent: the rest's other Assets come from The Portaledge); **R-17** undoing a Climbing Card during its Spread draw (implementation-only feature); **R-18** a player who leaves after character selection (implementation-only feature: nothing gained in `drawAssets` and `resting`; the First Player Marker can go to a zombie [inferred]). Matching, so not items: the Rack Up counts by seat (5, 5, 6, 7, 8), climbers' 3 cards from The Spread and/or the deck, the 1-card draw after a retreat, a die that can't be paid or an unfulfillable Climbing Card (pp. 7–8), resters' 5 Assets (6 for characters `'2'` and `'8'`, `argResting` `:5573`), and the First Player Marker passing to the round's last player (`stNextRound` `:6413–6415`). **R-2's dated note:** the ported code still behaves as fixed (table 1013314). Both lists follow the rules (p. 5, Rack Up 5, 5, 6 with the zombie's draw passing; p. 11; p. 13, no final Rerack; R-1, the bail; card 57 b, card 44 a and card 32 b as printed): no rules finding for the lists.
+
+**Findings**
+- **The "Giving Asset/s to" title with no opponent name** (message 5; `TODO.md`, "Client bugs"; table 1013514, B1; owning slice P5.1, a `fix:` commit). Not caused by P2.2 [inferred]: the client sets the text.
+- **UX-7, UX-8, UX-9** (`UX_CHANGES.md`; decided by Jonathan, scheduled P8): "Asset card/s" in the draw title; the Spread-only title for card 57 b; "Moving Climber" during a bail.
+- **R-16 to R-18** (ACCEPTED; above).
+- **Seven list rules** in `PROCEDURES.md`, "Playtest lists" (messages 3 and 5).
+- No other finding.
+
+**What session 2 does**
+1. After this docs commit is pushed, make the two code commits on top of the HEAD it finds. The working tree of this desktop holds the change; if it still does, stage each diff in the index only (`git apply --cached --check`, then `git apply --cached`: commit 1 from `p2-2-classes.diff`, which adds the six new files to the index, commit 2 from `p2-2-names.diff`), check each staged diff with `cmp` against the diff it came from (`git diff --cached --output=…`), commit with `p2-2-msg-1.txt` and `p2-2-msg-2.txt`, and check the HEAD blobs (after commit 1: `Game.php` `59e7c5e`, `states.inc.php` `c28c87a`, the six new files as in the table; after commit 2: `Game.php` `a5cec55`) and that the working tree then equals HEAD with nothing untracked under `modules/`. The working tree is never touched. If it does not hold the change, apply the diffs to the index the same way, then bring exactly those eight paths in the working tree to HEAD. Never touch `dbmodel.sql` or the stash.
+2. Closing docs: the status of P2.2 in `MIGRATION_PLAN.md` (the commit hashes), a "done" entry in `progress.md`, Jonathan's answers to R-16 to R-18 if given, `TODO.md` only for new findings.
+3. Then the next step of the plan: P2.3 (`climbOrRest`, `nextClimb`, `riskSummitBeta`, `crimperClimbingCards`, with the traits), or whichever Jonathan names.
+
+**The playtest list.** Version **v1** (`D:\Documents\BGA Studio\p2-2-playtest-v1.md`, 161 lines, 8,849 bytes, LF, SHA-256 `2fae8925289d7d9673a1c29839c72f21c21d7030f9093ff2f666bf3dae7f927e`), approved as written (message 4). It follows message 3's four rules and adds Energy Drink (message 3):
+
+~~~~markdown
+# P2.2 playtest list v1 (stop B: the final code)
+
+## Before you start
+
+- Two tables, each fresh, created after the deploy: **table A** (the bail in the Rerack, and Energy Drink), then **table B** (the replay check). Write down both table numbers.
+- Save each tab's console from the start of each table, as .log files, before closing any tab.
+- In each tab, open DevTools before the table starts and **keep DevTools open in every tab for the whole table**.
+  - In each tab's Console settings, tick "Keep log".
+  - In each tab's Network tab, tick "Preserve log".
+- **Before pasting any console command, select the game frame in the Console's context dropdown (not "top"), in that tab.**
+- Write down every debug call you make and any refused debug call. After a successful debug call, press F5 in the other tab before acting in it.
+- If an error banner appears ("Unexpected error", "This game action is impossible right now", "not authorized", or any other), stop and copy its full text.
+- On both tables, report any console error, any `[FA …]` warning, and any raw `${...}` in the log or in a title bar.
+- Use a Summit Beta token only in the step that says so. Never use a Permanent Asset token or a Water or Psych substitution to pay for a Pitch. If anyone is asked to decide on Permanent Asset tokens, they press Confirm with no token selected.
+- Known problem, not caused by this step. Don't report it: after a Portaledge or deck draw, a card can show twice on screen and stay in `#deck_draw_1`.
+- **The state lines:** at every state change, each tab's console prints a line `Entering state: <name>`. Where a step asks for them, copy those lines, in order, from that tab's console.
+
+---
+
+## G1. Deploy
+
+- Upload this file:
+
+  | File | Size | Editor lines |
+  |---|---|---|
+  | `modules/php/Game.php` | 361,496 bytes | 6,662 |
+
+- These seven are already on Studio from the smoke. Don't upload them again; check that Studio still shows these sizes:
+
+  | File | Size | Editor lines |
+  |---|---|---|
+  | `states.inc.php` | 13,031 bytes | 267 |
+  | `modules/php/States/DrawAssets.php` | 1,608 bytes | 50 |
+  | `modules/php/States/NextDraw.php` | 923 bytes | 36 |
+  | `modules/php/States/NextRound.php` | 829 bytes | 32 |
+  | `modules/php/States/Resting.php` | 1,500 bytes | 50 |
+  | `modules/php/States/Traits/AnyTimeSummitBetaActions.php` | 1,530 bytes | 42 |
+  | `modules/php/States/Traits/UndoClimbingCardAction.php` | 498 bytes | 17 |
+
+> **Report**
+> - The sizes and editor lines Studio shows for the eight files.
+> - Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
+
+---
+
+## Table A (2 players, no spectator): the bail in the Rerack
+
+W is the player asked to choose a character first. Z chooses second and is first in round 1. Write down who is who, and the table number.
+
+- W plays The Overstoker (5). Z plays Rope Gun (1).
+- Z goes first in rounds 1 and 3, W in rounds 2 and 4.
+
+Save both consoles (W and Z) as .log files before closing any tab.
+
+**The route**
+- P1 is a Pitch at one end of the bottom row (it touches only two Pitches), P2 is its neighbour in the bottom row, and X is the second-row Pitch that touches both. None of them is The Trifecta: if The Trifecta is at one end, use the other end.
+- Round 1: Z climbs P2, and W climbs P1.
+- Round 2: W climbs X, and Z climbs P1.
+- Round 3: Z is stuck on P1 and bails, and W climbs a Pitch next to X in the row above it.
+
+**How every climb goes**
+- `debug_giveAssets(player, "…")` the player every card the Pitch needs. Crack is 1–7, Slab 8–14, Face 15–21, Gear 22–37. Pick Pitches whose Water and Psych the player can pay.
+- `debug_stackClimbingDeck("<card>")`, with the card the step names. Press F5 in the other tab.
+- The player pays for the Pitch with cards and confirms the climb, then takes the option the step names on the Climbing Card and confirms.
+
+### A1. Characters and Rack Up
+- Create table A with 2 players and launch it.
+- In W's tab, before anyone chooses: `debug_setAvailableCharacters("5,1")`. Press F5 in Z's tab.
+- W picks The Overstoker and confirms. Z picks Rope Gun and confirms.
+- Z takes 5 cards, in any mix of The Spread and the deck, and confirms.
+- W takes 5 cards, in any mix, and confirms.
+
+> **Report**
+> - Table A's number, and the debug call's result.
+> - Any error, in either tab.
+
+### A2. Rounds 1 and 2
+- Round 1: Z climbs P2 with `debug_stackClimbingDeck("44")`, option a (all players gain 1 Psych). Then W climbs P1 the same way, card 44, option a.
+- Rerack: each player takes 3 cards, in any mix.
+- Round 2: W climbs X with card 44, option a. Then Z climbs P1 the same way, card 44, option a.
+- Rerack: each player takes 3 cards, in any mix.
+
+> **Report**
+> - The Pitches P1, P2 and X (their names), and the debug calls' results.
+> - Any error, in either tab.
+
+### A3. Round 3: Z bails, W climbs
+- Z presses Bail and confirms.
+  - Write down Z's Water and Psych afterwards, and the log line.
+- W climbs a Pitch next to X in the row above it, with `debug_stackClimbingDeck("32")`, **option b** (lose 1 Psych and gain 1 Crack Card). The Follow Phase then runs on its own: write down the title bars in W's and Z's tabs until someone is asked to act, and who it is.
+  - Write down W's Water and Psych.
+  - Write down the new log lines in W's tab, from W's climb on.
+  - In W's console, copy the `Entering state:` lines from the last line `Entering state: flipPlayedAssets` on.
+
+> **Report**
+> - The items written down and copied above.
+> - Whether Z was asked to draw anything.
+
+### A4. Round 3's Rerack: W's Energy Drink and draw
+- In W's tab: `debug_giveSummitBeta(4, W)`. Press F5 in Z's tab.
+- W selects the Energy Drink token and presses Confirm.
+  - Write down W's Water and Psych, any message, and the title bar in W's tab.
+  - In W's Network tab, copy the full address of the request that contains `actConfirmEnergyDrink`, or "no such request".
+- W takes 3 cards, in any mix of The Spread and the deck, and confirms. Write down the title bars in W's and Z's tabs until someone is asked to act, and who it is.
+  - Write down the new log lines in W's tab, the round the screen shows, and who holds the First Player token.
+  - In W's console, copy the `Entering state:` lines from this Confirm on.
+- Express stop table A.
+
+> **Report**
+> - The debug call's result.
+> - The items written down and copied above.
+
+---
+
+## Table B (2 players, no spectator): the replay check
+
+**Use no debug call on this table except `debug_endGameSoon` in B3, and make no call that could be refused.** The other debug functions change the game without a notification, and a replay can't follow them. If a player lacks the Assets for a Pitch, that player rests.
+
+W is the player asked to choose a character first. Z chooses second and is first in round 1. Write down who is who, and the table number.
+
+Save both consoles (W and Z) as .log files before closing any tab, and both replay consoles at the end.
+
+### B1. Setup and round 1
+- Create table B with 2 players, after G1's deploy, and launch it.
+- W picks any character offered and confirms. Z picks any other character offered and confirms.
+- Rack Up: Z takes 5 cards, then W takes 5, each in any mix of The Spread and the deck.
+- Round 1: Z climbs a Pitch in the bottom row, not The Trifecta, and resolves the Climbing Card with any option. W rests.
+- Rerack: W is asked to choose 5 resources; W takes any 5. Z takes 3 cards.
+
+> **Report**
+> - Table B's number.
+> - Any error, in either tab.
+
+### B2. Round 2
+- W climbs a Pitch in the bottom row that Z isn't on, or rests.
+- Z climbs a Pitch next to Z's first that no one is on. Z now has 2 climbed Pitches.
+- Rerack as asked.
+
+> **Report**
+> - Any error, in either tab.
+
+### B3. Round 3: the end
+- In `climbOrRest`, at the start of round 3: `debug_endGameSoon(Z)`. Press F5 in W's tab.
+- Z climbs a Pitch next to one of Z's Pitches that no one is on. If Z can't climb, Z rests and climbs in the next round where Z can. W climbs or rests.
+  - Write down whether the banner "This is the final round!" appears.
+- The Climb Phase and the Follow Phase end, with no Rerack, and the game ends. Write down the end-of-game screen in each tab.
+
+> **Report**
+> - The debug call's result.
+> - The items written down above, and any error.
+
+### B4. The replays
+- Open the finished game's replay from W's seat. Select the game frame in the replay's Console. Let it run to the end.
+  - Write down where it stops, if before the end.
+- Do the same from Z's seat.
+  - Write down where it stops, if before the end.
+- Save both replay consoles.
+
+> **Report**
+> - For each replay: whether it reached the end, any console error, and each `[FA …]` warning (`[FA animation fallback]` and `[FA missing element]`) with its text.
+> - The Rope totals in the player panels at the end of each replay.
+~~~~
+
+**Jonathan's messages to this session, quoted in full** (only his; none of this session's reports). Message 1 is the session prompt.
+
+**Message 1: the session 1 prompt** (2026-12-02; the grant is its §1, his decisions its §3)
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio\.
+>
+> # P2.2, session 1 of 2: drawAssets (10), nextDraw (11), nextRound (12) and resting (33) as State classes, with the first two traits
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`, one step per session.
+>
+> This session runs **P2.2** (`MIGRATION_PLAN.md`, "Phase P2: server State classes", line 788 at `c9d4e5e`; P2.2's row at line 808). P2.1 made the first two State classes (states 2 and 3); P2.2 converts four more and introduces the first traits. It shows the arc P2.1 couldn't, array → class for an ordinary state (U4), and checks U6's trait part. This is session 1 of 2. It **may change code** in these files only, and only as §3 describes:
+> - `modules/php/States/DrawAssets.php`, `NextDraw.php`, `NextRound.php`, `Resting.php` (new)
+> - `modules/php/States/Traits/AnyTimeSummitBetaActions.php`, `UndoClimbingCardAction.php` (new)
+> - `states.inc.php` (entries 10, 11, 12 and 33 removed, nothing else)
+> - `modules/php/Game.php` (decisions 4 and 5 only)
+>
+> `modules/php/States/CharacterSelection.php`, `NextCharacterSelect.php`, `firstascent.js`, `modules/utils.js`, `modules/php/UtilTrait.php`, `material.inc.php`, `_ide_helper.php`, `bga-framework.d.ts`, `firstascent.view.php`, `firstascent_firstascent.tpl` and `dbmodel.sql` are read only. If the reading finds a reason to change another file, stop and ask.
+>
+> Docs this session may edit:
+> - `misc/docs/progress.md`: a new entry at the top (§10).
+> - `misc/docs/MIGRATION_PLAN.md`, only where §10 lists.
+> - `misc/docs/RULES_CHECK.md`: one new section for the four states, and one dated note under R-2 (decision 10). Nothing else in the file.
+> - `misc/docs/TODO.md`: new findings only, each in an existing entry if one fits. Nothing else in the file.
+>
+> Files outside the repo go in `D:\Documents\BGA Studio\`, with names starting `p2-2-`. Put scripts and the scratch clone in `D:\Documents\BGA Studio\p2-2-harness\`. You may read and copy from `p2-1-harness\`, `p2-1-s2\`, `p1-10-harness\` and `p1-9b-harness\` in that folder; don't change anything in them.
+>
+> **Git:**
+> - No code is committed in this session. At the end, the whole change (both commits' worth) is in the working tree, uncommitted, with nothing staged. The new files stay untracked (no `git add`, no `git add -N`). Build every diff in the scratch clone, so the diffs include the new files. Session 2 makes the code commits after my Studio playtest.
+> - The only commit is the `docs:` commit of §10, staged by explicit path, made and pushed on my approval of the docs.
+> - `git stash list` shows `stash@{0}: On main: superseded by handoff` (old P1.8 files). Leave it alone.
+>
+> No deploy and no Studio file operation (I do both), and nothing on the BGA Production site. No installs without my confirmation (PHP 8.4 CLI is available; node is not). Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** this session runs on Opus 5.5 at High effort. Record both in the entry.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is on). `dbmodel.sql` is LF in the working copy: never check it out, restore it or reset it.
+> - Edit existing files by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings. The docs don't all share one ending (`RULES_CHECK.md` is LF; `progress.md`, `MIGRATION_PLAN.md` and `TODO.md` were CRLF in P2.1): check each before editing. Write the new PHP files with CRLF in the working copy and one final newline; their diffs are LF.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at. Lines in this prompt are at HEAD `c9d4e5e`. Check every line and range I give against the file. Record each one that's wrong in the entry, in a list titled "Where the readings and the code differ".
+> - Count calls with PHP's tokenizer (`token_get_all`), not `grep -c`. A method call counts when the name follows `->`, `?->` or `::` and is followed by `(` (`p2-1-s2\methcount.php` does this).
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred]. In the docs, anything read from the code rather than observed on Studio stays [inferred].
+> - After every PHP edit, run `php -l` on the changed and new PHP files and `php misc/tests/technique_matching.php modules/php/Game.php`.
+> - The new files use `declare(strict_types=1);`, as P2.1's classes do. Check that every call they make passes the types its callee declares under strict types.
+> - Describe files from measurements, not memory: every size, stat and ending you write in the docs comes from a command run on the file (P2.1 session 2's docs review caught a stat total given as a per-file figure, and a file ending described wrongly).
+>
+> ## 2. Read first
+>
+> - `misc/docs/progress.md`: P2.1's two entries, "2026-12-02 … in progress, session 1" (its prompt, message 1, is the model for this one; its outcome tables, static checks and stops are the pattern) and "2026-12-02 … done".
+> - The two P2.1 classes, `modules/php/States/CharacterSelection.php` and `NextCharacterSelect.php`: the shape to follow.
+> - `misc/docs/MIGRATION_PLAN.md`:
+>   - §1.1 (`states.inc.php` vs State classes, lines 122–145), including its [unverified] list;
+>   - §1.7's table, the U4, U5 and U6 rows (lines 250–252);
+>   - §2.1 (rules for every step, line 270) and §2.2 (S-smoke, line 288);
+>   - "Phase P2" (lines 788–819): the shared shape, the steps table, "Repros", the P2.1 status;
+>   - §3.1, the `States\*` and `States\Traits\*` rows (lines 1120–1122);
+>   - §5 (server port and rules checking, line 1389);
+>   - §8.1's F13 row (line 1725).
+> - `misc/docs/PROCEDURES.md`: "Playtest lists" (line 25) and "Commits" (line 75). `misc/docs/BGA_PITFALLS.md`: "Studio file hygiene" and "Replays".
+> - `misc/docs/RULES.md`: p. 5 (Set Up, the Rack Up draws), p. 6 (the round overview), p. 11 (Rerack Phase, lines 379–399) and the two "Gain 6 Assets when resting" characters (lines 552, 564). `misc/docs/RULES_CHECK.md`: its layout and R-2 (line 27).
+> - The framework docs:
+>   - `misc/docs/bga/current/game-files/State classes_ State directory - Board Game Arena.md`, all 643 lines, especially: `getArgs` (:270–333), `onEnteringState` and its return values (:335–399), `act*` and the fallback to `Game.php` (:401–420), `zombie` (:459–483), "Creating subfolders in the States folder" (:491–493), "Migrating…" (:621–643);
+>   - `misc/docs/bga/current/game-files/Main game logic_ Game.php - Board Game Arena.md`, "Actions (autowired)" (about line 781) and "Undo moves" (:1689–1715: `undoSavepoint` stores the situation after the transaction; `undoRestorePoint`; the doc's example transitions after the restore);
+>   - `misc/docs/bga/current/studio/Tools and tips of BGA Studio - Board Game Arena.md`, "Zombify a player" (:63–65).
+> - `_ide_helper.php`: `namespace Bga\GameFramework\States` (`PossibleAction` :93, `GameState` :96–151), `StateType` (:154), and in `GamestateMachine`: `jumpToState` (:872), `nextState` (:933), `state()` (deprecated), `getCurrentMainState` (:1161), `runStateClassZombie` (:1187), `undoRestorePoint` (:2101), `undoSavepoint` (:2109).
+> - `bga-framework.d.ts`, `performAction` and its `params`.
+>
+> ## 3. My decisions for P2.2
+>
+> 1. **Scope and shape.** Four State classes in `modules/php/States/`, namespace `Bga\Games\FirstAscent\States`, in P2.1's shape (extending `Bga\GameFramework\States\GameState`, constructor `(protected Game $game)`): `DrawAssets` (10, `StateType::ACTIVE_PLAYER`), `NextDraw` (11, `StateType::GAME`), `NextRound` (12, `StateType::GAME`), `Resting` (33, `StateType::ACTIVE_PLAYER`). Each passes, from today's array entry:
+>    - the same `id` and `type`;
+>    - `name:` the legacy name (`'drawAssets'`, `'nextDraw'`, `'nextRound'`, `'resting'`), because the client and the debug functions switch on it;
+>    - `description` and, for 10 and 33, `descriptionMyTurn`, as the same strings, character for character: state 12's description is `clienttranslate('Passing Starting Player token')`, state 11's is `''`;
+>    - `transitions` with the same names and the same numeric ids, in the same order (no `::class` values), state 11's self-transition `'nextDraw' => 11` included;
+>    - `updateGameProgression: true` for 11 and 12 only.
+>    
+>    Entries 10, 11, 12 and 33 are removed from `states.inc.php`, each with the blank line after it. Every other state stays byte-identical. **Stop rules** (report before writing code):
+>    - the reading finds anything that names states 10, 11, 12 or 33 in a way this shape would break (a `jumpToState`, a state-type or name check, a `possibleactions` read);
+>    - the reading finds that the framework treats every class or file under `modules/php/States/`, subfolders included, as a state class, so that a trait there could break the launch (the docs, the stub, P2.1's record). The plan puts the traits in `modules/php/States/Traits/`; if that looks unsafe, I decide the location.
+> 2. **Delegation: the `Game` bodies keep their transitions.**
+>    - `DrawAssets::getArgs(): array` returns `$this->game->argDrawAssets()` (`Game.php:5268`); `Resting::getArgs(): array` returns `$this->game->argResting()` (`:5570`). This is the first `getArgs` delegation: confirm from the docs and the stub that a no-argument `getArgs(): array` is valid and that its return reaches the client as today's args (the `${x_cards}` and `${rest_num}` in the descriptions).
+>    - `NextDraw::onEnteringState(): void` calls `$this->game->stNextDraw()` (`:5693`); `NextRound::onEnteringState(): void` calls `$this->game->stNextRound()` (`:6409`). Both return nothing.
+>    - `Resting` declares its own `#[PossibleAction] actConfirmPortaledge(#[IntArrayParam] array $portaledge_to_draw): void`, delegating to `Game::actConfirmPortaledge` (`:4064`). State 24 gets its own copy in P2.4.
+>    - Every delegating `act*` method copies its `Game` method's parameters exactly (names, types, defaults, attributes, the magic `int $activePlayerId` where the `Game` method has it), passes them through in order, and returns nothing. The `Game` methods keep their names, signatures, attributes and `nextState(...)` calls (the States doc says to remove `nextState` only when a method returns a redirection).
+> 3. **The two traits**, in `modules/php/States/Traits/`, namespace `Bga\Games\FirstAscent\States\Traits` (States doc :491–493), each method `#[PossibleAction]` and delegating to `$this->game` as in decision 2:
+>    - `AnyTimeSummitBetaActions`: exactly `actConfirmAssets` (`:962`; the draw itself in state 10, Simul Climb elsewhere), `actConfirmRerack` (`:4812`), `actConfirmEnergyDrink` (`:4876`), `actConfirmBomberAnchor` (`:4897`). No Bomber Anchor sub-actions: since P1.9b it is one action that calls the private bodies `confirmAssetsForDiscard` and `confirmPortaledge` (`:4917–4922`), and the client sends only `actConfirmBomberAnchor` (`firstascent.js:5763`). The plan's §3.1 row still mentions sub-actions; §10 corrects it.
+>    - `UndoClimbingCardAction`: `actUndoClimbingCard` (`:4760`).
+>    - `DrawAssets` uses both traits; `Resting` uses `AnyTimeSummitBetaActions`. Each class's set of `#[PossibleAction]` methods, its own and its traits', equals its state's `possibleactions` today (10: `actConfirmAssets`, `actConfirmRerack`, `actConfirmEnergyDrink`, `actConfirmBomberAnchor`, `actUndoClimbingCard`; 33: `actConfirmPortaledge`, `actConfirmRerack`, `actConfirmEnergyDrink`, `actConfirmAssets`, `actConfirmBomberAnchor`).
+>    - The other 12 states that allow these actions stay array states with their `possibleactions` untouched.
+>    - **If U6's trait part fails at stop A** (a trait's action isn't offered to the client, or is refused as not possible in a class state), stop and report. Don't switch to one-line methods in each class on your own: the answer sets the shape for P2.3–P2.5, and I decide.
+> 4. **The zombie port.**
+>    - `DrawAssets::zombie(int $playerId): string` calls `$this->game->addZombiePlayer($playerId)` first, then ports `zombieTurn`'s `drawAssets` case (`Game.php:6574–6580`): it returns `'zombiePassClimb'` if `$this->game->getGlobalVariable('climbing_card_info', true)` is truthy, else `'zombiePassDraw'`.
+>    - `Resting::zombie(int $playerId): string` calls `addZombiePlayer` first and returns `'zombiePass'` (today's `default` branch for `resting`).
+>    - Remove the `case 'drawAssets':` block from `zombieTurn` (`:6574–6580`, with the blank line `:6581`). The `default` branch stays for the array states.
+>    - Report the port as a residual diff (`MIGRATION_PLAN.md` §2.1, "Verbatim moves").
+> 5. **The name line.** In `stNextDraw`'s bail branch, `'player_name' => $this->getActivePlayerName(),` (`Game.php:5726`) becomes `'player_name' => $this->getPlayerNameById(intval($player_id)),`. `$player_id` is set by `$this->activeNextPlayer()` at `:5695`. Check by script, as P2.1 did, that nothing on the path between `:5695` and `:5726` changes the active player. The value stays the same: the player who bailed is the active player [inferred; confirm]. So no finding is expected. `stPreGameEnd`'s call (`:6523`) stays for P2.6.
+> 6. **Two code commits**, in this order:
+>    1. `struct:` the four State classes, the two traits, entries 10, 11, 12 and 33 removed from `states.inc.php`, and the `drawAssets` case moved out of `zombieTurn` (decisions 1–4).
+>    2. `struct:` decision 5's name line.
+>    
+>    No `fix:` commit.
+> 7. **Reading `state()` right after a transition: no code change.** `stNextDraw` calls `$this->nextRound()` (`UtilTrait.php:251`; `nextState('climbOrRest')` `:260` or `('nextRound')` `:263`) in several `draw_step` cases, then reads `$this->gamestate->state()` (`Game.php:5768`, `:5842`) and, if it is still `'nextDraw'`, calls `nextState('nextDraw')` (`:5772`) or `('drawAssets')` (`:5847`). It relies on `nextState` taking effect at once inside the `st` function. P2.1 never had this pattern. Inside a class's `onEnteringState`, the transition might be deferred, and then the second `nextState` would run too [inferred; UNVERIFIED]. The port rule forbids a logic change, so give the first round end an outcome-table row at stop A (§6). On a double transition or an error there, stop: I decide.
+> 8. **Stop A** runs on commit 1's state. For each probe, before the list goes out, write a table of every outcome you can foresee and, for each, which readings it rules out and what follows. A probe whose outcomes can't tell its readings apart must be redesigned, not sent. Every step that pastes into the console gets an outcome row for "`gameui is not defined`": switch the Console's context to the game frame and paste again. This slip has happened three times.
+> 9. **Testing:**
+>    - the static checks with a mutation test (§7), stop A (§6) and stop B (§9);
+>    - no harness of the P1.6–P1.9 kind: no action's input values change; confirm it;
+>    - **F13 is played at stop B** (P2.2 is one of its planned repeats). Also confirm from the diff that no notification, and no notification argument's value, changes;
+>    - no existing-table check (D12). A fresh table everywhere.
+> 10. **The rules check** (`MIGRATION_PLAN.md` §5, D11), records only, no logic change. Write one new `RULES_CHECK.md` section for `drawAssets`, `nextDraw`, `nextRound` and `resting`: the states' own entry, exit and args, against `RULES.md` p. 5 (the Rack Up draws), p. 6 (the round), p. 11 (the Rerack Phase: who draws how many, resting's 5 Assets, passing the First Player Marker) and the two characters who gain 6 when resting (lines 552 and 564, against `argResting`'s characters `'2'` and `'8'`).
+>     - Record only deviations and silent areas, each with the next free `R-n` (R-16 onward), status OPEN. Don't settle any of them; put each question for me in your report.
+>     - R-2 (the Rerack after a bail) is FIXED in `bb780d7`. After stop B's repro, add a dated note under R-2 saying whether the ported code still behaves as fixed.
+>
+> ## 4. Facts gathered by the design discussion (recheck them)
+>
+> These were read at `c9d4e5e` (code as at `71b0422`), not run. Check each one, and say in the entry where you agree and where you don't.
+>
+> - **`states.inc.php`** (loaded: 27 states, 86 `possibleactions` entries):
+>   - state 10 at `:27–36`: `activeplayer`; args `argDrawAssets`; `possibleactions` `actConfirmAssets`, `actConfirmRerack`, `actConfirmEnergyDrink`, `actConfirmBomberAnchor`, `actUndoClimbingCard`; transitions `nextDraw` → 11, `nextClimb` → 25, `zombiePassDraw` → 11, `zombiePassClimb` → 25;
+>   - state 11 at `:38–45`: `game`; description `""`; action `stNextDraw`; `updateGameProgression` true; transitions `drawAssets` → 10, `resting` → 33, `climbOrRest` → 20, `nextRound` → 12, `nextDraw` → 11;
+>   - state 12 at `:47–54`: `game`; description `clienttranslate('Passing Starting Player token')`; action `stNextRound`; `updateGameProgression` true; transitions `climbOrRest` → 20;
+>   - state 33 at `:199–207`: `activeplayer`; args `argResting`; `possibleactions` `actConfirmPortaledge`, `actConfirmRerack`, `actConfirmEnergyDrink`, `actConfirmAssets`, `actConfirmBomberAnchor`; transitions `nextDraw` → 11, `zombiePass` → 11;
+>   - so the lines removed are `:27–55` and `:199–208`, 39 lines in all [inferred].
+> - **Transitions into the four states from array states:** 21 `climbingCard` → 10, 22 `discardAssets` → 10, 44 `flipPlayedAssets` → 11. Out of them into array states: 10 → 25, 11 → 20, 12 → 20.
+> - **`Game.php`:**
+>   - `actConfirmAssets` `:962` (magic `int $activePlayerId`; `nextState('nextClimb')` `:1162`, `('nextDraw')` `:1167`, nothing for Simul Climb `:1164–1166`);
+>   - `actConfirmPortaledge` `:4064` → private `confirmPortaledge` `:4073`, which reads the deprecated `state()` at `:4171` (the log verb) and calls `nextState('nextDraw')` when `state()['name'] === 'resting'` (`:4257`);
+>   - `actUndoClimbingCard` `:4760`: `undoRestorePoint()` and a notification, no transition. The only savepoints are in `confirmRequirements` (`:1806`, `:1821`; state 20's action). The framework stores a savepoint after the action's transaction, so undo in class state 10 restores into the array state entered after that action (21, 27 or 60) [inferred; UNVERIFIED];
+>   - `actConfirmRerack` `:4812`, `actConfirmEnergyDrink` `:4876`, `actConfirmBomberAnchor` `:4897`: none transitions;
+>   - `argDrawAssets` `:5268`, `argResting` `:5570`, `stNextDraw` `:5693` (`activeNextPlayer` `:5695`; `nextState('drawAssets')` `:5711`, `('resting')` `:5722`; the bail log `:5724–5727` with `getActivePlayerName` `:5726`; `state()` `:5768`, `:5842`), `stNextRound` `:6409` (`changeActivePlayer`, `nextState('climbOrRest')`). The arg and state functions have no visibility keyword, so they are public;
+>   - the two paths from array states into `drawAssets`: `:2872` in `actConfirmClimbingCardChoice` (`:2138`; card 57 "Missed the Belay", choice b, with Jesus Piece) and `:3604` in `confirmAssetsForDiscard` (`:3017`; card 57 choice b, `spread_draw`);
+>   - `zombieTurn` `:6567`; the `drawAssets` case `:6574–6580`;
+>   - tokenizer counts: `getActivePlayerName` 2 (`:5726`, `:6523`), `getPlayerNameById` 67, `nextState` 117, `getActivePlayerId` 32, `checkAction` 0.
+> - **The 14 states that allow the four Summit Beta actions:** 10, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31, 33, 50, 60. `actUndoClimbingCard`: 10, 21, 22, 23, 24, 27–31. `actConfirmPortaledge`: 24 and 33.
+> - **`UtilTrait.php`:** `nextRound` `:251`; `debug_setSharedObjectives` checks for `drawAssets` (`:1076`). Debug functions that may help the lists: `debug_stackClimbingDeck` (`:983`), `debug_stackSummitBeta` (`:1009`), `debug_giveSummitBeta` (`:1036`), `debug_endGameSoon` (`:1137`), `debug_giveAssets` (`:1211`), `debug_forceDie` (`:1270`).
+> - **The client** (read only): `'drawAssets'` cases `firstascent.js:1867`, `:2444`, `:2586`; `'resting'` at `:1211` (through `gamedatas.current_state`), `:1989`, `:2498`, `:2680`, `:4602`, `:4745`, and `modules/utils.js:3226`, `:4140`. The sends: `actConfirmAssets` `:3246` and `:5558` (Simul Climb), `actConfirmPortaledge` `:4756`, `actUndoClimbingCard` `:5175`, `actConfirmRerack` `:5372`, `actConfirmEnergyDrink` `:5425`, `actConfirmBomberAnchor` `:5763`.
+> - **What P2.1 showed** (its "done" entry): `nextState` names inside delegated bodies work in class states; a transition name returned by `zombie()` works; the deprecated `state()` returns the legacy name in a class state (F5 in state 2); possible actions reach the client from `#[PossibleAction]`; `modules/php/States/` is bundled. Not shown: array → class for an ordinary state; `getArgs`; traits; undo; `state()` read right after a `nextState`.
+> - **Blobs at HEAD** (LF), and the working copy:
+>
+>   | File | Blob | Working copy bytes | Newlines |
+>   |---|---|---|---|
+>   | `modules/php/Game.php` | `36c9033cfc8714a2d77bd1372d043779e3bbc6b7` | 361,825 (CRLF) | 6,669 (no final newline) |
+>   | `modules/php/UtilTrait.php` | `881d21a56b04444f26d0b6a342f6826c39c051f7` | 79,738 (CRLF) | 1,594 (no final newline) |
+>   | `states.inc.php` | `f0ed5736609910f2d3160e189c4013fe8cb139e4` | 15,005 (CRLF) | 306 |
+>   | `modules/php/States/CharacterSelection.php` | `7fe5a753407f5ba62731173fca0d461e38f1c7df` | 1,669 (CRLF) | 46 |
+>   | `modules/php/States/NextCharacterSelect.php` | `176ab5cd3a9ccbbaf4aa1db3710d489e3b404c67` | 850 (CRLF) | 33 |
+>   | `firstascent.js` | `31265c752a3f55fcd6d93495ed5efffcca58f2ef` | 738,939 (CRLF) | 13,481 (no final newline) |
+>   | `misc/docs/RULES_CHECK.md` | `efea7333e24d57d30abe85b86a57db554c18a452` | 15,632 (LF) | 162 |
+>
+> - **Expected after commit 2** [inferred; recount]: in `Game.php`, `getActivePlayerName` 1 (`stPreGameEnd`), `getPlayerNameById` 68, `nextState` 115 (the removed case's two calls), `getActivePlayerId` 32, `checkAction` 0. The new files call no `nextState`, `getActivePlayerName`, `jumpToState` or `changeActivePlayer`. `UtilTrait.php`, `firstascent.js` and P2.1's two classes are unchanged. `states.inc.php` loads with 23 states and 76 `possibleactions` entries, 267 newlines, and is otherwise identical. If a count differs, explain why before going on.
+> - **Still UNVERIFIED from earlier steps:** F3, F2, the steal's entry for an empty `tucked_card_type`, that an empty list arrives as an absent key, what triggers the same-state re-entry (D5, U18), and U6's "any state" fallback (P2.7). P2.2 doesn't reach them.
+>
+> ## 5. Start check, the reading, and the change
+>
+> ### 5.1 Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `c9d4e5e0023e7989823525d78ea09e8e3288c0b7` (`docs: P2.1 done (two code commits, closing docs)`), with parent `71b04229370b2aa05fe0fe0772df4bb39539a940`, level with `origin/main`. Nothing is staged, and the working tree is clean (`git status --short` empty, nothing untracked under `modules/`).
+> - The working-tree blobs (`git hash-object`) and sizes of §4's table.
+> - `dbmodel.sql`: LF, 2,130 bytes.
+> - Tools: PHP version, `core.autocrlf`, and which `p1-*-harness\`, `p2-1-harness\` and `p2-1-s2\` folders exist in the work folder.
+> - If anything differs, stop and report. Otherwise go on to §5.2 without waiting.
+>
+> ### 5.2 The reading (before any code; decision 1's stop rules)
+>
+> Read the docs and code, and record the results in the entry with line numbers:
+> - **Every reference to states 10, 11, 12 and 33** in the code (ids, names, transitions, `jumpToState`, `debug_goToState`, `state()` and `getCurrentMainState()` reads), and what each needs from the classes.
+> - **The class shape:** each constructor argument against §2's docs and the stub; anything the docs require that §3 doesn't say; and how the framework finds State classes (whether a trait under `States/Traits/` is safe: decision 1's second stop rule).
+> - **Decisions 2 and 3:** how the framework autowires a `#[PossibleAction]` method declared in a trait (U6; the docs and the stub, UNVERIFIED until stop A), the magic `$activePlayerId` for `actConfirmAssets`, and that each client argument reaches its `Game` method as the same value it does today. And `getArgs`.
+> - **Decision 4:** every path into `zombieTurn`'s `drawAssets` case today, and what the framework calls for a class state (`runStateClassZombie`).
+> - **Decision 5:** the path check of the name line.
+> - **Decision 7:** every place in `stNextDraw` that transitions and then reads `state()`, and which round-end path a smoke table reaches first.
+> - **The undo:** what `undoRestorePoint()` restores when called in class state 10 (the docs, the stub; UNVERIFIED until stop A).
+> - **Decision 8:** for each probe, the outcome table.
+>
+> **Stop and report**, before writing code, if a stop rule of decision 1 fires, or a fact in §4 is wrong in a way that changes the change. Otherwise go on.
+>
+> ### 5.3 The change
+>
+> 1. Write commit 1's state, and keep a snapshot of it in `p2-2-harness\state1\`. Then stop A (§6).
+> 2. After my stop A review, write commit 2's state.
+> 3. Keep everything else byte-identical to HEAD.
+>
+> ## 6. Stop A (U4, U5, U6's trait part, the undo, decision 7)
+>
+> After commit 1's change:
+> - Write `p2-2-smoke.diff` (from the scratch clone, so it includes the new files) and a smoke list, `p2-2-smoke-v1.md`, following `PROCEDURES.md`'s "Playtest lists".
+> - **G1:** the files to deploy (`states.inc.php`, `modules/php/Game.php`, and the four new classes and the new folder `modules/php/States/Traits/` with its two files), each with its size and editor lines, then the banner line, verbatim. No Studio cleanup (nothing is deleted).
+> - **Fresh tables only, as few as you can; more than one is fine.** What they must show, each with its outcome table:
+>   1. **Launch (U4; decision 1's trait location):** the table launches, character selection reaches `drawAssets` (class 3 → class 10), and the Rack Up draws run (11 ↔ 10 by `nextState` names inside delegated bodies). If the table doesn't launch, the report asks for the address it lands on, the page's text and the "BGA request&SQL logs" lines for the table, and the list stops there.
+>   2. **F5** inside `drawAssets` and inside `resting`, in the active player's tab and in another tab: the title bar, its `${x_cards}` / `${rest_num}` value, and the buttons look the same.
+>   3. **A rest:** a player rests, so the Rerack goes 11 → 33 → 11; the rest's resources are taken through `actConfirmPortaledge` (`confirmPortaledge`'s `state()` reads, `:4171` and `:4257`; the log says "rests, gaining").
+>   4. **The round end (decision 7):** 44 → 11 (array → class, the end of the Follow Phase) and 11 → 12 → 20 (the new starting player, then `climbOrRest`). The report asks for what shows a single transition: the title bars, the log lines, the Starting Player token's holder, and the round number. Your table says what a double transition would look like.
+>   5. **Card 57, choice b (U4):** with `debug_stackClimbingDeck`, a player draws "Missed the Belay" and chooses b, so `discardAssets` (22) → `drawAssets` (10) → `nextClimb` (25). Array → class and class → array for ordinary states.
+>   6. **The undo (UNVERIFIED):** `actUndoClimbingCard` from `drawAssets` during a climbing card's draw. The report asks for the state reached after it (title bar, buttons) and whether the climbing card can be played again.
+>   7. **U6's trait part:** each of the four trait actions once, in `drawAssets` or `resting` (Rerack, Energy Drink, Bomber Anchor, Simul Climb), set up with `debug_giveSummitBeta`. Your table separates "offered and ran", "not offered" (the client hides it) and "refused" (a "not possible now" error).
+>   8. **The zombie (U5):** one player quits for real during their `drawAssets` turn (Tools doc :63–65, friendly mode). Their turn passes on its own, once. The report asks for what shows that `DrawAssets::zombie()` ran rather than `zombieTurn`; tell me exactly where to read it.
+> - Report §5.1, §5.2's results (with the outcome tables), the change so far and the smoke list, then wait. I'll review, run the list, and send my results and the consoles. On any outcome outside your tables, or an error, stop and report; I decide.
+>
+> ## 7. The static checks
+>
+> At each commit state (stages 1 and 2), by script (`p2-1-harness\p2-1-checks.php` is the model):
+> - **The file set:** after stage 1, exactly `states.inc.php`, `modules/php/Game.php` and the six new files differ from HEAD; after stage 2, the same eight. P2.1's two classes are unchanged.
+> - **`states.inc.php`**, loaded in PHP and compared with HEAD's, state by state: exactly states 10, 11, 12 and 33 are gone; every other key, value and order is unchanged. Textually, the file equals HEAD with those four blocks (and the blank line after each) removed.
+> - **The classes against the removed entries:** id, type, name, descriptions, transitions (compared with `===`, so order and int targets count), `updateGameProgression`, `initialPrivate` null, every target an existing state; `getArgs` only for 10 and 33, delegating to exactly the entry's `args` function; `onEnteringState` only for 11 and 12, calling exactly the entry's `action` and returning nothing; the `#[PossibleAction]` set of each class, its traits' included, equal to the entry's `possibleactions`; `zombie()` only for 10 and 33.
+> - **The traits:** each method's parameters (names, types, defaults, attributes) identical to its `Game` method's, and each delegating with the arguments in order. Check the behaviour under strict types with fakes, as P2.1 did.
+> - **`Game.php`** equals HEAD with exactly decision 4's edit (stage 1) and decision 5's line (stage 2), shown as a residual diff.
+> - **The mutation test:** mutants that each change one class argument (a transition target, a transition name, the order, a description character, the name, the type, the id, `updateGameProgression`), drop a `#[PossibleAction]` (in a class and in a trait), drop a trait's `use`, swap a delegated argument pair, drop a parameter attribute or default, make `getArgs` call the wrong `arg` function, make a zombie return the wrong transition or skip `addZombiePlayer`, leave the case in `zombieTurn`, leave a state in `states.inc.php`, or apply decision 5's line at stage 1. Every mutant must fail a check; report killed/total.
+> - **The counts** of §4's "Expected after commit 2".
+>
+> ## 8. Diffs and messages
+>
+> After stage 2, in the scratch clone (from HEAD `c9d4e5e`): `p2-2-classes.diff` (commit 1), `p2-2-names.diff` (commit 2), `p2-2-all.diff`, each with its SHA-256, lines and bytes, and `p2-2-msg-1.txt`, `p2-2-msg-2.txt`. Check that the two diffs apply in order to HEAD and give the working tree's blobs (the new files included).
+>
+> ## 9. Stop B (the playtest list)
+>
+> Write `p2-2-playtest-v1.md` for the final code, following "Playtest lists". The plan's playtest for P2 is: walk through every converted state, including F5 inside each, and zombify a player in one converted active state. Keep only what can show a difference stop A didn't already show on commit 1's code, and add:
+> - **The R-2 repro, on the final code:** 2 players; the first in Rerack order bails and the second climbed. The bailed player draws nothing, with the log line "… bailed out and does not gain any Assets during Rerack", which is decision 5's line. The report asks for the name in that line (it must be the bailed player's). The second player draws 3, then the next round's Climb Phase starts. This also runs state 11's self-transition.
+> - **F13** (`MIGRATION_PLAN.md` §8.1, line 1725): a new table created after the deploy, a game with a rest, played to the end (`debug_endGameSoon` may shorten it), then the replay from each seat to the end, with no new console error and no `[FA animation fallback]` warning other than the expected ones. Follow `BGA_PITFALLS.md` "Replays": no refused debug call on that table, the game's frame for console queries, and the known divergence after `debug_endGameSoon`.
+>
+> Report the list and wait for my results.
+>
+> ## 10. The docs and the `docs:` commit
+>
+> After my stop B results:
+> - **`progress.md`:** a new entry at the top, "YYYY-MM-DD (P2.2, drawAssets, nextDraw, nextRound and resting as State classes: in progress, session 1)", in the shape of P2.1's session 1 entry:
+>   - the state at the end of the session (HEAD, the working tree, blobs and sizes, the expected Studio sizes);
+>   - the grant and decisions (pointing to message 1), the reading, and "Where the readings and the code differ";
+>   - the outcome tables and stop A's results, the static checks, the diffs and messages;
+>   - the playtest results with deviations, the rules check, findings, and what session 2 does.
+>   
+>   **Quote my messages to this session in full, and only mine** (none of your reports). Message 1 is this prompt.
+> - **`MIGRATION_PLAN.md`:**
+>   - a "P2.2 status" line under "Phase P2", after P2.1's (in progress, session 1, with what stop A and stop B showed);
+>   - the U4, U5 and U6 rows of §1.7's table, and §1.1's [unverified] list, with dated notes of what P2.2 showed and what it couldn't;
+>   - §3.1's `States\Traits\AnyTimeSummitBetaActions` row: replace "plus the sub-actions Bomber Anchor still needs" with a dated note that Bomber Anchor is one action since P1.9b;
+>   - the steps table's P2.2 row: a dated note that P2.2 also introduces `UndoClimbingCardAction`, because `drawAssets` allows `actUndoClimbingCard`.
+>   
+>   No other plan edits.
+> - **`RULES_CHECK.md`** (decision 10) and **`TODO.md`** (new findings only).
+> - Show me the docs diff and wait. On my approval, commit the docs by explicit path and push, only if all of these hold:
+>   - the commit touches exactly the expected docs files, and its diff equals the reviewed diff (SHA-256);
+>   - its parent is `c9d4e5e`;
+>   - `git status --short` shows only the code change of §5.3: `states.inc.php` and `modules/php/Game.php` modified, and the four new classes and `modules/php/States/Traits/` untracked;
+>   - `origin/main` hasn't moved since the start check.
+>
+> Finally, make sure `misc/docs/progress.md` holds this session's entry as described above, so the next session can pick up from it.
+
+**Message 2: stop A review** (2026-12-02)
+
+> Smoke list v1 is approved as written, with the traits in modules/php/States/Traits/. The design discussion replayed p2-2-smoke.diff (56cfa7dc…aee9) on c9d4e5e: G1's sizes and editor lines, the state and call counts, and the classes against the removed entries all match your report. I'll deploy and run the list, then send my results and the consoles.
+
+**Message 3: stop A results, two UX items, four list rules, and on to stop B** (2026-12-02)
+
+> Stop A results: my results text and the three consoles are in D:\Documents\BGA Studio\p2-2-smoke-v1-results\ (IndianaScones2 is W, IndianaScones1 is X, IndianaScones0 is Z; table 1019904). Read them against your outcome tables.
+>
+> The design discussion's reading: every step is the expected row. U4: 44 → 11, 22 → 10 → 25, 11 → 33 → 11, 11 → 12 → 20, and the undo from class 10 back to climbingCard (21), with the client's reload and the Gear back. U5: DrawAssets::zombie() passed X's turn in the Rack Up and again in the Rerack (Z's console), with no exception. Decision 7: one transition at the Rack Up's end and one at the round end. U6's trait part: the trait actions were offered in both class states (both console lines), and Bomber Anchor, Rerack, Simul Climb (simul_climb=true) and every draw ran through the trait in drawAssets. Energy Drink was not run: Z's Water and Psych were full. The Leaving/Entering pairs for the same state after each token (drawAssets three times, resting once in Z's console) are the pattern already recorded before autowiring (plan :764, D5, U18): record them as an observation, cause UNVERIFIED, not a P2.2 finding. If your own reading of the consoles disagrees with any of this, stop and report.
+>
+> Two additions to the grant, for this session's docs commit:
+>
+> 1. misc/docs/UX_CHANGES.md: two new entries, UX-7 and UX-8, in the register's entry format, source Jonathan, decided by Jonathan on 2026-12-02, status "decided; scheduled P8" (D10). Quote my words from the results:
+>    - UX-7: "everywhere, this titlebar message should change to "You/Username must draw a total of X Asset card/s from the deck and The Spread". In other words, a front slash should be added before the s in "cards"."
+>    - UX-8: "for this particular Climbing card effect, the titlebar message should read "You/Username must draw 1 Asset card from The Spread"" (card 57 "Missed the Belay", choice b, the Spread-only draw).
+>    Find every title that says "Asset cards" for UX-7, and give the affected code for both ([inferred]: state 10's descriptions in modules/php/States/DrawAssets.php and argDrawAssets's spread_draw). Nothing is implemented now.
+>
+> 2. misc/docs/PROCEDURES.md, "Playtest lists": add these four rules, in my words where you can:
+>    - "Afterwards" in a step means after the game has settled: the title bar of the following state, not during animations. If a list wants a title bar during animations, it says so explicitly.
+>    - After a player quits, the other players see a banner with [Continue] and [Quit Game]; I press [Continue], again after each refresh. Lists don't need to say so.
+>    - Sub-steps are laid out in the exact order I do them, so that each item is what I do or record at that moment. Never ask me to record something after a later action has replaced it (as S7 did for the three tokens' title bars); repeat a sub-sub-step under several sub-steps instead.
+>    - "Until someone is asked to act": put that in the same sub-step as the action that starts it, not in a sub-sub-step under it.
+>
+> Now go on: write commit 2's name line, run the stage 2 static checks, and write the diffs and messages (§7, §8). Then stop B (§9), following the four new rules. Add to it: Energy Drink once, in drawAssets or resting, by a player whose Water or Psych is below the cap, with its request address. G1 for stop B is modules/php/Game.php only (the other seven files are on Studio from stop A); F13's table is created after that deploy. Report and wait for my results.
+
+**Message 4: stop B review** (2026-12-02)
+
+> Playtest list v1 is approved as written. The design discussion replayed p2-2-classes.diff then p2-2-names.diff on c9d4e5e: they stage exactly p2-2-all.diff (1d7cb9c6…b1c9), and the final Game.php is a5cec55, 361,496 bytes, 6,662 editor lines, with the tokenizer counts you report. Both commit messages read as accurate; their formal approval comes with session 2's prompt. I'll deploy Game.php and run tables A and B, then send my results and the consoles.
+
+**Message 5: stop B results, R-2's note, UX-9, a `TODO.md` entry, three list rules, and the docs** (2026-12-02)
+
+> Stop B results: my results text and the six consoles (tables A and B, and the two replays) are in D:\Documents\BGA Studio\p2-2-playtest-v1-results\. Table A is 1013314 (IndianaScones0 is W, IndianaScones1 is Z); table B is 1013514 (IndianaScones0 is Z, IndianaScones1 is W). Read them against your stop B outcome tables.
+>
+> The design discussion's reading: every result is the expected row. R-2: the bail line names Z (IndianaScones1), the player who bailed; Z was never asked to draw; W drew 3; round 4 began with W as starting player. W's console shows nextDraw → nextDraw → drawAssets (state 11's self-transition). Energy Drink ran through the trait in drawAssets (its request address is in my results; W 4/1 → 5/2, with its log line); the drawAssets → drawAssets pair after it is the observation already recorded. The round end was one nextDraw → nextRound → climbOrRest. F13: both replays reached gameEnd; their [FA missing element] warnings are the known display-only kinds (character placeholder, board created, confirmYourRequirements), the same counts per seat as earlier F13 runs; the Rope totals are the known debug_endGameSoon divergence. If your own reading disagrees with any of this, stop and report.
+>
+> Add to the dated note under R-2: the ported code still behaves as fixed (table 1013314).
+>
+> Three more additions for the §10 docs, under the grant my stop A message gave:
+>
+> 1. misc/docs/UX_CHANGES.md: UX-9, in the same format as UX-7 and UX-8 (source and decision: Jonathan, 2026-12-02; status "decided; scheduled P8"). My words: "When bailing, there should be a titlebar message that shows while the meeple is animating that says "Moving Climber"." Give the affected code [inferred].
+>
+> 2. misc/docs/TODO.md, "Client bugs": when Z resolved the climbing card "Sucker holds", option b, the title bar during the animation giving the chosen cards to the opponent read "Giving Asset/s to" with no opponent name (table 1013514, B1). The text is set at firstascent.js:9503, :9765 and :10054 (at c9d4e5e); the name span is placed in $('gameaction_status').parentElement, beside the title rather than in it [inferred]. Owning slice: P5.1 (the status bar's titles with an owner), as a fix: commit (D10's exception for visible TODO.md bugs).
+>
+> 3. misc/docs/PROCEDURES.md, "Playtest lists": three more rules, with the four from stop A:
+>    - Routine debug calls are reported only if they fail or give an unexpected result; a list asks for a debug call's result only when it has a specific reason.
+>    - I mention errors and warnings only when there are some: no mention means none. A report block needn't ask "any error".
+>    - I can't record title bars during animations in two tabs at once. Ask for one tab's title bars per action.
+>
+> Then write the §10 docs, show me the docs diff and wait.
+
+**Message 6: docs review, one correction and the rules answers** (2026-12-02)
+
+> Docs review. Record this message in the progress.md entry, quoted in full, as "Message 6: docs review, one correction and the rules answers", after message 5, as the entry's last part.
+>
+> The design discussion checked the docs: p2-2-docs.diff (9b04a40c…40ea0) applies to c9d4e5e as reported (6 files, +712 −8); messages 2 to 5 as quoted are byte-identical to what was sent, and message 1 differs only in whitespace on its indented blank lines, as in the original; R-16's rules quotes match RULES.md. One correction, and my answers to R-16 to R-18.
+>
+> 1. F5 in classes 11 and 12. They are GAME states, so F5 inside them can't happen; it is not a gap (P2.1's status says the same of state 3). By exact match:
+>    - MIGRATION_PLAN.md, the U4 row's P2.2 note: replace "**Not shown:** F5 inside a class GAME state (11, 12)" with "F5 inside classes 11 and 12 can't happen: they are GAME states".
+>    - progress.md, "Not played, and why": remove "F5 inside classes 11 and 12 (GAME states); " from the "Not shown by P2.2" bullet, and add after that bullet: "- **Can't happen:** F5 inside classes 11 and 12 (GAME states)."
+>
+> 2. The rules items: my answer is "Your view is correct in all three points for the rules items." The design discussion's views, which I accepted:
+>    - R-16: when a rester's Water or Psych is at the maximum, the rest of the 5 Assets come as Portaledge cards, as the code does: the only reading that keeps the track's maximum.
+>    - R-17: "Undo Climbing Card" during card 57 b's Spread draw is accepted, for consistency with the nine other states that offer it.
+>    - R-18: a player who leaves after character selection gains nothing in drawAssets and resting, the other seats' Rack Up counts stay by seat, and the First Player Marker can pass to a zombie, whose turn then passes: accepted under R-14's "minimal disruption".
+>    In RULES_CHECK.md, give each of the three Status ACCEPTED and an Answer line (Jonathan, 2026-12-02, with my words quoted and the view he accepted), as R-11 to R-15 do, and change the section's opening sentence "Status of each item below: OPEN, put to Jonathan in P2.2's report." to say they were answered on 2026-12-02. In progress.md and the plan's P2.2 status line, change R-16 to R-18 from OPEN to ACCEPTED (the rules check paragraph, Findings, the decision 10 row, and "Rules check: R-16 to R-18, OPEN").
+>
+> The commit message stays as it is (p2-2-docs-msg.txt, 11 lines, 687 bytes).
+>
+> Then write p2-2-docs-v2.diff (don't overwrite the first) and check it against p2-2-docs.diff: the only differences may be edits 1 and 2, this message's quote, and the index lines and hunk headers they change.
+>
+> If the check holds, this is my approval: commit with p2-2-docs-msg.txt and push under §10's conditions, with p2-2-docs-v2.diff as the reviewed diff. If it fails, stop and report instead.
+
 ## 2026-12-02 (P2.1, characterSelection and nextCharacterSelect as State classes: done)
 
 P2.1, session 2 of 2: **the two code commits are made, and P2.1 is done.** Session 1 (the "in progress" entry below) left its change in this desktop's working tree, uncommitted and unstaged, with the two new State classes untracked. This session edited no code: it applied the two reviewed diffs to the index one at a time, checked each staged diff with `cmp` against the diff it came from, and committed each with its approved message. The working tree was never touched; after commit 2 it equals HEAD. **There is no playtest in this session:** the final code was played on Studio in session 1 (stop A, the smoke on commit 1's build, table 1016873; stop B, list v1, tables 1015993 and 1018993, as expected), and Studio's workspace already holds the final four files (list v1's G1); the smoke and the playtest are in session 1's entry and are not repeated here. Nothing was deployed by this session, nothing is on Production. When this entry was written `origin/main` was still at `7ef65ae`; the push of the three commits follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §5. **Machine:** desktop, as session 1. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).

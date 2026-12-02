@@ -30,6 +30,7 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Outcome:** suspected bug, now confirmed.
 - **Status:** FIXED in `bb780d7` (P0.2), playtested on Studio 2026-10-22.
 - **Answer:** the bug is confirmed on Studio. With 2 players, when the first in Rerack order bails and the second climbed, the first draws nothing (with a log note that they bailed), the second is skipped, and the next round's Climb Phase starts, with no errors or warnings. The repro is in `TODO.md`.
+- **Note (2026-12-02, P2.2):** the ported code still behaves as fixed (table 1013314). From P2.2, states 10, 11 and 12 are classes calling the same `stNextDraw` and `stNextRound`. With 2 players, Z, first in Rerack order, bailed and W climbed: Z drew nothing, with the log line "… bailed out and does not gain any Assets during Rerack" naming Z; W drew 3; round 4's Climb Phase began, with W as first player.
 
 ### R-6 (Q-R6) The Spread card replaced for 4 of a kind
 - **Rules:** p. 11: "If 4 of a kind are on The Spread, remove the last Card added and replace it with a new Card from the deck."
@@ -160,3 +161,28 @@ Added in P2.1 (2026-12-02), from the rules check of states 2 (`characterSelectio
 - **Outcome:** rules silent (implementation assumption).
 - **Status:** ACCEPTED.
 - **Answer:** given with R-11's (see there): one more character is drawn than there are players, and two characters from the same mat are never offered, because they share the mat.
+
+## Draws, rests and the First Player Marker
+
+Added in P2.2 (2026-12-02), from the rules check of states 10 (`drawAssets`), 11 (`nextDraw`), 12 (`nextRound`) and 33 (`resting`): their entry, exit and args, against `RULES.md` p. 5 (Rack Up), p. 6 (the round), p. 11 (Rerack Phase) and p. 15 (the two characters who gain 6 Assets when resting). Code locations are lines at `c9d4e5e` (`Game.php` is `modules/php/Game.php`). From P2.2 the four states are classes in `modules/php/States/`, which delegate to the same `Game.php` code. R-1 and R-2 already cover the bail. Jonathan answered the three items on 2026-12-02, in P2.2's docs review.
+
+### R-16 Resting with Water or Psych at the maximum
+- **Rules:** p. 11: "Players who rested in the Climb Phase choose 5 Assets to gain: Asset Cards, Water, or Psych. … You may choose to gain 5 of one Asset or mix and match." p. 5 (diagram note): the tracks are "each numbered 0–6" (R-4: Phil's cap is 7). The rules don't say what a rester gains when a track is full.
+- **Code:** in `resting`, the client stops Water and Psych at 6, or 7 for Phil (`firstascent.js:onRestWaterPsych`, `:4770`, `:4788`, `:4812`), so the rest of the 5 Assets come from The Portaledge. The server clamps at the same maximum (`UtilTrait.php:updateResourceTracker`, `:531`, `:536`, `:549`). Seen in P2.2's smoke (table 1019904, S6): The Overstoker, at 6 Water and 6 Psych, took 5 cards.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** ACCEPTED.
+- **Answer (Jonathan, 2026-12-02):** "Your view is correct in all three points for the rules items." The view he accepted: when a rester's Water or Psych is at the maximum, the rest of the 5 Assets come as Portaledge cards, as the code does: the only reading that keeps the track's maximum.
+
+### R-17 Undoing a Climbing Card during its Spread draw
+- **Rules:** no passage. Undo is a BGA feature.
+- **Code:** in `drawAssets` during a Climbing Card's draw (card 57 "Missed the belay", option b: lose 1 Gear Card and draw a Card from The Spread), the active player has "Undo Climbing Card" (`firstascent.js:2591–2593`). It restores the savepoint taken when the climb was confirmed (`actUndoClimbingCard`, `Game.php:4760–4764`; `undoSavepoint`, `:1821`): the Climbing Card's choice again, with the discarded card back in the hand. Seen in P2.2's smoke (table 1019904, S5). The same undo is offered in nine other states (`actUndoClimbingCard` in 21–24 and 27–31).
+- **Outcome:** implementation-only feature.
+- **Status:** ACCEPTED.
+- **Answer (Jonathan, 2026-12-02):** "Your view is correct in all three points for the rules items." The view he accepted: "Undo Climbing Card" during card 57 b's Spread draw is accepted, for consistency with the nine other states that offer it.
+
+### R-18 A player who leaves after character selection
+- **Rules:** no passage. A player who leaves is a BGA "zombie" (R-14 covers character selection).
+- **Code:** in `drawAssets` (the Rack Up and every Rerack) and in `resting`, a zombie's turn passes with nothing gained (`DrawAssets::zombie()` and `Resting::zombie()` from P2.2; before, `zombieTurn`'s `drawAssets` case and its default, `Game.php:6574–6580`, `:6600–6602`). The Rack Up counts stay by seat: with the second player gone, the third still draws 6 (`stNextDraw`, `:5779–5784`). `stNextRound` passes the First Player Marker by seat without skipping a zombie (`:6411–6420`), so a zombie can be the first player; its `climbOrRest` turn then passes (`zombieTurn`'s default) **[inferred]**. Seen in P2.2's smoke (table 1019904): X left during the Rack Up and drew nothing, in the Rack Up and in round 1's Rerack, and W, third, drew 6.
+- **Outcome:** implementation-only feature.
+- **Status:** ACCEPTED.
+- **Answer (Jonathan, 2026-12-02):** "Your view is correct in all three points for the rules items." The view he accepted: a player who leaves after character selection gains nothing in `drawAssets` and `resting`, the other seats' Rack Up counts stay by seat, and the First Player Marker can pass to a zombie, whose turn then passes: accepted under R-14's "minimal disruption".
