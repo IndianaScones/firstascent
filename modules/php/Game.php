@@ -5670,7 +5670,7 @@ class Game extends \Bga\GameFramework\Table
                             'i18n' => ['summit_beta_for_log'],
                         ));
                         $this->bga->notify->player($player_id, "confirmSummitBeta", '', array(
-                            'player_name' => $this->getActivePlayerName(),
+                            'player_name' => $this->getPlayerNameById(intval($this->getActivePlayerId())),
                             'player_id' => $player_id,
                             'opponent_id' => false,
                             'player_token_tracker' => $hand_token_tracker[$player_id],
