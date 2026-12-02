@@ -24,24 +24,6 @@ $machinestates = array(
     ),
     
 
-    2 => array(
-            "name" => "characterSelection",
-            "description" => clienttranslate('${actplayer} must choose a character'),
-            "descriptionmyturn" => clienttranslate('${you} must choose a character'),
-            "type" => "activeplayer",
-            "possibleactions" => array("actConfirmCharacter"),
-            "transitions" => array("confirmCharacter" => 3, "zombiePass" => 3)
-    ),
-
-    3 => array(
-            "name" => "nextCharacterSelect",
-            "description" => "",
-            "type" => "game",
-            "action" => "stNextCharacterSelect",
-            "updateGameProgression" => true,
-            "transitions" => array("nextSelection" => 2, "drawAssets" => 10)
-    ),
-
     10 => array(
             "name" => "drawAssets",
             "description" => clienttranslate('${actplayer} must draw a total of ${x_cards} Asset cards from the deck and The Spread'),

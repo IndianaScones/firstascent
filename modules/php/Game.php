@@ -6566,24 +6566,11 @@ class Game extends \Bga\GameFramework\Table
 
     function zombieTurn( $state, $active_player )
     {
-        $zombie_players = $this->getGlobalVariable('zombie_players', true);
-        if (!in_array(strval($active_player), $zombie_players)) {
-            $zombie_players[] = strval($active_player);
-            $this->bga->notify->all('addZombie', '', ['zombies' => $zombie_players]);
-        }
-        $this->setGlobalVariable('zombie_players', $zombie_players);
+        $this->addZombiePlayer($active_player);
     	$statename = $state['name'];
     	
         if ($state['type'] === "activeplayer") {
             switch ($statename) {
-                case 'characterSelection':
-                    $player_names_and_colors = $this->getGlobalVariable('player_names_and_colors', true);
-                    $player_names_and_colors[$active_player]['color'] = '#' . $this->getPlayerColorById($active_player);
-                    $player_names_and_colors[$active_player]['character'] = '0';
-                    $this->setGlobalVariable('player_names_and_colors', $player_names_and_colors);
-                    $this->gamestate->nextState("zombiePass");
-                    break;
-
                 case 'drawAssets':
                     if ($this->getGlobalVariable('climbing_card_info', true)) {
                         $this->gamestate->nextState("zombiePassClimb");
@@ -6626,6 +6613,16 @@ class Game extends \Bga\GameFramework\Table
         }
 
         throw new \Bga\GameFramework\VisibleSystemException( "Zombie mode not supported at this game state: ".$statename );
+    }
+
+    // Records a player as a zombie: called by zombieTurn (states in states.inc.php) and by the State classes' zombie() (P2.1)
+    public function addZombiePlayer(int $playerId): void {
+        $zombie_players = $this->getGlobalVariable('zombie_players', true);
+        if (!in_array(strval($playerId), $zombie_players)) {
+            $zombie_players[] = strval($playerId);
+            $this->bga->notify->all('addZombie', '', ['zombies' => $zombie_players]);
+        }
+        $this->setGlobalVariable('zombie_players', $zombie_players);
     }
     
 ///////////////////////////////////////////////////////////////////////////////////:
