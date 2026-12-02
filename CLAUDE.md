@@ -17,7 +17,7 @@ This repo is the Board Game Arena (BGA) Studio implementation (game name `firsta
 | `modules/php/Game.php` | Server game logic (`Bga\Games\FirstAscent\Game extends Table`): setup, `getAllDatas`, state `st*`/`arg*` functions, game actions. ~6.5k lines, 351 KB. **Second largest.** |
 | `modules/utils.js` | Client helper class (`bgagame.utils`): animations, selectables, z-index handling. Loaded by `firstascent.js`. 220 KB. |
 | `modules/php/UtilTrait.php` | `UtilTrait` (namespace `Bga\Games\FirstAscent`), shared server helpers, used by `Game` and loaded by the framework's autoload. |
-| `firstascent.action.php` | Deleted in P1.10: every action is autowired in `modules/php/Game.php`. Studio's game server still runs an old copy, as far as its trace line shows (U17, `MIGRATION_PLAN.md`). |
+| `firstascent.action.php` | Deleted in P1.10: every action is autowired in `modules/php/Game.php`. It is gone from Studio's game server too (U17, `MIGRATION_PLAN.md`). |
 | `states.inc.php` | State machine (~30 states, `gameSetup` → … → `gameEnd`). |
 | `material.inc.php` | Static game data: cards, pitches, tokens, characters (data only, 167 KB). |
 | `firstascent_firstascent.tpl`, `firstascent.view.php` | HTML layout template (legacy). |

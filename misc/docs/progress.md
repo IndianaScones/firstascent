@@ -2,6 +2,498 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-12-01 (P1.10, Delete action.php; remove dead entries: done)
+
+P1.10, session 2 of 2: **the two code commits are made, U17 is settled by three Studio probes, and phase P1 is done.** Session 1 (the "in progress" entry below) left its change in this desktop's working tree, uncommitted and unstaged. This session edited no code: it applied the two reviewed diffs to the index one at a time, checked each staged diff with `cmp` against the diff it came from, and committed each with its approved message. The working tree was never touched; after commit 2 it equals HEAD. **There is no playtest in this session:** the final code was played on Studio in session 1 (list v1, 2026-12-01, table 1015063, as expected), and Studio's workspace already holds it (three files deployed, `firstascent.action.php` deleted); the smoke and the playtest are in session 1's entry, and are not repeated here. **Between the two sessions Jonathan ran three Studio-only probes (A, B and C) that changed nothing in the repo; they settled U17, and they correct session 1's reading of stop B** (below). Nothing was deployed by this session, nothing is on Production. When this entry was written `origin/main` was still at `bf90c58`; the push of the three commits follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §5. **Machine:** desktop, as session 1. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
+
+**Line numbers in this entry** are cited at the final code commit `ed40f16` unless a version is given. Sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline.
+
+**State at the end of the session**
+- **HEAD:** `ed40f1604be96e65fce659d1d2aa8273de060bb4` (commit 2), parent `ce79cf167059b2854dc4a7bc93d1ec44cec85e25` (commit 1), then `bf90c587d347511c1ec321ac740cdb24d12f9565` (session 1's `docs:` commit), then `f85c453`. The `docs:` commit that holds this entry goes on top of `ed40f16`. Commit 1 is dated 2026-12-01 22:24:35 -0600, commit 2 22:24:42 -0600.
+- **Working tree and index:** `git status --short` is empty and nothing is staged. The code files at HEAD (and in the working tree, which was never touched):
+
+  | File | Blob | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `672c55bafb19d7b4145bc919b324bdab1a6ff1be` | 362,106 | 6,672 | 6,673 |
+  | `states.inc.php` | `d9b258d01626a9530ce35853a49fa194f5423943` | 15,746 | 324 | 324 |
+  | `firstascent.js` | `31265c752a3f55fcd6d93495ed5efffcca58f2ef` | 738,939 | 13,481 | 13,482 |
+  | `firstascent.action.php` | gone (`git ls-tree HEAD -- firstascent.action.php` prints nothing; not in the working tree) | | | |
+
+  `modules/php/UtilTrait.php` (`881d21a56b04444f26d0b6a342f6826c39c051f7`), `modules/utils.js` (`8a0a442d06ef3208228a803a269d853ee3b52a87`), `firstascent.view.php` (`4f9b6d67bce038582efcd1e2878b15ec332d217c`) and `firstascent_firstascent.tpl` (`9a837cf77cfad5e6361bc5740a5429370ddb918d`) are unchanged. `dbmodel.sql` is LF (0 CR bytes), 2,130 bytes, never touched.
+- **The stash** is as it was found: `stash@{0}: On main: superseded by handoff` (the only entry). Not touched.
+- **Files outside the repo** (`D:\Documents\BGA Studio\`): `p1-10-staged-1.diff` (41 lines, 1,165 bytes) and `p1-10-staged-2.diff` (197 lines, 12,532 bytes), the staged diffs of the two commits (each identical to its reviewed diff); `p1-10-s2\p1-10-all-check.diff` (238 lines, 13,697 bytes, identical to `p1-10-all.diff`), `p1-10-s2\methcount.php` (the tokenizer counter: method calls after `->`, `?->` and `::`), `p1-10-s2\c1-msg-body.txt` and `c2-msg-body.txt` (the commits' messages as read back from the objects), `p1-10-s2\message-1.txt` (Jonathan's prompt, as quoted below), `p1-10-s2\entry-done.md` and the edit script `p1-10-s2\p1-10-docs-closing.php`; `p1-10-docs-closing.diff` and `p1-10-docs-closing-msg.txt`, the docs diff and message of this entry. Session 1's files (the reviewed diffs, messages, smoke and playtest lists and results, the harness) are as its entry lists them. The probe files and records are in `p1-10-u17\` (below).
+- **The laptop's working tree** still holds P1.9a session 1's change, uncommitted (see "Still open").
+
+**Start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD was `bf90c587d347511c1ec321ac740cdb24d12f9565` (`docs: P1.10 session 1 (action.php deleted and dead entries removed in the working tree; smoke and playtest v1 results; U17 outcome (ii))`), parent `f85c45325fc6146a4e330ac0b57ba9c94d1c3dea`, **level with `origin/main`** (`bf90c587…`). Nothing staged. `git status --short` showed exactly ` D firstascent.action.php`, ` M firstascent.js`, ` M modules/php/Game.php`, ` M states.inc.php`, and nothing else (so the stray copy of probe A, below, was gone). `core.autocrlf` `true`.
+- Working-tree blobs (`git hash-object`), as the prompt gave them: `Game.php` `672c55ba…`, `states.inc.php` `d9b258d0…`, `firstascent.js` `31265c75…`; `UtilTrait.php` `881d21a5…`, `utils.js` `8a0a442d…`, `firstascent.view.php` `4f9b6d67…` and `firstascent_firstascent.tpl` `9a837cf7…` unchanged. `dbmodel.sql`: LF (0 CR bytes), 2,130 bytes.
+- `git stash list`: one entry, `stash@{0}: On main: superseded by handoff`.
+- The reviewed files in `D:\Documents\BGA Studio\` (SHA-256), all as the prompt gave them: `p1-10-delete.diff` `a65036d3…` (41 lines, 1,165 bytes), `p1-10-entries.diff` `f186f930…` (197; 12,532), `p1-10-all.diff` `2bcc77f1…` (238; 13,697), `p1-10-msg-1-v2.txt` `92fbd44e…` (18; 974), `p1-10-msg-2.txt` `a8a18713…` (32; 1,916).
+- **The probe records** in `D:\Documents\BGA Studio\p1-10-u17\`: `p1-10-u17-probe-setup.md` (probe A: 9,618 bytes, 127 newlines, SHA-256 `bafd747bb08f4e7590a64df5cf49a51f1fe7b857fccb2abb97da9d640bdc8f19`), `p1-10-u17-probe-b-setup.md` (probe B: 11,324 bytes, 166 newlines, `b5d3e097e7a3a34c32a555f8e9de0dd9c4a1565f55472f3da95d53b1b4b96a2b`) and `p1-10-u17-probe-c-setup.md` (probe C: 16,075 bytes, 183 newlines, `b6191e8b7a33177f3155c8d7519f0628a16e4d25c93589ee2f3a2bb5a24d0a0d`). Probe C's record gives its two files and their hashes, and they match the files: `c\UtilTrait.php` 81,776 bytes (1,639 newlines), SHA-256 `d239236f25f0489817e72870fc259371504a00632bc16d22c9d30b6811b85b2d`; `c\restore\UtilTrait.php` 79,738 bytes (1,594 newlines), `4429b835c0edf83c869d6b7869e630030ba40b0968501afac5fa93fc98699a1d`, which equals `c\studio\UtilTrait.php` (Jonathan's download of Studio's copy before the probe). I also re-hashed probe A's file (`8897141b…7589`), probe B's (`09724361…55e4`) and the recovery copy (`be6c3f6d…8471`): all as their records give them.
+- **The two commit messages** (`p1-10-msg-1-v2.txt`, `p1-10-msg-2.txt`) were read: neither says the game server keeps `firstascent.action.php`, and neither says U17(b) failed. Commit 1's message says "whether a file deleted from Studio's workspace also leaves the game server, is U17 (MIGRATION_PLAN.md); P1.10's smoke and playtest check it on Studio, and progress.md records the result", which still holds, so no new message version was needed.
+- Report: everything matched, so the session went on to the commits without waiting.
+
+**The two code commits** (the method of P1.4 to P1.9b: the code files change only through the index)
+
+| # | Commit | Subject | Diff and message | Staged diff | `--stat` |
+|---|---|---|---|---|---|
+| 1 | `ce79cf167059b2854dc4a7bc93d1ec44cec85e25` | `struct: delete firstascent.action.php, now that every action is autowired (P1.10)` | `p1-10-delete.diff`, `p1-10-msg-1-v2.txt` | `p1-10-staged-1.diff`, 1,165 bytes, `cmp` **identical** | 1 file, 35 deletions (`firstascent.action.php`) |
+| 2 | `ed40f1604be96e65fce659d1d2aa8273de060bb4` | `struct: remove dead possible actions, the unreachable testEnd state and a duplicate case label (P1.10)` | `p1-10-entries.diff`, `p1-10-msg-2.txt` | `p1-10-staged-2.diff`, 12,532 bytes, `cmp` **identical** | 3 files, 20 insertions, 31 deletions (`firstascent.js` 1/1, `Game.php` 0/2, `states.inc.php` 19/28) |
+
+- For each: `git apply --cached --check` and `git apply --cached` both exited 0, with **no whitespace warning** (so state 10's trailing space was not touched, as the prompt expected); `git diff --cached --output=<staged diff file>`; `cmp` against the reviewed diff (exit 0); `git commit -F <message>`; the HEAD blobs and `git show --stat HEAD` checked; `git status --short` after each. After commit 1, exactly ` M firstascent.js`, ` M modules/php/Game.php` and ` M states.inc.php` (the working tree held commit 2's versions); after commit 2, nothing.
+- HEAD blobs after commit 1: `Game.php` `257c495e11387648b0fcb3642fde79fcea087c1f`, `states.inc.php` `f923cc36e3051e83d2cf63936a688953d03711ea`, `firstascent.js` `fb23ae2a09946c2ab12bca118a948a104c9b4c3b`, and no `firstascent.action.php`. After commit 2: `672c55ba…`, `d9b258d0…`, `31265c75…` (the table above). `UtilTrait.php`, `utils.js`, `firstascent.view.php` and `firstascent_firstascent.tpl` as at the start throughout. All as the prompt's table gave them.
+- Each commit's message, read back with `git cat-file commit` (the text after the first blank line), is byte-identical to `p1-10-msg-1-v2.txt` and `p1-10-msg-2.txt` (`cmp`, exit 0).
+- **The checks after commit 2** (the prompt's §3.2), all as expected:
+  - `git status --short` empty; `dbmodel.sql` LF (0 CR bytes), 2,130 bytes; `firstascent.action.php` in neither the working tree nor HEAD.
+  - CRLF bytes / newlines, each file pure CRLF (no lone LF, no lone CR; CR count equals newline count): `Game.php` 362,106 / 6,672; `states.inc.php` 15,746 / 324; `firstascent.js` 738,939 / 13,481. These are the sizes Jonathan read on Studio in session 1.
+  - `php -l` (PHP 8.4.28): no syntax errors in `Game.php`, `UtilTrait.php`, `states.inc.php`. `php misc/tests/technique_matching.php modules/php/Game.php`: all checks passed.
+  - `states.inc.php` loaded in PHP (with a stub `clienttranslate`): 29 states, 87 `possibleactions` entries, no state 97; `testEnd` occurs in none of `states.inc.php`, `Game.php`, `UtilTrait.php`, `firstascent.js` (0 each).
+  - Tokenizer counts (`p1-10-s2\methcount.php`, `token_get_all`, a method call counted when the name follows `->`, `?->` or `::` and is followed by `(`; `p1-10-harness\tokcount.php` counts any call, so it was not reused): `Game.php` `checkAction` 0, `getActivePlayerName` 3, `getPlayerNameById` 66, `getActivePlayerId` 31, `checkPossibleAction` 0; `UtilTrait.php` 0 / 0 / 1 / 4 / 0. In `firstascent.js`: `this.checkAction(` 2, `performAction(` 26, `ajaxcall(` 0, and `firstascent.js:3037` is `if (this.checkAction('actConfirmCharacter')) {`.
+  - `git diff --output=…\p1-10-s2\p1-10-all-check.diff bf90c58 HEAD -- firstascent.action.php firstascent.js modules/php/Game.php states.inc.php`: `cmp` against `p1-10-all.diff`: **identical** (13,697 bytes).
+  - The chain: `git rev-parse HEAD~1 HEAD~2` gave `ce79cf16…` (commit 1), then `bf90c587…`.
+  - `git log --stat -2` showed exactly the two commits above with those stats.
+
+**No playtest in this session.** Studio's workspace already holds the final code: three files deployed in session 1's G1 (`Game.php` 362,106 bytes and 6,673 lines; `states.inc.php` 15,746 bytes and 324 lines; `firstascent.js` 738,939 bytes and 13,482 lines), and `firstascent.action.php` deleted from the workspace. The smoke (tables 1011653, 1014653) and the playtest (list v1, table 1015063) are in session 1's entry. After them, Studio's workspace changed only for the U17 probes (below): probe A's and probe B's `firstascent.action.php`, each uploaded and then deleted; unchanged files uploaded again; and probe C's `UtilTrait.php`, put back afterwards. It again holds the final code.
+
+**The U17 probes** (A, B and C, played by Jonathan between the two sessions on 2026-12-01; each setup was written by a Sonnet 5.5 session, per its record, and the records are in `D:\Documents\BGA Studio\p1-10-u17\`; none changed anything in the repo, apart from the one deletion in "The stray copy"). Why they were needed: session 1's stop B read "U17(b) failed" from the trace line "Complete reinitialization of board game" still being written after `firstascent.action.php` was deleted from the workspace. That rested on the line coming from our file, and the text is BGA's template text, so a framework default could write it [inferred; session 1 said so as a weakness]. The probes test that. **The log lines below, here and in the quoted messages, are copied as Jonathan reported them, except that his IP address is replaced with `[ip]`, as in session 1's entry; the log's times look like UTC+1** (probe A's 04:13 on 02/12 would be 21:13 CT on 2026-12-01, and the probe file was written at 21:10 [inferred]).
+
+*Probe A: a `firstascent.action.php` whose trace text is changed* (`p1-10-u17-probe-setup.md`)
+- **The file:** `D:\Documents\BGA Studio\p1-10-u17\firstascent.action.php`, **1,015 bytes**, 35 newlines (and 35 CR: pure CRLF), 35 editor lines, SHA-256 `8897141ba35aefe64b0df98d8bd90d2c62d3cd94452efb52b7b1e431b1227589`, `php -l` clean. It is HEAD's `firstascent.action.php` (blob `f1ed9ec`, 961 bytes at HEAD in LF, 996 in the CRLF working copy) with one change, line 30: `self::trace( "Complete reinitialization of board game" );` became `self::trace( "U17 probe A: firstascent.action.php re-uploaded 2026-12-01" );`. The diff against HEAD (both sides LF) is one changed line; the record saves it as `p1-10-u17-probe.diff` (413 bytes).
+- **The plan:** upload it to the workspace root and launch a new table; then delete it from the workspace, upload one unchanged file, and launch another table.
+- **Jonathan's results** (quoted in probe B's message below): no red banner; after the upload the workspace copy was 1,015 bytes and 35 lines, as the record gave. With the probe file uploaded, the table's log: `02/12 04:13:38 [info] [T1013173] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0`. After deleting `firstascent.action.php` and redeploying `states.inc.php`: `02/12 04:18:10 [info] [T1015173] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0`. **The probe's text never appeared.** Jonathan's two readings, neither verified: (1) the line doesn't come from our file at all [inferred, the more likely]; (2) uploads of `firstascent.action.php` don't reach the game server.
+
+*Probe B: a `firstascent.action.php` whose view doesn't exist* (`p1-10-u17-probe-b-setup.md`)
+- **Why:** a view name that doesn't exist has an effect that can't come from anywhere else: if the framework used our `__default` for the page, the table page would fail.
+- **The file:** `D:\Documents\BGA Studio\p1-10-u17\b\firstascent.action.php`, **1,007 bytes**, 35 newlines (35 CR, pure CRLF), 35 editor lines, SHA-256 `097243611bc43552ddcce00e234079a8145bf8effc5adf1f180b06da7cf055e4`, `php -l` clean. HEAD's file with two changes, lines 29 and 30: `"firstascent_firstascent"` became `"u17_probe_b_missing_view"` and the trace text became `U17 probe B: missing view, re-uploaded 2026-12-01`. The diff against HEAD (both sides LF) is exactly those two lines (`b\p1-10-u17-probe-b.diff`, 473 bytes). **The recovery copy** (`good\firstascent.action.php`, HEAD's file unchanged in CRLF, 996 bytes, 35 newlines, SHA-256 `be6c3f6d1bfc8e6abf97f117c4eb5791eadb03a4f675ed2782c16a3f2de38471`; its LF copy is byte-identical to HEAD's blob `f1ed9ec`) was to be uploaded only if tables stopped launching; they didn't, so it was not uploaded [inferred from the reports].
+- **Jonathan's results** (quoted in probe C's message below), after uploading probe B (1,007 bytes and 35 lines in the workspace): a new table launches, a search for `probe` finds nothing, and the line is the old one: `02/12 04:44:40 [info] [T1010373] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0`. Then, after deleting the file from the workspace and uploading one unchanged file (no red banner): the table still launches, no hit on `probe`, and the line is still `02/12 04:48:23 [info] [T1013373] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0`. **A missing view changed nothing, and the probe's trace text never appeared.** Probe B alone could not tell Jonathan's two readings apart (under reading 2 an old copy with a valid view would run either way), so probe C looked at the game server's files directly.
+- **The stray copy** (probe B's record). Its start check found ` M firstascent.action.php` instead of ` D`: `D:\Documents\BGA Studio\firstascent\firstascent.action.php`, **1,015 bytes**, SHA-256 `8897141ba35aefe64b0df98d8bd90d2c62d3cd94452efb52b7b1e431b1227589` (byte-identical to probe A), `git hash-object` `bffbfc4f1e0c61330e2e44f950901f438cb68bcc`, modified 2026-12-01 21:10:04, `git diff` against HEAD one changed line (line 30, probe A's trace text). **Cause:** Jonathan's upload step, in his words: "I placed it in the repo folder and then synced it to remote through WinSCP" (his reply, quoted below). Probe C's message asked for the cause to be written as [inferred]; it was drafted before the design discussion saw that reply, and the reply stands. The setup session did not write it (it wrote only inside `p1-10-u17\`). Jonathan's correction: session 2 could not have committed it, since its start check expects ` D firstascent.action.php` and stops on anything else, and its commit 1 stages the deletion from `p1-10-delete.diff`, not from the working tree. **Deleted** by the setup session with a plain file delete (`Remove-Item`, not `git rm`), after re-checking the SHA-256, under Jonathan's addition to the grant. `git status --short` after it was ` D firstascent.action.php`, ` M firstascent.js`, ` M modules/php/Game.php`, ` M states.inc.php`, nothing staged: session 1's four lines again, and this session's start check found exactly them.
+
+*Probe C: which files exist on the game server* (`p1-10-u17-probe-c-setup.md`)
+- **The file:** `D:\Documents\BGA Studio\p1-10-u17\c\UtilTrait.php`, a Studio-only copy of `modules/php/UtilTrait.php`: **81,776 bytes**, 1,639 newlines (1,639 CR, pure CRLF), no final newline (as HEAD's), 1,640 editor lines, SHA-256 `d239236f25f0489817e72870fc259371504a00632bc16d22c9d30b6811b85b2d`, `php -l` clean. HEAD's file (blob `881d21a`) plus one new public method, `debug_u17FileCheck()`, right after `debug_frameworkCheck()`; the diff (both sides LF, `c\p1-10-u17-probe-c.diff`, one hunk `@@ -1328,6 +1328,51 @@`) has only added lines, 45 of them (1,639 − 1,594). **Never committed:** it exists only on Studio during the probe and in `p1-10-u17\c\`. The method has the same `#[\Bga\GameFramework\Actions\Debug(reload: true)]` attribute and Studio-only guard as `debug_frameworkCheck`, finds the game folder as that function does (the folder holding `gameinfos.inc.php`, walking up from the class's file), and calls `is_file()` for `firstascent.action.php`, `firstascent.game.php`, `modules/utils.php`, `states.inc.php`, `firstascent.view.php`, `firstascent_firstascent.tpl`, `modules/php/Game.php` and `modules/php/UtilTrait.php`, and `class_exists('action_firstascent', false)` (no autoload); it sends one `log_only` line and writes nothing. The setup session's tokenizer check found every one of HEAD's 62 methods unchanged in probe C (63 in all) and only the calls the prompt allows in the new one.
+- **The restore copy:** `c\restore\UtilTrait.php`, HEAD's file unchanged in CRLF, **79,738 bytes**, 1,594 newlines, 1,595 editor lines, SHA-256 `4429b835c0edf83c869d6b7869e630030ba40b0968501afac5fa93fc98699a1d`; its LF copy is byte-identical to HEAD's file and `git hash-object` gives `881d21a56b04444f26d0b6a342f6826c39c051f7`.
+- **Studio's `UtilTrait.php` before the probe:** Jonathan's download, `c\studio\UtilTrait.php`: 79,738 bytes, 1,594 newlines (pure CRLF), no final newline, 1,595 editor lines, SHA-256 `4429b835…9a1d`, the same as the restore copy. LF-normalised, `git hash-object` gives `881d21a56b04444f26d0b6a342f6826c39c051f7`, **HEAD's blob**: Studio's copy had the committed content, and only its timestamp differed [inferred, from the hash]. Read-only; not changed.
+- **Jonathan's results** (his message to this session, §1): after deleting `firstascent.action.php` from the workspace (probe B's step 3) and uploading other files since, he uploaded probe C: no red banner, and the workspace copy was 81,776 bytes and 1,640 lines (as the record gave). On a new table `u17FileCheck` gave:
+
+  > U17 probe C: game folder /var/tournoi/release/games/firstascent/999999-9999; is_file: firstascent.action.php=no, firstascent.game.php=no, modules/utils.php=no, states.inc.php=yes, firstascent.view.php=yes, firstascent_firstascent.tpl=yes, modules/php/Game.php=yes, modules/php/UtilTrait.php=yes; class_exists(action_firstascent, no autoload): no
+
+  **Studio's `UtilTrait.php` after the probe:** he uploaded `c\restore\UtilTrait.php`: 79,738 bytes and 1,595 lines in the workspace, no red banner. Studio's `UtilTrait.php` is again the committed one (the same bytes as the download before the probe).
+- **The log line, checked against the code:** the line has exactly the shape `debug_u17FileCheck`'s `log_only` string gives (the record's "log line to expect"), with eight `is_file` results and the `class_exists` result.
+
+*The readings* (the design discussion's, each checked against the three records and the repo; where a check disagrees or adds something it says so)
+1. **U17(b) passes on Studio: agrees, with two corrections.** The game folder holds no `firstascent.action.php`, no `firstascent.game.php` and no `modules/utils.php`, and holds `states.inc.php`, `firstascent.view.php`, `firstascent_firstascent.tpl`, `modules/php/Game.php` and `modules/php/UtilTrait.php`. **(a)** The prompt says "four control files"; the line shows **five** (`yes` for five paths: `states.inc.php`, `firstascent.view.php`, `firstascent_firstascent.tpl`, `modules/php/Game.php`, `modules/php/UtilTrait.php`), and the record lists eight paths in all (three expected absent, five controls). The check looked in the right folder, as the prompt says. **(b)** The prompt says `firstascent.game.php` and `modules/utils.php` were deleted from the workspace "in P1.1 (2026-10-31)"; the record is **P1.2's deploy 1** (2026-10-31; this log, "2026-11-02 (P1.2: done)", "Deploy 1": "the root `firstascent.game.php` and `modules/utils.php` deleted on Studio"). That was **before** the workspace/game-server split of 2026-11-25 (`BGA_PITFALLS.md`, "Studio file hygiene"), so those two absences are weaker evidence for how a deletion reaches the game server today [inferred]; **`firstascent.action.php`'s absence is the post-split evidence.** The deletion happened in probe B's step 3 (2026-12-01), and uploads followed: the unchanged file of that step, then (per the prompt, "other files uploaded since") probe C. Which upload took the file off the game server is not shown: it may be probe C's own [inferred].
+2. **A deletion needs a later upload to take effect: not shown either way, and the probes never tested it.** In every probe an upload followed the deletion: probe A's `states.inc.php`, probe B's unchanged file. Session 1's table 1014653 (the deletion with no upload) wrote the trace line, which says nothing about the file if the line comes from the framework [inferred, reading 4]. Whether a deletion with no later upload reaches the game server: **not known**. The folder name (`/var/tournoi/release/games/firstascent/999999-9999`) suggests the server folder is a build made from the bundle [inferred]; it does not show when it is rebuilt.
+3. **U17(a) is answered: agrees.** The game runs with no `firstascent.action.php` on the game server while the legacy view is still in use (`firstascent.view.php` and the `.tpl` are on the game server in probe C's line). Probe C's table launched, and the debug call ran with the file absent. **Two things not shown:** whether probe C's table page load wrote the old trace line (Jonathan's report, as quoted in the prompt, gives only the probe line, so UNVERIFIED); and `class_exists(action_firstascent, no autoload)=no` is the class not loaded in the debug call's own request, which proves nothing about other requests (the record says so). Since `is_file` says `no`, the class cannot be loaded from the file.
+4. **The trace line comes from the framework, not from our file: [inferred], agrees, with one clause the records do not show.** Probe A's text never appeared with the file uploaded, and probe B's missing view had no effect on the page. Probe C shows that an upload does reach the game server (its debug function ran), so by the same path probe A's and B's files should have reached it too [inferred]; had `action.php` been the source of the line, its changed text or view would have shown. That is the evidence. **The prompt's third clause, "the old line was still written once the file was gone", is only partly shown:** probe C shows the file absent from the game server at probe C's time, but probe A's and B's step-3 tables (T1015173, T1013373) were launched before it, and the records do not show whether the file was already gone from the game server then (probe C's own upload may be what rebuilt the bundle) [inferred]. Whether probe C's table wrote the line is not reported (UNVERIFIED). So the line is not shown to be written with the file gone, only to be insensitive to the file's contents. UNVERIFIED: where the framework writes the line.
+5. **Session 1's stop-B reading was wrong: agrees.** "U17(b) failed" (session 1's entry; the plan's U17 row; `CLAUDE.md`'s row; `BGA_PITFALLS.md`) rested on the line coming from our file. It does not, so the line says nothing about whether the file was on the game server. Session 1's entry stays as it is, as history; this entry corrects it; the plan's U17 row, P1.10's U17 note and P6.2's note, `CLAUDE.md`'s row and `BGA_PITFALLS.md`'s two sentences are corrected in the closing docs.
+6. **P6.2's risk is gone: agrees.** The risk was that the old `__default` still names the legacy view on the game server. Nothing of `action.php` is on the game server (probe C), and an uploaded `action.php` with a non-existent view changed nothing (probe B), so P6.2's replacement of `.view.php` and `.tpl` has nothing to wait for from U17 [inferred for P6.2's effect on Studio, which no probe tested].
+7. **Production is not shown: agrees.** All three probes ran on Studio. How a Production build handles files deleted from the workspace is not known: for P7.4. P7.4's file-set check can use a Studio-only `is_file()` debug function like probe C's, but not on Production (U16).
+8. **The stray copy: agrees, except its cause** (above). Message 1 gives the cause as [inferred]; Jonathan's reply after probe B's start check states it (his upload step). Deleted; the working tree was as session 1 left it.
+
+**What the three probes changed:** U17(b) passes on Studio, U17(a) is answered, and the trace line "Complete reinitialization of board game" is not evidence about `firstascent.action.php`.
+
+**"Done when"** ("no action file exists, and a new table launches and passes S-smoke"):
+- **No action file exists:** in the repo (commit 1: `ce79cf1`; `git ls-tree HEAD -- firstascent.action.php` prints nothing), in Studio's workspace (session 1's G1; probe B's step 3 again), and **on Studio's game server** (probe C's `is_file`: `no`).
+- **A new table launches and passes S-smoke:** session 1's (table 1014653 launched and passed S1 on commit 1's build; table 1015063 on the final code, the playtest, as expected). **Probe C's table also launched and ran with the file absent from the game server.**
+
+**The rules check:** nothing in this session touched rules logic; session 1's check stands.
+
+**`TODO.md`:** nothing new found this session, so it is not changed. (The two readings the prompt got slightly wrong are in the readings above, not findings of the game.)
+
+**Closed**
+- **B3's third point** (a client could call `confirmPortaledge` directly in about a dozen states) **and B6** (the dead entries, state 97, the duplicate `case 10:`): by commit 2 (`ed40f16`).
+- **U17, on Studio:** U17(b) passes and U17(a) is answered (above). Session 1's "U17(b) failed" is corrected here; its entry stays as it is.
+- **P1.10's scope.** With it, **phase P1 is done.**
+
+**Still open**
+- **How a Production build handles files deleted from the workspace:** not known, for P7.4.
+- **Whether a deletion reaches Studio's game server with no later upload:** not known (the probes always had an upload after the deletion).
+- **Where the trace line "Complete reinitialization of board game" comes from:** the framework [inferred], not shown.
+- **Whether autowiring refuses undeclared arguments** (F3): UNVERIFIED.
+- **A `jesus_piece` that is present, through `?string`** (F2): UNVERIFIED.
+- **What the steal's entry receives for an empty `tucked_card_type`:** UNVERIFIED.
+- **That an empty list arrives as an absent key:** UNVERIFIED.
+- **What triggers the same-state re-entry:** UNVERIFIED, for D5.
+- **The three state-50 findings** (`TODO.md`, Server bugs) **and the Bomber Anchor log-order finding** (`TODO.md`, Client bugs), for P5.10.
+- **In `TODO.md` with no step assigned:** the phantom card in `#deck_draw_1`, the missing log line naming the drawn climbing card, setup's `checkAction('drawAsset', true)` (`firstascent.js:1202`), and the `closePopup` `TypeError` (a P5.1 candidate).
+- **The `notifwindow` page** (served by the old `__default`, which is now gone from the game server): untested, UNVERIFIED.
+- **Whether probe C's table wrote the trace line:** not reported (UNVERIFIED).
+- **The laptop's working tree** still holds P1.9a session 1's change, uncommitted. It must be discarded before the next pull there, since those commits supersede it.
+
+**What's next:** P2.1, `characterSelection` (2) and `nextCharacterSelect` (3) as State classes (`MIGRATION_PLAN.md`, "Phase P2"), or whichever step Jonathan names.
+
+**Jonathan's messages to this session, quoted in full** (his messages only; the start-check, commit and docs reports are mine and are not quoted). Message 1 is this session's prompt. The probe messages come after it: they were written between the sessions, for the three probe setups, and the records quote them.
+
+*Message 1 (this session's prompt):*
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio\.
+>
+> # P1.10, session 2 of 2: the two code commits and the closing docs
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`.
+>
+> This session closes **P1.10, "Delete `action.php`; remove dead entries"**, and with it phase P1. Session 1 left the whole change in this desktop's working tree, uncommitted and unstaged. Its record is the `progress.md` entry "2026-12-01 (P1.10, Delete action.php; remove dead entries: in progress, session 1)": read that entry first, especially "What session 2 does". Studio already holds the final code, and I played it there in session 1 (list v1, table 1015063), so **there is no playtest in this session**.
+>
+> **U17 was settled after session 1, by three Studio-only probes** that changed nothing in the repo. Their setup records are in `D:\Documents\BGA Studio\p1-10-u17\`: `p1-10-u17-probe-setup.md` (probe A), `p1-10-u17-probe-b-setup.md` (probe B) and `p1-10-u17-probe-c-setup.md` (probe C). Each quotes the message that set it up, and probes B's and C's messages quote my results for A and B. Read all three. In short:
+> - **Probe A** (a `firstascent.action.php` whose trace text was changed) and **probe B** (one whose view name doesn't exist) changed nothing visible: tables launched, and the log kept the old line, "Complete reinitialization of board game 0".
+> - **Probe C** (a Studio-only copy of `modules/php/UtilTrait.php` with one extra debug function, `debug_u17FileCheck`, that checks `is_file()` on the game server; never committed) gave this line, after `firstascent.action.php` had been deleted from the workspace (probe B's step 3) and other files uploaded since. My report: no red banner; probe C was 81,776 bytes and 1,640 lines in the workspace; the line:
+>
+>   > U17 probe C: game folder /var/tournoi/release/games/firstascent/999999-9999; is_file: firstascent.action.php=no, firstascent.game.php=no, modules/utils.php=no, states.inc.php=yes, firstascent.view.php=yes, firstascent_firstascent.tpl=yes, modules/php/Game.php=yes, modules/php/UtilTrait.php=yes; class_exists(action_firstascent, no autoload): no
+>
+>   Afterwards I uploaded `p1-10-u17\c\restore\UtilTrait.php`: 79,738 bytes and 1,595 lines in the workspace, no red banner. Studio's `UtilTrait.php` is again the committed one. The copy I downloaded before the probe (`c\studio\UtilTrait.php`) already had the committed content (`881d21a`); only its timestamp differed.
+>
+> **The readings for the docs** (mine, from the design discussion; check each against the records):
+> - **U17(b) passes on Studio:** a file deleted from the workspace leaves the game server, at least once a later upload rebuilds the bundle. `firstascent.action.php` is gone, and so are `firstascent.game.php` and `modules/utils.php`, deleted from the workspace in P1.1 (2026-10-31). The four control files are present, so the check looked in the right folder. Whether a deletion takes effect with no later upload: not known. The folder name suggests the server folder is a build made from the bundle **[inferred]**.
+> - **U17(a) is answered:** the game runs with no `firstascent.action.php` on the game server while the legacy view is still in use. Probe C's table launched and ran the debug call with the file absent.
+> - **The trace line comes from the framework, not from our file [inferred]:** probe A's text never appeared, probe B's missing view had no effect, and the old line was still written once the file was gone.
+> - **So session 1's reading of stop B was wrong:** "U17(b) failed" rested on the trace line coming from the file. Session 1's entry stays as it is, as history; the plan, `CLAUDE.md` and `BGA_PITFALLS.md` are corrected (§4).
+> - **P6.2's risk is gone** (nothing of `action.php` names the legacy view on the server). **Production is not shown:** how a Production build handles deleted files is still not known, for P7.4.
+> - **The stray copy:** during probe A, a copy of probe A's file appeared in the repo's working tree (cause [inferred]: a WinSCP sync into the repo folder). Probe B's session deleted it with a plain file delete, after which `git status --short` was again session 1's four lines (probe B's record).
+>
+> **This session edits no code.** It makes the two code commits from the two diffs I reviewed and writes the closing docs. The code files change only in the index, through `git apply --cached` (§3). The working tree is never touched.
+>
+> Docs this session may edit (§4):
+> - `misc/docs/progress.md`: a new "done" entry at the top. Session 1's entry stays as it is.
+> - `misc/docs/MIGRATION_PLAN.md`: the "P1.10 status" line and its U17 note, the three "(commit 2, session 2)" placeholders, and the U17 notes listed in §4. Nothing else.
+> - `misc/docs/BGA_PITFALLS.md`: "Studio file hygiene", the two places listed in §4. Nothing else.
+> - `CLAUDE.md`: the `firstascent.action.php` row of the file map. Nothing else.
+> - `misc/docs/TODO.md`: only if this session finds something new. Otherwise don't touch it.
+>
+> Files outside the repo go in `D:\Documents\BGA Studio\`, with names starting `p1-10-`. Scripts and scratch files go in `D:\Documents\BGA Studio\p1-10-s2\`.
+>
+> **Git:**
+> - The two code commits are made by the method in §3, as soon as the start check passes.
+> - The `docs:` commit is made on my "commit docs", staged by explicit path. The push of all three commits follows it in the same step, under the checks in §5.
+> - Never `git add` a code file, never `git commit -a`, never `git rm`, and don't touch the stash (no `pop`, `apply` or `drop`).
+>
+> No deploy, and nothing on the BGA Production site. No installs without my confirmation. Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** Sonnet 5.5, High.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is true). `dbmodel.sql` is LF in the working copy: never check it out, restore it, reset it or switch branches.
+> - Edit docs by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred].
+>
+> ## 2. Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `bf90c587d347511c1ec321ac740cdb24d12f9565` (`docs: P1.10 session 1 (action.php deleted and dead entries removed in the working tree; smoke and playtest v1 results; U17 outcome (ii))`), with parent `f85c45325fc6146a4e330ac0b57ba9c94d1c3dea`, level with `origin/main`. Report whether it is level.
+> - Nothing staged. `git status --short` shows exactly these four lines and nothing else:
+>   - ` D firstascent.action.php`
+>   - ` M firstascent.js`
+>   - ` M modules/php/Game.php`
+>   - ` M states.inc.php`
+> - Working-tree blobs (`git hash-object`) start with:
+>   - `modules/php/Game.php` `672c55b`
+>   - `states.inc.php` `d9b258d`
+>   - `firstascent.js` `31265c7`
+> - Unchanged from HEAD: `modules/php/UtilTrait.php` `881d21a56b04444f26d0b6a342f6826c39c051f7`, `modules/utils.js` `8a0a442d06ef3208228a803a269d853ee3b52a87`, `firstascent.view.php` `4f9b6d67bce038582efcd1e2878b15ec332d217c`, `firstascent_firstascent.tpl` `9a837cf77cfad5e6361bc5740a5429370ddb918d`.
+> - `git stash list` has the entry "superseded by handoff". Report the list as it is.
+> - `git config --get core.autocrlf` is `true`.
+> - `dbmodel.sql` is LF in the working copy (no CR), 2,130 bytes.
+> - The reviewed files in `D:\Documents\BGA Studio\` (SHA-256; lines are newline counts):
+>   - `p1-10-delete.diff` `a65036d322a9180b42600d18b3203090c474f0f5c876aa42b9f88c0d74452dd4` (41 lines, 1,165 bytes)
+>   - `p1-10-entries.diff` `f186f93001e109d9a7636fa8b52d27d67b5b98b03e3326e45d7c001d30c9ec64` (197 lines, 12,532 bytes)
+>   - `p1-10-all.diff` `2bcc77f1a08efb9831e689b58ef1b8f02041280adabc2ae468f5f2110dfed9cd` (238 lines, 13,697 bytes)
+>   - `p1-10-msg-1-v2.txt` `92fbd44e0828d58cb0c6210d2caa3f5419b4d6093761e4b47de2958c3a6ce184` (18 lines, 974 bytes). Not `p1-10-msg-1.txt`: v1 is superseded.
+>   - `p1-10-msg-2.txt` `a8a1871348904407692181740df5fafa1d98e19f743056e9d088ca4bcd6bbbf5` (32 lines, 1,916 bytes)
+> - The three probe records of §1 are in `D:\Documents\BGA Studio\p1-10-u17\`. Report each one's size and SHA-256. Check that probe C's record gives the files and hashes it reports (probe C 81,776 bytes, `d239236f…2b5d`; the restore copy 79,738 bytes, `4429b835…9a1d`).
+> - Read the two commit messages. If either says the game server keeps `firstascent.action.php`, or that U17(b) failed, stop and report: that would need a new message version.
+> - If anything differs, stop and report before doing anything else. In particular, if the working tree no longer holds the change, stop: don't rebuild it and don't bring files to HEAD. If everything matches, report the check and go on to §3 without waiting.
+>
+> ## 3. The two code commits
+>
+> This is P1.9b session 2's method: the change is already in the working tree, and the commits are built in the index only. The diffs were built against `f85c453`. HEAD `bf90c58` changed only five docs files (`CLAUDE.md` and four under `misc/docs/`), so they apply to it as they are. For each diff in order, with its message:
+>
+> | # | Diff | Message | Staged diff file |
+> |---|---|---|---|
+> | 1 | `p1-10-delete.diff` | `p1-10-msg-1-v2.txt` | `p1-10-staged-1.diff` |
+> | 2 | `p1-10-entries.diff` | `p1-10-msg-2.txt` | `p1-10-staged-2.diff` |
+>
+> For each one:
+> 1. Run `git apply --cached --check "<diff>"`, then `git apply --cached "<diff>"`.
+> 2. Run `git diff --cached --output="<staged diff file>"`, then `cmp` it against the reviewed diff. **They must be identical.** If they aren't, write a plain `diff` of the two files to `p1-10-s2\` and show it, then stop.
+> 3. Run `git commit -F "<message>"`.
+> 4. Check the HEAD tree against the table below, and `git show --stat HEAD` against the expected stat.
+> 5. Check `git status --short`: nothing staged. After commit 1, exactly ` M firstascent.js`, ` M modules/php/Game.php` and ` M states.inc.php` (the working tree holds commit 2's versions; `firstascent.action.php` is no longer listed). After commit 2, nothing at all.
+>
+> If any step fails or any check differs, stop and report. Don't retry another way. If `git apply` prints a whitespace warning, that isn't a failure: report the lines, check whether each was already in the lines it replaces at HEAD (state 10's `possibleactions` line keeps a trailing space that HEAD already has), and commit the diff as reviewed.
+>
+> | After | `firstascent.action.php` | `Game.php` | `states.inc.php` | `firstascent.js` |
+> |---|---|---|---|---|
+> | commit 1 | absent (`git ls-tree HEAD -- firstascent.action.php` prints nothing) | `257c495` | `f923cc3` | `fb23ae2` |
+> | commit 2 | absent | `672c55b` | `d9b258d` | `31265c7` |
+>
+> Check the blobs with `git rev-parse HEAD:<path>`; each must start with the prefix given. `UtilTrait.php`, `utils.js`, `firstascent.view.php` and `firstascent_firstascent.tpl` stay as in §2 throughout.
+>
+> The expected stats: commit 1, 1 file, 35 deletions (`firstascent.action.php`); commit 2, 3 files, 20 insertions, 31 deletions (`firstascent.js` 1/1, `modules/php/Game.php` 0/2, `states.inc.php` 19/28). The subjects are the first lines of the two message files: `struct: delete firstascent.action.php, now that every action is autowired (P1.10)` and `struct: remove dead possible actions, the unreachable testEnd state and a duplicate case label (P1.10)`. Check each commit's message against its file with `git cat-file commit <sha>`, taking the text after the first blank line (`git show -s --format=%B` adds a newline).
+>
+> ### 3.2 Checks after commit 2
+>
+> - `git status --short` is empty; `dbmodel.sql` is still LF, 2,130 bytes. `firstascent.action.php` is in neither the working tree nor HEAD.
+> - CRLF bytes and newlines in the working copy, each file pure CRLF: `Game.php` 362,106 / 6,672; `states.inc.php` 15,746 / 324; `firstascent.js` 738,939 / 13,481. These are the sizes I read on Studio in session 1.
+> - `php -l` on `modules/php/Game.php`, `modules/php/UtilTrait.php` and `states.inc.php`; `php misc/tests/technique_matching.php modules/php/Game.php`.
+> - `states.inc.php` loaded in PHP: 29 states, 87 `possibleactions` entries in all, no state 97, and no `testEnd` anywhere.
+> - Tokenizer counts (`token_get_all`, a method call counted when the name follows `->`, `?->` or `::` and is followed by `(`; you may reuse `p1-10-harness\tokcount.php` if it does this): `Game.php` `checkAction` 0, `getActivePlayerName` 3, `getPlayerNameById` 66, `getActivePlayerId` 31, `checkPossibleAction` 0; `UtilTrait.php` 0 / 0 / 1 / 4 / 0 in the same order. In `firstascent.js`, the text `this.checkAction(` 2 times, `performAction(` 26 times and `ajaxcall(` 0 times, and `firstascent.js:3037` checks `actConfirmCharacter`.
+> - `git diff --output="D:\Documents\BGA Studio\p1-10-s2\p1-10-all-check.diff" bf90c58 HEAD -- firstascent.action.php firstascent.js modules/php/Game.php states.inc.php`, then `cmp` against `p1-10-all.diff`: identical.
+> - The chain: `git rev-parse HEAD~1 HEAD~2` gives commit 1, then `bf90c587…`.
+>
+> Report the two commit hashes, `git log --stat -2` and these checks, then go on to §4 without waiting. Nothing is pushed until §5.
+>
+> ## 4. The closing docs
+>
+> **`misc/docs/progress.md`:** a new entry at the top, titled "2026-12-01 (P1.10, Delete action.php; remove dead entries: done)". If the session runs on a later day, use that day's date. Model it on P1.9b's "done" entry (2026-12-01), without its playtest parts. It holds:
+> - the machine (desktop, as session 1), the model and effort (Sonnet 5.5, High, as this message states), and a line-numbers note: lines cited at the final code commit unless a version is given;
+> - the start check, including the stash entry as found;
+> - the two commits: each step of §3 and §3.2, with its counts, hashes and `cmp` results;
+> - **No playtest:** the final code was played on Studio in session 1 (list v1, 2026-12-01, table 1015063, as expected), and Studio's workspace already holds it (three files deployed, `firstascent.action.php` deleted). Point to session 1's entry for the smoke and the playtest; don't repeat them.
+> - **The U17 probes** (A, B and C, between the sessions): for each, the file's facts from its record (path, bytes, lines, SHA-256, the diff against HEAD), my results as quoted in §1 and in probes B's and C's messages (the log lines in full, with their table numbers as the log shows them), and the readings of §1, each checked against the records and marked where it agrees or doesn't. Quote the three probe messages in full, from the records. Record the stray copy and its deletion (probe B's record), and Studio's `UtilTrait.php` before and after probe C.
+> - **"Done when"** ("no action file exists, and a new table launches and passes S-smoke"): no action file exists in the repo (commit 1), in Studio's workspace, or on Studio's game server (probe C). The table launch and S-smoke: session 1's (tables 1014653 and 1015063); probe C's table also launched and ran with the file absent from the game server.
+> - **Closed:**
+>   - B3's third point (a client could call `confirmPortaledge` directly in about a dozen states) and B6 (the dead entries, state 97, the duplicate `case 10:`), by commit 2;
+>   - **U17, on Studio:** U17(b) passes and U17(a) is answered (§1). Session 1's "U17(b) failed" is corrected here; its entry stays as it is;
+>   - P1.10's scope. With it, phase P1 is done.
+> - **Still open:**
+>   - how a Production build handles files deleted from the workspace: not known, for P7.4;
+>   - whether a deletion reaches Studio's game server with no later upload: not known (the probes always had an upload after the deletion);
+>   - where the trace line "Complete reinitialization of board game" comes from: the framework [inferred], not shown;
+>   - whether autowiring refuses undeclared arguments (F3): UNVERIFIED;
+>   - a `jesus_piece` that is present, through `?string` (F2): UNVERIFIED;
+>   - what the entry receives for the steal's empty `tucked_card_type`: UNVERIFIED;
+>   - that an empty list arrives as an absent key: UNVERIFIED;
+>   - what triggers the same-state re-entry: UNVERIFIED, for D5;
+>   - the three state-50 findings and the Bomber Anchor log-order finding, for P5.10;
+>   - in `TODO.md` with no step assigned: the phantom card in `#deck_draw_1`, the missing log line naming the drawn climbing card, setup's `checkAction('drawAsset', true)` (`firstascent.js:1202`), and the `closePopup` `TypeError` (a P5.1 candidate);
+>   - the `notifwindow` page (served by the old `__default`, which is now gone from the game server): untested, UNVERIFIED;
+>   - the laptop's working tree still holds P1.9a session 1's change, uncommitted. It must be discarded before the next pull there.
+> - **What's next:** P2.1, `characterSelection` (2) and `nextCharacterSelect` (3) as State classes (`MIGRATION_PLAN.md`, "Phase P2"), or whichever step I name.
+> - My messages to you in this session, quoted in full, this one included.
+>
+> **`misc/docs/MIGRATION_PLAN.md`:**
+> - **The "P1.10 status" line:** change it to done, with the date. Replace its opening, from "session 1 done (2026-12-01); session 2 makes the two code commits." through "left the change in the desktop's working tree, uncommitted and unstaged:", in the style of the "P1.9b status" line: session 1's `docs:` commit `bf90c58` (2026-12-01) left the change in the desktop's working tree, uncommitted and unstaged; session 2 made the two code commits on the desktop from the reviewed diffs in the working tree, each hash with its subject. Then drop the "Planned commits: …" sentence, which the hashes replace, and keep the "no `fix:` commit" fact. Keep everything else on the line, and all of its notes, as they are.
+> - **The three "(commit 2, session 2)" placeholders** (in P2.6's row of the Phase P2 table, in B3's Bomber Anchor bullet and in B6's row): replace each with commit 2's short hash, as "(commit `<hash>`)". There must be exactly three; if not, stop and report.
+> - **U17's row** in the table of unknowns: replace its result ("**Result (2026-12-01): U17(b) failed, U17(a) open** …", to the end of the cell) with the probes' result: U17(b) passes on Studio, U17(a) answered, the trace line comes from the framework [inferred], session 1's stop-B reading corrected (`progress.md`, the P1.10 "done" entry). Keep that Production is not known, for P7.4.
+> - **P1.10's U17 note** (the "**U17: outcome (ii), final (stop B).**" bullet under the status line): keep its record of the three tables, and replace its conclusions with the probes' result, saying that session 1's reading was corrected and why.
+> - **P6.2's note** ("**Note (2026-12-01):** U17(a) is open (P1.10) …"): replace it with a short note that U17 was settled on Studio by P1.10's probes, so P6.2 has nothing to wait for from U17.
+> - **The four "not known" notes about deletions,** each kept, with a dated note added after it (2026-12-01): on Studio, a file deleted from the workspace leaves the game server once a later upload rebuilds the bundle (P1.10's probe C); for Production, not known. They are:
+>   - §1.7, item 3 (the "**Note (2026-11-28):** the uploadOnSave inference applies to the desktop only …" bullet);
+>   - §1.4, the P3.5 note ("**Note (2026-11-28):** the workspace is not the game server …");
+>   - P7.4 ("**Note (2026-11-28):** a comparison of Studio's file list with git now proves only the workspace …"): add that a Studio-only `is_file()` debug function, as probe C's, shows the game server's file set; for Production, not known;
+>   - the hotfix path, step 2 ("**Note (2026-11-28):** deleting from the workspace may not delete from the game server …").
+> - Nothing else.
+>
+> **`misc/docs/BGA_PITFALLS.md`, "Studio file hygiene":**
+> - **"Not known"**, the bullet "whether a file deleted from the workspace disappears from the game server": move it out of "Not known" into a new bullet after it: on Studio it does, once a later upload rebuilds the bundle (P1.10's probe C, 2026-12-01: `firstascent.action.php`, `firstascent.game.php` and `modules/utils.php` absent from the game folder, the control files present); with no later upload, and on Production, not known. Say that probe C's method (a Studio-only debug function calling `is_file()`) shows what the game server holds, and that its copy of `UtilTrait.php` was never committed.
+> - **"Stale remote files"**, the sentence "Whether that also removes the file from the game server is not known (see "Not known" above).": replace it with: on Studio it does, once a later upload rebuilds the bundle, so upload at least one file after deleting before testing (the new bullet above).
+> - Nothing else.
+>
+> **`CLAUDE.md`,** the `firstascent.action.php` row: replace "Studio's game server still runs an old copy, as far as its trace line shows (U17, `MIGRATION_PLAN.md`)." with a sentence saying it is gone from Studio's game server too (U17, `MIGRATION_PLAN.md`). Keep the file's line endings.
+>
+> **`misc/docs/TODO.md`:** only if this session finds something new; say so in the entry either way.
+>
+> **Then:**
+> 1. Write the raw docs diff, `p1-10-docs-closing.diff`, and show the files it touches, its counts and SHA-256.
+> 2. Write the `docs:` commit message as `p1-10-docs-closing-msg.txt`: `docs: P1.10 done (two code commits, U17 settled by three Studio probes, closing docs)`, plus a short body if one is useful, ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+> 3. Stop and wait for my docs review. Don't stage or commit the docs before it.
+>
+> ## 5. Commit docs, then push (on my "commit docs")
+>
+> My docs review will name the docs diff and message to use (the first versions, or `-v2` files if it asks for changes). Then:
+> 1. Stage only the docs files the named diff touches (`misc/docs/progress.md`, `misc/docs/MIGRATION_PLAN.md`, `misc/docs/BGA_PITFALLS.md` and `CLAUDE.md`, and `misc/docs/TODO.md` only if it changed), by explicit path, and commit with the named message.
+> 2. Before pushing, check:
+>    - the `docs:` commit touches exactly those files, and its diff from its parent equals the named docs diff (SHA-256);
+>    - the chain: the `docs:` commit's parent is commit 2, then commit 1, then `bf90c58`;
+>    - `git status --short` is empty;
+>    - after `git fetch origin`, `origin/main` is still at `bf90c58`.
+> 3. If all four hold, push `main`. If any fails, don't push: report and wait.
+> 4. Report the `docs:` commit's hash, its full message, `git log --oneline -4`, the push result and `git status --short`.
+>
+> Finally, as always: update `misc/docs/progress.md` as §4 says before the session ends.
+
+*The probe messages, between the two sessions, as the three records quote them:*
+
+*Probe A's setup message* (`p1-10-u17-probe-setup.md`, "This message, quoted in full"):
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio.
+> P1.10, the U17 probe: set up a marked `firstascent.action.php` for me to deploy
+> 1. The grant
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`). We're between P1.10's session 1 and session 2: read `misc/docs/progress.md`'s entry "2026-12-01 (P1.10, Delete action.php; remove dead entries: in progress, session 1)", and U17's row and P1.10's notes in `misc/docs/MIGRATION_PLAN.md`.
+> Why this probe. Session 1 found that tables still write `firstascent.action.php`'s trace line, "Complete reinitialization of board game", after I deleted the file from Studio's workspace (U17(b) failed). But that text is BGA's template text, so a framework default could write the same line [inferred]. This probe puts the file back on Studio with a trace text only it can write. I then launch a table, delete the file again, and launch another table. That tells us whether the line comes from the file, and whether a deleted file really stays on the game server.
+> This session writes one file outside the repo and changes nothing in the repo. You make the probe file. I deploy it, play the tables and report.
+>
+> * Allowed: read the repo and git objects (`git show`, `git hash-object` without `-w`, `git status`, `git log`); write files in `D:\Documents\BGA Studio\p1-10-u17\` only.
+> * Not allowed: any change to the repo's working tree, index, refs, stash or config (no `git add`, `git apply`, `git commit`, `git checkout`, `git restore`, `git stash`, `git rm`). Don't write the probe file anywhere inside the repo. Session 1's uncommitted change must stay exactly as it is, because session 2 commits it.
+> * No deploy (I deploy), nothing on the BGA Production site, no installs. Anything outside this grant needs my explicit go-ahead.
+>
+> Model and effort: Sonnet 5.5, High.
+> Working rules: tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred]. Never touch `dbmodel.sql`.
+> 2. Start check (read-only)
+>
+> * `git fetch origin`. HEAD is `bf90c587d347511c1ec321ac740cdb24d12f9565`, level with `origin/main`.
+> * Nothing staged. `git status --short` shows exactly these four lines and nothing else: `D firstascent.action.php`, `M firstascent.js`, `M modules/php/Game.php`, `M states.inc.php`.
+> * `git rev-parse HEAD:firstascent.action.php` is `f1ed9ecc05695f393adc9e0fb82ec83446663d11`.
+> * `D:\Documents\BGA Studio\p1-10-u17\` doesn't exist yet. If it does, stop and ask me.
+> * If anything differs, stop and report. If everything matches, go on without waiting.
+>
+> 3. The probe file
+> Write `D:\Documents\BGA Studio\p1-10-u17\firstascent.action.php`:
+>
+> * Start from `git show HEAD:firstascent.action.php` (blob `f1ed9ec`: 35 lines, the BGA header, the class `action_firstascent` and `__default` only). Use this exact file, not the working tree (where it is deleted) and not any older version.
+> * Change only the text inside the quotes of the `self::trace(...)` call at line 30. Replace `Complete reinitialization of board game` with `U17 probe A: firstascent.action.php re-uploaded 2026-12-01`. Keep every other byte, including the line's indentation and the `;`.
+> * Write it with CRLF line endings, as the working copy held the file before session 1 deleted it (996 bytes, 35 newlines at HEAD). Every line ending is CRLF, and the file ends as HEAD's does.
+> * The name must be exactly `firstascent.action.php`, because I upload it as is.
+>
+> 4. Checks
+>
+> * `git diff --no-index --output="D:\Documents\BGA Studio\p1-10-u17\p1-10-u17-probe.diff"` between HEAD's version and the probe file, after both are normalised to LF (write HEAD's version, LF, to `p1-10-u17\head-action-lf.php` for this). The diff must show exactly one changed line, line 30, with only the quoted text different. Show the diff.
+> * The probe file: CRLF bytes, newline count, pure CRLF (CR count equals newline count), SHA-256, and the editor line count (what WinSCP shows: the newline count, plus 1 if there's no final newline).
+> * `php -l` on the probe file: no syntax errors.
+> * The text `U17 probe A` occurs exactly once in the probe file, and `Complete reinitialization of board game` doesn't occur.
+> * End check: `git status --short` is still exactly the four lines of §2, nothing staged, HEAD unchanged, and the working-tree blobs of `modules/php/Game.php`, `states.inc.php` and `firstascent.js` still start with `672c55b`, `d9b258d` and `31265c7`.
+>
+> 5. Report
+> Report §2 and §4, and the probe file's path, size in bytes and editor lines. I'll compare these with what WinSCP shows after I upload.
+> 6. The record
+> Don't edit `misc/docs/progress.md` in this session. Session 2's start check needs the working tree exactly as session 1 left it, and session 2 records this probe in its "done" entry. Instead, write the record to `D:\Documents\BGA Studio\p1-10-u17\p1-10-u17-probe-setup.md`. Include:
+>
+> * the start check and the end check;
+> * the probe file's facts from §4 and the diff;
+> * a short note of what I'll do next: upload the probe file to the workspace root and launch a new table, then delete it from the workspace, upload one unchanged file, and launch another new table;
+> * this message, quoted in full.
+>
+> That file stands in for this session's `progress.md` update: session 2 copies it into its `progress.md` entry.
+
+*Probe B's setup message* (`p1-10-u17-probe-b-setup.md`; it holds probe A's results):
+
+> U17 probe B: a `firstascent.action.php` with a missing view, for me to deploy
+> 1. Probe A's result, and why probe B
+> My report on probe A:
+>
+> 1. No red banner.
+> 2. The line: 02/12 04:13:38 [info] [T1013173] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0
+> 3. After deleting `firstascent.action.php` and redeploying `states.inc.php`, the line remains the same: 02/12 04:18:10 [info] [T1015173] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0
+>
+> And: after the upload, the workspace copy was 1,015 bytes and 35 lines, as your report gave it. The two table numbers are copied as the log shows them.
+> So with the probe file uploaded, the table still logged the old text, not the probe's. Two readings, neither verified: (1) the line doesn't come from our file at all, and the framework writes the same text [inferred, the more likely]; (2) uploads of `firstascent.action.php` don't reach the game server. Either way, session 1's "U17(b) failed" rested on the trace line coming from the file, so it no longer stands.
+> Probe B tells the two readings apart with an effect that can't come from anywhere else: a view name that doesn't exist. If the framework uses our `__default` for the page, the table page fails. If the page launches normally, our `__default` isn't used for it.
+> 2. The grant
+> The same as for probe A, with two more folders you may write in: `D:\Documents\BGA Studio\p1-10-u17\b\` and `D:\Documents\BGA Studio\p1-10-u17\good\`. Don't change probe A's files in `p1-10-u17\`. The repo stays exactly as it is.
+> 3. Start check (read-only)
+>
+> * HEAD is still `bf90c58`, level with `origin/main` after `git fetch origin`; nothing staged; `git status --short` is still exactly the four lines of probe A's check.
+> * Probe A's `firstascent.action.php` is unchanged (its SHA-256 as you reported it).
+> * `p1-10-u17\b\` and `p1-10-u17\good\` don't exist yet. If either does, stop and ask me.
+> * If anything differs, stop and report. If everything matches, go on without waiting.
+>
+> 4. The two files
+> Both start from `git show HEAD:firstascent.action.php` (blob `f1ed9ec`), as probe A did. Both are written with CRLF line endings, every line ending CRLF, and the file ends as HEAD's does. Both are named exactly `firstascent.action.php`.
+> `p1-10-u17\b\firstascent.action.php`, probe B. Change exactly two lines and keep every other byte, including each line's indentation and `;`:
+>
+> * line 29: `"firstascent_firstascent"` becomes `"u17_probe_b_missing_view"`;
+> * line 30: the trace text `Complete reinitialization of board game` becomes `U17 probe B: missing view, re-uploaded 2026-12-01`.
+>
+> Expected: 1,007 bytes, 35 newlines.
+> `p1-10-u17\good\firstascent.action.php`, the recovery copy. HEAD's file unchanged, in CRLF: 996 bytes, 35 newlines. If probe B leaves tables unable to launch and deleting it doesn't help, I upload this copy to put Studio back as it was through P1.9b.
+> 5. Checks
+>
+> * Probe B's diff against HEAD's version, both normalised to LF, by the same method as probe A, written to `p1-10-u17\b\p1-10-u17-probe-b.diff`: exactly two changed lines, 29 and 30, as §4 gives them. Show the diff.
+> * The recovery copy, normalised to LF, is byte-identical to HEAD's version (`cmp`), and `git hash-object` on that LF copy gives `f1ed9ec…`.
+> * For each file: CRLF bytes, newline count, pure CRLF, SHA-256, and the editor line count.
+> * `php -l` on both: no syntax errors.
+> * In probe B: `u17_probe_b_missing_view` and `U17 probe B` each occur exactly once, and `firstascent_firstascent` and `Complete reinitialization of board game` don't occur. In the recovery copy, the reverse.
+> * End check: as probe A's, and probe A's files are unchanged.
+>
+> Report §3 and §5, and both files' paths, sizes in bytes and editor lines.
+> 6. The record
+> As for probe A, don't edit `misc/docs/progress.md`. Write the record to `D:\Documents\BGA Studio\p1-10-u17\p1-10-u17-probe-b-setup.md`, with:
+>
+> * the start check and the end check;
+> * both files' facts from §5 and probe B's diff;
+> * a short note of what I'll do next: upload probe B to the workspace root and launch a new table; then delete it from the workspace, upload one unchanged file and launch another new table; and upload the recovery copy only if tables still don't launch;
+> * this message, quoted in full (it holds probe A's results).
+>
+> Session 2 copies both records into its `progress.md` entry.
+
+*Jonathan's reply after probe B's start check stopped* (same record):
+
+> Go ahead with probe B and the recovery copy as written.
+>
+> One addition to the grant, done before probe B: delete the working-tree file firstascent.action.php in the repo with a plain file delete (not git rm), only if its SHA-256 is still 8897141b…7589 (probe A's). Then check that git status --short is again exactly the four lines of probe A's start check, with D firstascent.action.php, and that nothing is staged. Nothing else in the repo changes.
+>
+> Record the stray copy (path, size, SHA-256, git hash-object, modified time), the deletion and the status after it in the probe B record. The copy came from my upload step: I placed it in the repo folder and then synced it to remote through WinSCP.
+>
+> One correction for the record: session 2 couldn't have committed the probe copy. Its start check expects D firstascent.action.php and stops on anything else, and its commit 1 stages the deletion from p1-10-delete.diff, not from the working tree.
+
+*Probe C's setup message* (`p1-10-u17-probe-c-setup.md`; it holds probe B's results):
+
+> U17 probe C: which files exist on the game server
+> 1. Probe B's result, and why probe C
+> My report on probe B, after uploading `b\firstascent.action.php` (1,007 bytes and 35 lines in the workspace, as you reported):
+>
+> 2. A new table launches. Search doesn't find `probe`. The line remains the same: 02/12 04:44:40 [info] [T1010373] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0
+> 3. Table still launches, no hit on `probe`, the line is still: 02/12 04:48:23 [info] [T1013373] [ip] [2369492/IndianaScones0] Complete reinitialization of board game 0
+>
+> Step 3 came after I deleted the file from the workspace and uploaded one unchanged file. No red banner. The table numbers are copied as the log shows them.
+> A missing view changed nothing, and the probe's trace text never appeared. That fits both readings from probe A: (1) the framework doesn't use our file for the page, and writes the line itself; (2) uploads of `firstascent.action.php` never reach the game server, and an old copy runs. Probe B can't tell them apart, because under reading 2 the old copy, with a valid view, would run either way.
+> Probe C looks at the game server's files directly, from inside the game. `debug_frameworkCheck` (`modules/php/UtilTrait.php:1308`) already uses `is_file()`, and it passed BGA's scan in the 2026-11-27 build.
+> For the record: write the stray copy's cause as [inferred] (possibly a WinSCP sync into the repo folder), not as a fact. I haven't confirmed it.
+> 2. The grant
+> The same as for probes A and B, with one more folder you may write in: `D:\Documents\BGA Studio\p1-10-u17\c\`, except `c\studio\`, which holds my download and is read-only. Don't change probe A's or probe B's files. The repo stays exactly as it is: `modules/php/UtilTrait.php` in the repo is read-only too.
+> 3. Start check (read-only)
+>
+> * HEAD is still `bf90c58`, level with `origin/main` after `git fetch origin`; nothing staged; `git status --short` is exactly the four lines of probe A's check.
+> * The repo's `modules/php/UtilTrait.php` is unchanged from HEAD (`881d21a56b04444f26d0b6a342f6826c39c051f7`).
+> * Studio's copy: `c\studio\UtilTrait.php` is my download of the workspace's `modules/php/UtilTrait.php`. Give its bytes, newline count, line endings and SHA-256. Normalise it to LF and run `git hash-object` (without `-w`) on that copy. If it gives `881d21a…`, Studio's copy has the committed content and only its timestamp differs [inferred]. If it gives anything else, write a plain diff against HEAD's version to `c\`, show it, and stop: don't write probe C.
+> * If anything else differs, stop and report. If everything matches, go on without waiting.
+>
+> 4. Probe C: `p1-10-u17\c\UtilTrait.php`
+> Start from `git show HEAD:modules/php/UtilTrait.php`, write it with CRLF line endings, keep its ending (no final newline), and add one new public method, `debug_u17FileCheck()`, right after `debug_frameworkCheck()`. Change nothing else.
+> The method:
+>
+> * has the same attribute as `debug_frameworkCheck`, `#[\Bga\GameFramework\Actions\Debug(reload: true)]`, and starts with the same Studio-only guard;
+> * finds the game folder by `debug_frameworkCheck`'s own method: the folder that holds `gameinfos.inc.php`, walking up from the running class's file. If none is found, the log line says so;
+> * checks `is_file()` for each of these paths, relative to the game folder: `firstascent.action.php`, `firstascent.game.php`, `modules/utils.php`, `states.inc.php`, `firstascent.view.php`, `firstascent_firstascent.tpl`, `modules/php/Game.php`, `modules/php/UtilTrait.php`;
+> * checks `class_exists('action_firstascent', false)` (no autoload);
+> * sends one `$this->bga->notify->all('log_only', …)` line that starts `U17 probe C:` and gives the game folder's full path, each path with `yes` or `no`, and the class check, as `${…}` arguments in the style of `debug_frameworkCheck`.
+>
+> It uses no other file or system function: only `is_file`, `dirname`, `class_exists` and what `debug_frameworkCheck` already uses. Add a short comment above it: a Studio-only U17 probe for P1.10, not committed.
+> Then write `c\restore\UtilTrait.php`: HEAD's file unchanged, in CRLF, 79,738 bytes, 1,594 newlines, 1,595 editor lines. I upload it after the probe so Studio matches git again.
+> 5. Checks
+>
+> * Probe C's diff against HEAD's version, both normalised to LF, written to `c\p1-10-u17-probe-c.diff`: only added lines, all inside the new method and its comment, right after `debug_frameworkCheck`. Show the diff.
+> * The restore copy, normalised to LF, is byte-identical to HEAD's version, and `git hash-object` on that copy gives `881d21a…`.
+> * For both files: CRLF bytes, newline count, pure CRLF, no final newline, SHA-256, and the editor line count.
+> * `php -l` on both: no syntax errors.
+> * A tokenizer check on probe C: the only function calls in the new method are the ones §4 allows, and every other method of the file is unchanged.
+> * End check: as probe A's, and probe A's and probe B's files are unchanged.
+>
+> Report §3 and §5, both files' paths, sizes and editor lines, the exact log line I should expect (with placeholders for the values), and where the new function will appear in Studio's debug menu.
+> 6. The record
+> As for probes A and B, don't edit `misc/docs/progress.md`. Write `D:\Documents\BGA Studio\p1-10-u17\p1-10-u17-probe-c-setup.md`, with the start and end checks, the Studio-copy comparison, both files' facts, probe C's diff, a short note of my next steps (upload `c\UtilTrait.php` to `modules/php/`, check for a red banner, run `debug_u17FileCheck` on a new table and report the log line, then upload `c\restore\UtilTrait.php` and check its size), and this message, quoted in full (it holds probe B's results).
+
+*Message 2 (docs review)* (after the docs diff and message were written; his IP address, which edit 4 names, is shown here as `[IP address]` and not in full, as the edit itself orders):
+
+> Docs review. Record this message in the progress.md entry, quoted in full, as "Message 2 (docs review)", after the probe messages, as the entry's last part.
+> The design discussion checked the docs. The two staged diffs have the approved SHA-256 values (a65036d3…2dd4 and f186f930…ec64); replayed on bf90c58 they give the blobs 672c55b, d9b258d and 31265c7, with no firstascent.action.php. The docs diff (5b683e0b…1363) applies on top of them and touches exactly the four files (+487 −11). Message 1 was extracted from the entry and compared with what I sent: it matches line for line, so there are no transcription slips. Probe A's and probe B's messages match in wording; probe A's differs only in four code spans that lost their leading space in my copy (` D` became `D`). firstascent.js:3037 and :1202 are right, and so is the P1.2 Deploy 1 you cite.
+> Your corrections are right: five control files; P1.2, not P1.1, before the 2026-11-25 split, so firstascent.action.php's absence is the post-split evidence; and "the old line was still written once the file was gone" is only partly shown.
+> Your questions: replace the IP address (edit 4); the player id stays, since earlier entries already hold it. The stale note: edit 5.
+> One fact for the record: I uploaded c\restore\UtilTrait.php after this session started, not before as message 1 says. The result is as message 1 gives it: 79,738 bytes and 1,595 lines in the workspace, no red banner.
+> Six edits, by exact match, keeping each file's line endings:
+>
+> 1. progress.md, "No playtest in this session": replace "After them, only `UtilTrait.php` was changed on Studio, for probe C, and put back (below)." with "After them, Studio's workspace changed only for the U17 probes (below): probe A's and probe B's `firstascent.action.php`, each uploaded and then deleted; unchanged files uploaded again; and probe C's `UtilTrait.php`, put back afterwards. It again holds the final code."
+> 2. progress.md, the stray copy: replace "Cause [inferred]: Jonathan's upload step (he placed it in the repo folder and synced it to the remote through WinSCP, as he said in the reply quoted below); in probe C's message he asks for this to be written as [inferred], since he has not confirmed it." with "Cause: Jonathan's upload step, in his words: "I placed it in the repo folder and then synced it to remote through WinSCP" (his reply, quoted below). Probe C's message asked for the cause to be written as [inferred]; it was drafted before the design discussion saw that reply, and the reply stands."
+> 3. progress.md, reading 8: replace "8. The stray copy: agrees (above). Cause [inferred]; deleted; the working tree was as session 1 left it." with "8. The stray copy: agrees, except its cause (above). Message 1 gives the cause as [inferred]; Jonathan's reply after probe B's start check states it (his upload step). Deleted; the working tree was as session 1 left it."
+> 4. progress.md, the IP address: replace each occurrence of `[IP address]` with `[ip]`. There must be exactly eight; if not, stop and report. And replace "The log lines below are copied as Jonathan reported them; the log's times look like UTC+1" with "The log lines below, here and in the quoted messages, are copied as Jonathan reported them, except that his IP address is replaced with `[ip]`, as in session 1's entry; the log's times look like UTC+1".
+> 5. MIGRATION_PLAN.md, P1.10's 2026-11-28 note: replace "Open, for P1.10's reading." with "Done (2026-12-01): P1.10's probe C checked the game server's files with `is_file()` (U17's row)."
+> 6. MIGRATION_PLAN.md, the P1.10 status line: replace "holds in the repo and in the workspace (the game server's state is U17's result)" with "holds in the repo, in the workspace and on Studio's game server (probe C; U17's note below)".
+>
+> The commit message stays as it is (p1-10-docs-closing-msg.txt, b867ae07…9ac3).
+> Then write p1-10-docs-closing-v2.diff (don't overwrite the first) and check it against p1-10-docs-closing.diff: the only differences may be edits 1 to 6, this message's quote, and the index lines and hunk headers they change.
+> If the check holds, this is my "commit docs": commit with p1-10-docs-closing-msg.txt and push under §5, with p1-10-docs-closing-v2.diff as the named docs diff. If it fails, stop and report instead.
+
 ## 2026-12-01 (P1.10, Delete action.php; remove dead entries: in progress, session 1)
 
 P1.10, session 1 of 2, on the desktop (model Sonnet 5.5, effort High): **`firstascent.action.php` is deleted and the dead `possibleactions` entries are removed**, and the change is in the working tree, **uncommitted and unstaged**, as the state after both planned commits. The two code commits (`struct:` the deletion, `struct:` the entries) are session 2's job. There is no `fix:` commit, and no harness of the P1.6–P1.9 kind: no action's values change. This session wrote the change, two static-check stages with a mutation test, a smoke stop (stop A, played by Jonathan: the U17 probe), the diffs and messages, and a playtest list (stop B, played by Jonathan, as expected). **U17: outcome (ii), final: U17(b) failed, U17(a) open** (below).

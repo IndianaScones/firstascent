@@ -13,15 +13,15 @@ Moved from `MIGRATION_PLAN.md` §9.5 (decision D3, 2026-10-21). They come from t
     - in `img/`, `sounds/` and `fonts/`: media only.
   - **The scan** refuses system commands, `eval`, file access, network calls and "hidden function calls". A refused file keeps its previous version on the server, and a red banner on the project page and on the game table names the file, the rule and the line.
   - **Not known:**
-    - whether the scan re-checks files that weren't uploaded again;
-    - whether a file deleted from the workspace disappears from the game server.
+    - whether the scan re-checks files that weren't uploaded again.
+  - **A file deleted from the workspace leaves the game server, on Studio, once a later upload rebuilds the bundle** (P1.10's probe C, 2026-12-01: `firstascent.action.php`, `firstascent.game.php` and `modules/utils.php` absent from the game folder, five control files present). With no later upload, and on Production: not known. Probe C's method, a Studio-only debug function calling `is_file()` on the game folder, shows what the game server holds; its copy of `UtilTrait.php` was never committed.
 - **Studio's file sizes prove only the workspace copy.** Only the red banner, or behaviour in play, shows what the game server runs. A playtest list's G1 therefore asks for the sizes (the upload) and for the banner (the scan) (`PROCEDURES.md`, "Playtest lists").
 - **What has passed the scan so far** (Jonathan's reports; the builds are in `progress.md`, 2026-11-26 and 2026-11-27): no red banner on the project page or on a table for either build.
   - P1.8's smoke build, 2026-11-25: `firstascent.action.php`, `firstascent.js`, `modules/php/Game.php` and `states.inc.php`.
   - P1.8's final build, 2026-11-27: the same four, plus `modules/php/UtilTrait.php`.
   - A file that wasn't uploaded in either build has no recorded scan result (see "Not known" above).
 - **Stale remote files.**
-  - Uploads never delete. Remove moved or deleted files from the workspace by hand. Whether that also removes the file from the game server is not known (see "Not known" above).
+  - Uploads never delete. Remove moved or deleted files from the workspace by hand. On Studio that also removes the file from the game server, once a later upload rebuilds the bundle, so upload at least one file after deleting before testing (the bullet above, P1.10's probe C).
   - Stale state files show up as "Invalid id for state class".
 - **In-flight tables keep the old schema and state ids.** Start fresh tables after structural steps.
 
