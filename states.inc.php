@@ -24,35 +24,6 @@ $machinestates = array(
     ),
     
 
-    10 => array(
-            "name" => "drawAssets",
-            "description" => clienttranslate('${actplayer} must draw a total of ${x_cards} Asset cards from the deck and The Spread'),
-            "descriptionmyturn" => clienttranslate('${you} must draw a total of ${x_cards} Asset cards from the deck and The Spread'),
-            "type" => "activeplayer",
-            "args" => "argDrawAssets",
-            "possibleactions" => array("actConfirmAssets", "actConfirmRerack", "actConfirmEnergyDrink", "actConfirmBomberAnchor", 
-                                       "actUndoClimbingCard"),
-            "transitions" => array("nextDraw" => 11, "nextClimb" => 25, "zombiePassDraw" => 11, "zombiePassClimb" => 25)
-    ),
-
-    11 => array(
-            "name" => "nextDraw",
-            "description" => "",
-            "type" => "game",
-            "action" => "stNextDraw",
-            "updateGameProgression" => true,
-            "transitions" => array("drawAssets" => 10, "resting" => 33, "climbOrRest" => 20, "nextRound" => 12, "nextDraw" => 11)
-    ),
-
-    12 => array(
-            "name" => "nextRound",
-            "description" => clienttranslate('Passing Starting Player token'),
-            "type" => "game",
-            "action" => "stNextRound",
-            "updateGameProgression" => true,
-            "transitions" => array("climbOrRest" => 20)
-    ),
-
     20 => array(
             "name" => "climbOrRest",
             "description" => clienttranslate('${actplayer} must choose a Pitch, Rest, or Trade Assets'),
@@ -194,16 +165,6 @@ $machinestates = array(
             "action" => "stTechniqueOpponent",
             "updateGameProgression" => false,
             "transitions" => array("chooseTechniqueToken" => 31, "nextClimb" => 25)
-    ),
-
-    33 => array(
-            "name" => "resting",
-            "description" => clienttranslate('${actplayer} must choose ${rest_num} resources to take'),
-            "descriptionmyturn" => clienttranslate('${you} must choose ${rest_num} resources to take'),
-            "type" => "activeplayer",
-            "args" => "argResting",
-            "possibleactions" => array("actConfirmPortaledge", "actConfirmRerack", "actConfirmEnergyDrink", "actConfirmAssets", "actConfirmBomberAnchor"),
-            "transitions" => array("nextDraw" => 11, "zombiePass" => 11)
     ),
 
     40 => array(
