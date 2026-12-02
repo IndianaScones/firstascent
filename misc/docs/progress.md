@@ -2,6 +2,542 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-12-02 (P2.1, characterSelection and nextCharacterSelect as State classes: in progress, session 1)
+
+P2.1, session 1 of 2, on the desktop (model Opus 5.5, effort High): **states 2 (`characterSelection`) and 3 (`nextCharacterSelect`) are the first State classes**, the first mix of State classes with `states.inc.php`. The change is in the working tree, **uncommitted and unstaged** (the two new files untracked), as the state after both planned commits. The two code commits (`struct:` the classes and the zombie port, `struct:` decision 4's name line) are session 2's job. There is no `fix:` commit, and no harness of the P1.6–P1.9 kind: no action's input values change. This session wrote the change, two static-check stages with a mutation test, a smoke stop (stop A, played by Jonathan), the diffs and messages, and a playtest list (stop B, played by Jonathan, as expected). **U4 and U5 pass on every arc P2.1 can show; U6's probe was refused** (below).
+
+**Line numbers in this entry** are cited at HEAD `711ba8f` unless a version is given ("the final tree" means the working tree at the end of the session; it differs from HEAD's line numbers only after `Game.php:6568`). File sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline (`Game.php`).
+
+**State at the end of the session**
+- **HEAD:** `711ba8feabc90c50f37f1bf3aa1ffd781f1993ef` (`docs: P1.10 done (two code commits, U17 settled by three Studio probes, closing docs)`), parent `ed40f16`, level with `origin/main` (checked again when the docs were written). The `docs:` commit that holds this entry goes on top of it.
+- **Staged:** nothing. **Unstaged:** `modules/php/Game.php`, `states.inc.php`. **Untracked:** `modules/php/States/CharacterSelection.php`, `modules/php/States/NextCharacterSelect.php` (no `git add`, no `git add -N`). `firstascent.js`, `modules/utils.js`, `modules/php/UtilTrait.php`, `material.inc.php`, `firstascent.view.php`, `firstascent_firstascent.tpl` and `dbmodel.sql` (LF, 2,130 bytes, never touched) are unchanged. **The stash** is as it was found: `stash@{0}: On main: superseded by handoff`.
+- **Final blobs** (`git hash-object`, LF-normalised) and sizes:
+
+  | File | Blob (HEAD → after commit 1 → final) | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `672c55b…` → `4171cdd…` → `36c9033…` (`36c9033cfc8714a2d77bd1372d043779e3bbc6b7`) | 361,825 | 6,669 | 6,670 |
+  | `states.inc.php` | `d9b258d…` → `f0ed573…` → `f0ed573…` (`f0ed5736609910f2d3160e189c4013fe8cb139e4`) | 15,005 | 306 | 306 |
+  | `modules/php/States/CharacterSelection.php` | new → `7fe5a75…` → `7fe5a75…` (`7fe5a753407f5ba62731173fca0d461e38f1c7df`) | 1,669 | 46 | 46 |
+  | `modules/php/States/NextCharacterSelect.php` | new → `176ab5c…` → `176ab5c…` (`176ab5cd3a9ccbbaf4aa1db3710d489e3b404c67`) | 850 | 33 | 33 |
+
+  After commit 1 (the stop A build), `Game.php` was 361,793 bytes, 6,670 editor lines; the other three files are as final.
+- **Expected sizes on Studio after Jonathan's deploys** (G1 of the smoke and of list v1): the four files as in the table. Jonathan reported both deploys as expected.
+- **Files outside the repo** (`D:\Documents\BGA Studio\`): `p2-1-smoke.diff`, `p2-1-smoke-v1.md`, `p2-1-smoke-v1-results\` (his results and consoles), `p2-1-classes.diff`, `p2-1-names.diff`, `p2-1-all.diff`, `p2-1-msg-1.txt`, `p2-1-msg-2.txt`, `p2-1-playtest-v1.md`, `p2-1-playtest-v1-results\` (his results and consoles), `p2-1-docs.diff` (v1) and `p2-1-docs-v2.diff` (the reviewed version, message 7), and `p2-1-harness\` (`p2-1-stage1.php`, `p2-1-stage2.php`, `p2-1-checks.php`, `p2-1-harness-results-stage1.txt`, `p2-1-harness-results-stage2.txt`, `tokcount.php`, `p2-1-docs.php`, `p2-1-docs-v2.php`, `docs\` (this entry's sources), `docs-v1\` (the docs files at v1), `state1\` (snapshot of commit 1's four files), `scratch-repo\`, `apply-check\`, `p2-1-apply-check-staged.diff`). `p1-10-harness\` was read, not changed.
+
+**This session's grant and Jonathan's decisions** are §1 and §3 of message 1 below (quoted in full): the four code files only (`firstascent.js`, `utils.js`, `UtilTrait.php`, `material.inc.php`, `_ide_helper.php`, `bga-framework.d.ts`, `view.php`, the `.tpl` and `dbmodel.sql` read only); no code committed; the only commit is this `docs:` commit; decisions 1 to 8; stop A and stop B. Message 4 extended the grant by one line of `PROCEDURES.md`.
+
+**Status of each decision at the end of this session**
+
+| Part | Status |
+|---|---|
+| §1 The grant | Used: the four code files only; the read-only files not touched |
+| §2 Read first | Used |
+| §3 decision 1 (scope and shape; stop rule) | Done in commit 1's state; no stop (the reading below) |
+| §3 decision 2 (delegation) | Done in commit 1's state; no `getArgs` (the stub requires none) |
+| §3 decision 3 (the zombie port) | Done in commit 1's state; the returned `'zombiePass'` worked at stop A (U5), so the fallback was not needed |
+| §3 decision 4 (the name line) | Done in commit 2's state; path-checked; ran at stop B (table B); the finding is in `TODO.md` |
+| §3 decision 5 (two code commits) | The two states are in the working tree; the commits are session 2's |
+| §3 decision 6 (stop A, outcome tables) | Used: tables written before the list went out; U4 and U5 read against them; the U6 probe did not run at stop A and ran at stop B (message 4) |
+| §3 decision 7 (testing) | Static checks with a mutation test, stop A, stop B: used. No harness: confirmed. No replay check: confirmed from the diff. No existing-table check (D12) |
+| §3 decision 8 (rules check) | Five items, R-11 to R-15: R-11, R-12, R-14 and R-15 ACCEPTED; R-13 ANSWERED, fix in P5.2 (Jonathan's answers, message 7) |
+| §4 Facts to recheck | Used (below) |
+| §5–§10 | Used |
+| Message 2 (the `RULES_CHECK.md` size) | Used: recorded below; the file kept LF |
+| Message 4 (stop A results; the stop B list's shape; grant extension) | Used |
+| Message 6 (stop B results; what to record) | Used |
+| Message 7 (docs review: the `player_name` value not observed; the rules answers) | Used: docs v2 |
+
+**The start check** (read-only)
+- `git fetch origin` ran without error. HEAD was `711ba8feabc90c50f37f1bf3aa1ffd781f1993ef`, parent `ed40f1604be96e65fce659d1d2aa8273de060bb4`, **level with `origin/main`**. Nothing staged; `git status --short` empty (nothing untracked under `modules/`). `core.autocrlf` `true`. `git stash list`: `stash@{0}: On main: superseded by handoff`. `dbmodel.sql`: LF, 2,130 bytes.
+- Blobs and sizes of §4's table: all as the prompt's, except that **`misc/docs/RULES_CHECK.md` is LF in the working copy** (below). I stopped and reported; Jonathan confirmed the expected size was the design discussion's assumption (message 2).
+- Tools: PHP 8.4.28. `p1-3-harness`, `p1-4-harness`, `p1-5-harness`, `p1-5a-harness`, `p1-6-harness`, `p1-7-harness`, `p1-8-harness`, `p1-9b-harness` and `p1-10-harness` are in the work folder.
+
+**The §4 facts: where they agree and disagree.** Every fact of §4 agrees at `711ba8f`, with the exceptions under "Where the readings and the code differ". Checked one by one: `states.inc.php` states 2 (`:27–34`) and 3 (`:36–43`) as described, state 1's `"" => 2`, `setupNewGame` returns nothing (its only `return`s are inside closures); `Game.php` `actConfirmCharacter` `:892–959`, `stNextCharacterSelect` `:5613–5691` with `:5617`, `:5619`, `:5673`, `:5689`, `zombieTurn` `:6567`, the bookkeeping `:6569–6574`, the case `:6579–6585`; `setupNewGame` sets only `name` (`:79–85`), `color` and `character` set at `:907–908`; by tokenizer `getActivePlayerName` 3 (`:5673`, `:5726`, `:6523`), `getPlayerNameById` 66, `nextState` 118, `zombieTurn` 1, `actConfirmCharacter` 1 and `stNextCharacterSelect` 1 (the definitions), `getActivePlayerId` 31; `UtilTrait.php` `setGlobalVariable` `:34` and `getGlobalVariable` `:47` with no visibility keyword, the four debug checks; the stub's `GameState` has no abstract method and `getPlayerColorById` is `final public` (`:1691`); the client's cases `:1852`, `:2428`, `:2581`, `:3037`, `:3129`, and `performAction(` 26, `this.checkAction(` 2, `ajaxcall(` 0; the fallback text (States doc `:417`). The expected counts after commit 2 were recounted and agree (static checks, below).
+
+**Where the readings and the code differ**
+1. `misc/docs/RULES_CHECK.md` is LF in the working copy (`i/lf w/lf`, no `.gitattributes`): **10,825 LF bytes**, not the expected 10,948 CRLF bytes; blob `79418a84…` and 123 newlines as expected. `RULES.md`, `UX_CHANGES.md` and `FREEZE_INVESTIGATION.md` are LF too. Jonathan: the CRLF size was the design discussion's assumption (message 2). The file was kept LF when decision 8's section was added; the other docs files edited here (`progress.md`, `MIGRATION_PLAN.md`, `TODO.md`, `PROCEDURES.md`) were checked and are CRLF.
+2. **§9.4 has no "transition names die" item.** Only `MIGRATION_PLAN.md:142` (§1.1's [unverified] list) cites it, pointing to §9.4. The nearest row of §9.4's table is `:1848` ("A State constructor takes only id and type: 'no name, description, or transitions'").
+3. `getAllDatas` reads the deprecated `state()` three times, not two: `Game.php:798` (`=== 'gameEnd'`) as well as `:835` and `:839`.
+4. `debug_setSharedObjectives` reads the state name at `UtilTrait.php:1075` and checks it at `:1076`.
+5. `runStateClassZombie` is at `_ide_helper.php:1187`, not about 1188.
+
+**The §5.2 reading** (read, not played, so [inferred] where it reasons from the code; lines at `711ba8f`)
+- **Every reference to states 2 and 3, and what each needs from the classes.**
+  - `states.inc.php`: only state 1's `"" => 2` and the two states' own transitions point at 2 or 3 (checked on the loaded array). Needs id 2.
+  - `Game.php` bodies: `nextState('confirmCharacter')` `:958`, `('nextSelection')` `:5619`, `('drawAssets')` `:5689`. Need those transition names declared.
+  - `getAllDatas`: `state()` at `:798`, `:835`, `:839`; F5 in state 2 runs them against a class state. Need the legacy `name`.
+  - `UtilTrait.php` debug functions: `getCurrentMainState()->name` at `:942`, `:1075`, `:1170`, `:1290`. Need the legacy `name`. `debug_goToState` (`:928–933`) calls `jumpToState(int)`, which the stub types `int|string` (`:872`): no change.
+  - The client: the three name switches (`js:1852`, `:2428`, `:2581`) need the legacy name; `this.checkAction('actConfirmCharacter')` (`:3037`) needs the class's possible actions to reach the client from `#[PossibleAction]` (States doc `:405`, `:628`; UNVERIFIED until stop A); the send (`:3129`, `{ character }`) matches the parameter name `$character`.
+  - No PHP code reads `possibleactions`. **No reference breaks decision 1's shape: the stop rule did not fire.**
+- **The class shape.** The stub's constructor is `GameState::__construct(Table $game, int $id, StateType $type, ?string $name = null, string $description = '', string $descriptionMyTurn = '', array $transitions = [], bool $updateGameProgression = false, int|string|null $initialPrivate = null)` (`_ide_helper.php:91–151`); only `$game` is not promoted (`/*protected*/`), so the child's `protected Game $game` is its own property. `name` defaults to the class name (States doc `:77`, `:108`); `descriptionMyTurn` is mandatory for active states (`:180`); `GameState` declares no abstract method, so no `getArgs`. `zombie()` is mandatory in non-GAME states (`:461`): state 2 has one, state 3 none. A string returned by `zombie()` works like `onEnteringState`'s return: a transition name, which needs `transitions` declared (`:367`, `:469`). `StateType` is at `_ide_helper.php:154`.
+- **Decision 2.** The framework fills the magic `int $activePlayerId` and maps the request's `character` to `$character` with `#[IntParam(min: 0)]` on the class's method (States doc `:407–420`; Game.php doc `:781–811`); the class passes `($activePlayerId, $character)` to `Game::actConfirmCharacter(int $activePlayerId, #[IntParam(min: 0)] int $character)`, unchanged: the same `int` as today, so no action's input values change (no harness). Neither class returns a redirection, so the `nextState` calls stay in the `Game` bodies (States doc `:637`). Under strict types, every call the new files make matches its callee's declared types: `getGlobalVariable(string, $asArray)`, `setGlobalVariable(string, $obj)`, `getPlayerColorById(int)`, `addZombiePlayer(int)`, `actConfirmCharacter(int, int)`, `stNextCharacterSelect()`, `clienttranslate(string): string`, and the parent constructor (checked by running the classes against fakes with those signatures, below).
+- **Decision 3.** Today the only path into the `characterSelection` case is the framework calling `zombieTurn` when state 2's active player is a zombie. For class states the stub has `runStateClassZombie(GameState $state, int $playerId)` ("Will use the returned value to redirect", `:1187`); whether the framework calls it instead of `zombieTurn` during the mix was U5. Prediction for an absent `character` (if `zombieTurn`'s `default` had run): Phil's loop skips zombies at `:5625` before reading `character` at `:5626`, so no read there; the client's `notif_updatePlayerNamesAndColors` (`js:13308–13310`) only stores the object; of its readers, `utils.js:1493` defaults with `hasOwnProperty` and the scorecard (`js:1494`) would set an undefined colour; later server readers (`UtilTrait.php:529`, for one) could warn if an effect reached the zombie [inferred]. `material.inc.php` has a character `'0'` named `zombie`.
+- **Decision 4.** By tokenizer, between the `else` at `:5620` and the call at `:5673` the only calls are `getGlobalVariable`, `in_array`, `pickCardForLocation`, `strval`, `formatLogTitles` (a pure helper, `UtilTrait.php:896`), `setGlobalVariable`, `clienttranslate`, `notify->all` and `notify->player`: nothing changes the active player. `notif_confirmSummitBeta` (`js:10304–10372`) reads `player_id`, `player_token_tracker`, `summit_beta_token`, `last_token` and `summit_beta_reshuffle`, never `player_name`, and `format_string_recursive` (`js:1798`) substitutes nothing for an empty message, so nothing shows the value [inferred; confirmed by reading]. The same form already exists at `Game.php:4284` and `:5234`.
+- **Bundling** (`modules/php/States/*.php`): UNVERIFIED before stop A; the launch shows it (stop A, S1: it is bundled).
+
+**The change** (final tree)
+
+*Commit 1 (`struct:`, the classes and the zombie port; the stop A build)* — `p2-1-stage1.php` (exact-match edits, CRLF kept):
+- **`states.inc.php`:** states 2 and 3 removed, with the blank line after each (`:27–44`, 18 lines). Everything else byte-identical.
+- **`modules/php/States/CharacterSelection.php`** (new): namespace `Bga\Games\FirstAscent\States`, `declare(strict_types=1)`, extends `GameState`, constructor `(protected Game $game)` passing `id: 2`, `type: StateType::ACTIVE_PLAYER`, `name: 'characterSelection'`, both descriptions character for character, `transitions: ['confirmCharacter' => 3, 'zombiePass' => 3]`; `#[PossibleAction] actConfirmCharacter(#[IntParam(min: 0)] int $character, int $activePlayerId): void` delegating; `zombie(int $playerId): string` (below).
+- **`modules/php/States/NextCharacterSelect.php`** (new): `id: 3`, `type: StateType::GAME`, `name: 'nextCharacterSelect'`, `description: ''`, `transitions: ['nextSelection' => 2, 'drawAssets' => 10]`, `updateGameProgression: true`; `onEnteringState(): void` delegating to `stNextCharacterSelect()`.
+- **`modules/php/Game.php`:** `zombieTurn`'s bookkeeping (`:6569–6574`) replaced by `$this->addZombiePlayer($active_player);`; the `characterSelection` case and the blank line after it (`:6579–6586`) removed; `public function addZombiePlayer(int $playerId): void` added after `zombieTurn` (final tree `:6618–6626`), with a one-line comment.
+- **The residual of the moves** (`MIGRATION_PLAN.md` §2.1): the helper against `:6569–6574`, only `$active_player` → `$playerId` on two lines; `zombie()` against `:6580–6584`, `$this->` → `$this->game->`, `$active_player` → `$playerId`, and `$this->gamestate->nextState("zombiePass");` → `return 'zombiePass';`, after a first line `$this->game->addZombiePlayer($playerId);`.
+- Snapshot in `p2-1-harness\state1\`.
+
+*Commit 2 (`struct:`, the name line)* — `p2-1-stage2.php`: `Game.php:5673` `'player_name' => $this->getActivePlayerName(),` → `'player_name' => $this->getPlayerNameById(intval($this->getActivePlayerId())),` (matched with the line before it, since the old text occurs three times).
+
+`php -l` on the four files and `php misc/tests/technique_matching.php modules/php/Game.php` (all checks passed), after each stage.
+
+**F13: the replay check, confirmed from the diff** (decision 7). The `addZombie` notification moves into `addZombiePlayer` with the same name and arguments; the zombie's `player_names_and_colors` values are written as before; `player_name` in the empty-message `confirmSummitBeta` notification keeps its value (the active player's name, by another method). No notification and no argument value changes.
+
+**The outcome tables** (written before the smoke list went out, decision 6)
+
+*U4 (smoke S1, S3, S5): transitions and `nextState` names across array states and State classes*
+
+| Outcome | Rules out | What follows | Result |
+|---|---|---|---|
+| S1 launches into `characterSelection`, title bars right | — | state 1 → class 2 works; `States/` is bundled | **This** |
+| S1 doesn't launch ("Invalid id for state class", class not found) | `States/*.php` bundled, or a mixed start | stop; the logs tell which | — |
+| S3: W's Confirm leads to X being asked | "names die" for `nextState` in class states | `nextState` names work 2 → 3 → 2, class to class | **This** |
+| S3: an error naming `confirmCharacter` or `nextSelection` | `nextState` names in class states | stop: the bodies would have to return names or classes; Jonathan decides | — |
+| S3: "not authorized" or "impossible" on click or Confirm | the client getting possible actions from `#[PossibleAction]` | stop | — |
+| S3: F5 shows the same screen | — | the deprecated `state()` reads work on a class state | **This** |
+| S3: debug call refused "runs only in characterSelection" | the legacy `name` reaching `getCurrentMainState()` | stop | — (it succeeded) |
+| S5: `drawAssets` with Z to draw 5 | — | class 3 → array 10 works | **This** |
+
+*U5 (smoke S4, S5): `zombieTurn` vs `zombie()` during the mix* (read from the printed `zombie_players` and `player_names_and_colors`)
+
+| Outcome | Reading | Rules out | What follows | Result |
+|---|---|---|---|---|
+| X: `color` `'#…'`, `character` `'0'`, in `zombies`; Z asked next | `zombie()` ran; its returned `'zombiePass'` was honoured | `zombieTurn` called for class states; "names die" for a returned name | U5 holds on the class side | **This** |
+| X: `name` only; in `zombies`; Z asked next | `zombieTurn`'s `default` ran | `zombie()` used during the mix | `zombie()` dead during the mix; Jonathan decides (e.g. keep the case until P2.7) | — |
+| X: `character` `'0'`, but W asked again or Z skipped | both ran: two transitions | — | stop | — |
+| X stays active, or an error names `zombiePass` | `zombie()` ran, the returned name failed ("names die") | returned names | decision 3's fallback `nextState('zombiePass')`; Jonathan decides | — |
+| "Zombie mode not supported at this game state: characterSelection" | `zombieTurn` ran with a state type other than `'activeplayer'` | — | stop | — |
+| S5: X's draw doesn't pass on its own | the array side of the mix | — | stop | — (it passed) |
+
+*U6, the fallback probe (smoke S2; list v1 A1).* W, the active player in `characterSelection`, calls `actRest` (no client arguments; its body sets `rested`, increments `times_rested`, logs a line, then calls `nextState('nextClimb')`, a transition state 2 doesn't have). `actConfirmChooseTechniqueToken` with a bad value was rejected as the probe: its refusal text, "Bad value for: technique_token_type", is word for word the legacy framework's own argument error (`Players actions_ yourgamename.action.php` legacy doc `:101`), so "ran" and "failed on its arguments" could not be told apart. An exception cancels all database changes and notifications (Game.php doc `:1751`), so outcome B would leave the table as it was [inferred].
+
+| Outcome | What shows | Rules out | What follows | Result |
+|---|---|---|---|---|
+| A. Refused | a "not possible now", "not authorized" or "unexpected action" message, no `nextClimb`; no new log line | "any public `Game::act*` runs in a class state" | U6: refused in a class state that doesn't declare it | **This** (A1, table A) |
+| B. Ran, rolled back | an error naming `nextClimb`; no "rested" line; W still to choose | refusal | the fallback runs any public `Game::act*` in class states, guarded only by its body; a finding for `TODO.md` and P2.7; Jonathan decides | — |
+| B2. Ran, committed | "W rested" in the log | — | as B, and an unknown transition didn't throw; stop | — |
+| B3. Ran and moved | the title bar no longer asks W | — | an unknown transition resolved as a state; stop | — |
+| C. Failed on its arguments | an error naming `activePlayerId` | — | inconclusive on the state check; redesign | — |
+| D. Not sent | "Cannot read properties of undefined (reading 'then')", no request | — | the client blocked it despite `checkAction: false`; redesign | — (smoke S2 was not sent for another cause: below) |
+
+**The smoke (stop A)**, played by Jonathan 2026-12-02 (list `p2-1-smoke-v1.md`, 110 lines, 5,769 bytes, SHA-256 `5dfb231d920eac0a801d81a128ae4c5a5b3c6c3383cef7daa0e617eb37db8eed`, approved as written (message 3); build = `p2-1-smoke.diff`; results `D:\Documents\BGA Studio\p2-1-smoke-v1-results\`: `p2-1-smoke-v1-results.txt` (2,012 bytes, CRLF, 25 newlines, SHA-256 `83b754b9e250b87006499bcb4e48eac79e2c0496dba93bb99468533b4eb2ce75`), `IndianaScones1.log` (W's tab, 8,444 bytes, 144 lines, `ab61dea1…`), `IndianaScones2.log` (X's tab, 7,954 bytes, 123 lines, `edc75692…`) and `IndianaScones0.log` (Z's tab, 6,062 bytes, 91 lines, `46d9daec…`); hashes checked). One table, 3 players, no spectator: **table 1016873**.
+- **G1:** the four files as the list's sizes ("All sizes and line counts Studio shows are as expected"). No red banner (assumed: he did not mention one).
+- **S1 (U4, launch):** the table launched; W's title bar "You must choose a character", X's "IndianaScones1 must choose a character". **State 1 → class state 2 works, and Studio's bundle includes `modules/php/States/`.**
+- **S2 (U6): not run.** Jonathan's statement (results file, under S5): he had "top" selected in the Console's context dropdown instead of the game frame, so `gameui` was undefined (`IndianaScones1.log`: `Uncaught ReferenceError: gameui is not defined`) and no request was sent: no `actRest` line in "BGA request&SQL logs", nothing for the table in "BGA unexpected exceptions logs", title bar and game log unchanged. **The same slip caused the first `gameui is not defined` in S5** (`IndianaScones0.log`); his second try printed the line. This is the second time the slip happened (P1.3's T1 was the first); `PROCEDURES.md` now has the rule (message 4). U6 stayed open for stop B.
+- **S3 (U4):** `debug_setAvailableCharacters("5,1")` succeeded, so the legacy name reaches `getCurrentMainState()->name`. W's click showed "You must choose a character [Confirm] [Cancel]" and the character's popup (no "not authorized": the client got `actConfirmCharacter` as a possible action of the class state). Confirm worked on the first press; then X's title bar "You must choose a character", W's "IndianaScones2 must choose a character" (**2 → 3 → 2 by `nextState` names inside the delegated bodies**; each console shows `characterSelection` → `nextCharacterSelect` → `characterSelection`). After F5 in W's and X's tabs, everything looked the same (**the deprecated `state()` reads in `getAllDatas` work on a class state**).
+- **S4 (U5):** after X quit, Z's title bar "You must choose a character" (Z active), W's "IndianaScones0 must choose a character". Nobody else was asked: Z's console shows one 2 → 3 → 2 cycle for X's quit.
+- **S5 (U5, U4):** after Z chose, Z's title bar "You must draw a total of 5 Asset cards from the deck and The Spread [Confirm] 0/5", W's "IndianaScones0 must draw a total of 5 Asset cards from the deck and The Spread" (**class state 3 → array state 10**). The printed line: `{"zombies":["2369494"],"players":{"2369492":{"name":"IndianaScones0","color":"#1d7dad","character":"1"},"2369493":{"name":"IndianaScones1","color":"#d6a228","character":"5"},"2369494":{"name":"IndianaScones2","color":"#008000","character":"0"}}}`. **X (2369494) has `character` `'0'` and a colour, so the class's `zombie()` ran; the selection went on exactly once, so `zombieTurn` did not also run, and the `'zombiePass'` it returned made the transition** (U5's first row). X's turn in `drawAssets` passed on its own and W was next (**the array side**: `zombieTurn`'s `drawAssets` branch); W's and Z's consoles show three `drawAssets`/`nextDraw` cycles, then `climbOrRest`, whose title bars he gave ("You must choose a Pitch, Rest, or Trade Assets [Confirm] [Rest] [Trade]" for Z). **W's draw count: not seen** (not in his results; message 4: no follow-up).
+- **Consoles:** besides the two `gameui is not defined` lines, only the framework's lines (`Permissions-Policy`, the sandbox warning, `browser-update.org` blocked, a `[Violation]`). No game error, no `[FA …]` warning, no raw `${…}`.
+- **U4 coverage:** P2.1 shows state 1 → 2 (array to class), 2 ↔ 3 (class to class, by `nextState` names inside delegated bodies), 3 → 10 (class to array) and a transition name returned by `zombie()`. **Not shown: array → class for an ordinary state** (left to P2.2). State 3 is a game state, so F5 applied to state 2 only.
+
+**The static checks** (`p2-1-checks.php`, run from the repo root: `php ../p2-1-harness/p2-1-checks.php <1|2> [nomutants]`; results `p2-1-harness-results-stage1.txt` and `-stage2.txt`). The framework stubs come from `_ide_helper.php` itself (`Actions\Types`, `States` and `StateType`, extracted by pattern), with a fake `Game` whose methods copy the real signatures (each real declaration checked to occur once). Each class is loaded under a unique name for each mutant.
+- **Both stages:** the file set (exactly `states.inc.php` and `Game.php` modified, the two new files untracked; the read-only files and `dbmodel.sql` unchanged; the four files pure CRLF; one final CRLF in each new file); `states.inc.php` loaded in PHP and equal to HEAD's minus 2 and 3, key by key and in order, and textually HEAD without `:27–44`; each class against HEAD's entry (id, type value, name, description, `descriptionMyTurn`, transitions compared with `===`, so order and int targets count, `updateGameProgression`, `initialPrivate` null, every target an existing state, the `#[PossibleAction]` set equal to `possibleactions`, no `getArgs`, `onEnteringState` calling exactly the entry's `action` and returning nothing, `zombie()` only for state 2, `declare(strict_types=1)` first, the namespace, the constructor `(protected Game $game)`); the behaviour under strict types (`actConfirmCharacter(7, 2345678)` delegates `(2345678, 7)`, the `IntParam(min: 0)` attribute, the signatures; `zombie(2345678)` calls `addZombiePlayer`, `getGlobalVariable('player_names_and_colors', true)`, `getPlayerColorById`, `setGlobalVariable` with `color` `'#…'` and `character` `'0'`, and returns a declared transition, `'zombiePass'`); `Game.php` equal to HEAD with exactly the stage's edits, with the residuals above; no `case 'characterSelection'` left.
+- **Counts** (tokenizer): stage 1 `getActivePlayerName` 3, `getPlayerNameById` 66, `nextState` 117, `zombieTurn` 1, `addZombiePlayer` 2, `actConfirmCharacter` 1, `stNextCharacterSelect` 1, `getActivePlayerId` 31; stage 2 the same with 2, 67 and 32. The new files call no `nextState`, `getActivePlayerName`, `jumpToState` or `changeActivePlayer`. `nextState` 117 is §4's expectation (the removed case's call); `getActivePlayerId` +1 is the new line.
+- **Stage 1: control passes; 47 of 47 mutants killed** (transition targets in each class, transition names, order, a string and a `::class` target, an extra transition, description and `descriptionMyTurn` characters, `descriptionMyTurn` dropped, state 3's description, both names, both types, the id, `updateGameProgression` dropped and added, `#[PossibleAction]` dropped, `IntParam` min dropped, the delegate's arguments swapped, the act returning a transition, `onEnteringState` not delegating, `zombie()` returning `confirmCharacter` or a typo, `addZombiePlayer` dropped, `'0'` as int, the colour without `#`, `strict_types` dropped, the constructor not protected, the case left in `zombieTurn`, the bookkeeping left, `strval` dropped and the notification renamed in the helper, an unrelated `Game.php` line, state 2 left in `states.inc.php`, state 10's and state 1's transitions changed, a blank line removed, LF endings, no final newline, two final newlines, `firstascent.js` and `UtilTrait.php` changed, a new file missing, decision 4's line applied at stage 1). The first runs had bugs in the script (a `trim` that cut a status column, a CRLF-blind namespace pattern, a `git show` of an untracked path) that made the control fail; they were fixed before any result was used.
+- **Stage 2: control passes; 49 of 49 mutants killed** (the stage 1 set less its decision 4 mutant, plus decision 4's line left as it was, without `intval`, and applied at `stNextDraw` too). Two of the new mutants first did not apply (their text occurs three times in `Game.php`); they were given the line before as context.
+- **Decision 4's path check** (script, on HEAD): the `else` at `:5620`; the calls between it and `:5673` as in the reading.
+
+**The diffs and the commit messages** (written to `D:\Documents\BGA Studio\`; the stacked diffs were built in a scratch clone, `p2-1-harness\scratch-repo`, one commit per state (`ad74cbb`, `17fa4e5` on `711ba8f`), so the real repo's object store is untouched; applying `p2-1-classes.diff` and then `p2-1-names.diff` to a fresh clone at `711ba8f` (`p2-1-harness\apply-check`) gives a staged diff identical, byte for byte, to `p2-1-all.diff` (`p2-1-apply-check-staged.diff`), with the working tree's four blobs):
+
+| File | Lines | Bytes | SHA-256 | `index` lines | `--stat` |
+|---|---|---|---|---|---|
+| `p2-1-smoke.diff` (= `p2-1-classes.diff`) | 167 | 6,499 | `c49b95fa662af22ae75e7138a1a3b2fd1a4b9126970edcfe56d5c9e6a194eafd` | Game.php `672c55b..4171cdd`; CharacterSelection `0000000..7fe5a75`; NextCharacterSelect `0000000..176ab5c`; states `d9b258d..f0ed573` | 4 files, 90 insertions, 32 deletions |
+| `p2-1-names.diff` (against commit 1) | 13 | 777 | `88ac730a648fd94eb1266f670f5fdab16a80f8bab5efc2421b0b642dfed63962` | Game.php `4171cdd..36c9033` | 1 file, 1 insertion, 1 deletion |
+| `p2-1-all.diff` (HEAD to the final tree) | 176 | 7,135 | `169812c529ea37a2e4ef7516dadab2e7bd029afb626eda2eaaad7c53047ab061` | Game.php `672c55b..36c9033`; the other three as above | 4 files, 91 insertions, 33 deletions |
+
+(Line counts are newlines; the diffs are LF.) The messages (LF; each ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`):
+- `p2-1-msg-1.txt`: `struct: characterSelection and nextCharacterSelect as State classes (P2.1)`; 20 lines, 1,104 bytes, SHA-256 `8631494b1983ec38c3bbff88849ef24702efb7dcf0adedb12b6fecbae323ac3f`.
+- `p2-1-msg-2.txt`: `struct: read the active player's name by id in stNextCharacterSelect (P2.1)`; 13 lines, 673 bytes, SHA-256 `e29f81ca16744e37bfeff36ec9afa0af1b06c4b779efeb82d043fbfbd756e834`.
+
+**Stop B (the playtest), played by Jonathan 2026-12-02** (list `p2-1-playtest-v1.md`, v1, approved as written (message 5); results `D:\Documents\BGA Studio\p2-1-playtest-v1-results\`: `p2-1-playtest-v1-results.txt` (7,154 bytes, CRLF, 154 newlines, SHA-256 `c2d988e48214a45bff588d4113d75e154c1d9cef34c9cd1af88be7876f97b532`), `A-IndianaScones1.log` (table A, W, 6,403 bytes, 160 lines, `231b8176…`), `A-IndianaScones0.log` (table A, Z, 2,318 bytes, 31 lines, `ab401bd3…`), `B-IndianaScones0.log` (table B, W, 3,300 bytes, 48 lines, `49eb4469…`) and `B-IndianaScones1.log` (table B, Z, 5,863 bytes, 98 lines, `61a3e1bd…`); hashes checked). **As expected.**
+- **G1:** `Game.php` uploaded; the four files' sizes and line counts as expected. No red banner (assumed).
+- **Table A (1015993), A1: U6's outcome A, refused.** W (IndianaScones1, the active player in `characterSelection`) sent `actRest` with `checkAction: false`. "BGA request&SQL logs" (the address and ids are left out here): the request line `… /1/firstascent/firstascent/actRest.html?lock=…&table=1015993&noerrortracking=true&testuser=…`, then `[T1015993] … Game action impossible: actRest for state characterSelection`, then `[notice] [T1015993] … Exception: This game action is impossible right now` and `[notice] [T1015993] … EX-900 523 d4 c0 e140 m1 I163 A0 V0 T0 /1/firstascent/firstascent/actRest.html?…`. Nothing for the table in "BGA unexpected exceptions logs". W's title bar still "You must choose a character"; no "rested" line. **What this shows: `actRest`, a public `Game.php` `act*` method that state 2 doesn't declare, was refused in `characterSelection`, a class state, before its body ran.** It does not show that the fallback is closed in general: **the States doc's "any state" fallback (`:417`), and what qualifies a `Game.php` method for it, stay UNVERIFIED, for P2.7** (message 6). **How the refusal reached the client:** HTTP 500 (`GET …/actRest.html?… 500 (Internal Server Error)`, `ly_studio.js: HTTP code 500 firstascent/firstascent/actRest.html`), a red banner with only the generic "The server reported an error." (also written in the game log), and the promise rejected with `{message: undefined, args: undefined}`, because `checkAction: false` skipped the client's own check, which would normally stop such a call before it is sent.
+- **Table A, the console slip again:** W's console (`A-IndianaScones1.log`) shows `Uncaught ReferenceError: gameui is not defined` once before the call worked: on the first try the context was again not the game frame, though the list's "Before you start" had the rule. The `PROCEDURES.md` line stays as approved (message 6).
+- **Table A, what was copied:** Jonathan copied the three `actRest` lines and the seven `[notice]` lines from "BGA request&SQL logs", not every line for table A (about a hundred); his judgment, no follow-up (message 6). The seven `[notice]` lines are the two page loads, two `notificationHistory` calls and a `wakeup` (all `OK-0`), and the two above.
+- **Table B (1018993), S1: decision 4's line ran.** `debug_setAvailableCharacters("8,1")` succeeded. W (IndianaScones0) chose Phil, Z (IndianaScones1) Rope Gun. After Z's Confirm, both title bars showed "Drawing Summit Beta token" during the animation, then Z's "You must draw a total of 5 Asset cards from the deck and The Spread", W's "IndianaScones1 must draw a total of 5 Asset cards from the deck and The Spread". W's hand: 2 Summit Beta tokens, Energy Drink and Simul Climb. W's log: "IndianaScones0 gains Energy Drink and Simul Climb"; Z's log: "IndianaScones0 gains 2 Summit Beta Tokens". So `stNextCharacterSelect`'s last pass ran through both `confirmSummitBeta` notifications, the second with the changed line, to `drawAssets`. Phil chose first, so the line's value would have been Z's name, the case of decision 4's finding **[inferred]**: the value itself was not observed (nothing shows it). Both consoles: `characterSelection` → `nextCharacterSelect` → `characterSelection` → `nextCharacterSelect` → `drawAssets`, and no error ("No errors or warnings").
+- **Consoles (both tables):** besides the one `gameui is not defined` and the probe's expected 500, only the framework's lines. No `[FA …]` warning, no raw `${…}`.
+- **Table numbers:** table A's number (1015993) is lower than the smoke table's (1016873) and table B's (1018993); every log line and address in his results carries 1015993 for table A, so it is recorded as given.
+
+**Not played, and why**
+- **Left out of list v1** (stop A showed them on commit 1's code, and commit 2 changes only the name line): F5 in `characterSelection`, the zombie, the Rack Up draws.
+- **Not shown by P2.1 at all:** array → class for an ordinary state (P2.2); F5 inside state 3 (a game state); the States doc's "any state" fallback for a `Game.php` method in general (P2.7); `debug_goToState` into a class state (not played; `jumpToState` takes ids); the value of `player_name` in the empty `confirmSummitBeta` notification (no client code reads it); existing tables (D12).
+- **Still UNVERIFIED from earlier steps:** F3, F2, the steal's entry for an empty `tucked_card_type`, that an empty list arrives as an absent key, and what triggers the same-state re-entry (D5, U18). P2.1 doesn't reach them.
+
+**The rules check** (decision 8; the states' own entry, exit and args, against `RULES.md` p. 5, Set Up steps 9 and 15, and p. 15, Phil). Five items, recorded in `RULES_CHECK.md`'s new section "Character selection", with Jonathan's answers (message 7, 2026-12-02): R-11 to R-15; R-11, R-12, R-14 and R-15 ACCEPTED; R-13 ANSWERED, fix in P5.2. **R-11** the order of character selection (reverse turn order; the rules give none): ACCEPTED, the method Garrett and Kate decided on with Jonathan. **R-12** the first player (the first in table order, which BGA assigns at random; the rules' criterion is "recreated outside most recently"): ACCEPTED, the first player is chosen randomly. **R-13** when Phil's 2 Summit Beta tokens are dealt (at the end of character selection, before the Rack Up): ANSWERED, Phil should get them when he is chosen, after his personal objectives; fix in P5.2 (d), in its own `fix:` commit (`TODO.md`, "Server bugs"). **R-14** a player who leaves during character selection (character `'0'`, the seat colour, no mat taken): ACCEPTED, minimal disruption to the others. **R-15** which characters are offered (player count + 1, one random side of each of that many random mats; setup's code, recorded because it decides what state 2 offers): ACCEPTED, with R-11's answer. The two lists follow the rules (p. 5: 3 players draw 5, 5, 6, the zombie's draw passes; p. 15: Phil starts with 2 tokens): no rules finding for the lists.
+
+**Findings**
+- **Decision 4's finding** (in `TODO.md`, "Server bugs", no step assigned; not fixed): the empty-message `confirmSummitBeta` notification for Phil's second token carries the active player's name, not Phil's, unless Phil chose last. Reached at stop B (Phil chose first), so the value would have been Z's name **[inferred]**; not observed, since nothing shows it.
+- **R-13** (Jonathan's answer, message 7): Phil's 2 Summit Beta tokens are dealt when every player has chosen, not when Phil is chosen. In `TODO.md`, "Server bugs"; fix in P5.2 (d), in its own `fix:` commit.
+- **The console-context slip** happened at stop A (S2, S5) and again at stop B (A1, first try): the second and third times (P1.3's T1 was the first). `PROCEDURES.md` has the rule now (message 4's grant extension).
+- No other finding.
+
+**What session 2 does**
+1. After this docs commit is pushed, make the two code commits on top of the HEAD it finds. The working tree of this desktop holds the change; if it still does, stage each diff in the index only (`git apply --cached --check`, then `git apply --cached`: commit 1 from `p2-1-classes.diff`, which adds the two new files to the index, commit 2 from `p2-1-names.diff`), check each staged diff with `cmp` against the diff it came from (`git diff --cached --output=…`), commit with `p2-1-msg-1.txt` and `p2-1-msg-2.txt`, and check the HEAD blobs (after commit 1: `Game.php` `4171cdd`, `states.inc.php` `f0ed573`, `CharacterSelection.php` `7fe5a75`, `NextCharacterSelect.php` `176ab5c`; after commit 2: `Game.php` `36c9033`) and that the working tree then equals HEAD with nothing untracked under `modules/`. The working tree is never touched. If it does not hold the change, apply the diffs to the index the same way, then bring exactly those four paths in the working tree to HEAD. Never touch `dbmodel.sql` or the stash.
+2. Closing docs: the status of P2.1 in `MIGRATION_PLAN.md` (the commit hashes), a "done" entry in `progress.md`, `TODO.md` only for new findings. U6's fallback part stays open for P2.7.
+3. Then the next step of the plan: P2.2 (`drawAssets`, `nextDraw`, `nextRound`, `resting`, the any-time Summit Beta trait; the first array → class transition for an ordinary state), or whichever Jonathan names.
+
+**The playtest list.** Final version **v1** (`D:\Documents\BGA Studio\p2-1-playtest-v1.md`, 90 lines, 4,471 bytes, SHA-256 `0675df1689b4cf256944c663109278735dc6b9f79c203a53aa146370f35f51d2`), approved by Jonathan (message 5) as written. Its shape follows message 4: the U6 probe first, as its own table (A), then the playtest table (B); the console-context rule in "Before you start".
+
+~~~~markdown
+# P2.1 playtest list v1 (stop B: the final code)
+
+## Before you start
+
+- Two tables, each fresh: **table A** for the probe only, then **table B**, the playtest. Write down both table numbers.
+- Save each tab's console from the start of each table, as .log files, before closing any tab.
+- In each tab, open DevTools before the table starts and **keep DevTools open in every tab for the whole table**.
+  - In each tab's Console settings, tick "Keep log".
+  - In each tab's Network tab, tick "Preserve log".
+- **Before pasting any console command, select the game frame in the Console's context dropdown (not "top"), in that tab.**
+- Write down every debug call you make and any refused debug call. After a successful debug call, press F5 in the other tab before acting in it.
+- If an error banner appears ("Unexpected error", "This game action is impossible right now", "not authorized", or any other), stop and copy its full text. **Except in A1**, where an error message is possible: A1 says what to do.
+- On both tables, report any console error, any `[FA …]` warning, and any raw `${...}` in the log.
+- **How to read the server log:** the game's Studio page (`studiogame?game=firstascent`), "Errors in production" block at the bottom: "BGA request&SQL logs" (everything) and "BGA unexpected exceptions logs" (warnings and errors only). A line for your table carries its number, as `[T<table number>]`. Search for the text the step names; don't scroll.
+
+---
+
+## G1. Deploy
+
+- Upload this file:
+
+  | File | Size | Editor lines |
+  |---|---|---|
+  | `modules/php/Game.php` | 361,825 bytes | 6,670 |
+
+- These three are already on Studio from the smoke. Don't upload them again; check that Studio still shows these sizes:
+
+  | File | Size | Editor lines |
+  |---|---|---|
+  | `states.inc.php` | 15,005 bytes | 306 |
+  | `modules/php/States/CharacterSelection.php` | 1,669 bytes | 46 |
+  | `modules/php/States/NextCharacterSelect.php` | 850 bytes | 33 |
+
+> **Report**
+> - The sizes and editor lines Studio shows for the four files.
+> - Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
+
+---
+
+## Table A (2 players, no spectator): the probe
+
+W is the player asked to choose a character first. Z chooses second. Write down who is who.
+
+Save both consoles (W and Z) as .log files before closing any tab.
+
+### A1. A call the state does not offer (W's tab, before anyone chooses)
+- Create table A with 2 players and launch it.
+- In W's tab, open the Console, select the game frame in its context dropdown, and paste this line, then press Enter:
+
+  ```
+  gameui.bga.actions.performAction('actRest', {}, { checkAction: false }).then(r => console.log('P2.1 probe resolved', r), e => console.log('P2.1 probe rejected', e))
+  ```
+
+  - Copy any red message that shows, in full.
+  - Copy every console line that appears after the call.
+  - In W's Network tab, find the request whose address contains `actRest`. Copy its full address, and the text of its Response tab. Or "no such request".
+- Look at the title bar and at the game log in W's tab.
+  - Write down the title bar text, and any new line in the game log.
+- In "BGA request&SQL logs", search for `actRest`. Copy the lines that carry table A's number, from the request line to the next line that contains `[notice]`.
+- In "BGA unexpected exceptions logs", copy any line that carries table A's number. Or "none".
+- Express stop table A.
+
+> **Report**
+> - Table A's number.
+> - Everything copied above.
+
+---
+
+## Table B (2 players, no spectator): Phil
+
+W is the player asked to choose a character first. Z chooses second and is first in round 1. Write down who is who.
+
+Save both consoles (W and Z) as .log files before closing any tab.
+
+### S1. Characters, with Phil
+- Create table B with 2 players and launch it.
+- In W's tab, before anyone chooses: `debug_setAvailableCharacters("8,1")`. Press F5 in Z's tab.
+- W clicks Phil (8) and presses Confirm.
+- Z clicks Rope Gun (1) and presses Confirm.
+  - Write down the title bar in Z's and W's tabs afterwards.
+- Look at W's hand and at the game log in each tab.
+  - Write down how many Summit Beta tokens W's hand shows, and their names.
+  - Copy the game log lines about Summit Beta tokens, from each tab.
+- Express stop table B.
+
+> **Report**
+> - Table B's number.
+> - Whether the debug call succeeded, and its message if it was refused.
+> - The items written down above.
+> - Any error, in either tab.
+~~~~
+
+**Jonathan's messages to this session, quoted in full** (only his; none of this session's reports). Message 1 is the session prompt.
+
+**Message 1: the session 1 prompt** (2026-12-01; the grant is its §1, his decisions its §3)
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio\.
+>
+> # P2.1, session 1 of 2: characterSelection (2) and nextCharacterSelect (3) as State classes
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`, one step per session.
+>
+> This session runs **P2.1** (`MIGRATION_PLAN.md`, "Phase P2: server State classes", about line 788 at `711ba8f`; P2.1's row about line 807). It is the first step that writes new framework structure (State classes) rather than converting existing code, and the first mix of State classes with `states.inc.php`. It checks U4 and U5, and probes the fallback part of U6 early. This is session 1 of 2. It **may change code** in these files only, and only as §3 describes:
+> - `modules/php/States/CharacterSelection.php` (new)
+> - `modules/php/States/NextCharacterSelect.php` (new)
+> - `states.inc.php` (entries 2 and 3 removed, nothing else)
+> - `modules/php/Game.php` (decisions 3 and 4 only)
+>
+> `firstascent.js`, `modules/utils.js`, `modules/php/UtilTrait.php`, `material.inc.php`, `_ide_helper.php`, `bga-framework.d.ts`, `firstascent.view.php`, `firstascent_firstascent.tpl` and `dbmodel.sql` are read only. If the reading finds a reason to change another file, stop and ask.
+>
+> Docs this session may edit:
+> - `misc/docs/progress.md`: a new entry at the top (§10).
+> - `misc/docs/MIGRATION_PLAN.md`, only where §10 lists.
+> - `misc/docs/RULES_CHECK.md`: one new section for the two states (decision 8). Nothing else in the file.
+> - `misc/docs/TODO.md`: decision 4's finding and any new finding, each in an existing entry if one fits. Nothing else in the file.
+>
+> Files outside the repo go in `D:\Documents\BGA Studio\`, with names starting `p2-1-`. Put scripts and the scratch clone in `D:\Documents\BGA Studio\p2-1-harness\`. You may read and copy from `p1-10-harness\`, `p1-9b-harness\` and `p1-8-harness\` in that folder; don't change anything in them.
+>
+> **Git:**
+> - No code is committed in this session. At the end, the whole change (both commits' worth) is in the working tree, uncommitted, with nothing staged. The two new files stay untracked (no `git add`, no `git add -N`). Build every diff in the scratch clone, so the diffs include the new files. Session 2 makes the code commits after my Studio playtest.
+> - The only commit is the `docs:` commit of §10, staged by explicit path, made and pushed on my approval of the docs.
+> - `git stash list` shows `stash@{0}: On main: superseded by handoff` (old P1.8 files). Leave it alone.
+>
+> No deploy and no Studio file operation (I do both), and nothing on the BGA Production site. No installs without my confirmation (PHP 8.4 CLI is available; node is not). Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** this session runs on Opus 5.5 at High effort. Record both in the entry.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is on). `dbmodel.sql` is LF in the working copy: never check it out, restore it or reset it.
+> - Edit existing files by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings. Write the two new files with CRLF in the working copy and a final newline; their diffs are LF.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at. Lines in this prompt are at HEAD `711ba8f`. Check every line and range I give against the file. Record each one that's wrong in the entry, in a list titled "Where the readings and the code differ".
+> - Count calls with PHP's tokenizer (`token_get_all`), not `grep -c`.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred].
+> - After every PHP edit, run `php -l` on the changed and new PHP files and `php misc/tests/technique_matching.php modules/php/Game.php`.
+> - The new files use `declare(strict_types=1);`, as the States doc's example does. Check that every call they make passes the types its callee declares under strict types.
+>
+> ## 2. Read first
+>
+> - `misc/docs/progress.md`: P1.10's two entries, "2026-12-01 … in progress, session 1" (its prompt, message 1, is the model for this one) and "2026-12-01 … done" (its U17 probe records show how probe outcomes are tabled).
+> - `misc/docs/MIGRATION_PLAN.md`:
+>   - §1.1 (`states.inc.php` vs State classes, about lines 122–145), including its [unverified] list and "Check (P2.1)";
+>   - §1.7 and its table, the U4, U5 and U6 rows (about lines 250–252);
+>   - §2.1 (rules for every step) and §2.2 (S-smoke);
+>   - "Phase P2" (about lines 788–817): the shared shape, the steps table, "Repros";
+>   - §3.1, the `States\*` and `States\Traits\*` rows;
+>   - §5 (server port and rules checking, about line 1387);
+>   - §9.4 (about line 1834): claude-code-bga's claim that transition names "die" with State classes.
+> - `misc/docs/PROCEDURES.md`: "Playtest lists" and "Commits"; `misc/docs/BGA_PITFALLS.md`: "Studio file hygiene".
+> - `misc/docs/RULES.md`: p. 5 (Set Up, steps 9 and 15) and p. 15 (Phil); `misc/docs/RULES_CHECK.md` for its layout.
+> - The framework docs:
+>   - `misc/docs/bga/current/game-files/State classes_ State directory - Board Game Arena.md`, all 643 lines, especially: the example (:18–71), name, type and descriptions (:75–209), transitions (:211–238), `onEnteringState` and its return values (:335–399), `act*` and the fallback to `Game.php` (:401–420), `zombie` (:459–483), single vs multiple active (:588–602), "Migrating for states written in states.inc.php and Game.php" (:621–643);
+>   - `misc/docs/bga/current/game-files/Main game logic_ Game.php - Board Game Arena.md`, "Actions (autowired)" (about line 781);
+>   - `misc/docs/bga/current/studio/Tools and tips of BGA Studio - Board Game Arena.md`, "Zombify a player" (:63–65);
+>   - `misc/docs/bga/current/studio/Studio logs - Board Game Arena.md`.
+> - `_ide_helper.php`: `namespace Bga\GameFramework\States` (`PossibleAction`, `GameState`, about lines 91–150), `StateType` (about 154), and in `GamestateMachine`: `jumpToState` (about 872), `nextState` (about 933), `state()` (about 1035, deprecated), `getCurrentMainState` (about 1161), `runStateClassZombie` (about 1188); the `zombieTurn` note (about 2253–2267).
+> - `bga-framework.d.ts`, `performAction` and its `params` (about lines 395–405).
+>
+> ## 3. My decisions for P2.1
+>
+> 1. **Scope and shape.** Two State classes in `modules/php/States/`, namespace `Bga\Games\FirstAscent\States`, each extending `Bga\GameFramework\States\GameState`, with the constructor shape of the States doc's example (`protected Game $game`). Class names are the legacy names in PascalCase: `CharacterSelection`, `NextCharacterSelect`. Each passes, from today's array entry:
+>    - the same `id` and `type` (`StateType::ACTIVE_PLAYER` for 2, `StateType::GAME` for 3);
+>    - `name:` the legacy name (`'characterSelection'`, `'nextCharacterSelect'`), because the client and the debug functions switch on it;
+>    - `description` and, for 2, `descriptionMyTurn`, as the same `clienttranslate(...)` strings, character for character;
+>    - `transitions` with the same names and the same numeric ids (no `::class` values);
+>    - `updateGameProgression: true` for 3 only.
+>    
+>    Entries 2 and 3 are removed from `states.inc.php`. State 1 (`"" => 2`) and every other state stay byte-identical. **Stop rule:** if the reading finds anything that names state 2 or 3 in a way this shape would break (a `jumpToState`, a state-type or name check, a `possibleactions` read), stop and report before writing code.
+> 2. **Delegation: the `Game` bodies keep their transitions.**
+>    - `CharacterSelection::actConfirmCharacter(#[IntParam(min: 0)] int $character, int $activePlayerId): void`, with `#[PossibleAction]`, calls `$this->game->actConfirmCharacter($activePlayerId, $character)` and returns nothing.
+>    - `NextCharacterSelect::onEnteringState(): void` calls `$this->game->stNextCharacterSelect()` and returns nothing.
+>    - `Game::actConfirmCharacter` (`Game.php:892`) and `Game::stNextCharacterSelect` (`:5613`) keep their names, signatures, attributes and `nextState(...)` calls (`:958`, `:5619`, `:5689`). The States doc says to remove `nextState` only when a method returns a redirection; these return nothing.
+>    - No `getArgs` in either class: state 2 has no `args` today. Confirm from the stub that `GameState` requires none.
+> 3. **The zombie port.**
+>    - Move `zombieTurn`'s bookkeeping (`Game.php:6569–6574`: add the player to `zombie_players`, notify `addZombie`, save the global) into a new public method `Game::addZombiePlayer(int $playerId): void`, with `$active_player` renamed `$playerId` and nothing else changed. `zombieTurn` calls `$this->addZombiePlayer($active_player);` in their place.
+>    - Remove the `case 'characterSelection':` block from `zombieTurn` (`:6579–6585`, with the blank line after it).
+>    - `CharacterSelection::zombie(int $playerId): string` calls `$this->game->addZombiePlayer($playerId)`, then ports that case's body (`:6580–6583`, with `$this->` → `$this->game->` and `$active_player` → `$playerId`), and ends `return 'zombiePass';` instead of calling `nextState`. The returned transition name is deliberate: it is the documented form for `zombie()`, and it tests §9.4's "transition names die" claim, which nothing else in P2.1 tests. If stop A shows it fails, the fallback is `$this->gamestate->nextState('zombiePass')` with no return value; I decide.
+>    - Removing the case is also deliberate: it makes U5 observable (§6).
+>    - Report the moved lines as a residual diff (`MIGRATION_PLAN.md` §2.1, "Verbatim moves"): the helper against `:6569–6574`, the class's port against `:6580–6584`.
+> 4. **The last name call in a state function.** In `stNextCharacterSelect`, `'player_name' => $this->getActivePlayerName(),` (`Game.php:5673`, in Phil's second private `confirmSummitBeta` notification) becomes `$this->getPlayerNameById(intval($this->getActivePlayerId()))`, the same value by P1.8's method. A game state has no `$activePlayerId` magic parameter (States doc :342). Check by script, as P1.8–P1.9b did, that no `nextState` or other change of the active player can run before that line on its path. **A finding for `TODO.md`, "Server bugs", no step assigned; don't fix it:** that value is the active player's name, which is not Phil's unless Phil chose last. The notification's message is empty and `notif_confirmSummitBeta` (`firstascent.js:10304`) never reads `player_name`, so nothing shows it [inferred; confirm]. The other two calls (`:5726` in `stNextDraw`, `:6523` in `stPreGameEnd`) stay for their own P2 steps.
+> 5. **Two code commits**, in this order:
+>    1. `struct:` the two State classes, entries 2 and 3 removed from `states.inc.php`, `addZombiePlayer`, and the `characterSelection` case moved out of `zombieTurn` (decisions 1–3).
+>    2. `struct:` decision 4's name line.
+>    
+>    No `fix:` commit.
+> 6. **Stop A** runs on commit 1's state and probes U4, U5 and the fallback part of U6 (§6). For each probe, before the list goes out, write a table of every outcome you can foresee and, for each, which readings it rules out and what follows. A probe whose outcomes can't tell its readings apart must be redesigned, not sent.
+> 7. **Testing:** the static checks with a mutation test (§7), stop A, and the playtest at stop B (§9). No harness of the P1.6–P1.9 kind: no action's input values change; confirm it. **No replay check (F13):** confirm from the diff that no notification, and no notification argument's value, changes. **No existing-table check** (D12). A fresh table everywhere.
+> 8. **The rules check** (`MIGRATION_PLAN.md` §5, D11), records only, no logic change: one new `RULES_CHECK.md` section for `characterSelection` and `nextCharacterSelect`, covering the states' own entry, exit and args, against `RULES.md` p. 5 (Set Up) and p. 15 (Phil). Record only deviations and silent areas (for example: the order of character selection, `activePrevPlayer`, `Game.php:5617`; when Phil's 2 Summit Beta tokens are dealt; a zombie's character set to `'0'`), each with the next free `R-n`, status OPEN. Don't settle any of them; put each question for me in your report.
+>
+> ## 4. Facts gathered by the design discussion (recheck them)
+>
+> These were read at `711ba8f`, not run. Check each one, and say in the entry where you agree and where you don't.
+>
+> - **`states.inc.php`:** state 2 at `:27–34` (`activeplayer`; descriptions `'${actplayer} must choose a character'` / `'${you} must choose a character'`; `possibleactions` `array("actConfirmCharacter")`; transitions `"confirmCharacter" => 3, "zombiePass" => 3`; no `args`, no `action`). State 3 at `:36–43` (`game`; description `""`; action `stNextCharacterSelect`; `updateGameProgression` true; transitions `"nextSelection" => 2, "drawAssets" => 10`). State 1's transition is `"" => 2`; `setupNewGame` returns nothing.
+> - **`Game.php`:**
+>   - `actConfirmCharacter` `:892–959` (`nextState('confirmCharacter')` `:958`); `stNextCharacterSelect` `:5613–5691` (`activePrevPlayer` `:5617`, `nextState('nextSelection')` `:5619`, `getActivePlayerName` `:5673`, `nextState('drawAssets')` `:5689`); `zombieTurn` `:6567`, its bookkeeping `:6569–6574`, the `characterSelection` case `:6579–6585`.
+>   - `setupNewGame` sets only `name` in `player_names_and_colors` (`:79–85`); `color` and `character` are set by `actConfirmCharacter` (`:906–909`) or by the zombie case. So after a zombie in state 2, `character` is `'0'` if the ported code ran, and absent if `zombieTurn`'s `default` branch ran [inferred; confirm, and predict what an absent `character` does in `stNextCharacterSelect`'s Phil loop (`:5622` onward; it skips zombies at `:5625`) and in the client's `updatePlayerNamesAndColors` handling].
+>   - `getAllDatas` reads the deprecated `$this->gamestate->state()` at `:835` and `:839`, which F5 in `characterSelection` will run against a class state.
+>   - Nothing calls `actConfirmCharacter` or `stNextCharacterSelect` from inside the class (tokenizer: 1 occurrence each, the definition).
+>   - Tokenizer counts: `getActivePlayerName` 3 (`:5673`, `:5726`, `:6523`), `getPlayerNameById` 66, `nextState` 118, `zombieTurn` 1.
+> - **`UtilTrait.php`:** `getGlobalVariable` (`:47`) and `setGlobalVariable` (`:34`) have no visibility keyword, so they are public. Four debug functions check the state name with `getCurrentMainState()->name`: `debug_setAvailableCharacters` (`:942`), `debug_setSharedObjectives` (`:1076`), `debug_stackPersonalObjectives` (`:1170`), `debug_redrawStartingSpread` (`:1290`).
+> - **`_ide_helper.php`:** `States\GameState` declares no abstract method; `getPlayerColorById` is `final public` (about line 1691).
+> - **The client** (`firstascent.js`): `characterSelection` cases at `:1852`, `:2428`, `:2581`; `onSelectCharacter` gates on `this.checkAction('actConfirmCharacter')` (`:3037`), which reads the state's possible actions; the send is `this.bga.actions.performAction('actConfirmCharacter', { character : character })` (`:3129`). For a class state the client learns the possible actions from the `#[PossibleAction]` methods (States doc :405) UNVERIFIED. `performAction(` 26, `this.checkAction(` 2, `ajaxcall(` 0.
+> - **The fallback:** the States doc says an action a class state doesn't declare falls back to a `Game.php` method of that name, "for actions that can be triggered at any state" (:417). So in class state 2, any public `Game::act*` may be callable UNVERIFIED. U6 (`MIGRATION_PLAN.md`, about line 252) assigns this to P2.7; stop A probes it now, record only.
+> - **U4 coverage:** P2.1 can show setup's state 1 → 2 (array to class), 2 ↔ 3 (class to class, by `nextState` names inside delegated bodies), 3 → 10 (class to array) and, through `zombie()`, a returned transition name. It can't show array → class for an ordinary state; that comes in P2.2. State 3 is a game state, so "F5 inside each" applies to state 2 only. Record both in the entry and the plan.
+> - **Bundling:** whether Studio's bundle includes `modules/php/States/*.php` (a subfolder of `modules/php`) is UNVERIFIED (`BGA_PITFALLS.md`, "Studio file hygiene").
+> - **Blobs at HEAD** (LF), and the expected working copy (CRLF):
+>
+>   | File | Blob | CRLF bytes | Newlines |
+>   |---|---|---|---|
+>   | `modules/php/Game.php` | `672c55bafb19d7b4145bc919b324bdab1a6ff1be` | 362,106 | 6,672 (no final newline) |
+>   | `modules/php/UtilTrait.php` | `881d21a56b04444f26d0b6a342f6826c39c051f7` | 79,738 | 1,594 (no final newline) |
+>   | `states.inc.php` | `d9b258d01626a9530ce35853a49fa194f5423943` | 15,746 | 324 |
+>   | `firstascent.js` | `31265c752a3f55fcd6d93495ed5efffcca58f2ef` | 738,939 | 13,481 (no final newline) |
+>   | `misc/docs/RULES_CHECK.md` | `79418a848cb203220e1dd37944da054f71c7fdf9` | 10,948 | 123 |
+>
+> - **Expected after commit 2** [inferred; recount]: `getActivePlayerName` 2, `getPlayerNameById` 67, `nextState` 117 in `Game.php` (the removed case's call), none in the new files; `firstascent.js` and `UtilTrait.php` unchanged; `states.inc.php` without states 2 and 3 and otherwise identical. If a count differs, explain why before going on.
+> - **Still UNVERIFIED from earlier steps:** F3, F2, the steal's entry for an empty `tucked_card_type`, that an empty list arrives as an absent key, and what triggers the same-state re-entry (D5, U18). P2.1 doesn't reach them.
+>
+> ## 5. Start check, the reading, and the change
+>
+> ### 5.1 Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `711ba8feabc90c50f37f1bf3aa1ffd781f1993ef` (`docs: P1.10 done (two code commits, U17 settled by three Studio probes, closing docs)`), with parent `ed40f16`, level with `origin/main`. Nothing is staged, and the working tree is clean (no untracked files under `modules/`).
+> - The working-tree blobs (`git hash-object`) and CRLF sizes of §4's table.
+> - `dbmodel.sql`: LF, 2,130 bytes.
+> - Tools: PHP version, `core.autocrlf`, and which `p1-*-harness\` folders exist in the work folder.
+> - If anything differs, stop and report. Otherwise go on to §5.2 without waiting.
+>
+> ### 5.2 The reading (before any code; decision 1's stop rule)
+>
+> Read the docs and code, and record the results in the entry with line numbers:
+> - **Every reference to states 2 and 3** in the code (ids, names, transitions, `jumpToState`, `debug_goToState`, `state()` and `getCurrentMainState()` reads), and what each needs from the class.
+> - **The class shape:** each constructor argument against §2's docs and the stub, and anything the docs require that §3 doesn't say (for example, whether `zombie()` is mandatory, its signature, and what a `string` return does).
+> - **Decision 2:** how the framework autowires a class's `#[PossibleAction]` method (parameter names, the `IntParam` attribute, the magic `$activePlayerId`), and that the client's `character` argument reaches `Game::actConfirmCharacter` as the same `int` it does today.
+> - **Decision 3:** every path into `zombieTurn` and its `characterSelection` case today, and what the framework calls for a class state (`runStateClassZombie`).
+> - **Decision 4:** the path-check of the name line, and the client's use of that notification's arguments.
+> - **Decision 6:** for each probe, the outcome table.
+>
+> **Stop and report**, before writing code, if decision 1's stop rule fires, or a fact in §4 is wrong in a way that changes the change. Otherwise go on.
+>
+> ### 5.3 The change
+>
+> 1. Write commit 1's state, and keep a snapshot of it in `p2-1-harness\state1\`. Then stop A (§6).
+> 2. After my stop A review, write commit 2's state.
+> 3. Keep everything else byte-identical to HEAD.
+>
+> ## 6. Stop A (U4, U5 and the U6 fallback probe)
+>
+> After commit 1's change:
+> - Write `p2-1-smoke.diff` (from the scratch clone, so it includes the new files) and a smoke list, `p2-1-smoke-v1.md`, following `PROCEDURES.md`'s "Playtest lists".
+> - **G1:** the files to deploy (`states.inc.php`, `modules/php/Game.php`, and the new folder `modules/php/States/` with its two files), each with its size and editor lines, then the banner line, verbatim. No Studio cleanup (nothing is deleted).
+> - **One new table, 3 players, no spectator.** What it must show:
+>   1. **Launch (U4):** the table launches into `characterSelection`. If it doesn't, the report asks for the address it lands on, the page's text and the "BGA request&SQL logs" lines for the table, and the list stops there.
+>   2. **The U6 fallback probe,** in `characterSelection`, before anyone chooses: one console call of an action that `Game.php` has but state 2 doesn't declare, sent with `{ checkAction: false }` (`bga-framework.d.ts`) so the client doesn't block it. You choose the action and its arguments so that "refused as not possible now", "ran" and "failed on its arguments" are told apart, and so that a run does no harm a fresh table can't absorb. Give me the exact console line to paste and what to copy back.
+>   3. **Character selection (U4):** the first chooser clicks a character (the report asks for any message in the title bar or a popup) and confirms; F5 in that tab and in one other tab during `characterSelection`; a debug function that checks the state name (for example `debug_setAvailableCharacters`) succeeds there.
+>   4. **The zombie (U5):** on their turn in `characterSelection`, one player quits for real (Tools doc :63–65, friendly mode). Selection goes on to `drawAssets`. The report asks for what shows whether the class's `zombie()` ran (the zombie's `character` and `color` in the `updatePlayerNamesAndColors` notification, or whatever your reading finds more direct); tell me exactly where to read it.
+>   5. **The Rack Up draws (U5, array side):** the remaining players draw; the zombie's turn in `drawAssets` passes on its own.
+> - Report §5.1, §5.2's results (with the outcome tables), the change so far and the smoke list, then wait. I'll review, run the list, and send my results and the consoles. On any outcome outside your tables, or an error, stop and report; I decide.
+>
+> ## 7. The static checks
+>
+> At each commit state (stages 1 and 2), by script:
+> - **The file set:** after stage 1, exactly `states.inc.php`, `modules/php/Game.php` and the two new files differ from HEAD; after stage 2, the same four.
+> - **`states.inc.php`**, loaded in PHP and compared with HEAD's, state by state: exactly states 2 and 3 are gone; every other key, value and order is unchanged. Textually, the file equals HEAD with those two blocks (and the blank line after each) removed.
+> - **The classes against the removed entries:** a script that reads each class's constructor arguments (with the `_ide_helper.php` stubs or by parsing) and compares id, type, name, descriptions, transitions and `updateGameProgression` with HEAD's array entries. Every transition target is an existing state id.
+> - **`Game.php`** equals HEAD with exactly decision 3's edits (stage 1) and decision 4's line (stage 2), shown as a residual diff.
+> - **The mutation test:** mutants that each change one class argument (a transition target, a transition name, a description character, the name, the type), drop `#[PossibleAction]`, change the zombie's returned transition, or leave the case in `zombieTurn`. Every mutant must fail a check; report killed/total.
+> - **The counts** of §4's "Expected after commit 2".
+>
+> ## 8. Diffs and messages
+>
+> After stage 2, in the scratch clone (from HEAD `711ba8f`): `p2-1-classes.diff` (commit 1), `p2-1-names.diff` (commit 2), `p2-1-all.diff`, each with its SHA-256, and `p2-1-msg-1.txt`, `p2-1-msg-2.txt`. Check that the two diffs apply in order to HEAD and give the working tree's blobs (the new files included).
+>
+> ## 9. Stop B (the playtest list)
+>
+> Write `p2-1-playtest-v1.md` for the final code, following "Playtest lists". The plan's playtest for P2 is: walk through every converted state, including F5 inside each, and zombify a player in one converted active state. Keep only what can show a difference stop A didn't already show on commit 1's code; include Phil (character 8) chosen in `characterSelection`, so decision 4's line runs, with the steps the list needs to reach it. Report the list and wait for my results.
+>
+> ## 10. The docs and the `docs:` commit
+>
+> After my stop B results:
+> - **`progress.md`:** a new entry at the top, "YYYY-MM-DD (P2.1, characterSelection and nextCharacterSelect as State classes: in progress, session 1)", in the shape of P1.10's session 1 entry: the state at the end of the session (HEAD, the working tree, blobs and sizes, the expected Studio sizes), the grant and decisions (pointing to message 1), the reading, "Where the readings and the code differ", the outcome tables and stop A's results, the static checks, the diffs and messages, the playtest results with deviations, the rules check, findings, and what session 2 does. **Quote my messages to this session in full, and only mine** (none of your reports). Message 1 is this prompt.
+> - **`MIGRATION_PLAN.md`:** a "P2.1 status" line under "Phase P2" (in progress, session 1, with what stop A and stop B showed); the U4 and U5 rows of §1.7's table and §1.1's [unverified] list, with dated notes of what P2.1 showed and what it couldn't (array → class for an ordinary state, left to P2.2); the U6 row, a dated note of the fallback probe's result only. No other plan edits.
+> - **`RULES_CHECK.md`** (decision 8) and **`TODO.md`** (decision 4's finding and any new one).
+> - Show me the docs diff and wait. On my approval, commit the docs by explicit path and push, only if all of these hold: the commit touches exactly the expected docs files; its diff equals the reviewed diff (SHA-256); its parent is `711ba8f`; `git status --short` shows only the code change of §5.3 (the two code files modified and `modules/php/States/` untracked); `origin/main` hasn't moved since the start check.
+>
+> Finally, make sure `misc/docs/progress.md` holds this session's entry as described above, so the next session can pick up from it.
+
+**Message 2: the start check** (2026-12-01)
+
+> Agreed. The CRLF size for misc/docs/RULES_CHECK.md was the design discussion's assumption, not a fact: the blob and newline count match HEAD, and the working copy is LF (i/lf w/lf), as are RULES.md, UX_CHANGES.md and FREEZE_INVESTIGATION.md.
+>
+> - Record it under "Where the readings and the code differ": expected 10,948 CRLF bytes, actual 10,825 LF bytes, blob 79418a84… as expected.
+> - Keep RULES_CHECK.md LF when you add decision 8's section, as the working rules say (keep each file's line endings). Before editing any other docs file, check its working-copy line endings the same way.
+> - Go on with §5.2's reading now. Stop at the §5.2 stop rule or at stop A, as the prompt says.
+
+**Message 3: stop A review** (2026-12-01)
+
+> The smoke list v1 is approved as written, including actRest for the S2 probe. I'll deploy G1 and run it, then send my results and the consoles. Wait until then.
+
+**Message 4: stop A results, the stop B list's shape, and a grant extension** (2026-12-02)
+
+> Stop A results: D:\Documents\BGA Studio\p2-1-smoke-v1-results\ (p2-1-smoke-v1-results.txt and three consoles: IndianaScones1 = W, IndianaScones2 = X, IndianaScones0 = Z; table 1016873). Read them against your U4, U5 and U6 tables and record them in the entry.
+>
+> - U4 and U5: record what the results show against your tables.
+> - S2 (U6) did not run: the console's context was "top", not the game frame, so gameui was undefined and no request was sent. That cause is mine, stated in my results file; record it as my statement, not as an inference. The same slip caused the first "gameui is not defined" in S5. U6 is still open.
+> - W's draw count in S5 isn't in my results. Record it as not seen; no follow-up needed.
+>
+> Go on to commit 2's state (decision 4), the stage 2 checks, the diffs and messages (§7, §8), then stop B.
+>
+> In the stop B list, put the U6 probe first, as its own short table: a fresh table with any number of players, launch, the S2 probe with the same outcome table, then close the table. The main playtest table follows as a separate table. In "Before you start", add: before pasting any console command, select the game frame in the Console's context dropdown (not "top"), in that tab.
+>
+> Grant extension: you may also edit misc/docs/PROCEDURES.md, one line under "Playtest lists", "Before you start": the console-context rule above, in my words: "Before pasting a console command, select the game frame in the Console's context dropdown, not 'top'." Nothing else in the file. Note in the entry that this is the second time the slip happened (P1.3's T1 was the first).
+
+**Message 5: stop B review** (2026-12-02)
+
+> Playtest list v1 is approved as written. I'll deploy G1 and run tables A and B, then send my results and the consoles. Wait until then.
+
+**Message 6: stop B results and the docs request** (2026-12-02)
+
+> Stop B results: D:\Documents\BGA Studio\p2-1-playtest-v1-results\ (p2-1-playtest-v1-results.txt and four consoles: table A 1015993, A-IndianaScones1 = W, A-IndianaScones0 = Z; table B 1018993, B-IndianaScones0 = W, B-IndianaScones1 = Z). Read A1 against your U6 table and table B against decision 4, and record both in the entry.
+>
+> Points to record as they are:
+> - A1: record what the logs show. In the U6 row and the entry, say what was shown (actRest refused in characterSelection, a class state, before its body ran) and keep the States doc's "any state" fallback, and what qualifies a method for it, UNVERIFIED for P2.7. Don't conclude that the fallback is closed in general. Also record that the refusal reached the client as HTTP 500 and a generic "The server reported an error.", because checkAction: false skipped the client's check.
+> - W's console for table A shows "gameui is not defined" once before the call worked: the console-context slip happened again on the first try, though the list had the rule. Record it briefly. The PROCEDURES.md line stays as approved.
+> - I copied the actRest and [notice] lines from "BGA request&SQL logs", not every line for table A (about a hundred). That was my judgment; record it briefly, no follow-up.
+>
+> Go on to §10: write the docs (progress.md, MIGRATION_PLAN.md, RULES_CHECK.md, TODO.md and the one PROCEDURES.md line), then show me the docs diff and wait.
+
+**Message 7: docs review, one correction and the rules answers** (2026-12-02)
+
+> Docs review: one correction and my answers to the rules items. Make them, then send me p2-1-docs-v2.diff and wait.
+>
+> 1. The value of player_name at stop B was not seen; nothing shows it. Phil chose first, so it would have been Z's name: that is inferred from the code. Fix it in three places:
+>    - progress.md, table B bullet: "Phil chose first, so the line's value was Z's name, the case of decision 4's finding; nothing showed it." → "Phil chose first, so the line's value would have been Z's name, the case of decision 4's finding **[inferred]**: the value itself was not observed (nothing shows it)."
+>    - progress.md, "Findings": "Seen at stop B (Phil chose first). Nothing shows it." → "Reached at stop B (Phil chose first), so the value would have been Z's name **[inferred]**; not observed, since nothing shows it."
+>    - TODO.md: "Seen in P2.1's stop B (table 1018993): Phil chose first, so the value was the other player's name." → "Reached in P2.1's stop B (table 1018993): Phil chose first, so the value would have been the other player's name **[inferred]**; the value itself was not observed."
+>
+> 2. My answers to the rules items, dated 2026-12-02. Record each as my answer in RULES_CHECK.md.
+>    - R-11 (order) and new R-15 (which characters are offered): The rulebook is unspecific about a method of choosing a character, leaving it up to the players. But a strictly enforced version must choose a method of character selection. In consultation with me, Garrett and Kate decided on a system where there will be one more character drawn than players, and players will choose their characters in reverse turn order. The BGA version is meant to simulate the in-person version: two characters from the same mat can't be offered, because then one person could choose, say, Rope Gun and another Free Soloist, which is impossible because they share the same mat. Both ACCEPTED. R-15 goes after R-14 in the "Character selection" section. Rules: p. 5, Set Up step 9, "Each player selects a Character Mat." Code: pickAvailableCharacters (Game.php:516–528, at 711ba8f): player count + 1 characters, one random side of each of that many random mats. Say that it is setup's code (state 1), recorded here because it decides what state 2 offers.
+>    - R-12 (the first player): the first player is chosen randomly. Add the code facts: starting_player is player_no 1 (Game.php:122); player_no is assigned at random when the table is created (Game.php doc:949); in a rematch BGA rotates the order instead (gameinfos.inc.php, disable_player_order_swap_on_rematch false; gameinfos doc:89). ACCEPTED.
+>    - R-13 (Phil's tokens): Phil should be dealt his two Summit Beta tokens immediately when he is chosen, after he gains his personal objectives (in actConfirmCharacter, where the objectives are dealt, about Game.php:914–921 at 711ba8f). The code mistakenly gives them when everyone has confirmed their characters. Status: ANSWERED. Fix in P5.2 (d), in its own fix: commit; then FIXED in `<commit>`. Add a TODO.md entry under "Server bugs" for it, fix in P5.2, pointing to R-13. No plan edit.
+>    - R-14 (a player who leaves): there's nothing in the rulebook about a player who leaves early, and BGA's standard is to let the player leave with minimal disruption to the remaining players. The current handling does that. ACCEPTED.
+>    - Choose the outcome labels yourself, to fit the file's existing labels.
+>    - Update every place that summarizes the rules check: the entry's rules-check paragraph, status table and findings, and the plan's P2.1 status line. The new wording is R-11 to R-15; R-11, R-12, R-14 and R-15 ACCEPTED; R-13 ANSWERED, fix in P5.2. Drop the entry's sentence "Not recorded … for Jonathan, whether it wants an item".
+>    - Quote this message in the entry as message 7, like the others.
+>
+> With v2, report its SHA-256 and stat, and confirm by script that v2 differs from v1 only by these edits. The commit and push wait for my approval of v2, under the conditions of §10.
+
 ## 2026-12-01 (P1.10, Delete action.php; remove dead entries: done)
 
 P1.10, session 2 of 2: **the two code commits are made, U17 is settled by three Studio probes, and phase P1 is done.** Session 1 (the "in progress" entry below) left its change in this desktop's working tree, uncommitted and unstaged. This session edited no code: it applied the two reviewed diffs to the index one at a time, checked each staged diff with `cmp` against the diff it came from, and committed each with its approved message. The working tree was never touched; after commit 2 it equals HEAD. **There is no playtest in this session:** the final code was played on Studio in session 1 (list v1, 2026-12-01, table 1015063, as expected), and Studio's workspace already holds it (three files deployed, `firstascent.action.php` deleted); the smoke and the playtest are in session 1's entry, and are not repeated here. **Between the two sessions Jonathan ran three Studio-only probes (A, B and C) that changed nothing in the repo; they settled U17, and they correct session 1's reading of stop B** (below). Nothing was deployed by this session, nothing is on Production. When this entry was written `origin/main` was still at `bf90c58`; the push of the three commits follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §5. **Machine:** desktop, as session 1. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).

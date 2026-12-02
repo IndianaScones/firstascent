@@ -121,3 +121,42 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Outcome:** discrepancy with the p. 5 diagram note.
 - **Status:** ACCEPTED.
 - **Answer:** Phil's Water/Psych cap is 7.
+
+## Character selection
+
+Added in P2.1 (2026-12-02), from the rules check of states 2 (`characterSelection`) and 3 (`nextCharacterSelect`): their entry, exit and args, against `RULES.md` p. 5 (Set Up) and p. 15 (Phil). Code locations are lines at `711ba8f` (`Game.php` is `modules/php/Game.php`). From P2.1 the two states are classes in `modules/php/States/`, which delegate to the same `Game.php` code. Jonathan's answers below are dated 2026-12-02.
+
+### R-11 The order of character selection
+- **Rules:** p. 5, Set Up step 9: "Each player selects a Character Mat." No order is given.
+- **Code:** `setupNewGame` activates the last player in table order (`Game.php:508–511`). After each choice, `stNextCharacterSelect` activates the previous player (`activePrevPlayer`, `:5617`). So the players choose in reverse table order, and the first player chooses last.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** ACCEPTED.
+- **Answer:** The rulebook is unspecific about a method of choosing a character, leaving it up to the players. But a strictly enforced version must choose a method of character selection. In consultation with Jonathan, Garrett and Kate decided on a system where there will be one more character drawn than players, and players will choose their characters in reverse turn order. The BGA version is meant to simulate the in-person version: two characters from the same mat can't be offered, because then one person could choose, say, Rope Gun and another Free Soloist, which is impossible because they share the same mat. (The same answer covers R-15.)
+
+### R-12 The first player
+- **Rules:** p. 5, Set Up step 15: "The player who has recreated outside most recently is the first player."
+- **Code:** once the last character is chosen, `stNextCharacterSelect` goes to `drawAssets` without changing the active player (`:5686–5689`). The last to choose, the first in table order, draws first in the Rack Up and is first in round 1. That player is also `starting_player`, the player with `player_no` 1 (`:122`). BGA assigns `player_no` at random when the table is created (Game.php doc `:949`); in a rematch BGA rotates the order instead (`gameinfos.inc.php`, `disable_player_order_swap_on_rematch` false; gameinfos doc `:89`).
+- **Outcome:** discrepancy: the rule's criterion isn't available online, and the code uses table order, which is random.
+- **Status:** ACCEPTED.
+- **Answer:** the first player is chosen randomly.
+
+### R-13 When Phil's 2 Summit Beta Tokens are dealt
+- **Rules:** p. 15, Phil: "Start with 2 Summit Beta Tokens." Set Up (p. 5) doesn't say when.
+- **Code:** in `stNextCharacterSelect`'s last pass, after every character is chosen and before the Rack Up, each Phil who isn't a zombie gets the top 2 tokens of the Summit Beta supply (`:5622–5683`; zombies are skipped at `:5625`).
+- **Outcome:** suspected bug, confirmed by Jonathan's answer (the rules don't say when).
+- **Status:** ANSWERED. Fix in P5.2 (d), in its own `fix:` commit (`TODO.md`, "Server bugs"); then FIXED in `<commit>`.
+- **Answer:** Phil should be dealt his two Summit Beta tokens immediately when he is chosen, after he gains his personal objectives (in `actConfirmCharacter`, where the objectives are dealt, about `Game.php:914–921`). The code mistakenly gives them when everyone has confirmed their characters.
+
+### R-14 A player who leaves during character selection
+- **Rules:** no passage. A player who leaves is a BGA "zombie".
+- **Code:** the zombie case (`zombieTurn`, `:6579–6585`; from P2.1, `CharacterSelection::zombie()`): the player gets no character (`character` `'0'`, the `zombie` entry of `material.inc.php`) and keeps their seat colour. `available_characters` is unchanged, and the selection ends once the characters still available number no more than 1 plus the number of zombies (`:5616`). The zombie draws nothing in the Rack Up (`zombieTurn`'s `drawAssets` branch).
+- **Outcome:** implementation-only feature.
+- **Status:** ACCEPTED.
+- **Answer:** there's nothing in the rulebook about a player who leaves early, and BGA's standard is to let the player leave with minimal disruption to the remaining players. The current handling does that.
+
+### R-15 Which characters are offered
+- **Rules:** p. 5, Set Up step 9: "Each player selects a Character Mat."
+- **Code:** `pickAvailableCharacters` (`Game.php:516–528`): player count + 1 characters, one random side of each of that many random mats. This is setup's code (state 1), recorded here because it decides what state 2 offers.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** ACCEPTED.
+- **Answer:** given with R-11's (see there): one more character is drawn than there are players, and two characters from the same mat are never offered, because they share the mat.

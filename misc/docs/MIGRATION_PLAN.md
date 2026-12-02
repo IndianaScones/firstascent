@@ -138,10 +138,10 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - The client switches on the legacy names, for example `'climbOrRest'` in `js:onEnteringState ~1841`.
   - So every State class passes `name: '<legacy name>'` until the client has JS state classes (P5).
 - **[unverified]**
-  - Transitions between a `states.inc.php` state and a State class, in both directions.
-  - `nextState('transitionName')` inside a State class that declares `transitions:`. The docs describe `transitions` [States doc:44, 211–238]; claude-code-bga says transition names "die" (§9.4).
-  - How zombies are handled during the mix: `Game::zombieTurn` for array states, `State::zombie()` for classes.
-  - **Check (P2.1):** after converting `characterSelection` and `nextCharacterSelect`, play from character selection into `drawAssets` (still an array state). Zombify a player during `characterSelection` [Tools doc:63–65].
+  - Transitions between a `states.inc.php` state and a State class, in both directions. **P2.1 (2026-12-02):** state 1 → class state 2 (the launch) and class state 3 → array state 10 work on Studio. Array → class for an ordinary state was not shown: left to P2.2.
+  - `nextState('transitionName')` inside a State class that declares `transitions:`. The docs describe `transitions` [States doc:44, 211–238]; claude-code-bga says transition names "die" (§9.4). **P2.1 (2026-12-02):** they work: `nextState('confirmCharacter')` and `nextState('nextSelection')` inside the delegated `Game` bodies moved 2 → 3 → 2, and the `'zombiePass'` returned by `CharacterSelection::zombie()` moved 2 → 3. §9.4 has no such item; only this line cites it.
+  - How zombies are handled during the mix: `Game::zombieTurn` for array states, `State::zombie()` for classes. **P2.1 (2026-12-02):** as described: in class state 2 the framework called `CharacterSelection::zombie()`, not `zombieTurn`; in array state 10 `zombieTurn` still handled the zombie's draw.
+  - **Check (P2.1):** after converting `characterSelection` and `nextCharacterSelect`, play from character selection into `drawAssets` (still an array state). Zombify a player during `characterSelection` [Tools doc:63–65]. **Done (2026-12-02):** P2.1's smoke (table 1016873) and list v1 (table 1018993); also F5 and a debug function's state-name check in class state 2 (`progress.md`, the 2026-12-02 P2.1 entry).
 
 ### 1.2 `firstascent.action.php` vs autowired actions: can coexist
 - **Docs:**
@@ -247,9 +247,9 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 | U1 | Which main PHP file wins when both exist (avoided by deleting) | P1.2 (avoided: the root file was deleted; the namespaced class ran) |
 | U2 | `action.php` dispatch with a namespaced `Game` | P1.2 (the sample of at least 7 actions worked) |
 | U3 | `view.php` / `.tpl` with a namespaced `Game` | P1.2 (1d and 2a as expected) |
-| U4 | Transitions and `nextState` names across array states and State classes | P2.1 |
-| U5 | `zombieTurn` vs `zombie()` during the mix | P2.1 |
-| U6 | `#[PossibleAction]` methods provided through a PHP trait; a `Game.php` `act*` method called in a class state that doesn't declare it | P2.2, P2.7 |
+| U4 | Transitions and `nextState` names across array states and State classes | P2.1. **Result (2026-12-02, P2.1's smoke, table 1016873):** state 1 → class state 2 (the launch), 2 ↔ 3 by `nextState` names inside the delegated `Game` bodies, class state 3 → array state 10, and a transition name returned by `zombie()` all work on Studio; F5 and a debug function's state-name check work in class state 2. **Not shown:** array → class for an ordinary state (left to P2.2); F5 inside a class GAME state (state 3) |
+| U5 | `zombieTurn` vs `zombie()` during the mix | P2.1. **Result (2026-12-02, P2.1's smoke, table 1016873):** a player who quit in class state 2 was handled by `CharacterSelection::zombie()` (`character` `'0'` and a colour in `player_names_and_colors`), not by `zombieTurn`, and its one returned `'zombiePass'` moved the game on once; in array state 10, `zombieTurn` still passed the zombie's draw. Both call `Game::addZombiePlayer` (the bookkeeping) |
+| U6 | `#[PossibleAction]` methods provided through a PHP trait; a `Game.php` `act*` method called in a class state that doesn't declare it | P2.2, P2.7. **Note (2026-12-02, P2.1's probe, table 1015993):** `actRest`, a public `Game.php` `act*` method that state 2 doesn't declare, sent with `checkAction: false`, was refused in `characterSelection`, a class state, before its body ran ("Game action impossible: actRest for state characterSelection"; the client got HTTP 500 and a generic "The server reported an error."). Not concluded: that the fallback is closed in general. The States doc's "any state" fallback [States doc:417], and what qualifies a `Game.php` method for it, stay UNVERIFIED, for P2.7 |
 | U7 | `bga->globals->get` returns arrays or `stdClass` for JSON objects ([Game.php doc:286] shows `stdClass` for a stored class) | P1.3 (checked on Studio with `debug_globalsShape`: JSON objects come back as arrays, in the old column's key order; a top-level empty object as `stdClass`; a stored 0 as int 0. `getGlobalVariable` converts these back to the old shapes; `progress.md`, 2026-11-10 and 2026-11-11) |
 | U8 | Whether PHP can read a file under `misc/` at runtime on Studio (for the setup-overrides file, §6.3). Checked only if P1.1 finds that §6.3 is needed (D4) | P1.1, conditional |
 | U9 | A rejected promise under `setupPromiseNotifications` | P4.2 |
@@ -815,6 +815,8 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 **Repros:**
 - P2.2 and P2.6 replay F13 as in P1.3 (a new game with a rest, from each seat, to the end).
 - `RULES_CHECK.md` is already seeded with Jonathan's answers to Q-R1–Q-R8 (D11). The P2 classes check their states against it: P2.2 confirms that R-2 (the Rerack skip after a bail) is fixed in the ported code, P2.3 that R-1 (bail) is unchanged, and P2.6 covers the Follow Phase items (R-3 New Rubber, R-7, R-8).
+
+**P2.1 status:** in progress, session 1 (2026-12-02). The change is in the desktop's working tree, uncommitted (the two new State classes untracked); session 2 makes the two `struct:` commits (the classes, `Game::addZombiePlayer` and the zombie port; decision 4's name line in `stNextCharacterSelect`). **Stop A** (smoke, table 1016873, commit 1's build): U4 and U5 as in §1.7's table; the U6 probe was not sent (the console's context was "top", Jonathan's statement). **Stop B** (list v1): table 1015993, the U6 probe refused (U6's note); table 1018993, Phil chosen, so `stNextCharacterSelect`'s changed line ran, through to `drawAssets`. Rules check: R-11 to R-15; R-11, R-12, R-14 and R-15 ACCEPTED; R-13 ANSWERED, fix in P5.2 (`RULES_CHECK.md`, "Character selection"). Details: `progress.md`, the 2026-12-02 P2.1 entry.
 
 #### Phase P3: client switch to `modules/js`
 
