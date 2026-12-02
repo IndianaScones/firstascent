@@ -2,6 +2,292 @@
 
 Running log of what was done each session and what's next. Newest entry first. See `PROCEDURES.md`.
 
+## 2026-12-02 (P2.1, characterSelection and nextCharacterSelect as State classes: done)
+
+P2.1, session 2 of 2: **the two code commits are made, and P2.1 is done.** Session 1 (the "in progress" entry below) left its change in this desktop's working tree, uncommitted and unstaged, with the two new State classes untracked. This session edited no code: it applied the two reviewed diffs to the index one at a time, checked each staged diff with `cmp` against the diff it came from, and committed each with its approved message. The working tree was never touched; after commit 2 it equals HEAD. **There is no playtest in this session:** the final code was played on Studio in session 1 (stop A, the smoke on commit 1's build, table 1016873; stop B, list v1, tables 1015993 and 1018993, as expected), and Studio's workspace already holds the final four files (list v1's G1); the smoke and the playtest are in session 1's entry and are not repeated here. Nothing was deployed by this session, nothing is on Production. When this entry was written `origin/main` was still at `7ef65ae`; the push of the three commits follows the `docs:` commit that holds this entry, after Jonathan's docs review, under the checks of the prompt's §5. **Machine:** desktop, as session 1. **Model and effort:** Sonnet 5.5, High (as Jonathan's prompt states).
+
+**Line numbers in this entry** are cited at the final code commit `71b0422` unless a version is given. Sizes are CRLF bytes (the working copy); "editor lines" are what WinSCP shows: the newline count, plus 1 for the files without a final newline (`Game.php`).
+
+**State at the end of the session**
+- **HEAD (code):** `71b04229370b2aa05fe0fe0772df4bb39539a940` (commit 2, 2026-12-02 10:43:50 -0600), parent `9badf6559edb75a7d40e59eaf5acade020975413` (commit 1, 10:43:43 -0600), then `7ef65ae28ac78d4d60e6324ad3d51998c10eddce` (session 1's `docs:` commit), then `711ba8f`. The `docs:` commit that holds this entry goes on top of `71b0422`.
+- **Working tree and index:** `git status --short` is empty, nothing is staged, and nothing is untracked under `modules/`. The four code files at HEAD (and in the working tree, which was never touched):
+
+  | File | Blob | CRLF bytes | Newlines | Editor lines |
+  |---|---|---|---|---|
+  | `modules/php/Game.php` | `36c9033cfc8714a2d77bd1372d043779e3bbc6b7` | 361,825 | 6,669 | 6,670 |
+  | `states.inc.php` | `f0ed5736609910f2d3160e189c4013fe8cb139e4` | 15,005 | 306 | 306 |
+  | `modules/php/States/CharacterSelection.php` (new) | `7fe5a753407f5ba62731173fca0d461e38f1c7df` | 1,669 | 46 | 46 |
+  | `modules/php/States/NextCharacterSelect.php` (new) | `176ab5cd3a9ccbbaf4aa1db3710d489e3b404c67` | 850 | 33 | 33 |
+
+  These are the sizes Jonathan read on Studio in session 1. `firstascent.js`, `modules/utils.js`, `modules/php/UtilTrait.php`, `material.inc.php`, `firstascent.view.php` and `firstascent_firstascent.tpl` are unchanged (blobs as in the start check below). `dbmodel.sql` is LF (0 CR bytes), 2,130 bytes, never touched.
+- **The stash** is as it was found: `stash@{0}: On main: superseded by handoff` (the only entry). Not touched.
+- **Files outside the repo** (`D:\Documents\BGA Studio\`): `p2-1-staged-1.diff` (167 lines, 6,499 bytes) and `p2-1-staged-2.diff` (13 lines, 777 bytes), the staged diffs of the two commits (each identical to its reviewed diff); `p2-1-s2\p2-1-all-check.diff` (176 lines, 7,135 bytes, identical to `p2-1-all.diff`), `p2-1-s2\methcount.php` (P1.10's tokenizer counter, copied), `p2-1-s2\lines.php` (the same token walk, printing the line and enclosing function of each call), `p2-1-s2\states-load.php` (loads `states.inc.php` with a stub `clienttranslate`), `p2-1-s2\eol.php` (CR, LF and CRLF counts), `p2-1-s2\c1-msg.txt` and `c2-msg.txt` (the commits' messages as read back from the objects), `p2-1-s2\message-1.txt` (Jonathan's prompt, as quoted below), `p2-1-s2\entry-done.md` and the edit script `p2-1-s2\p2-1-docs-closing.php`; `p2-1-docs-closing.diff` and `p2-1-docs-closing-msg.txt`, the docs diff and message of this entry. Session 1's files (the reviewed diffs, messages, smoke and playtest lists and results, the harness) are as its entry lists them.
+- **The laptop's working tree** still holds P1.9a session 1's change, uncommitted (see "Still open").
+
+**Start check** (read-only; nothing differed)
+- `git fetch origin` ran without error. HEAD was `7ef65ae28ac78d4d60e6324ad3d51998c10eddce` (`docs: P2.1 session 1 (two State classes in the working tree; U4 and U5 pass, the U6 probe refused; rules items R-11 to R-15)`), parent `711ba8feabc90c50f37f1bf3aa1ffd781f1993ef`, **level with `origin/main`** (`7ef65ae…`). Nothing staged. `git status --short` showed exactly ` M modules/php/Game.php`, ` M states.inc.php` and `?? modules/php/States/`, and nothing else; `--untracked-files=all` listed exactly `modules/php/States/CharacterSelection.php` and `modules/php/States/NextCharacterSelect.php`. `core.autocrlf` `true`.
+- Working-tree blobs (`git hash-object`, no `-w`): `Game.php` `36c9033…`, `states.inc.php` `f0ed573…`, `CharacterSelection.php` `7fe5a75…`, `NextCharacterSelect.php` `176ab5c…`, as the prompt gave them. Unchanged from HEAD, with the prompt's hashes: `firstascent.js` `31265c752a3f55fcd6d93495ed5efffcca58f2ef`, `modules/utils.js` `8a0a442d06ef3208228a803a269d853ee3b52a87`, `modules/php/UtilTrait.php` `881d21a56b04444f26d0b6a342f6826c39c051f7`, `material.inc.php` `04ecf3aa18e876e2d20291666ab9eb9e65f60da7`, `firstascent.view.php` `4f9b6d67bce038582efcd1e2878b15ec332d217c`, `firstascent_firstascent.tpl` `9a837cf77cfad5e6361bc5740a5429370ddb918d`.
+- `git stash list`: one entry, `stash@{0}: On main: superseded by handoff`. `dbmodel.sql`: LF (0 CR bytes), 2,130 bytes.
+- The reviewed files in `D:\Documents\BGA Studio\` (SHA-256; lines are newline counts), all as the prompt gave them: `p2-1-classes.diff` `c49b95fa…` (167 lines, 6,499 bytes), **identical (`cmp`) to `p2-1-smoke.diff`**; `p2-1-names.diff` `88ac730a…` (13; 777); `p2-1-all.diff` `169812c5…` (176; 7,135); `p2-1-msg-1.txt` `8631494b…` (20; 1,104); `p2-1-msg-2.txt` `e29f81ca…` (13; 673). (Full hashes in session 1's entry, "The diffs and the commit messages".)
+- Report: everything matched, so the session went on to the commits without waiting.
+
+**The two code commits** (the method of P1.4 to P1.10: the code files change only through the index)
+
+| # | Commit | Subject | Diff and message | Staged diff | `--stat` |
+|---|---|---|---|---|---|
+| 1 | `9badf6559edb75a7d40e59eaf5acade020975413` | `struct: characterSelection and nextCharacterSelect as State classes (P2.1)` | `p2-1-classes.diff`, `p2-1-msg-1.txt` | `p2-1-staged-1.diff`, 6,499 bytes, `cmp` **identical** | 4 files, 90 insertions, 32 deletions: `modules/php/Game.php` 11 insertions, 14 deletions, `modules/php/States/CharacterSelection.php` 46 insertions (created, mode 100644), `modules/php/States/NextCharacterSelect.php` 33 insertions (created, mode 100644), `states.inc.php` 18 deletions |
+| 2 | `71b04229370b2aa05fe0fe0772df4bb39539a940` | `struct: read the active player's name by id in stNextCharacterSelect (P2.1)` | `p2-1-names.diff`, `p2-1-msg-2.txt` | `p2-1-staged-2.diff`, 777 bytes, `cmp` **identical** | 1 file, 1 insertion, 1 deletion (`modules/php/Game.php`) |
+
+- For each: `git apply --cached --check` and `git apply --cached` both exited 0, with **no whitespace warning**; `git diff --cached --output=<staged diff file>`; `cmp` against the reviewed diff (exit 0); `git commit -F <message>`; the HEAD blobs and `git show --stat HEAD` checked; `git status --short` after each. After commit 1, exactly ` M modules/php/Game.php` (the working tree held commit 2's version; nothing untracked); after commit 2, nothing.
+- HEAD blobs after commit 1: `Game.php` `4171cdd175bb07a1d468f204e229f9196779ed6c`, `states.inc.php` `f0ed5736…`, `CharacterSelection.php` `7fe5a753…`, `NextCharacterSelect.php` `176ab5cd…`. After commit 2: `Game.php` `36c9033cfc8714a2d77bd1372d043779e3bbc6b7`, the other three unchanged. `git ls-tree HEAD modules/php/States/` lists exactly the two files, mode `100644`. The six unchanged files of the start check match HEAD's blobs throughout. All as the prompt's table gave them.
+- Each commit's message, read back with `git cat-file commit` (the text after the first blank line), is byte-identical to `p2-1-msg-1.txt` and `p2-1-msg-2.txt` (`cmp`, exit 0). **Both end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`**, as the approved files do (session 1's model); this session's model is Sonnet 5.5, and the `docs:` commit message carries that line.
+- **The checks after commit 2** (the prompt's §3.2), all as expected:
+  - `git status --short` empty; `git status --short --untracked-files=all` shows nothing under `modules/`; `dbmodel.sql` LF (0 CR bytes), 2,130 bytes.
+  - CRLF bytes / newlines, each file pure CRLF (CR count equals LF count equals CRLF count: no lone LF, no lone CR): `Game.php` 361,825 / 6,669, no final newline; `states.inc.php` 15,005 / 306 (it ends with `);` and four CRLFs, as at HEAD); `CharacterSelection.php` 1,669 / 46, ending in exactly one CRLF; `NextCharacterSelect.php` 850 / 33, ending in exactly one CRLF. The sizes Jonathan read on Studio in session 1.
+  - `php -l` (PHP 8.4.28): no syntax errors in `Game.php`, `UtilTrait.php`, `states.inc.php`, `CharacterSelection.php`, `NextCharacterSelect.php`. `php misc/tests/technique_matching.php modules/php/Game.php`: all checks passed.
+  - `states.inc.php` loaded in PHP (with a stub `clienttranslate`): 27 states, 86 `possibleactions` entries in all, no state 2, no state 3, and state 1's transitions `{"":2}`.
+  - Tokenizer counts (`p2-1-s2\methcount.php`, `token_get_all`, a method call counted when the name follows `->`, `?->` or `::` and is followed by `(`): `Game.php` `checkAction` 0, `getActivePlayerName` 2, `getPlayerNameById` 67, `getActivePlayerId` 32, `nextState` 117; `UtilTrait.php` 0 / 0 / 1 / 4 / 2. **The two `getActivePlayerName` calls left in `Game.php`** are at `Game.php:5726` (in `stNextDraw`) and `Game.php:6523` (in `stPreGameEnd`) at `71b0422` (`p2-1-s2\lines.php`). The two classes call no `nextState`, `getActivePlayerName`, `jumpToState` or `changeActivePlayer` (0 each). The text `case 'characterSelection'` occurs 0 times in `Game.php`.
+  - `git diff --output=…\p2-1-s2\p2-1-all-check.diff 7ef65ae HEAD -- modules/php/Game.php modules/php/States/CharacterSelection.php modules/php/States/NextCharacterSelect.php states.inc.php`: `cmp` against `p2-1-all.diff`: **identical** (176 lines, 7,135 bytes).
+  - The chain: `git rev-parse HEAD~1 HEAD~2` gave `9badf655…` (commit 1), then `7ef65ae2…`.
+  - `git log --stat -2` showed exactly the two commits above with those stats.
+
+**No playtest in this session.** The final code was played on Studio in session 1, and Studio's workspace already holds the four files (list v1's G1: `Game.php` 361,825 bytes and 6,670 lines, `states.inc.php` 15,005 bytes and 306 lines, the two classes 1,669 bytes and 46 lines, 850 bytes and 33 lines). The smoke (stop A, table 1016873, commit 1's build) and the playtest (stop B, list v1, tables 1015993 and 1018993, as expected) are in session 1's entry.
+
+**"Done when"** (the plan's Phase P2: "the converted states behave exactly as before, F5 works inside each, and the zombie check passes"), each part with where session 1's entry shows it:
+- **The converted states behave as before:** stop A (S1: the launch into class state 2 with the right title bars; S3: 2 → 3 → 2 by `nextState` names inside the delegated bodies; S5: class state 3 → array state 10, the draws and `climbOrRest`) and stop B (table B: `stNextCharacterSelect`'s last pass, with decision 4's changed line, through both `confirmSummitBeta` notifications to `drawAssets`). The code was read, not played, for the rest [inferred]: no rules logic, notification or action value changes (F13 confirmed from the diff).
+- **F5 works inside each:** inside state 2, stop A S3 (after F5 in W's and X's tabs everything looked the same). State 3 is a GAME state, so F5 inside it can't happen.
+- **The zombie check passes:** stop A S4 and S5 (U5's first row: X's `character` `'0'` and colour, in `zombies`, so `CharacterSelection::zombie()` ran, and the `'zombiePass'` it returned made the transition once).
+
+**The rules check:** nothing in this session touched rules logic; session 1's check stands (R-11 to R-15, `RULES_CHECK.md`, "Character selection").
+
+**`TODO.md`:** nothing new found this session, so it is not changed.
+
+**Closed**
+- **P2.1's scope:** the two State classes and the zombie port, by commit 1 (`9badf65`), and decision 4's name line, by commit 2 (`71b0422`).
+- **U4 on every arc P2.1 can show:** state 1 → class 2 (array to class), 2 ↔ 3 (class to class), 3 → 10 (class to array), and a transition name returned by `zombie()`. Array → class for an ordinary state is left to P2.2.
+- **U5:** `zombie()` is used during the mix, and the `zombieTurn` case it replaced is gone (stop A, S4 and S5).
+
+**Still open**
+- **Array → class for an ordinary state (U4):** P2.2.
+- **U6's trait part:** P2.2. **U6's fallback part** (the States doc's "any state" fallback, `:417`, and what qualifies a `Game.php` method for it): UNVERIFIED, for P2.7. P2.1's probe shows only that `actRest` was refused in `characterSelection`.
+- **R-13, Phil's two Summit Beta tokens:** P5.2 (d), in its own `fix:` commit.
+- **Whether autowiring refuses undeclared arguments** (F3): UNVERIFIED.
+- **A `jesus_piece` that is present, through `?string`** (F2): UNVERIFIED.
+- **What the steal's entry receives for an empty `tucked_card_type`:** UNVERIFIED.
+- **That an empty list arrives as an absent key:** UNVERIFIED.
+- **What triggers the same-state re-entry:** UNVERIFIED, for D5 (U18).
+- **The three state-50 findings** (`TODO.md`, Server bugs) **and the Bomber Anchor log-order finding** (`TODO.md`, Client bugs), for P5.10.
+- **In `TODO.md` with no step assigned:** the phantom card in `#deck_draw_1`; the missing log line naming the drawn climbing card; setup's `checkAction('drawAsset', true)` (`firstascent.js:1202`); the `closePopup` `TypeError` (a P5.1 candidate); P2.1's `player_name` finding (Phil's second private `confirmSummitBeta` notification carries the active player's name; nothing shows it).
+- **The `notifwindow` page:** untested, UNVERIFIED.
+- **How a Production build handles files deleted from the workspace:** not known, for P7.4.
+- **The laptop's working tree** still holds P1.9a session 1's change, uncommitted. It must be discarded before the next pull there, since those commits supersede it.
+
+**What's next:** P2.2, `drawAssets` (10), `nextDraw` (11), `nextRound` (12) and `resting` (33), plus the trait for the any-time Summit Beta actions (`MIGRATION_PLAN.md`, "Phase P2"). It is the first array → class transition for an ordinary state, and it checks U6's trait part, replays F13 and confirms R-2 in the ported code. Or whichever step Jonathan names.
+
+**Jonathan's messages to this session, quoted in full** (his messages only; the start-check, commit and docs reports are mine and are not quoted). Message 1 is this session's prompt; message 2 is his docs review.
+
+*Message 1 (this session's prompt):*
+
+> Machine: desktop. Repo: D:\Documents\BGA Studio\firstascent. Work folder: D:\Documents\BGA Studio\.
+>
+> # P2.1, session 2 of 2: the two code commits and the closing docs
+>
+> ## 1. The grant
+>
+> You're working in the First Ascent repo, a Board Game Arena game being migrated from BGA's legacy framework to the current one. The phase is "migration" (`misc/docs/PROCEDURES.md`): code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`.
+>
+> This session closes **P2.1, "`characterSelection` (2) and `nextCharacterSelect` (3) as State classes"**, the first step of phase P2. Session 1 left the whole change in this desktop's working tree, uncommitted and unstaged, with the two new State classes untracked. Its record is the `progress.md` entry "2026-12-02 (P2.1, characterSelection and nextCharacterSelect as State classes: in progress, session 1)". Read that entry first, especially "What session 2 does", "The diffs and the commit messages", the stops and "Findings". Also read the plan's "P2.1 status" paragraph (end of "Phase P2") and §1.7's U4, U5 and U6 rows.
+>
+> Studio already holds the final code: I deployed the four files for stop B (list v1's G1) and played them there (tables 1015993 and 1018993). So **there is no playtest in this session**, and nothing is deployed.
+>
+> **This session edits no code.** It makes the two code commits from the two diffs I reviewed and writes the closing docs. The code files change only in the index, through `git apply --cached` (§3). The working tree is never touched.
+>
+> Docs this session may edit (§4):
+> - `misc/docs/progress.md`: a new "done" entry at the top. Session 1's entry stays as it is.
+> - `misc/docs/MIGRATION_PLAN.md`: the "P2.1 status" paragraph only.
+> - `CLAUDE.md`: the three edits listed in §4. Nothing else.
+> - `misc/docs/TODO.md`: only if this session finds something new. Otherwise don't touch it.
+>
+> Files outside the repo go in `D:\Documents\BGA Studio\`, with names starting `p2-1-`. Scripts and scratch files go in `D:\Documents\BGA Studio\p2-1-s2\`.
+>
+> **Git:**
+> - The two code commits are made by the method in §3, as soon as the start check passes.
+> - The `docs:` commit is made on my "commit docs", staged by explicit path. The push of all three commits follows it in the same step, under the checks in §5.
+> - Never `git add` a code file, never `git commit -a`, never `git rm`, never `git checkout` or `git restore` any path, and don't touch the stash (no `pop`, `apply` or `drop`).
+>
+> No deploy, and nothing on the BGA Production site. No installs without my confirmation. Anything outside this grant needs my explicit go-ahead.
+>
+> **Model and effort:** Sonnet 5.5, High.
+>
+> **Working rules:**
+> - The working copy is CRLF and the index LF (`core.autocrlf` is true). `dbmodel.sql` is LF in the working copy: never check it out, restore it, reset it or switch branches.
+> - Edit docs by script with exact-match checks (each old text must occur exactly once), keeping each file's line endings. The docs don't all share one line ending (`RULES_CHECK.md`, for one, is LF). Before editing a file, check its endings and report them; don't assume.
+> - `git diff`: put `--output=<file>` before any `--`, and never use a `>` redirect for a diff.
+> - Cite line numbers with the version they are at.
+> - Tag what you haven't seen as UNVERIFIED and what you reasoned as [inferred]. Anything read from the code rather than observed on Studio stays [inferred] in the docs.
+>
+> ## 2. Start check (read-only)
+>
+> - `git fetch origin`. HEAD should be `7ef65ae28ac78d4d60e6324ad3d51998c10eddce` (`docs: P2.1 session 1 (two State classes in the working tree; U4 and U5 pass, the U6 probe refused; rules items R-11 to R-15)`), with parent `711ba8feabc90c50f37f1bf3aa1ffd781f1993ef`, level with `origin/main`. Report whether it is level.
+> - Nothing staged. `git status --short` shows exactly these three lines and nothing else:
+>   - ` M modules/php/Game.php`
+>   - ` M states.inc.php`
+>   - `?? modules/php/States/`
+> - `git status --short --untracked-files=all` lists exactly `modules/php/States/CharacterSelection.php` and `modules/php/States/NextCharacterSelect.php` as untracked, and nothing else untracked.
+> - Working-tree blobs (`git hash-object`, without `-w`) start with:
+>   - `modules/php/Game.php` `36c9033`
+>   - `states.inc.php` `f0ed573`
+>   - `modules/php/States/CharacterSelection.php` `7fe5a75`
+>   - `modules/php/States/NextCharacterSelect.php` `176ab5c`
+> - Unchanged from HEAD: `firstascent.js` `31265c752a3f55fcd6d93495ed5efffcca58f2ef`, `modules/utils.js` `8a0a442d06ef3208228a803a269d853ee3b52a87`, `modules/php/UtilTrait.php` `881d21a56b04444f26d0b6a342f6826c39c051f7`, `material.inc.php` `04ecf3aa18e876e2d20291666ab9eb9e65f60da7`, `firstascent.view.php` `4f9b6d67bce038582efcd1e2878b15ec332d217c`, `firstascent_firstascent.tpl` `9a837cf77cfad5e6361bc5740a5429370ddb918d`.
+> - `git stash list` has the entry "superseded by handoff". Report the list as it is.
+> - `git config --get core.autocrlf` is `true`.
+> - `dbmodel.sql` is LF in the working copy (no CR), 2,130 bytes.
+> - The reviewed files in `D:\Documents\BGA Studio\` (SHA-256; lines are newline counts):
+>   - `p2-1-classes.diff` `c49b95fa662af22ae75e7138a1a3b2fd1a4b9126970edcfe56d5c9e6a194eafd` (167 lines, 6,499 bytes). It is the same file as `p2-1-smoke.diff`; check that the two are identical.
+>   - `p2-1-names.diff` `88ac730a648fd94eb1266f670f5fdab16a80f8bab5efc2421b0b642dfed63962` (13 lines, 777 bytes)
+>   - `p2-1-all.diff` `169812c529ea37a2e4ef7516dadab2e7bd029afb626eda2eaaad7c53047ab061` (176 lines, 7,135 bytes)
+>   - `p2-1-msg-1.txt` `8631494b1983ec38c3bbff88849ef24702efb7dcf0adedb12b6fecbae323ac3f` (20 lines, 1,104 bytes)
+>   - `p2-1-msg-2.txt` `e29f81ca16744e37bfeff36ec9afa0af1b06c4b779efeb82d043fbfbd756e834` (13 lines, 673 bytes)
+> - **The two commit messages are approved as written** (`p2-1-msg-1.txt` and `p2-1-msg-2.txt`). The design discussion reviewed both against the code. Message 2 says the finding is recorded in `TODO.md`; that has been true since `7ef65ae` ("Server bugs").
+> - If anything differs, stop and report before doing anything else. **In particular, if the working tree no longer holds the change, stop: don't rebuild it, and don't bring any file to HEAD.** That overrides the fallback in session 1's "What session 2 does". If everything matches, report the check and go on to §3 without waiting.
+>
+> ## 3. The two code commits
+>
+> The change is already in the working tree, and the commits are built in the index only (the method of P1.4 to P1.10). The diffs were built against `711ba8f`. HEAD `7ef65ae` changed only five docs files (`misc/docs/progress.md`, `MIGRATION_PLAN.md`, `RULES_CHECK.md`, `TODO.md` and `PROCEDURES.md`), so they apply to it as they are. `p2-1-classes.diff` creates the two new files: applying it with `--cached` adds them to the index, and the untracked copies in the working tree are left as they are. For each diff in order, with its message:
+>
+> | # | Diff | Message | Staged diff file |
+> |---|---|---|---|
+> | 1 | `p2-1-classes.diff` | `p2-1-msg-1.txt` | `p2-1-staged-1.diff` |
+> | 2 | `p2-1-names.diff` | `p2-1-msg-2.txt` | `p2-1-staged-2.diff` |
+>
+> For each one:
+> 1. Run `git apply --cached --check "<diff>"`, then `git apply --cached "<diff>"`.
+> 2. Run `git diff --cached --output="<staged diff file>"`, then `cmp` it against the reviewed diff. **They must be identical.** If they aren't, write a plain `diff` of the two files to `p2-1-s2\` and show it, then stop.
+> 3. Run `git commit -F "<message>"`.
+> 4. Check the HEAD tree against the table below, and `git show --stat HEAD` against the expected stat.
+> 5. Check `git status --short`: nothing staged. After commit 1, exactly ` M modules/php/Game.php` (the working tree holds commit 2's version; `states.inc.php` and the two classes now equal HEAD, and nothing is untracked). After commit 2, nothing at all.
+>
+> If any step fails or any check differs, stop and report. Don't retry another way. If `git apply` prints a whitespace warning, that isn't a failure if `cmp` still passes: report the lines and commit the diff as reviewed.
+>
+> | After | `Game.php` | `states.inc.php` | `States/CharacterSelection.php` | `States/NextCharacterSelect.php` |
+> |---|---|---|---|---|
+> | commit 1 | `4171cdd` | `f0ed573` | `7fe5a75` | `176ab5c` |
+> | commit 2 | `36c9033cfc8714a2d77bd1372d043779e3bbc6b7` | `f0ed573` | `7fe5a75` | `176ab5c` |
+>
+> Check the blobs with `git rev-parse HEAD:<path>` (the classes are under `modules/php/States/`); each must start with the prefix given. `git ls-tree HEAD modules/php/States/` lists exactly the two files, mode `100644`. The six unchanged files of §2 stay as they are throughout.
+>
+> The expected stats: commit 1, 4 files, 90 insertions, 32 deletions (report the per-file figures, and that the two classes are created); commit 2, 1 file, 1 insertion, 1 deletion (`modules/php/Game.php`). The subjects are the first lines of the two message files: `struct: characterSelection and nextCharacterSelect as State classes (P2.1)` and `struct: read the active player's name by id in stNextCharacterSelect (P2.1)`. Check each commit's message against its file with `git cat-file commit <sha>`, taking the text after the first blank line (`git show -s --format=%B` adds a newline).
+>
+> ### 3.2 Checks after commit 2
+>
+> - `git status --short` is empty, and `git status --short --untracked-files=all` shows nothing under `modules/`. `dbmodel.sql` is still LF, 2,130 bytes.
+> - CRLF bytes and newlines in the working copy, each file pure CRLF (CR count equals newline count, no lone LF or CR). Session 1's Studio sizes are in brackets as editor lines:
+>   - `modules/php/Game.php`: 361,825 / 6,669, no final newline (6,670 editor lines);
+>   - `states.inc.php`: 15,005 / 306 (306);
+>   - `modules/php/States/CharacterSelection.php`: 1,669 / 46, ending in exactly one CRLF (46);
+>   - `modules/php/States/NextCharacterSelect.php`: 850 / 33, ending in exactly one CRLF (33).
+> - `php -l` on `modules/php/Game.php`, `modules/php/UtilTrait.php`, `states.inc.php` and both classes. Then run `php misc/tests/technique_matching.php modules/php/Game.php`.
+> - `states.inc.php` loaded in PHP (with a stub `clienttranslate`): 27 states, 86 `possibleactions` entries in all, no state 2 or 3, and state 1's transition `"" => 2` still there.
+> - Tokenizer counts. Use `token_get_all`, and count a method call when the name follows `->`, `?->` or `::` and is followed by `(`. P1.10's `p1-10-s2\methcount.php` does this; you may reuse it.
+>   - In `modules/php/Game.php`: `checkAction` 0, `getActivePlayerName` 2, `getPlayerNameById` 67, `getActivePlayerId` 32, `nextState` 117.
+>   - In `modules/php/UtilTrait.php`, in the same order: 0 / 0 / 1 / 4 / 2.
+>   - Give the lines of the two `getActivePlayerName` calls left in `Game.php`; they should be in `stNextDraw` and `stPreGameEnd`.
+>   - The two classes call no `nextState`, `getActivePlayerName`, `jumpToState` or `changeActivePlayer`.
+>   - The text `case 'characterSelection'` occurs nowhere in `Game.php`.
+> - `git diff --output="D:\Documents\BGA Studio\p2-1-s2\p2-1-all-check.diff" 7ef65ae HEAD -- modules/php/Game.php modules/php/States/CharacterSelection.php modules/php/States/NextCharacterSelect.php states.inc.php`, then `cmp` against `p2-1-all.diff`: identical.
+> - The chain: `git rev-parse HEAD~1 HEAD~2` gives commit 1, then `7ef65ae…`.
+>
+> Report the two commit hashes, `git log --stat -2` and these checks, then go on to §4 without waiting. Nothing is pushed until §5.
+>
+> ## 4. The closing docs
+>
+> **`misc/docs/progress.md`:** a new entry at the top, titled "2026-12-02 (P2.1, characterSelection and nextCharacterSelect as State classes: done)". If the session runs on a later day, use that day's date. Model it on P1.10's "done" entry (2026-12-01), without its probe parts. It holds:
+> - the machine (desktop, as session 1), the model and effort (Sonnet 5.5, High, as this message states), and a line-numbers note: lines cited at the final code commit unless a version is given;
+> - the start check, including the stash entry as found;
+> - the two commits: each step of §3 and §3.2, with its counts, hashes and `cmp` results;
+> - **No playtest:** the final code was played on Studio in session 1. Stop A was the smoke on commit 1's build (table 1016873); stop B was list v1 (tables 1015993 and 1018993, as expected). Studio's workspace already holds the final four files (list v1's G1). Point to session 1's entry for the smoke and the playtest; don't repeat them.
+> - **"Done when"** (the plan's Phase P2: "the converted states behave exactly as before, F5 works inside each, and the zombie check passes"), each part with where it was shown in session 1's entry:
+>   - behave as before: stop A (S1, S3, S5) and stop B (table B);
+>   - F5: inside state 2, stop A S3. State 3 is a GAME state, so F5 inside it can't happen;
+>   - the zombie check: stop A S4 and S5 (U5's first row).
+> - **Closed:**
+>   - P2.1's scope;
+>   - U4 on every arc P2.1 can show (array → class for an ordinary state is left to P2.2);
+>   - U5.
+> - **Still open:**
+>   - array → class for an ordinary state (U4): P2.2;
+>   - U6's trait part: P2.2. U6's fallback part (the States doc's "any state" fallback, `:417`, and what qualifies a `Game.php` method for it): UNVERIFIED, for P2.7. P2.1's probe shows only that `actRest` was refused in `characterSelection`;
+>   - R-13, Phil's two Summit Beta tokens: P5.2 (d), in its own `fix:` commit;
+>   - whether autowiring refuses undeclared arguments (F3): UNVERIFIED;
+>   - a `jesus_piece` that is present, through `?string` (F2): UNVERIFIED;
+>   - what the steal's entry receives for an empty `tucked_card_type`: UNVERIFIED;
+>   - that an empty list arrives as an absent key: UNVERIFIED;
+>   - what triggers the same-state re-entry: UNVERIFIED, for D5 (U18);
+>   - the three state-50 findings and the Bomber Anchor log-order finding: P5.10;
+>   - in `TODO.md` with no step assigned:
+>     - the phantom card in `#deck_draw_1`;
+>     - the missing log line naming the drawn climbing card;
+>     - setup's `checkAction('drawAsset', true)` (`firstascent.js:1202`);
+>     - the `closePopup` `TypeError` (a P5.1 candidate);
+>     - P2.1's `player_name` finding (Phil's second private `confirmSummitBeta` notification carries the active player's name; nothing shows it);
+>   - the `notifwindow` page: untested, UNVERIFIED;
+>   - how a Production build handles files deleted from the workspace: not known, for P7.4;
+>   - the laptop's working tree still holds P1.9a session 1's change, uncommitted. It must be discarded before the next pull there.
+> - **`TODO.md`:** whether this session found anything new; say so either way.
+> - **What's next:** P2.2: `drawAssets` (10), `nextDraw` (11), `nextRound` (12) and `resting` (33), plus the trait for the any-time Summit Beta actions. It is the first array → class transition for an ordinary state, and it checks U6's trait part, replays F13 and confirms R-2 in the ported code. Or whichever step I name.
+> - My messages to you in this session, quoted in full, this one included.
+>
+> **`misc/docs/MIGRATION_PLAN.md`, the "P2.1 status" paragraph** (end of "Phase P2"):
+> - Replace its opening, from "in progress, session 1 (2026-12-02)." through "decision 4's name line in `stNextCharacterSelect`).", with this text, in the style of the "P1.10 status" line: "done (2026-12-02). Session 1's `docs:` commit `7ef65ae` (2026-12-02) left the change in the desktop's working tree, uncommitted and unstaged (the two State classes untracked; `states.inc.php` and `modules/php/Game.php` changed). Session 2 made the two code commits on the desktop from the reviewed diffs: `<hash 1>` (`struct:` `characterSelection and nextCharacterSelect as State classes (P2.1)`) and `<hash 2>` (`struct:` `read the active player's name by id in stNextCharacterSelect (P2.1)`). There is no `fix:` commit."
+> - After the rules-check sentence, add a "Done when" sentence: the converted states behave as before (stops A and B), F5 works inside state 2 (stop A; state 3 is a GAME state, so F5 inside it can't happen), and the zombie check passes (stop A, U5). Add that U6's fallback part stays open for P2.7.
+> - Change "Details: `progress.md`, the 2026-12-02 P2.1 entry." to "Details: `progress.md`, the two 2026-12-02 P2.1 entries."
+> - Keep everything else in the paragraph as it is. Change nothing else in the plan.
+>
+> **`CLAUDE.md`:** three edits, by exact match. Keep the file's line endings, and report what they are.
+> 1. In the "Now" line, replace "no class structure yet." with "no class structure yet, apart from the first State classes (P2.1)."
+> 2. In the same line, replace "with states in `states.inc.php`," with "with states in `states.inc.php` except states 2 and 3, which are State classes in `modules/php/States/` (P2.1),".
+> 3. In the file map, add a row right after the `modules/php/UtilTrait.php` row: "| `modules/php/States/` | State classes (namespace `Bga\Games\FirstAscent\States`), one file per state, each replacing an entry of `states.inc.php`: `CharacterSelection.php` (2) and `NextCharacterSelect.php` (3) since P2.1. |". Check the namespace against the two classes before writing it.
+>
+> **`misc/docs/TODO.md`:** only if this session finds something new.
+>
+> **Then:**
+> 1. Write the raw docs diff, `p2-1-docs-closing.diff`, and show the files it touches, its counts and its SHA-256.
+> 2. Write the `docs:` commit message as `p2-1-docs-closing-msg.txt`: `docs: P2.1 done (two code commits, closing docs)`. Add a short body if one is useful, and end it with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+> 3. Stop and wait for my docs review. Don't stage or commit the docs before it.
+>
+> ## 5. Commit docs, then push (on my "commit docs")
+>
+> My docs review will name the docs diff and message to use: the first versions, or `-v2` files if it asks for changes. Then:
+> 1. Stage only the docs files the named diff touches, by explicit path: `misc/docs/progress.md`, `misc/docs/MIGRATION_PLAN.md` and `CLAUDE.md`, plus `misc/docs/TODO.md` only if it changed. Commit with the named message.
+> 2. Before pushing, check:
+>    - the `docs:` commit touches exactly those files, and its diff from its parent equals the named docs diff (SHA-256);
+>    - the chain: the `docs:` commit's parent is commit 2, then commit 1, then `7ef65ae`;
+>    - `git status --short` is empty;
+>    - after `git fetch origin`, `origin/main` is still at `7ef65ae`.
+> 3. If all four hold, push `main`. If any fails, don't push: report and wait.
+> 4. Report the `docs:` commit's hash, its full message, `git log --oneline -4`, the push result and `git status --short`.
+>
+> Finally, as always: update `misc/docs/progress.md` as §4 says before the session ends.
+
+*Message 2 (docs review):*
+
+> Docs review. Record this message in the progress.md entry, quoted in full, as "Message 2 (docs review)", after message 1, as the entry's last part.
+>
+> The design discussion checked the docs. The two staged diffs have the approved SHA-256 values (c49b95fa…eafd and 88ac730a…3962). Replayed on 7ef65ae, they give the blobs 4171cdd, f0ed573, 7fe5a75 and 176ab5c after commit 1, and 36c9033 after commit 2. The docs diff (762bcc4c…e46a) applies on top of them and touches exactly the three files (+271 −2). Message 1 was extracted from the entry and compared with what I sent: it matches line for line. The co-author line on the two code commits is right as recorded: it is in the approved messages.
+>
+> Three edits to progress.md, by exact match, keeping the file's line endings:
+>
+> 1. Commit 1's stat: replace "`modules/php/Game.php` 25 (+/−)," with "`modules/php/Game.php` 11 insertions, 14 deletions,". (25 is the --stat total; git apply --numstat gives 11 and 14.)
+> 2. states.inc.php's ending: replace "(the file ends with a blank line, two CRLFs, as at HEAD)" with "(it ends with `);` and four CRLFs, as at HEAD)". Check the four CRLFs in the working copy before writing it; if they differ, stop and report.
+> 3. The messages line: replace "Message 1 is this session's prompt and was the only message when this entry was written; his docs review, which follows, is not quoted here." with "Message 1 is this session's prompt; message 2 is his docs review." Then add this message's quote after message 1's.
+>
+> The commit message stays as it is (p2-1-docs-closing-msg.txt, 8b9500e3…74c3).
+>
+> Then write p2-1-docs-closing-v2.diff (don't overwrite the first) and check it against p2-1-docs-closing.diff: the only differences may be edits 1 to 3, this message's quote, and the index lines and hunk headers they change.
+>
+> If the check holds, this is my "commit docs": commit with p2-1-docs-closing-msg.txt and push under §5, with p2-1-docs-closing-v2.diff as the named docs diff. If it fails, stop and report instead.
+
 ## 2026-12-02 (P2.1, characterSelection and nextCharacterSelect as State classes: in progress, session 1)
 
 P2.1, session 1 of 2, on the desktop (model Opus 5.5, effort High): **states 2 (`characterSelection`) and 3 (`nextCharacterSelect`) are the first State classes**, the first mix of State classes with `states.inc.php`. The change is in the working tree, **uncommitted and unstaged** (the two new files untracked), as the state after both planned commits. The two code commits (`struct:` the classes and the zombie port, `struct:` decision 4's name line) are session 2's job. There is no `fix:` commit, and no harness of the P1.6–P1.9 kind: no action's input values change. This session wrote the change, two static-check stages with a mutation test, a smoke stop (stop A, played by Jonathan), the diffs and messages, and a playtest list (stop B, played by Jonathan, as expected). **U4 and U5 pass on every arc P2.1 can show; U6's probe was refused** (below).
