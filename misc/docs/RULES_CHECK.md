@@ -202,20 +202,20 @@ Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 2
 ### R-20 The Psych check after a die roll of 3 leaves out the Pitch's own Psych
 - **Rules:** p. 7, Risk It: "`[Die: Lose Psych + Card]` You lose 1 Psych and 1 Card and give them to another player." "As long as you can pay what is on the die, you successfully climb the Pitch! … If you cannot pay what is on the die, you must retreat from the Pitch."
 - **Code:** `riskIt` counts the Psych the Pitch itself needs: `$resource_tracker['psych'] >= 1 + $requirements['psych']` (`Game.php:1914`, `:1992`). The same roll of 3 after a Summit Beta token checks only `psych >= 1`: `actConfirmRiskSummitBeta` (`:5195`) and `actConfirmLuckyChalkbag`'s risk-it branch (`$available_psych`, set at `:4933`, tested at `:5075`). The Pitch's Psych is not deducted yet at that point (`riskIt` checks before `confirmRequirements` runs) [inferred: read, not played].
-- **Outcome:** suspected bug.
-- **Status:** OPEN.
-- **Question for Jonathan:** with a Summit Beta token in hand and a roll of 3, a player whose only Psych pays for the Pitch is sent to give an opponent 1 Psych and 1 Card, where `riskIt` alone would have made them retreat. My view: the three checks should agree, with the Pitch's Psych counted (p. 7: a player who can't pay what is on the die retreats); the fix would be a `fix:` commit, with P5.10 (Summit Beta II).
+- **Outcome:** suspected bug, now confirmed by Jonathan's answer.
+- **Status:** ANSWERED. Fix in P5.10 with the other `riskSummitBeta` findings, in its own `fix:` commit (as R-13 does; `TODO.md`, "Server bugs"); then FIXED in `<commit>`.
+- **Answer (Jonathan, 2026-12-03):** "Yes, that is correct. The psych for the pitch and for the die must be distinct and the player must have both to be able to successfully climb." What he confirmed: with a Summit Beta token in hand and a roll of 3, a player whose only Psych pays for the Pitch is sent to give an opponent 1 Psych and 1 Card, where `riskIt` alone would have made them retreat. The three checks should agree, with the Pitch's Psych counted (p. 7: a player who can't pay what is on the die retreats).
 
 ### R-21 Undoing a Climbing Card after the Crimper's choice
 - **Rules:** no passage. Undo is a BGA feature.
 - **Code:** in `climbingCard`, after the Cool-headed Crimper chooses one of the two Climbing Cards, the Crimper has "Undo Climbing Card" (`firstascent.js:2626`; the other characters don't). `actUndoClimbingCard` (`Game.php:4760–4764`) restores the savepoint taken when the climb was confirmed (`undoSavepoint`, `:1806`): the two cards again, in `crimperClimbingCards`, and a different choice is possible. Seen in P2.3's smoke (table 1016034, A4): back in `crimperClimbingCards` with both cards, the log "takes back his move".
 - **Outcome:** implementation-only feature.
-- **Status:** OPEN.
-- **Question for Jonathan:** keep it? My view: accept it, for consistency with the other states that offer Undo Climbing Card (R-17).
+- **Status:** ACCEPTED.
+- **Answer (Jonathan, 2026-12-03):** "an Undo Climbing Card clicked at any point should, for the Crimper, go back to the selection between the two drawn cards." The code agrees where it was played: an undo from `climbingCard` restored `crimperClimbingCards` (P2.3's smoke, table 1016034, A4). Whether every state that offers the Crimper the undo restores the same way is read from the code, not played **[inferred]**: the Crimper's savepoint is taken in `confirmRequirements` (`Game.php:1806`, before `crimperClimbingCards`), and `actUndoClimbingCard` (`:4760–4764`) restores the last savepoint from whichever state it is clicked in; no other call takes one (`undoSavepoint` appears only at `:1806` and `:1821`).
 
 ### R-22 A player who leaves during a Climb Phase turn
 - **Rules:** no passage. A player who leaves is a BGA "zombie" (R-14, R-18).
 - **Code:** a zombie active in `climbOrRest`, `riskSummitBeta` or `crimperClimbingCards` is recorded (`addZombiePlayer`, `Game.php:6611`) and the turn passes to `nextClimb` with no climb and no rest: `ClimbOrRest::zombie()`, `RiskSummitBeta::zombie()` and `CrimperClimbingCards::zombie()` from P2.3 (before, `zombieTurn`'s `default` branch, `:6592–6594`). The zombie is not added to `rested`. Seen for `climbOrRest` in P2.3's smoke (table 1016034, A5): the turn passed once, to the next player. Not played for 50 and 60.
 - **Outcome:** implementation-only feature.
-- **Status:** OPEN.
-- **Question for Jonathan:** accept it under R-14's "minimal disruption", as R-18 does? My view: yes.
+- **Status:** ACCEPTED.
+- **Answer (Jonathan, 2026-12-03):** "Agreed." He accepted it under R-14's "minimal disruption", as R-18 does.

@@ -6,7 +6,7 @@ First Ascent is a 2–5 player climbing board game (designed by Kate Otte). Play
 This repo is the Board Game Arena (BGA) Studio implementation (game name `firstascent`). It is tested on BGA Studio, not locally. Files are uploaded to Studio's SFTP workspace, and only the game bundle reaches the game server, after BGA's security scan (`misc/docs/BGA_PITFALLS.md`, "Studio file hygiene").
 
 ## Current state and goal
-- **Now:** partway through the migration (the current step is in `misc/docs/progress.md`); no class structure yet, apart from the first State classes (P2.1, P2.2). The code is two giant files (client `firstascent.js`, server `modules/php/Game.php`, moved into the current file layout in P1.2), with states in `states.inc.php` except states 2, 3, 10, 11, 12 and 33, which are State classes in `modules/php/States/` (P2.1, P2.2), actions as autowired `act*` methods in `Game.php` (`firstascent.action.php` was deleted in P1.10), and layout in `.tpl`/`.view.php`.
+- **Now:** partway through the migration (the current step is in `misc/docs/progress.md`); no class structure yet, apart from the first State classes (P2.1, P2.2, P2.3). The code is two giant files (client `firstascent.js`, server `modules/php/Game.php`, moved into the current file layout in P1.2), with states in `states.inc.php` except states 2, 3, 10, 11, 12, 20, 25, 33, 50 and 60, which are State classes in `modules/php/States/` (P2.1, P2.2, P2.3), actions as autowired `act*` methods in `Game.php` (`firstascent.action.php` was deleted in P1.10), and layout in `.tpl`/`.view.php`.
 - **Goal:** migrate to the current BGA framework (`modules/php/Game.php`, `modules/php/States/` state classes, `modules/js/Game.js`, autowired actions). Restructure into classes along the way. Most known bugs are fixed in the migrated code, not the legacy code; see `misc/docs/PROCEDURES.md` for what is in scope before the migration. Resubmission to BGA comes after the full plan, including P8 (post-migration UX and components); the migrated build goes to the private alpha at P7.4 (`misc/docs/DECISIONS.md`, D14).
 - **Top priority:** the intermittent freezes. Cause found and investigation closed: a notification handler either waits on an animation that can never finish (for example, inside a container the player hid) or throws before its release call, stranding that client's queue until a refresh. Two targeted legacy fixes cover this; the rest goes into the migration principles. Conclusions, decisions and principles: `misc/docs/DECISIONS.md`.
 
@@ -17,7 +17,7 @@ This repo is the Board Game Arena (BGA) Studio implementation (game name `firsta
 | `modules/php/Game.php` | Server game logic (`Bga\Games\FirstAscent\Game extends Table`): setup, `getAllDatas`, state `st*`/`arg*` functions, game actions. ~6.5k lines, 351 KB. **Second largest.** |
 | `modules/utils.js` | Client helper class (`bgagame.utils`): animations, selectables, z-index handling. Loaded by `firstascent.js`. 220 KB. |
 | `modules/php/UtilTrait.php` | `UtilTrait` (namespace `Bga\Games\FirstAscent`), shared server helpers, used by `Game` and loaded by the framework's autoload. |
-| `modules/php/States/` | State classes (namespace `Bga\Games\FirstAscent\States`), one file per state, each replacing an entry of `states.inc.php`: `CharacterSelection.php` (2) and `NextCharacterSelect.php` (3) since P2.1; `DrawAssets.php` (10), `NextDraw.php` (11), `NextRound.php` (12) and `Resting.php` (33) since P2.2, with the traits they share in `Traits/` (namespace `Bga\Games\FirstAscent\States\Traits`: `AnyTimeSummitBetaActions`, `UndoClimbingCardAction`). |
+| `modules/php/States/` | State classes (namespace `Bga\Games\FirstAscent\States`), one file per state, each replacing an entry of `states.inc.php`: `CharacterSelection.php` (2) and `NextCharacterSelect.php` (3) since P2.1; `DrawAssets.php` (10), `NextDraw.php` (11), `NextRound.php` (12) and `Resting.php` (33) since P2.2; `ClimbOrRest.php` (20), `NextClimb.php` (25), `RiskSummitBeta.php` (50) and `CrimperClimbingCards.php` (60) since P2.3, with the traits they share in `Traits/` (namespace `Bga\Games\FirstAscent\States\Traits`: `AnyTimeSummitBetaActions`, `UndoClimbingCardAction`). |
 | `firstascent.action.php` | Deleted in P1.10: every action is autowired in `modules/php/Game.php`. It is gone from Studio's game server too (U17, `MIGRATION_PLAN.md`). |
 | `states.inc.php` | State machine (~30 states, `gameSetup` → … → `gameEnd`). |
 | `material.inc.php` | Static game data: cards, pitches, tokens, characters (data only, 167 KB). |
@@ -31,7 +31,8 @@ This repo is the Board Game Arena (BGA) Studio implementation (game name `firsta
 
 ## Doc map: `misc/docs/`
 - `PROCEDURES.md`: working rules (read first).
-- `progress.md`: session log. The latest entry says what was done and what's next.
+- `progress.md`: step log, one entry per step, newest first. The latest entry says what was done and what's next. Entries before 2026-12-02 are in `archive/`.
+- `archive/`: older `progress.md` entries, moved verbatim (`progress-2026-10-12-to-2026-12-01.md`).
 - `RULES.md`: complete rulebook transcription (page markers `<!-- p. N -->`). It also transcribes Guide Mode (simplified rules, p. 18 onward). Guide Mode is not implemented and not planned; ignore it, and never treat a difference from Guide Mode as a bug.
 - `TODO.md`: known bugs (`[state]` = client out of sync with game state), test scenarios, planned improvements.
 - `DECISIONS.md`: reasoning behind project decisions.
@@ -42,6 +43,7 @@ This repo is the Board Game Arena (BGA) Studio implementation (game name `firsta
 - `BGA_PITFALLS.md`: BGA and Studio pitfalls (Studio files, test tables, PHP and database, zombies and states, the client). Consult it before steps that touch those areas.
 - `bga/current/`: current BGA framework docs: `game-files/` (Game.php, Game.js, State classes, dbmodel, …), `components/` (BgaCards, ItemManager, BgaAnimations, …), `components-community/`, `guides/`, `studio/` (debugging, logs, troubleshooting), `bga_ux_guidelines.md`.
 - `bga/legacy/`: deprecated framework pages (action.php, states.inc.php, view/tpl, Deck, Stock).
+- `misc/prompts/` (next to `misc/docs/`): each step's prompt, saved as Jonathan sent it (`<step>.md`) and linked from its `progress.md` entry.
 
 **Rule: legacy docs are for understanding existing code only. All new or migrated code must follow `misc/docs/bga/current/`.**
 

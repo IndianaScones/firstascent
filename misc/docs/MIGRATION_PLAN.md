@@ -74,16 +74,18 @@
 |---|---|---|---|---|
 | P0 | Decisions, the final legacy fix batch, tags and phase switch | 3 | 2–4 | Legacy; P0.2 adds the final fixes and a Production release |
 | P1 | Server on the current framework: debug functions, `Game.php`, globals, current APIs, autowired actions | 10 | 10–12 | Playable |
-| P2 | Server State classes (thin); `states.inc.php` removed | 7 | 7–9 | Playable |
-| P3 | Client: prepare the legacy files, then switch to an ES-module `Game.js` | 5 | 5–7 | Playable |
-| P4 | Client infrastructure (animations, notifications, dev tools); every handler behind the wrapper | 6 | 6–8 | Playable |
-| P5 | 13 domain slices: server service, payloads, client component, JS states, TODO fixes | 13 slices | 44–52 (per slice in §2.3) | Playable |
+| P2 | Server State classes (thin); `states.inc.php` removed | 5 (ids P2.1–P2.7) | 7–9 [estimate] | Playable |
+| P3 | Client: prepare the legacy files, then switch to an ES-module `Game.js` | 3 (ids P3.1–P3.5) | 4–6 [estimate] | Playable |
+| P4 | Client infrastructure (animations, notifications, dev tools); every handler behind the wrapper | 3 (ids P4.1–P4.6) | 4–6 [estimate] | Playable |
+| P5 | 13 domain slices: server service, payloads, client component, JS states, TODO fixes | 13 slices, 2 gates each | 34–35 [estimate] (per slice in §2.3) | Playable |
 | P6 | Layout built in JS; `.tpl` and `.view.php` removed | 2 | 2–3 | Playable |
-| P7 | Cleanup, full regression, release preparation | 4 | 4–6 | Release candidate |
+| P7 | Cleanup, full regression, release preparation | 4 | 4–5 [estimate] | Release candidate |
 | P8 | Post-migration UX and components (D8, D10): the decided `UX_CHANGES.md` items, ItemManager, BgaAnimations, BgaCards, BgaDice, BgaScoreSheet, the last-turn banner | planned in its own session after P7 | not yet sized | Playable |
-| **Total, P0–P7** | | | **about 80–100** | |
+| **Total, P0–P7** | | | **about 67–80 [estimate]** | |
 
 A session is one Claude Code session. Jonathan's playtests and reviews come on top of it and set the real pace, so the plan gives no dates. The total doesn't include P8. Resubmission to BGA comes after P8 (D14).
+
+**How the estimates were counted** [estimate]: since the lighter step process (`DECISIONS.md`, 2026-12-02), a step is one session, or two where it is large or its context may run out (P3.1–P3.3 2–3, P3.4 1, P3.5 1–2; P4.1 1, P4.2–P4.3 1–2, P4.4–P4.6 2–3; P7 one per step, plus one if P7.3 needs it); a P5 slice is two gates, one session each, plus one for P5.4, P5.9, P5.10 and P5.11 and two for P5.6 and P5.8, with P5.1 left at 2–3; P2 keeps P2.1–P2.3's actual 2, 2 and 1 sessions, plus 1–2 for each merged step; P0, P1 and P6 are unchanged. **Old figures:** P2 7–9, P3 5–7, P4 6–8, P5 44–52 (P5.1 2–3, P5.2 3, P5.3 3–4, P5.4 4–5, P5.5 3, P5.6 5–6, P5.7 3–4, P5.8 5–6, P5.9 3–4, P5.10 4–5, P5.11 4, P5.12 3, P5.13 2), P7 4–6, total about 80–100.
 
 ### Coexistence in brief
 - **Can coexist, documented:**
@@ -269,7 +271,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 ## 2. Order, boundaries and step sizing
 
 ### 2.1 Rules for every step
-- **One step = one Claude Code session, one concern.** Sizes are given as review size:
+- **One step = one Claude Code session, one concern** (`PROCEDURES.md`, "Step workflow"). The same session makes the step's commits, after Jonathan's playtest passes; a second session is used only if the first runs out of context. A step that merges former steps carries a range as its label (for example P2.4–P2.5): one session, one commit per former step or concern, one playtest. Sizes are given as review size:
   - S: up to ~150 changed lines;
   - M: ~150–400;
   - L: over 400, always split into review chunks of a few hundred lines with a summary of intent.
@@ -279,11 +281,11 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   2. Claude Code checks with a scratch script that the moved text is identical after whitespace normalization, and reports the *residual* diff: what remains once the moved block is removed from both sides. That residual is what Jonathan reviews.
   3. Adaptations come in the next commit.
 - **Commits:** structural, bug fix, UX and tooling changes always go in separate commits (§10). Nothing is committed before Jonathan's Studio playtest of that step.
-- **Every session ends with:**
-  - the playtest list;
+- **Every step ends with:**
+  - its one playtest list;
   - the Studio cleanup list (remote files to delete);
   - whether a fresh table is needed;
-  - a `progress.md` entry.
+  - a `progress.md` entry (`PROCEDURES.md`, "Docs and the progress log").
 - **Every step boundary leaves Studio fully playable.** A step that can't is split.
 
 ### 2.2 Standard scenarios used below
@@ -299,6 +301,8 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 - **R-full** is defined in §8.3.
 
 ### 2.3 Step catalog
+
+**Steps that keep full rigor** (the lighter step process, `DECISIONS.md` 2026-12-02, doesn't lighten them): P3.5, P4.2–P4.3 (the U9 experiment), P5.1's re-entry check, P5.9, P7.3 and P7.4. P2.3 was also on the list; it is done. Unchanged for every step: the commit kinds, fresh tables (D12), the planned F13 replays and the rules checks.
 
 #### Phase P0: decisions, the final legacy fix batch, tags and phase switch
 
@@ -808,22 +812,22 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 | P2.1 | `characterSelection` (2), `nextCharacterSelect` (3) | First mix: checks U4 and U5 | S |
 | P2.2 | `drawAssets` (10), `nextDraw` (11), `nextRound` (12), `resting` (33) | Introduces the trait for any-time Summit Beta actions (§3.1); checks the trait part of U6. **Note (2026-12-02):** P2.2 also introduces `States\Traits\UndoClimbingCardAction`, because `drawAssets` allows `actUndoClimbingCard` | M |
 | P2.3 | `climbOrRest` (20), `nextClimb` (25), `riskSummitBeta` (50), `crimperClimbingCards` (60) | B7 is fixed in P0.2 once Studio confirms it, so `crimperClimbingCards` already lists `confirmAssets` and its class uses the full any-time trait. If B7 wasn't fixed in P0.2, the state keeps today's possible actions, Simul Climb's `confirmAssets` stays out of its class, and the fix is a separate `fix:` commit in P5.9. **Note (2026-12-03):** B7 was fixed in P0.2 (`512ce89`), so `crimperClimbingCards` already lists `confirmAssets` and its class uses the full any-time trait; P2.3 is one `struct:` commit (`7a77186`) | M |
-| P2.4 | `climbingCard` (21), `discardAssets` (22), `selectOpponent` (23), `selectPortaledge` (24), `portaledgeAll` (26) | | M |
-| P2.5 | `addTokenToPitch` (27), `stealFromAssetBoard` (28), `addAssetToAssetBoard` (29), `chooseSummitBetaToken` (30), `chooseTechniqueToken` (31), `techniqueOpponent` (32) | | M |
-| P2.6 | `matchingTechniques` (40), `flagPermanentAssets` (41), `choosePermanentAssets` (42, multiactive), `grantPermanentAssets` (43), `flipPlayedAssets` (44), `preGameEnd` (98) | Debug state `testEnd` (97) removed; an end-game debug function replaces it (Q-T6). **Note (2026-12-01):** P1.10 removed `testEnd` (97) and state 98's transition to it (commit `ed40f16`), so this step no longer does | M |
-| P2.7 | Remove `states.inc.php`; remove `zombieTurn`; remove `Game.php`'s fallback `act*`/`arg*`/`st*` methods | Checks the fallback part of U6 | S |
+| P2.4–P2.5 | All eleven states: `climbingCard` (21), `discardAssets` (22), `selectOpponent` (23), `selectPortaledge` (24), `portaledgeAll` (26), `addTokenToPitch` (27), `stealFromAssetBoard` (28), `addAssetToAssetBoard` (29), `chooseSummitBetaToken` (30), `chooseTechniqueToken` (31), `techniqueOpponent` (32) | One step (P2.4 and P2.5 merged, 2026-12-02) | M + M |
+| P2.6–P2.7 | The Follow Phase and end states: `matchingTechniques` (40), `flagPermanentAssets` (41), `choosePermanentAssets` (42, multiactive), `grantPermanentAssets` (43), `flipPlayedAssets` (44), `preGameEnd` (98); then remove `states.inc.php`; remove `zombieTurn`; remove `Game.php`'s fallback `act*`/`arg*`/`st*` methods | One step (P2.6 and P2.7 merged, 2026-12-02). Debug state `testEnd` (97) removed; an end-game debug function replaces it (Q-T6). **Note (2026-12-01):** P1.10 removed `testEnd` (97) and state 98's transition to it (commit `ed40f16`), so this step no longer does. Checks the fallback part of U6 | M + S |
 
 **Repros:**
-- P2.2 and P2.6 replay F13 as in P1.3 (a new game with a rest, from each seat, to the end).
-- `RULES_CHECK.md` is already seeded with Jonathan's answers to Q-R1–Q-R8 (D11). The P2 classes check their states against it: P2.2 confirms that R-2 (the Rerack skip after a bail) is fixed in the ported code, P2.3 that R-1 (bail) is unchanged, and P2.6 covers the Follow Phase items (R-3 New Rubber, R-7, R-8).
+- P2.2 and P2.6–P2.7 replay F13 as in P1.3 (a new game with a rest, from each seat, to the end).
+- `RULES_CHECK.md` is already seeded with Jonathan's answers to Q-R1–Q-R8 (D11). The P2 classes check their states against it: P2.2 confirms that R-2 (the Rerack skip after a bail) is fixed in the ported code, P2.3 that R-1 (bail) is unchanged, and P2.6–P2.7 covers the Follow Phase items (R-3 New Rubber, R-7, R-8).
 
-**P2.1 status:** done (2026-12-02). Session 1's `docs:` commit `7ef65ae` (2026-12-02) left the change in the desktop's working tree, uncommitted and unstaged (the two State classes untracked; `states.inc.php` and `modules/php/Game.php` changed). Session 2 made the two code commits on the desktop from the reviewed diffs: `9badf65` (`struct:` `characterSelection and nextCharacterSelect as State classes (P2.1)`) and `71b0422` (`struct:` `read the active player's name by id in stNextCharacterSelect (P2.1)`). There is no `fix:` commit. **Stop A** (smoke, table 1016873, commit 1's build): U4 and U5 as in §1.7's table; the U6 probe was not sent (the console's context was "top", Jonathan's statement). **Stop B** (list v1): table 1015993, the U6 probe refused (U6's note); table 1018993, Phil chosen, so `stNextCharacterSelect`'s changed line ran, through to `drawAssets`. Rules check: R-11 to R-15; R-11, R-12, R-14 and R-15 ACCEPTED; R-13 ANSWERED, fix in P5.2 (`RULES_CHECK.md`, "Character selection"). **Done when:** the converted states behave as before (stops A and B), F5 works inside state 2 (stop A; state 3 is a GAME state, so F5 inside it can't happen) and the zombie check passes (stop A, U5). U6's fallback part stays open for P2.7. Details: `progress.md`, the two 2026-12-02 P2.1 entries.
+**P2.1 status:** done (2026-12-02): commits `9badf65` (`struct:` characterSelection and nextCharacterSelect as State classes) and `71b0422` (`struct:` read the active player's name by id in stNextCharacterSelect); details in `progress.md`.
 
-**P2.2 status:** done (2026-12-02). Session 1's `docs:` commit `47f98d9` (2026-12-02) left the change in the desktop's working tree, uncommitted and unstaged (the four State classes and the two traits untracked; `states.inc.php` and `modules/php/Game.php` changed). Session 2 made the two code commits on the desktop from the reviewed diffs: `46ebe03` (`struct:` `drawAssets, nextDraw, nextRound and resting as State classes (P2.2)`) and `24c9c18` (`struct:` `read the bailed player's name by id in stNextDraw (P2.2)`). There is no `fix:` commit. **Stop A** (smoke, table 1019904, commit 1's build): U4 for ordinary states in both directions, U5 for class 10, U6's trait part (offered in classes 10 and 33; Bomber Anchor, Rerack, Simul Climb and the undo ran), one transition at the Rack Up's end and at the round end (decision 7), F5 in classes 10 and 33. **Stop B** (list v1): table 1013314, R-2 still as fixed, with the bail line naming the bailed player, state 11's self-transition, and Energy Drink through the trait; table 1013514, F13 passed (both replays to `gameEnd`). Rules check: R-16 to R-18, ACCEPTED (`RULES_CHECK.md`, "Draws, rests and the First Player Marker"). **Done when:** the converted states behave as before (stops A and B), F5 works inside states 10 and 33 (stop A; 11 and 12 are GAME states, so F5 inside them can't happen) and the zombie check passes (stop A, U5). U6's fallback part stays open for P2.7. Details: `progress.md`, the two 2026-12-02 P2.2 entries.
+**P2.2 status:** done (2026-12-02): commits `46ebe03` (`struct:` drawAssets, nextDraw, nextRound and resting as State classes) and `24c9c18` (`struct:` read the bailed player's name by id in stNextDraw); details in `progress.md`.
 
-**P2.3 status:** done (2026-12-03). One session: the change is one `struct:` commit, `7a77186` (`climbOrRest, nextClimb, riskSummitBeta and crimperClimbingCards as State classes (P2.3)`), made after stop B from the reviewed diff; there is no `fix:` commit. **Stop A** (smoke, tables 1016034, 1011854 and 1019164): U4 for the Climb Phase's arcs (class 11 → 20, 20 → 25 → 20 with the active player changed, 20 → 50, 20 → 60, 20 → 21, 50 → 21, 50 → 23, 60 → 21, the last player's 25 → 40), F5 in classes 20, 50 and 60, U5 for class 20 (a zombie passed once; for states 20, 50 and 60 `zombieTurn`'s `default` branch gives the same result, so U5 there rests on the turn passing once plus P2.2's class-10 result), U6's trait part in classes 20 (Bomber Anchor, stop B), 50 (Energy Drink) and 60 (Simul Climb, B7's place), the trade, the rest, the bail (R-1 as recorded), Risk It with Lucky Chalkbag and with Continue, and **an undo restoring from array state 21 into class state 60**. **Stop B** (one whole game, table 1016564, character selection to `gameEnd`): 60 → 27 and 20 → 27 (the add-token cards), Bomber Anchor through the trait in `climbOrRest`, and the last round through the Follow Phase to `preGameEnd` and `gameEnd`, with nothing stalled or repeated. Rules check: R-19 (the decided Risk It rule, ACCEPTED) and R-20 to R-22 (OPEN) in `RULES_CHECK.md`, "The Climb Phase turn: Risk It, the Crimper and the leaving player"; R-1's dated note. **Done when:** the converted states behave as before (stops A and B), F5 works inside states 20, 50 and 60 (stop A; 25 is a GAME state) and the zombie check passes in one converted active state (stop A, class 20). **Still open:** `zombie()` in classes 50 and 60 and `'zombiePassClimb'` (class 10 → 25), which need a 3-player table of their own; U6's fallback part (P2.7). Details: `progress.md`, the 2026-12-03 P2.3 entry.
+**P2.3 status:** done (2026-12-03): commit `7a77186` (`struct:` climbOrRest, nextClimb, riskSummitBeta and crimperClimbingCards as State classes); details in `progress.md`.
 
 #### Phase P3: client switch to `modules/js`
+
+**P3.1–P3.3 are one step** (the strict-mode declarations, the `gameui` sweep and the first `this.bga` sweep): one commit per former step, and one playtest, the union of the three playtest lines below. Studio is playable after the step. Each part keeps its scope, files and done criteria.
 
 **P3.1 Strict-mode readiness** (S)
 - **Scope:**
@@ -922,6 +926,8 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 - **Repros:** F1, F2, F6, F7, F8, F13; z-index leaks behind T5 and T12 (re-check).
 - **Studio after:** playable.
 
+**P4.2–P4.3 are one step** (the notifications module and the dev tools): one playtest, the union of the two playtest lists below. The U9 experiment and Jonathan's approval of the message wording (D6) stay. Each part keeps its scope, files and done criteria.
+
 **P4.2 Notifications module** (M) — design in §4.3
 - **Scope:**
   - `modules/js/core/Notifications.js`: the wrapper, the error policy, the in-flight registry and `setupPromiseNotifications({ handlers: [wrapper], minDuration: 1 })`. `minDuration: 1` keeps today's pacing, where handlers end when their animations end **[inferred]**.
@@ -943,7 +949,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - `faCheck()` in a calm state reports no differences.
 - **Studio after:** playable.
 
-**P4.4–P4.6 Every handler behind the wrapper: a mechanical, timing-neutral move** (L each, split into chunks)
+**P4.4–P4.6 Every handler behind the wrapper: a mechanical, timing-neutral move** (L each, split into chunks). One step: three commits, one per handler group, reviewed in chunks as before, and one R-full playtest at the end.
 - **Shared shape:**
   - Each handler in the group is registered through the wrapper instead of `dojo.subscribe` + `setSynchronous`.
   - The wrapper passes the handler a `release` callback, and each of its `setSynchronousDuration()` calls becomes `release()`. The notification therefore ends exactly where it ends today, including in the handlers whose release sits inside an un-awaited `.then` chain.
@@ -980,20 +986,21 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - every handler in the group goes through the wrapper;
   - no `dojo.subscribe`, `setSynchronous` or `setSynchronousDuration` remains for it;
   - its body differs from before only by `release()`.
-- **Playtest:** R-full for the converted group's domain. Expected: no visible change in timing or behavior.
+- **Playtest:** R-full once, at the end of the step, for the three groups' domains. Expected: no visible change in timing or behavior.
 - **Repros:** F9 (the check above). F12 is now bounded by the backstop; its fix is in P5.4.
 - **Studio after:** playable.
 
 #### Phase P5: domain slices
 
 **Shared shape of each slice:**
-- **(a) Server service extraction** (verbatim-move protocol, §2.1) plus the rules check (§5). One or two sessions.
-- **(b) Server payloads and args** move to authoritative post-state and `_private` (§4.1), with the matching handlers adapted in the same step. No visual change.
-- **(c) Client component and JS state classes;** handler internals render from the model.
+- **Gates.** Each slice has two playtests, each a step-like gate with its own session(s) and list (`PROCEDURES.md`, "Step workflow"): **gate 1 = (a)+(b), gate 2 = (c)+(d)**, with (e)'s records written in gate 2. Commits stay one per concern, as before. A slice whose (a) or (c) needs several sessions (P5.6, P5.8) may still split its gate into sessions, but has one playtest per gate.
+- **(a) Server service extraction** (verbatim-move protocol, §2.1) plus the rules check (§5). Gate 1.
+- **(b) Server payloads and args** move to authoritative post-state and `_private` (§4.1), with the matching handlers adapted in the same step. No visual change. Gate 1.
+- **(c) Client component and JS state classes;** handler internals render from the model. Gate 2.
   - First, the slice's async-hygiene changes from §4.3.1, in their own commits, each listing its handlers and what changes.
   - Every JS state class must survive leaving and re-entering the same state (§4.1.1, design rule 2).
-- **(d) Bug fixes** for the slice's TODO items, one `fix:` commit per item. They include validating the slice's `act*` inputs against `$args` (B3, D7), in their own `fix:` commits.
-- **(e) UX hand-off** (D10). The migration is parity only, so there are no `ux:` commits in P5; decided UX items are implemented in P8. If a decided or proposed item in `UX_CHANGES.md` would change this slice's component structure, the slice notes it in that entry's "Affected component" field so the component doesn't block it later.
+- **(d) Bug fixes** for the slice's TODO items, one `fix:` commit per item. They include validating the slice's `act*` inputs against `$args` (B3, D7), in their own `fix:` commits. Gate 2.
+- **(e) UX hand-off** (D10). The migration is parity only, so there are no `ux:` commits in P5; decided UX items are implemented in P8. If a decided or proposed item in `UX_CHANGES.md` would change this slice's component structure, the slice notes it in that entry's "Affected component" field so the component doesn't block it later. The records are written in gate 2.
 - **Counters (D8):** a slice that owns a player-panel, round or phase counter builds it with PlayerCounter/TableCounter and `ebg.counter` (§7).
 - **Files:**
   - server: new `modules/php/Rules/<Domain>.php` and `modules/php/Model/<Name>.php`, plus `modules/php/Game.php` and the slice's `modules/php/States/*`;
@@ -1006,7 +1013,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - its rules check is recorded;
   - its UX hand-off notes are recorded;
   - the moved legacy code is gone from `Game.js`/`Utils.js` and `Game.php`.
-- **Studio after each sub-step:** playable.
+- **Studio after each gate:** playable.
 
 | Slice | (a) Server | (b) Payloads | (c) Client | (d) Fixes | Playtest focus |
 |---|---|---|---|---|---|
@@ -1024,17 +1031,17 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 | **P5.12** End game, objectives, scorecard | `EndGame`/`Scoring` service (`stPreGameEnd ~6529`, objective trackers); rules p.12–13 | `preGameEnd`; `getAllDatas` at game end | `Objectives` (trackers, opponents' objectives, scorecard) | T4 | Complete games with 2–5 players; each shared objective (`debug_setSharedObjectives`); a tie; F5 after the end; a replay (F13) |
 | **P5.13** Log and tooltips | `Log` helper (`formatLogTitles` and the other log helpers) | — | `Log` (`utils.js:logInject ~1295`, `addTooltipsToLog ~1256`, tooltip builders `~996–1179`); the rebuilt log hook keeps the deferral of pitch tooltips whose pitch isn't on the page yet (`DECISIONS.md`, "Handlers that find an element missing") | F10 | Every log item type; player names containing `-`, and accents if Studio allows them (Q-T3; apostrophes can't occur in names); the replay log |
 
-**Sessions per slice (approx.):**
+**Sessions per slice (approx.) [estimate]** (how they were counted, and the old figures, are under the phase table in the Summary):
 
 | Slice | Sessions | Slice | Sessions |
 |---|---|---|---|
-| P5.1 | 2–3 | P5.8 | 5–6 |
-| P5.2 | 3 | P5.9 | 3–4 |
-| P5.3 | 3–4 | P5.10 | 4–5 |
-| P5.4 | 4–5 | P5.11 | 4 |
-| P5.5 | 3 | P5.12 | 3 |
-| P5.6 | 5–6 | P5.13 | 2 |
-| P5.7 | 3–4 | **Total** | **44–52** |
+| P5.1 | 2–3 | P5.8 | 4 |
+| P5.2 | 2 | P5.9 | 3 |
+| P5.3 | 2 | P5.10 | 3 |
+| P5.4 | 3 | P5.11 | 3 |
+| P5.5 | 2 | P5.12 | 2 |
+| P5.6 | 4 | P5.13 | 2 |
+| P5.7 | 2 | **Total** | **34–35** |
 
 #### Phase P6: layout built in JS
 
@@ -1069,7 +1076,7 @@ Each P7 step leaves Studio playable. After P7.4, Studio holds the release candid
   - dead code, such as the `prevent_error_rentry` logic (FREEZE §5.3);
   - the commented testing blocks;
   - the compatibility facades left over from P4.
-  - **Files:** any. **Done when:** a scan finds none of these left; S-smoke passes.
+  - **Files:** any. **Done when:** a scan finds none of these left. No playtest of its own: its S-smoke check is part of P7.3's full regression.
 - **P7.2 Metadata (optional):**
   - `gameinfos.inc.php` → `gameinfos.jsonc`;
   - a statistics review;

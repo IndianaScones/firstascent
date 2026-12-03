@@ -16,7 +16,7 @@ Jonathan (BGA: IndianaScones) develops First Ascent for BGA; Garrett is the game
 
 The codebase uses the legacy framework (partly deprecated) and has no class structure. Migration and the class restructure are one effort: the current framework's class-based structure provides most of the restructuring. The plan is `MIGRATION_PLAN.md`; its decisions are D1–D14 in the next section.
 
-Resubmission to BGA waits until the full plan is done, including P8 (post-migration UX and components; D14). Sizing: about 80–100 Claude Code sessions for P0–P7, plus P8 (not yet sized). There are no dates: Jonathan's playtests and reviews set the pace.
+Resubmission to BGA waits until the full plan is done, including P8 (post-migration UX and components; D14). Sizing: about 67–80 Claude Code sessions for P0–P7 [estimate, revised under "A lighter step process" below; it was 80–100], plus P8 (not yet sized). There are no dates: Jonathan's playtests and reviews set the pace.
 
 
 
@@ -48,6 +48,23 @@ Decided by Jonathan on 2026-10-21, after reviewing `MIGRATION_PLAN.md`. The plan
 - **D14 Resubmission:** after the full plan, including P8: the decided UX changes and the components adopted there. Reason: the reviewer's blocker is readability, and the UX changes and P8 components should be in before BGA looks again. Plan: §13.
 
 **Q-P2:** the review format for code steps is confirmed as described in the plan: chunks of a few hundred lines with a summary of intent, the residual diff for verbatim moves, and pattern/count/exceptions for sweeps (§2.1).
+
+
+
+## A lighter step process (2026-12-02)
+
+Recorded 2026-12-03, from Jonathan's decision to speed up the migration.
+
+- **The decision:**
+  - One session and one playtest per step. The same session makes the step's commits, after the playtest passes; a second session is used only if the first runs out of context (`PROCEDURES.md`, "Step workflow").
+  - Mutation tests only for steps that change input handling or logic. Verbatim moves and thin delegation get a script comparison against the old code.
+  - The standing technical conventions that prompts used to repeat are in `PROCEDURES.md` ("Session conventions").
+  - `progress.md` entries are short (about 80 lines at most). Prompts are saved as `misc/prompts/<step>.md`, not quoted in the entry. Entries before 2026-12-02 moved to `misc/docs/archive/`.
+  - Merged steps (ids kept; the label is a range): P2.4–P2.5, P2.6–P2.7, P3.1–P3.3, P4.2–P4.3, P4.4–P4.6. Each P5 slice has two playtests, one per gate: gate 1 = (a)+(b), gate 2 = (c)+(d). P7.1's playtest is dropped; its check is part of P7.3's full regression.
+  - The session estimates are revised (`MIGRATION_PLAN.md`, Summary): about 67–80 sessions for P0–P7, from 80–100.
+- **The reason:** by Jonathan's reading of the track record P1.3–P2.3, almost no step broke anything after deploy, while each step cost two Claude Code sessions, two Studio playtests, a very long prompt and about 1,000 lines of log. The safeguards that matter stay; the ceremony around them goes.
+- **Steps that keep full rigor:** P3.5, P4.2–P4.3 (the U9 experiment), P5.1's re-entry check, P5.9, P7.3 and P7.4. P2.3 was also on the list; it is done.
+- **Unchanged:** the commit kinds, fresh tables (D12), the planned F13 replays and the rules checks.
 
 
 

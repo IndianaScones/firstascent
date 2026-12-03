@@ -5,7 +5,7 @@ Working rules for Claude Code sessions in this repo. Read this file at the start
 ## Current phase: migration
 Code changes are made only as steps of `misc/docs/MIGRATION_PLAN.md`, one step per session, in plan order unless Jonathan reorders them. Each session names its step ID at the start. Editing a file outside the step's "Files" list needs Jonathan's go-ahead. P8's steps are written in its own planning session after P7.
 
-Structural, fix, UX and tooling changes go in separate commits (see "Commits"). Commit after Jonathan's Studio playtest of the step; push after Jonathan approves.
+Structural, fix, UX and tooling changes go in separate commits (see "Commits"). The same session makes the step's commits: the code commits after Jonathan's Studio playtest passes, then the `docs:` commit, then the push on his approval (one approval can cover commit and push). A second session is used only if the first runs out of context; it picks up from the working tree and the first session's notes in the work folder. P2.3 worked this way: its `progress.md` entry is the example.
 
 The migration (P0–P7) is parity only (`DECISIONS.md`, D10): decided UX changes from `misc/docs/UX_CHANGES.md` are implemented in P8, not opportunistically. The exceptions are listed in D10.
 
@@ -15,6 +15,26 @@ The legacy build is frozen at tag `legacy-final`. A legacy fix happens only at J
 
 Review-only sessions (planning, investigation) stay docs-only.
 
+## Step workflow
+One session runs a step from the start check to the push:
+1. **The start check.** `git fetch origin`; HEAD and `origin/main` as the prompt names them; a clean working tree; the stash untouched; `dbmodel.sql` LF and 2,130 bytes. If anything differs, stop and report.
+2. **The reading.** Read what the step touches. If the prompt's stop rules fire, stop and ask before writing code.
+3. **The change, and the static checks.** Mutation tests only when a step changes input handling or logic (like P1.6–P1.9). Not for verbatim moves or thin delegation, where a script comparison against the old code is enough.
+4. **One playtest list per step** (`<step>-playtest-v1.md`, see "Playtest lists"). It covers what the old two stops covered: stop A's smoke and stop B's list. A second list is written only if the playtest led to a code change or left an item the step must show unshown.
+5. **After Jonathan's results pass:** the code commits (kinds kept separate, as in "Commits"), each staged from the reviewed diff and checked against it with `cmp`; then the `docs:` commit; then the push.
+
+## Session conventions
+The standing technical rules that prompts used to repeat.
+- The working copy is CRLF and the index LF (`core.autocrlf` on). Some docs are LF in the working copy (check each before editing). `dbmodel.sql` stays as "Work folder and machines" says. `states.inc.php` ends with `);` and four newlines; removing an entry takes its blank line too.
+- Edit existing files by script with exact-match checks (each old text occurs exactly once), keeping each file's line endings. New PHP files: CRLF in the working copy, one final newline (their diffs are LF).
+- Build diffs that include untracked files in a scratch clone in the work folder. `git diff`: `--output=<file>` before any `--`; never a `>` redirect.
+- Cite line numbers with the commit they're at, and check every line number a prompt gives; list the wrong ones in the entry.
+- Count PHP calls with the tokenizer (`token_get_all`), not `grep -c`: a call counts when the name follows `->`, `?->` or `::` and is followed by `(` (`p2-2-harness\methcount.php` does this).
+- Tag what wasn't seen as UNVERIFIED and what was reasoned as [inferred]. Code read but not observed on Studio stays [inferred] in the docs.
+- After every PHP edit: `php -l` on the changed files and `php misc/tests/technique_matching.php modules/php/Game.php`. New PHP files use `declare(strict_types=1);`; check that every call they make passes the types its callee declares.
+- Measure facts from files rather than recalling them, but don't write byte counts, newline counts, file endings, blob ids or SHA-256 sums into the docs. A commit hash is enough. A line-ending fact that future work needs goes in this section once.
+- Files outside the repo go in the work folder, with names starting `<step>-`; scripts go in `<step>-harness\`.
+
 ## UX and usability
 UX and usability decisions belong to Jonathan and Garrett (the game's publisher). When migrating or fixing code, preserve the current UI behavior and appearance unless Jonathan specifies a change. Suggest UX improvements; don't implement them on your own initiative.
 
@@ -23,7 +43,7 @@ UX and usability decisions belong to Jonathan and Garrett (the game's publisher)
 - After any code change, list specifically what Jonathan should playtest to verify it: the scenario to set up (phase, character, player count), the steps, and the expected result.
 
 ## Playtest lists
-The session that makes a code change writes its playtest list, as `<step>-playtest-v1.md` in the work folder. A change to a list is a new version (`-v2.md` and so on); earlier versions are kept. Approved lists to follow as models: `p1-5-playtest-v4.md`, `p1-5a-playtest-v3.md`, `p1-6-playtest-v2.md`, `p1-7-playtest-v3.md`.
+The session that runs a step writes the step's one playtest list, as `<step>-playtest-v1.md` in the work folder. It covers what the old stop A (the smoke) and stop B (the list) covered ("Step workflow"). A second list is written only if the playtest led to a code change or left an item the step must show unshown. A change to a list is a new version (`-v2.md` and so on); earlier versions are kept. Approved lists to follow as models: `p1-5-playtest-v4.md`, `p1-5a-playtest-v3.md`, `p1-6-playtest-v2.md`, `p1-7-playtest-v3.md`.
 
 **Check the rules first.**
 - Before writing a step, check what it asks the players to do against `misc/docs/RULES.md` and Jonathan's rulings in `misc/docs/RULES_CHECK.md`, not against the code alone. This covers who may climb where, turn order, setup counts, what a turn allows, costs, and the options a card offers.
@@ -50,7 +70,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - Routine debug calls are reported only if they fail or give an unexpected result. A list asks for a debug call's result only when it has a specific reason.
 - Don't ask for title bars that flash by during automatic transitions. Ask only whether anything was out of the ordinary until someone is asked to act (P2.3's smoke, 2026-12-03).
 - When a step refers to "the Confirm" and a turn has more than one, name which one (for example, the climb's Confirm or the Climbing Card's Confirm).
-- Each step Jonathan acts on is a task-list item ("- [ ] …"), so he can tick it, and each sub-item is indented four spaces under its step. Report blocks stay as they are.
+- Each step Jonathan acts on is a task-list item ("- [ ] …"), so he can tick it. Report blocks stay as they are.
 
 **Content.**
 - Name who goes first in each round. With 2 players, turn order alternates between rounds.
@@ -100,5 +120,9 @@ Each session prompt starts by naming the machine. Each new `progress.md` entry n
 ## Decisions
 - When Jonathan relays a decision from the design discussions, record it (with its reasoning) in `misc/docs/DECISIONS.md` in the same session.
 
-## Progress log
-- Keep a running log in `misc/docs/progress.md`. Add an entry at the end of each session (newest first) with the date, what was done, and what's next.
+## Docs and the progress log
+- Keep a running log in `misc/docs/progress.md`, newest first. Entries before 2026-12-02 are in `misc/docs/archive/`.
+- **One entry per step**, at most about 80 lines, added in the step's `docs:` commit. Headings: the step, the date, the machine, the model and effort; the change (commits with hashes and one line each); the playtest (tables, outcome, deviations and gaps, by "Jonathan's results" above); the rules check (by "Check the rules first" above); findings (each with where it was filed); still open; next.
+- **Prompts are not quoted in the entry.** The session saves its prompt as Jonathan sent it, as `misc/prompts/<step>.md`, commits it in the `docs:` commit, and the entry links to it. Later messages from Jonathan that change a decision are summarized in one line each in the entry.
+- **Plan status:** each step's status in `MIGRATION_PLAN.md` is one line: "done (date): commits …; details in `progress.md`."
+- **Docs review is on substance.** A docs diff is reworked only for a wrong fact, a missing record, or a rule broken.
