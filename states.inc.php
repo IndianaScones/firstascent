@@ -24,18 +24,6 @@ $machinestates = array(
     ),
     
 
-    20 => array(
-            "name" => "climbOrRest",
-            "description" => clienttranslate('${actplayer} must choose a Pitch, Rest, or Trade Assets'),
-            "descriptionmyturn" => clienttranslate('${you} must choose a Pitch, Rest, or Trade Assets'),
-            "type" => "activeplayer",
-            "args" => "argClimbOrRest",
-            "possibleactions" => array("actConfirmRequirements", "actRiskIt", "actConfirmTrade", "actRest", "actConfirmRerack", "actConfirmEnergyDrink",
-                                       "actConfirmAssets", "actConfirmBomberAnchor", "actConfirmBail"),
-            "transitions" => array("drawClimbingCard" => 21, "selectOpponent" => 23, "nextClimb" => 25, "addTokenToPitch" => 27, "riskSummitBeta" => 50,
-                                   "crimperClimbingCards" => 60, "zombiePass" => 25)
-    ),
-
     21 => array(
             "name" => "climbingCard",
             "description" => clienttranslate('${actplayer} must resolve a Climbing card'),
@@ -83,15 +71,6 @@ $machinestates = array(
             "possibleactions" => array("actConfirmPortaledge", "actConfirmRerack", "actConfirmEnergyDrink", "actConfirmAssets", "actConfirmBomberAnchor",
                                        "actUndoClimbingCard"),
             "transitions" => array("confirmPortaledge" => 25, "nextClimb" => 25, "portaledgeAll" => 26, "zombiePassSolo" => 25, "zombiePassAll" => 26)
-    ),
-
-    25 => array(
-            "name" => "nextClimb",
-            "description" => "",
-            "type" => "game",
-            "action" => "stNextClimb",
-            "updateGameProgression" => true,
-            "transitions" => array("climbOrRest" => 20, "followPhase" => 40)
     ),
 
     26 => array(
@@ -211,27 +190,6 @@ $machinestates = array(
             "action" => "stFlipPlayedAssets",
             "updateGameProgression" => false,
             "transitions" => array("nextDraw" => 11, "preGameEnd" => 98)
-    ),
-
-    50 => array(
-            "name" => "riskSummitBeta",
-            "description" => clienttranslate('${actplayer} may use a Summit Beta Token'),
-            "descriptionmyturn" => clienttranslate('${you} may use a Summit Beta Token'),
-            "type" => "activeplayer",
-            "possibleactions" => array("actConfirmRerack", "actConfirmEnergyDrink", "actConfirmBomberAnchor", "actConfirmLuckyChalkbag",
-                                       "actConfirmAssets", "actConfirmRiskSummitBeta"),
-            "transitions" => array("climbOrRest" => 20, "drawClimbingCard" => 21, "selectOpponent" => 23, "selectPortaledge" => 24, "nextClimb" => 25,
-                                   "addTokenToPitch" => 27, "zombiePass" => 25)
-    ),
-
-    60 => array(
-           "name" => "crimperClimbingCards",
-           "description" => clienttranslate('${actplayer} must choose a Climbing Card'),
-           "descriptionmyturn" => clienttranslate('${you} must choose a Climbing Card'),
-           "type" => "activeplayer",
-           "possibleactions" => array("actConfirmCrimperClimbingCard", "actConfirmRerack", "actConfirmEnergyDrink", "actConfirmBomberAnchor",
-                                      "actConfirmAssets"),
-           "transitions" => array("climbingCard" => 21, "addTokenToPitch" => 27, "zombiePass" => 25)
     ),
 
     98 => array(
