@@ -37,7 +37,7 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 **Format.**
 - Keep it simple and visually organized: each step is short instructions, one per line, then a "Report" quote block.
 - No source references, line numbers, tags (such as [R], [C] or [S]), reasoning, or explanations of basic rules. Those go in the `progress.md` entry.
-- "Before you start" holds the rules for the whole list: saving consoles, with "Keep log" turned on in the Console's own settings (Chrome's current label there, formerly "Preserve log") as well as "Preserve log" in the Network tab (otherwise each F5 clears the console: in P1.8's playtest that left S1–S4 with no console record, `progress.md`, 2026-11-27 entry, "The gaps"), noting debug calls, what to do when a debug call is refused, the known problems not caused by the step, and a ready-made `SELECT … FROM stats` query when statistics are used.
+- "Before you start" holds only what is specific to the list: the tables, the characters and the files to deploy. The standing setup goes in a "Standing setup" section at the end of the list, with a note that it is unchanged from the last list except where marked. The standing setup holds the rules for the whole list: saving consoles, with "Keep log" turned on in the Console's own settings (Chrome's current label there, formerly "Preserve log") as well as "Preserve log" in the Network tab (otherwise each F5 clears the console: in P1.8's playtest that left S1–S4 with no console record, `progress.md`, 2026-11-27 entry, "The gaps"), noting debug calls, what to do when a debug call is refused, the known problems not caused by the step, and a ready-made `SELECT … FROM stats` query when statistics are used.
   - Before pasting a console command, select the game frame in the Console's context dropdown, not 'top'.
 - Write statistics as `name (id)`.
 - At the top of each table, give a short role setup and a reminder to save each tab's console as a `.log` file before closing any tab.
@@ -48,6 +48,9 @@ The session that makes a code change writes its playtest list, as `<step>-playte
 - "Afterwards" in a step means after the game has settled: the title bar of the following state, not during animations. If a list wants a title bar during animations, it says so explicitly.
 - Jonathan can't record title bars during animations in two tabs at once. Ask for one tab's title bars per action.
 - Routine debug calls are reported only if they fail or give an unexpected result. A list asks for a debug call's result only when it has a specific reason.
+- Don't ask for title bars that flash by during automatic transitions. Ask only whether anything was out of the ordinary until someone is asked to act (P2.3's smoke, 2026-12-03).
+- When a step refers to "the Confirm" and a turn has more than one, name which one (for example, the climb's Confirm or the Climbing Card's Confirm).
+- Each step Jonathan acts on is a task-list item ("- [ ] …"), so he can tick it, and each sub-item is indented four spaces under its step. Report blocks stay as they are.
 
 **Content.**
 - Name who goes first in each round. With 2 players, turn order alternates between rounds.

@@ -21,6 +21,7 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Outcome:** implementation-only feature. The player loses 1 Water and 1 Psych, returns to the previous Pitch, and takes no Assets in the next Rerack.
 - **Status:** ACCEPTED. The code is the reference. For the rulebook revision.
 - **Answer:** it's Garrett's rule, made in response to a scenario found during the digital implementation. It isn't in the printed rulebook. Garrett plans a revised printing that includes it.
+- **Note (2026-12-03, P2.3):** the ported code behaves as recorded. At table 1019164 (smoke v3, C5), round 3, Z, first in the round and stuck on P1, pressed Bail: the log read "IndianaScones0 bails out. He loses 1 Water and 1 Psych and will not take any Assets during the next Rerack Phase", Z's Water and Psych went from 5/6 to 4/5, Z's climber stood on P2, the previous Pitch, in both tabs, `actConfirmBail` moved the game 20 → 25 (`nextClimb`, then `climbOrRest`, with W next), and in the Rerack Z was not asked to draw (R-2 still as fixed). From P2.3 state 20 is `ClimbOrRest`, whose `actConfirmBail` calls the same `Game::actConfirmBail` (`Game.php:2015`).
 
 ## Drawing and Rerack
 
@@ -186,3 +187,35 @@ Added in P2.2 (2026-12-02), from the rules check of states 10 (`drawAssets`), 11
 - **Outcome:** implementation-only feature.
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-02):** "Your view is correct in all three points for the rules items." The view he accepted: a player who leaves after character selection gains nothing in `drawAssets` and `resting`, the other seats' Rack Up counts stay by seat, and the First Player Marker can pass to a zombie, whose turn then passes: accepted under R-14's "minimal disruption".
+
+## The Climb Phase turn: Risk It, the Crimper and the leaving player
+
+Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 25 (`nextClimb`), 50 (`riskSummitBeta`) and 60 (`crimperClimbingCards`): their entry, exit and args, against `RULES.md` p. 7 (the Climb Phase: climb or rest, use Assets, draw a Climbing Card, trading in cards, Risk It, retreating), p. 8 (Summit Beta Tokens, `:268`, `:285`), p. 9 (Second and Third Ascents) and p. 15 (Cool-headed Crimper, `:554`). Code locations are lines at `7a77186`, where `Game.php`, `UtilTrait.php`, `firstascent.js` and `modules/utils.js` are as at `1c63fc1` (`Game.php` is `modules/php/Game.php`). From P2.3 the four states are classes calling the same `Game` bodies, so no rules logic changed. Matching, so not items: the rest and its skip of the Climb and Follow turns, trading in 3 cards of a type, the die's outcomes and the retreat, Lucky Chalkbag's reroll, Summit Beta tokens at any time on one's turn (p. 8 `:268`: the any-time trait in 20, 50 and 60), the Crimper's two cards (one chosen, one discarded), the phase ending once each player has had a turn, and a second ascent forcing the ignoring of Assets.
+
+### R-19 A Risk It that ignoring Assets, or a character's ability, would make safe
+- **Rules:** p. 7, Risk It: "If you lack one of the Assets required for climbing a Pitch, you may choose to 'risk it.'" p. 9, Second and Third Ascents: the second climber "*Must* use 1 less Asset", the third 2 less. Nothing says how these interact, or how a character's ability does.
+- **Code:** the client only. `modules/utils.js` `checkPotential` (`:4484–4595`) counts the missing Assets, subtracts each character's reduction (The Dirtbag `:4528`, The Overstoker `:4533`, Phil `:4538`, Crag Mama `:4544`, Bionic Woman `:4559`, Buff Boulderer `:4572`) and, for a Pitch other players have climbed, one per earlier climber (`:4580–4589`), and returns `true` (climb), `1` (risk it) or `false` (`:4591–4595`). `firstascent.js` makes the player ignore Assets first (`:3402–3414`, `onSelectConversion` `:6929–6936`, `:7110`), and `updateRequirementsForSB` (`modules/utils.js:4302`) swaps "Risk it" and "Climb" when a Summit Beta token changes the count. The server doesn't recheck: `riskIt` (`Game.php:1831`) and `confirmRequirements` (`:1229`) take the requirements the client sends [inferred: read, not run] (`TODO.md`, "Server bugs").
+- **Outcome:** rules silent: a decided rule that isn't in `RULES.md`.
+- **Status:** ACCEPTED.
+- **Answer (Jonathan, 2026-12-03, from P2.3's smoke, table 1011854, B4):** "a rule that isn't in RULES.md, decided by Garrett and me: a player may not Risk It if ignoring Assets on a previously climbed Pitch, or their character ability, would let them climb it safely." His results file gives the case: "if I choose one of the two Gear requirements to ignore, the confirm button stays [Climb] instead of [Risk it] and stays disabled. Because the code knows I could have ignored the any skill in order to climb the pitch safely." There, P1 was Corrugation Corner (2 Gear, 1 Any Skill, 1 Water) and Z held 4 Gear. At table 1019164 (C4), an ordinary second ascent with Water ignored gave "Climb". Water and Psych count as Assets for the ignoring (`RULES.md` `:311`, `:389`, `:520`, `:543`; Jonathan, 2026-12-03).
+
+### R-20 The Psych check after a die roll of 3 leaves out the Pitch's own Psych
+- **Rules:** p. 7, Risk It: "`[Die: Lose Psych + Card]` You lose 1 Psych and 1 Card and give them to another player." "As long as you can pay what is on the die, you successfully climb the Pitch! … If you cannot pay what is on the die, you must retreat from the Pitch."
+- **Code:** `riskIt` counts the Psych the Pitch itself needs: `$resource_tracker['psych'] >= 1 + $requirements['psych']` (`Game.php:1914`, `:1992`). The same roll of 3 after a Summit Beta token checks only `psych >= 1`: `actConfirmRiskSummitBeta` (`:5195`) and `actConfirmLuckyChalkbag`'s risk-it branch (`$available_psych`, set at `:4933`, tested at `:5075`). The Pitch's Psych is not deducted yet at that point (`riskIt` checks before `confirmRequirements` runs) [inferred: read, not played].
+- **Outcome:** suspected bug.
+- **Status:** OPEN.
+- **Question for Jonathan:** with a Summit Beta token in hand and a roll of 3, a player whose only Psych pays for the Pitch is sent to give an opponent 1 Psych and 1 Card, where `riskIt` alone would have made them retreat. My view: the three checks should agree, with the Pitch's Psych counted (p. 7: a player who can't pay what is on the die retreats); the fix would be a `fix:` commit, with P5.10 (Summit Beta II).
+
+### R-21 Undoing a Climbing Card after the Crimper's choice
+- **Rules:** no passage. Undo is a BGA feature.
+- **Code:** in `climbingCard`, after the Cool-headed Crimper chooses one of the two Climbing Cards, the Crimper has "Undo Climbing Card" (`firstascent.js:2626`; the other characters don't). `actUndoClimbingCard` (`Game.php:4760–4764`) restores the savepoint taken when the climb was confirmed (`undoSavepoint`, `:1806`): the two cards again, in `crimperClimbingCards`, and a different choice is possible. Seen in P2.3's smoke (table 1016034, A4): back in `crimperClimbingCards` with both cards, the log "takes back his move".
+- **Outcome:** implementation-only feature.
+- **Status:** OPEN.
+- **Question for Jonathan:** keep it? My view: accept it, for consistency with the other states that offer Undo Climbing Card (R-17).
+
+### R-22 A player who leaves during a Climb Phase turn
+- **Rules:** no passage. A player who leaves is a BGA "zombie" (R-14, R-18).
+- **Code:** a zombie active in `climbOrRest`, `riskSummitBeta` or `crimperClimbingCards` is recorded (`addZombiePlayer`, `Game.php:6611`) and the turn passes to `nextClimb` with no climb and no rest: `ClimbOrRest::zombie()`, `RiskSummitBeta::zombie()` and `CrimperClimbingCards::zombie()` from P2.3 (before, `zombieTurn`'s `default` branch, `:6592–6594`). The zombie is not added to `rested`. Seen for `climbOrRest` in P2.3's smoke (table 1016034, A5): the turn passed once, to the next player. Not played for 50 and 60.
+- **Outcome:** implementation-only feature.
+- **Status:** OPEN.
+- **Question for Jonathan:** accept it under R-14's "minimal disruption", as R-18 does? My view: yes.
