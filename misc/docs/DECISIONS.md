@@ -68,6 +68,16 @@ Recorded 2026-12-03, from Jonathan's decision to speed up the migration.
 
 
 
+## A zombie is not a valid opponent (2026-12-03)
+
+Jonathan's decision of 2026-12-03, at P2.4–P2.5 (decision 8 of its prompt).
+
+- **The decision:** a player who has left the game (a zombie) must not be selectable as an opponent, except when all of the player's opponents are zombies: not by the client's buttons or board selections, and not by the server, which takes an `opponent_id` today without looking at `zombie_players`.
+- **The reason (Jonathan's words):** "if it was, another player could gain an advantage by targeting the zombie to provide benefits to instead of another active opponent."
+- **Not implemented in P2.4–P2.5:** the migration is parity (D10). Every place that offers or accepts an opponent today is listed in `TODO.md`, "Server bugs"; the owning slice is P5.8. P2.4–P2.5's playtest never picks a zombie as an opponent.
+- **Related:** `RULES_CHECK.md` R-26.
+
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).

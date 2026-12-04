@@ -219,3 +219,36 @@ Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 2
 - **Outcome:** implementation-only feature.
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-03):** "Agreed." He accepted it under R-14's "minimal disruption", as R-18 does.
+
+
+## The Climbing Card flow: the leaving player and the undo
+
+Added in P2.4–P2.5 (2026-12-03), from the rules check of states 21 (`climbingCard`), 22 (`discardAssets`), 23 (`selectOpponent`), 24 (`selectPortaledge`), 26 (`portaledgeAll`), 27 (`addTokenToPitch`), 28 (`stealFromAssetBoard`), 29 (`addAssetToAssetBoard`), 30 (`chooseSummitBetaToken`), 31 (`chooseTechniqueToken`) and 32 (`techniqueOpponent`): who acts, in what order, the undo and the zombies, against `RULES.md` p. 7 (Step 3, and Risk It), p. 8 (Climbing Card explanations, "What is The Portaledge?"). What each Climbing Card does belongs to P5.8 and is not checked here. Code locations are lines at `cca33ad`, before the change (`Game.php` is `modules/php/Game.php`). From P2.4–P2.5 the eleven states are classes calling the same `Game` bodies, so no rules logic changed. Matching, so not items: the climber resolves the card on their own turn and it is discarded afterwards, a card that can be paid in only one way must be taken that way (the client offers only that option), "all players" cards go clockwise from the current player (`stPortaledgeAll`, `Game.php:5890–5903`: `activeNextPlayer()`), and a Risk It's die cost is paid before the Climbing Card is drawn.
+
+### R-23 A player who leaves while a Climbing Card waits for their choice
+- **Rules:** p. 8: "When all players (or all *other* players) gain a Card from The Portaledge, go in clockwise order starting from the current player." Card 9 b: "You and another player gain Technique Tokens of your choice." Nothing says what happens when one of those players has left. R-22 covers the leaving player's own turn.
+- **Code:** (a) "Portaledge for all", the leaver's turn in `selectPortaledge`: `SelectPortaledge::zombie()` (before, `zombieTurn`'s `selectPortaledge` case, `:6574–6581`) records the leaver and returns `'zombiePassAll'` → `portaledgeAll`, which counts a zombie as done (`count(finished_portaledge) + count(zombie_players) == players`, `:5896`; `confirmPortaledge` the same, with `+ 1`, `:4233–4239`). The leaver draws nothing and the next player is asked. (b) Card 9 b, the opponent's turn in `chooseTechniqueToken`: `ChooseTechniqueToken::zombie()` (before, `:6583–6590`) returns `'zombiePassOpponent'` → `techniqueOpponent` (`:5906–5925`): the climber keeps the token already chosen, the leaver gets none, the card is discarded and the turn goes on. A leaver as the climber of either card passes the whole card (R-24). Seen on Studio (table 1011784): (a) in R1.8, (b) in R1.6.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN.
+- **My view:** accept, under R-14's "minimal disruption", as R-18 and R-22 do: a player who has left gains nothing and nothing is held up for the others.
+
+### R-24 A player who leaves in the middle of their own Climbing Card
+- **Rules:** p. 7, Step 3: "Resolve it by choosing one of the options, then discard it." Silent on a player who leaves before the card is resolved.
+- **Code:** a zombie active in `climbingCard`, `discardAssets`, `selectOpponent`, `addTokenToPitch`, `stealFromAssetBoard`, `addAssetToAssetBoard` or `chooseSummitBetaToken` takes `'zombiePass'`; in `selectPortaledge` and `chooseTechniqueToken` the card's own solo branch takes `'zombiePassSolo'` (`SelectPortaledge::zombie()`, `ChooseTechniqueToken::zombie()`; before, `zombieTurn`, `:6567–6597`). All go to `nextClimb` (25), which discards the in-play card (`stNextClimb`, `:5852–5854`). The rest of the option is not resolved: what was paid at the choice stays paid (the Water or Psych, notified at `confirmClimbingCardChoice`), the benefit is lost, and a Risk It's cost is already paid. The leaver's Rerack count is untouched.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN.
+- **My view:** accept, as R-22 does for the turn's start: the player has left, nothing more is asked of anyone. The one side effect, `climbing_card_info` left set, is a bug (`TODO.md`, "Server bugs"), not a rules item.
+
+### R-25 Undoing a Climbing Card after a Risk It's cost
+- **Rules:** no passage. Undo is a BGA feature (R-17, R-21).
+- **Code:** a Risk It whose roll costs cards goes `selectOpponent` → `discardAssets` and then finishes the climb inside `discardAssets`' action: `confirmAssetsForDiscard` calls `confirmRequirements(...$risked_requirements)` (`:3647`), which takes the undo savepoint (`undoSavepoint`, `:1821`) after the cost is paid and draws the Climbing Card. So "Undo Climbing Card" in a later state (22–31) restores `climbingCard` with the card drawn and the cost already paid: the cards given stay given, the die is not rolled again, and the card's choice can be made again. Seen on Studio (table 1011784, R1.8): after the 2-card cost, the undo from `selectPortaledge` restored `climbingCard` with Awesome view shown, X's hand unchanged at 1, and the choice made again.
+- **Outcome:** implementation-only feature.
+- **Status:** OPEN.
+- **My view:** accept, in line with R-17: the die can't be rolled twice, so the cost of the roll can't be taken back.
+
+### R-26 A player who has left can be chosen as an opponent
+- **Rules:** p. 7 and p. 8: the cards name "another player" and "an opponent". Silent on a player who has left.
+- **Code:** nothing in the client or the server keeps a zombie from being chosen as an opponent: state 23's buttons (`firstascent.js:2642–2656`), the second choice of state 30 (`:5094–5107`), the Asset Board cards of state 28 (`:2297–2345`), and no check in `actConfirmSelectedOpponent` (`:3651`), `actConfirmStealFromAssetBoard` (`:4365`) or `actConfirmChooseSummitBetaToken` (`:4625`). The list is in `TODO.md`, "Server bugs".
+- **Outcome:** rules silent, and a suspected bug.
+- **Status:** ANSWERED.
+- **Answer (Jonathan, 2026-12-03):** a zombie must not be selectable as an opponent, except when all of the player's opponents are zombies (`DECISIONS.md`, "A zombie is not a valid opponent"). Not implemented in P2.4–P2.5 (D10: the migration is parity); the owning slice is P5.8.

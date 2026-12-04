@@ -79,7 +79,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Only 3 of the 12 characters are offered in a 2-player game. When a step needs a particular character, use `debug_setAvailableCharacters` before anyone chooses. Never let both sides of one mat be chosen (`otherSideOf` in `UtilTrait.php`).
 - Every Pitch tile except The Trifecta is placed at random per table, so "P1" and "P2" in a list are board positions, not pitch ids.
 - After a successful debug call, the list says to press F5 in the other tab. `debug_giveAssets`, for one, reloads only the caller's page.
-- G1, the deploy step, lists each file to deploy with its size and editor lines, then this line, verbatim (the banner is the only sign that BGA's scan refused a file; `BGA_PITFALLS.md`, "Studio file hygiene"):
+- G1, the deploy step, lists each file to deploy with its size and editor lines (the newline count, plus 1 for a file with no final newline, which an editor shows as one more line: `Game.php` has none), then this line, verbatim (the banner is the only sign that BGA's scan refused a file; `BGA_PITFALLS.md`, "Studio file hygiene"):
   > Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
 - A step where a player risks it must not forbid a character ability that the game counts when it decides whether the Pitch can be risked (The Overstoker's Psych substitution, for one). Give that climb to a character without such an ability, or allow the ability in that step.
 
