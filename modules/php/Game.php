@@ -6571,24 +6571,6 @@ class Game extends \Bga\GameFramework\Table
     	
         if ($state['type'] === "activeplayer") {
             switch ($statename) {
-                case 'selectPortaledge':
-                    $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
-                    if ($climbing_card_info && isset($climbing_card_info['portaledge_all'])) {
-                        $this->gamestate->nextState("zombiePassAll");
-                    } else {
-                        $this->gamestate->nextState("zombiePassSolo");
-                    }
-                    break;
-
-                case 'chooseTechniqueToken':
-                    $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
-                    if ($climbing_card_info && $climbing_card_info['type_arg'] === '9') {
-                        $this->gamestate->nextState("zombiePassOpponent");
-                    } else {
-                        $this->gamestate->nextState("zombiePassSolo");
-                    }
-                    break;
-
                 default:
                     $this->gamestate->nextState("zombiePass");
                 	break;
