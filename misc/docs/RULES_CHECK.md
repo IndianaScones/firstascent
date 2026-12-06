@@ -252,3 +252,36 @@ Added in P2.4–P2.5 (2026-12-03), from the rules check of states 21 (`climbingC
 - **Outcome:** rules silent, and a suspected bug.
 - **Status:** ANSWERED.
 - **Answer (Jonathan, 2026-12-03):** a zombie must not be selectable as an opponent, except when all of the player's opponents are zombies (`DECISIONS.md`, "A zombie is not a valid opponent"). Not implemented in P2.4–P2.5 (D10: the migration is parity); the owning slice is P5.8.
+
+## The Follow Phase and the end: the leaving player
+
+Added in P2.6–P2.7 (2026-12-05), from the rules check of states 40 (`matchingTechniques`), 41 (`flagPermanentAssets`), 42 (`choosePermanentAssets`), 43 (`grantPermanentAssets`), 44 (`flipPlayedAssets`) and 98 (`preGameEnd`) against `RULES.md` p. 10 (Follow Phase), p. 11 (Permanent Assets) and p. 13 (Ending the Game). Code locations are lines at `1a8f0d9`, before the change (`Game.php` is `modules/php/Game.php`). The six states are now classes calling the same `Game` bodies, so no rules logic changed: R-3, R-7 and R-8 are unchanged (`Game.php`'s diff touches none of `stMatchingTechniques`, `stFlagPermanentAssets` or `stGrantPermanentAssets`, and `misc/tests/technique_matching.php` passes). Matching, so not items: the Follow Phase's three steps in order, 4 cards of a type for a Permanent Asset (3 Skill and 5 Gear for the Young Prodigy), more than 4 cards staying on the board, tokens not being required, the number of slots, the flip of every face-up card, and the end after the Climb Phase and the Follow Phase with no Rerack (`RULES.md` p. 13).
+
+### R-27 A leaver's matched Technique sets still score
+- **Rules:** p. 10, Step 1: the matching is done by each player on their own Asset Board. Silent on a player who has left.
+- **Code:** `stMatchingTechniques` loops over every player in `player_names_and_colors` (`:5928–6110`) and has no `zombie_players` check, so a leaver's sets still earn their 2-Point Tokens.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN. Not played [inferred].
+- **My view:** accept. It holds nobody up, and R-3 already has every player take part in this step.
+
+### R-28 A leaver is left out of the Permanent Asset choice and of the flip
+- **Rules:** p. 10, Steps 2 and 3: "all players" check for Permanent Assets and flip their cards. Silent on a player who has left.
+- **Code:** `stFlagPermanentAssets` skips a player in `zombie_players` (`:6121`), so the leaver is never offered tokens or made active in 42; `stFlipPlayedAssets` skips them too (`:6160`), so their face-up cards stay face up. Seen on Studio in P2.6–P2.7's list v8 (table 1014935): the leaver was left out of round 3's 42, where one player chose alone.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN.
+- **My view:** accept, under R-14's "minimal disruption", as R-18 and R-22 do: the player has left and nothing is held up.
+
+### R-29 A player who quits after confirming in 42 may still get the tokens
+- **Rules:** p. 11: a player may gain a Permanent Asset when they have 4 cards of a type. Silent on a player who confirms and then leaves.
+- **Code:** `actConfirmPermanentAssets` stores the choice (`:4789`); `stGrantPermanentAssets` loops over `gained_permanent_assets` (`:6234`) with no `zombie_players` check, so the choice is granted even if its player has left before 43 runs.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN. Not played [inferred].
+- **My view:** accept. The choice was made while the player was still in the game, and taking it back would change `stGrantPermanentAssets` for no gain.
+
+### R-30 A leaver's personal objectives are skipped at the end
+- **Rules:** p. 13: "Objectives: add up the number of points you gained for Shared and Personal Objectives." Silent on a player who has left.
+- **Code:** `stPreGameEnd` skips a player for whom `isPlayerZombie()` is true (BGA's `player_zombie` flag, `:6454`), so no personal objective is scored for them, there is no `scored_personal_objectives` entry and no objective log line. The client reads `score_tracker` for every player and `scored_personal_objectives` through `Object.entries`, so nothing reads a missing entry. Seen on Studio in P2.6–P2.7's list v8 (table 1014935): the scorecard has the leaver's row, the opponents' objectives box has the leaver's cards, and the objective log lines are for the other two players only.
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN.
+- **My view:** accept, as R-27 to R-29.
+- **Jonathan's note (2026-12-05):** "No log line for Z's objectives. There probably should be, but it is a very low priority." (Z was the leaver in that game.)

@@ -54,7 +54,13 @@ Moved from `MIGRATION_PLAN.md` §9.5 (decision D3, 2026-10-21). They come from t
 - **Zombie delegation.**
   - `act*` methods take the magic `$activePlayerId`.
   - The multiactive `choosePermanentAssets` needs a helper with an explicit player id.
+- **Without `states.inc.php`** (P2.6–P2.7, shown on Studio, table 1014935): the framework creates state 1 (`gameSetup`) and state 99 (`gameEnd`) itself, and the client's state list shows them as manager states. State 99 keeps the name `gameEnd`, so `getAllDatas`' `state()['name'] === 'gameEnd'` and the client's `current_state === 'gameEnd'` still hold after an F5 at the end. In the client's state list a class state has no `action` entry (41, 42 and 98 here, as 21 and 25 before), whether or not it defines `onEnteringState`.
+- **The start state is `setupNewGame`'s return value** (`return \Bga\Games\FirstAscent\States\CharacterSelection::class;`). The active player set earlier in `setupNewGame` (`changeActivePlayer`) survived: the last seat was asked first.
+- **A class `zombie()` in a multiactive state** (state 42): the framework calls it (`GamestateMachine::runStateClassZombie`), also from `Table::checkStuckedZombiePlayers`, which retries a zombie that is still in the multiactive list on a request from another player (an F5). `zombie()` that calls `setPlayerNonMultiactive($playerId, 'transitionName')` and returns nothing moved the state once (table 1014935, list v8). When the zombie code throws, the exceptions log says "Active player N is stuck in zombie mode, running the zombie code failed: …" and the game stays in the state. That the call also happens at the moment of the quit is **not shown** **[inferred]**: the first attempt in v7 was itself a retry from another player's request. The other tabs may not show the move until an F5.
 - **The zombie mode level must be declared in the Game Metadata Manager before alpha.** Not in this repo's docs. Confirm with BGA before resubmission (P7.2).
+
+## PHP traps
+- **A stray `/*` swallows code and `php -l` passes.** When a deleted comment's `*/` was the one that closed an earlier `/*`, the earlier comment runs on to the next `*/` and silently removes the methods between (P2.6–P2.7: `addZombiePlayer`, "Call to undefined method" on Studio only). Check with the tokenizer's method set (`PROCEDURES.md`, "Session conventions").
 
 ## Client
 - **`performAction` only from user events,** never from notification handlers or state methods.
