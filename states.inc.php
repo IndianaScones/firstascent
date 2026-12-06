@@ -24,60 +24,6 @@ $machinestates = array(
     ),
     
 
-    40 => array(
-            "name" => "matchingTechniques",
-            "description" => "Checking for matching Technique Symbols",
-            "type" => "game",
-            "action" => 'stMatchingTechniques',
-            "updateGameProgression" => false,
-            "transitions" => array("flagPermanentAssets" => 41)
-    ),
-
-    41 => array(
-            "name" => "flagPermanentAssets",
-            "description" => "",
-            "type" => "game",
-            "action" => "stFlagPermanentAssets",
-            "updateGameProgression" => false,
-            "transitions" => array("choosePermanentAssets" => 42, "flipPlayedAssets" => 44)
-    ),
-
-    42 => array(
-            "name" => "choosePermanentAssets",
-            "description" => clienttranslate('Players must decide which Permanent Asset Token(s) to gain'),
-            "descriptionmyturn" => clienttranslate('${you} must decide which Permanent Asset Token(s) to gain'),
-            "type" => "multipleactiveplayer",
-            "args" => "argChoosePermanentAssets",
-            "possibleactions" => array("actConfirmPermanentAssets"),
-            "transitions" => array("grantPermanentAssets" => 43)
-    ),
-
-    43 => array(
-            "name" => "grantPermanentAssets",
-            "description" => clienttranslate('Taking Permanent Asset token(s)'),
-            "type" => "game",
-            "action" => "stGrantPermanentAssets",
-            "updateGameProgression" => false,
-            "transitions" => array("flipPlayedAssets" => 44)
-    ),
-
-    44 => array(
-            "name" => "flipPlayedAssets",
-            "description" => clienttranslate('Flipping over played Assets'),
-            "type" => "game",
-            "action" => "stFlipPlayedAssets",
-            "updateGameProgression" => false,
-            "transitions" => array("nextDraw" => 11, "preGameEnd" => 98)
-    ),
-
-    98 => array(
-           "name" => "preGameEnd",
-           "description" => "",
-           "type" => "game",
-           "action" => "stPreGameEnd",
-           "transitions" => array("gameEnd" => 99)
-    ),
-
 //     98 => array(
 //         "name" => "displayEnd",
 //         "description" => clienttranslate(''),
