@@ -6520,7 +6520,7 @@ class Game extends \Bga\GameFramework\Table
                 }
 
                 $this->bga->notify->all('log_only', '${objectives_msg}', [
-                    'player_name' => $this->getActivePlayerName(),
+                    'player_name' => $this->getPlayerNameById(intval($this->getActivePlayerId())),
                     'objective_1_name' => $objective_1_name,
                     'objective_2_name' => $objective_2_name,
                     'objective_1_type_arg' => $objective_1_type_arg,
