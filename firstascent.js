@@ -32,7 +32,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             aspect.before(dojo.string, "substitute", function(template, map, transform) {      //This allows you to modify the arguments of the dojo.string.substitute method before they're actually passed to it
                 return [template, map, transform, gameObject];
             });
-            this.utils = new bgagame.utils();
+            this.utils = new bgagame.utils(this);
         },
         
         /*
@@ -1255,7 +1255,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 if (gamedatas.current_state === 'climbingCard' && this.isCurrentPlayerActive()) {
                     const choice_top = $(`${climbing_card_info.id}_top`);
                     const choice_bottom = $(`${climbing_card_info.id}_bottom`);
-                    const bound_handler = this.onSelectClimbingCardChoice.bind(gameui);
+                    const bound_handler = this.onSelectClimbingCardChoice.bind(this);
                     choice_top.onclick = bound_handler;
                     choice_bottom.onclick = bound_handler;
                     this.climbing_card_choice_handlers[0] = choice_top;
@@ -1818,9 +1818,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 try {
                     formattedString = dojo.string.substitute(clientTranslatedString, args);
                 } catch (e) {
-                    this.prevent_error_rentry = gameui.prevent_error_rentry || 0;
+                    this.prevent_error_rentry = this.prevent_error_rentry || 0;
                     this.prevent_error_rentry++;
-                    if (gameui.prevent_error_rentry >= 10) {
+                    if (this.prevent_error_rentry >= 10) {
                         console.error('Preventing error reentry => ABORTING');
                     }
                     this.prevent_error_rentry--;
@@ -1856,7 +1856,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         dojo.query('#character_selection > .character').forEach(ele => {
                             ele.classList.add('popout', 'cursor');
                         });
-                        const bound_handler = this.onSelectCharacter.bind(gameui);
+                        const bound_handler = this.onSelectCharacter.bind(this);
                         dojo.query('#character_selection > .character').forEach(ele => {
                             ele.onclick = bound_handler;
                             this.character_handlers.push(ele);
@@ -1883,7 +1883,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             const plus_one = $('plus_one');
                             minus_one.classList.add('cursor');
                             plus_one.classList.add('cursor');
-                            const bound_handler = this.onSelectAsset.bind(gameui);
+                            const bound_handler = this.onSelectAsset.bind(this);
                             minus_one.onclick = bound_handler;
                             plus_one.onclick = bound_handler;
                             $('asset_deck').classList.add('selectable');
@@ -1892,7 +1892,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         for (let slot=0; slot<=3; slot++) {
                             const available_asset = dojo.query(`#spread_slot${slot+1}`)[0].firstChild;
                             available_asset.classList.add('selectable', 'cursor');
-                            const bound_handler = this.onSelectAsset.bind(gameui);
+                            const bound_handler = this.onSelectAsset.bind(this);
                             available_asset.onclick = bound_handler;
                             this.asset_handlers.push(available_asset);
                         }
@@ -1955,7 +1955,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                     if (unoccupied) {
                                         border_ele.classList.add('available_pitch');
                                         click_ele.classList.add('cursor');
-                                        const bound_handler = this.onSelectPitch.bind(gameui);
+                                        const bound_handler = this.onSelectPitch.bind(this);
                                         click_ele.onclick = bound_handler;
                                         this.pitch_handlers.push(click_ele);
                                     }
@@ -2017,7 +2017,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             $('rest_psych_minus_symbol').style.display = 'none';
                             water_psych_clicks_arr.forEach(ele => {
                                 ele.classList.add('cursor');
-                                const bound_handler = this.onRestWaterPsych.bind(gameui);
+                                const bound_handler = this.onRestWaterPsych.bind(this);
                                 ele.onclick = bound_handler;
                                 this.resting_selection_handlers.push(ele);
                             });
@@ -2029,7 +2029,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                 deck_minus_one.classList.add('cursor');
                                 deck_plus_one.classList.add('cursor');
 
-                                const bound_handler = this.onSelectPortaledge.bind(gameui);
+                                const bound_handler = this.onSelectPortaledge.bind(this);
                                 deck_minus_one.onclick = bound_handler;
                                 deck_plus_one.onclick = bound_handler;
                                 this.portaledge_selection_handlers.push(deck_minus_one);
@@ -2117,7 +2117,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             const type = this.utils.getAssetType(arg);
 
                             if ((this.discard_type === 'any_skill' && type != 'gear') || (type === this.discard_type || !this.discard_type || this.discard_type == 'any_asset')) {
-                                const bound_handler = this.onSelectAssetForDiscard.bind(gameui);
+                                const bound_handler = this.onSelectAssetForDiscard.bind(this);
                                 ele.onclick = bound_handler;
                                 this.asset_selection_handlers.push(ele);
                                 ele.classList.add('cursor', 'selectable');
@@ -2132,7 +2132,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                 const arg = this.gamedatas.asset_identifier[id];
                                 const type = this.utils.getAssetType(arg);
                                 if ((this.discard_type === 'any_skill' && type != 'gear') || (type === this.discard_type || !this.discard_type || this.discard_type == 'any_asset')) {
-                                    const bound_handler = this.onSelectAssetForDiscard.bind(gameui);
+                                    const bound_handler = this.onSelectAssetForDiscard.bind(this);
                                     ele.onclick = bound_handler;
                                     this.asset_selection_handlers.push(ele);
                                     ele.classList.add('cursor', 'selectable');
@@ -2151,7 +2151,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                                         const minus_one = dojo.query(`#${ele.id} .tucked_minus_click`)[0];
                                         const plus_one = dojo.query(`#${ele.id} .tucked_plus_click`)[0];
-                                        const bound_handler = this.onSelectAssetForDiscard.bind(gameui);
+                                        const bound_handler = this.onSelectAssetForDiscard.bind(this);
                                         minus_one.onclick = bound_handler;
                                         plus_one.onclick = bound_handler;
                                         this.asset_selection_handlers.push(minus_one);
@@ -2221,7 +2221,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                             }
                                         });
 
-                                        const bound_handler = this.onSelectPortaledge.bind(gameui);
+                                        const bound_handler = this.onSelectPortaledge.bind(this);
                                         deck_minus_one.onclick = bound_handler;
                                         deck_plus_one.onclick = bound_handler;
                                         this.portaledge_selection_handlers.push(deck_minus_one);
@@ -2284,7 +2284,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             const type = this.utils.getAssetType(type_arg);
 
                             if (add_types.includes(type) || add_types.includes('any')) {
-                                const bound_handler = this.onSelectAssetToAssetBoard.bind(gameui);
+                                const bound_handler = this.onSelectAssetToAssetBoard.bind(this);
                                 ele.onclick = bound_handler;
                                 this.asset_selection_handlers.push(ele);
                                 ele.classList.add('cursor', 'selectable');
@@ -2311,7 +2311,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             const player_id = ele.parentElement.parentElement.parentElement.id.split('_').pop();
 
                             if ((steal_type == type || !steal_type) && player_id != this.player_id) {
-                                const bound_handler = this.onSelectStealFromAssetBoard.bind(gameui);
+                                const bound_handler = this.onSelectStealFromAssetBoard.bind(this);
                                 ele.onclick = bound_handler;
                                 this.asset_selection_handlers.push(ele);
                                 ele.classList.add('cursor', 'selectable');
@@ -2330,7 +2330,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                     }), ele);
                                     const minus_one = dojo.query(`#${ele.id} .tucked_minus_click`)[0];
                                     const plus_one = dojo.query(`#${ele.id} .tucked_plus_click`)[0];
-                                    const bound_handler = this.onSelectStealFromAssetBoard.bind(gameui);
+                                    const bound_handler = this.onSelectStealFromAssetBoard.bind(this);
                                     minus_one.onclick = bound_handler;
                                     plus_one.onclick = bound_handler;
                                     this.asset_selection_handlers.push(minus_one);
@@ -2355,7 +2355,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         token_1_ele.classList.add('selectable_token', 'cursor');
                         token_2_ele.classList.add('selectable_token', 'cursor');
         
-                        const bound_handler = this.onSelectChooseSummitBetaToken.bind(gameui);
+                        const bound_handler = this.onSelectChooseSummitBetaToken.bind(this);
                         token_1_ele.onclick = bound_handler;
                         token_2_ele.onclick = bound_handler;
                         this.token_selection_handlers = [ token_1_ele, token_2_ele ];
@@ -3058,7 +3058,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         abX : ab_pos[0],
                         abY : ab_pos[1],
                     }), `character_${character_num}`);
-                    delete gameui.gamedatas.board_assets[player_id]['gear'];
+                    delete this.gamedatas.board_assets[player_id]['gear'];
                 }
                 else if (character_name === 'young_prodigy') {
                     asset_board = dojo.place(this.format_block('jstpl_yp_asset_board', {
@@ -3067,10 +3067,10 @@ function (dojo, declare, aspect, BgaAutofit) {
                         abX : ab_pos[0],
                         abY : ab_pos[1],
                     }), `character_${character_num}`);
-                    gameui.gamedatas.board_assets[player_id]['gear'][5] = {};
-                    delete gameui.gamedatas.board_assets[player_id]['face'][4];
-                    delete gameui.gamedatas.board_assets[player_id]['crack'][4];
-                    delete gameui.gamedatas.board_assets[player_id]['slab'][4];
+                    this.gamedatas.board_assets[player_id]['gear'][5] = {};
+                    delete this.gamedatas.board_assets[player_id]['face'][4];
+                    delete this.gamedatas.board_assets[player_id]['crack'][4];
+                    delete this.gamedatas.board_assets[player_id]['slab'][4];
                 }
                 else {
                     asset_board = dojo.place(this.format_block('jstpl_asset_board', {
@@ -3500,7 +3500,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 const selected_pitch = dojo.query('.selected_pitch')[0];
                 const pitch_requirements = this.gamedatas.pitches[pitch_num]['requirements'];
 
-                const bound_handler = this.onSelectResource.bind(gameui); 
+                const bound_handler = this.onSelectResource.bind(this); 
                 dojo.query('#assets_wrap .asset').forEach(ele => {
                     ele.onclick = bound_handler;
                     this.resource_handlers.push(ele);
@@ -3690,7 +3690,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 if (available_types.includes(type)) {
                     ele.classList.add('cursor', 'selectable');
                     ele.parentElement.classList.add('selectable_wrap');
-                    const bound_handler = this.onSelectTrade.bind(gameui);
+                    const bound_handler = this.onSelectTrade.bind(this);
                     ele.onclick = bound_handler;
                     this.trade_handlers.push(ele);
                 }
@@ -3721,7 +3721,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         if (available_types.includes(type)) {
                             ele.classList.add('cursor', 'selectable');
                             ele.parentElement.classList.add('selectable_wrap');
-                            const bound_handler = this.onSelectTrade.bind(gameui);
+                            const bound_handler = this.onSelectTrade.bind(this);
                             ele.onclick = bound_handler;
                             if (!this.trade_handlers.includes(ele)) {
                                 this.trade_handlers.push(ele);
@@ -3826,7 +3826,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     const deck_plus_one = $(`${deck.id}_plus_one`);
                     deck_minus_one.classList.add('cursor');
                     deck_plus_one.classList.add('cursor');
-                    const bound_handler = this.onSelectPortaledge.bind(gameui);
+                    const bound_handler = this.onSelectPortaledge.bind(this);
                     deck_minus_one.onclick = bound_handler;
                     deck_plus_one.onclick = bound_handler;
                     this.portaledge_selection_handlers.push(deck_minus_one);
@@ -4286,7 +4286,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         const choice_top = dojo.query('#climbing_slot .a')[0];
                         const choice_bottom = dojo.query('#climbing_slot .b')[0];
                         if (choice_top) {
-                            const bound_handler = this.onSelectClimbingCardChoice.bind(gameui);
+                            const bound_handler = this.onSelectClimbingCardChoice.bind(this);
                             choice_top.onclick = bound_handler;
                             choice_bottom.onclick = bound_handler;
                             this.climbing_card_choice_handlers.push(choice_top);
@@ -4476,7 +4476,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     const type = this.utils.getAssetType(arg);
 
                     if ((type === this.discard_type || !this.discard_type || this.discard_type === 'any_asset') && !ele.classList.contains('selectable')) {
-                        const bound_handler = this.onSelectAssetForDiscard.bind(gameui);
+                        const bound_handler = this.onSelectAssetForDiscard.bind(this);
                         ele.onclick = bound_handler;
                         this.asset_selection_handlers.push(ele);
                         ele.classList.add('cursor', 'selectable');
@@ -4495,7 +4495,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                 }), ele);
                                 const minus_one = dojo.query(`#${ele.id} .tucked_minus_click`)[0];
                                 const plus_one = dojo.query(`#${ele.id} .tucked_plus_click`)[0];
-                                const bound_handler = this.onSelectAssetForDiscard.bind(gameui);
+                                const bound_handler = this.onSelectAssetForDiscard.bind(this);
                                 minus_one.onclick = bound_handler;
                                 plus_one.onclick = bound_handler;
                                 this.asset_selection_handlers.push(minus_one);
@@ -4580,7 +4580,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             const jesus_party = (typeof this.jesus_piece_requirements != 'undefined' && this.jesus_piece_requirements === 'jesus_party') ? true : false;
 
             const climbing_card_type_arg = this.utils.getCurrentClimbingCard();
-            if (climbing_card_type_arg != '49' && gameui.risk_it != true) {
+            if (climbing_card_type_arg != '49' && this.risk_it != true) {
 
                 dojo.query('.selected_token').forEach(ele => {
                     ele.classList.remove('selected_token');
@@ -4911,7 +4911,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 const click_ele = $(`pitch_${pitch_num}_click`);
                 border_ele.classList.add('available_pitch');
                 click_ele.classList.add('cursor');
-                const bound_handler = this.onSelectPitch.bind(gameui);
+                const bound_handler = this.onSelectPitch.bind(this);
                 click_ele.onclick = bound_handler;
                 this.pitch_handlers.push(click_ele);
             }
@@ -5319,7 +5319,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     acX : asset.x_y[0],
                     acY : asset.x_y[1],
                 }), wrapper);
-                const bound_handler = this.onSelectRerack.bind(gameui);
+                const bound_handler = this.onSelectRerack.bind(this);
                 asset_ele.onclick = bound_handler;
                 this.rerack_handlers.push(asset_ele);
             }
@@ -5461,7 +5461,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.updateTitlebar(_('Choose 3 Asset cards from the Deck and/or Spread'));
 
             dojo.place('<div id="minus_one" class="draw_button">-</div><div id="plus_one" class="draw_button">+</div>', 'asset_deck');
-            const bound_handler = this.onSelectSimulClimb.bind(gameui);
+            const bound_handler = this.onSelectSimulClimb.bind(this);
             const minus_one = $('minus_one');
             minus_one.classList.add('cursor');
             minus_one.onclick = bound_handler;
@@ -5474,7 +5474,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 const available_asset = dojo.query(`#spread_slot${slot+1}`)[0].firstChild;
                 available_asset.classList.add('selectable', 'cursor');
                 available_asset.style.pointerEvents = '';
-                const bound_handler = this.onSelectSimulClimb.bind(gameui);
+                const bound_handler = this.onSelectSimulClimb.bind(this);
                 available_asset.onclick = bound_handler;
                 this.simul_climb_handlers.push(available_asset);
             }
@@ -5631,7 +5631,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     }
                 });
 
-                const bound_handler = this.onSelectPortaledge.bind(gameui);
+                const bound_handler = this.onSelectPortaledge.bind(this);
                 deck_minus_one.onclick = bound_handler;
                 this.portaledge_selection_handlers.push(deck_minus_one);
                 deck_plus_one.onclick = bound_handler;
@@ -5655,7 +5655,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             dojo.query('.hand_asset_wrap > .asset').forEach(ele => {
 
-                const bound_handler = this.onSelectBomberAnchorDiscard.bind(gameui);
+                const bound_handler = this.onSelectBomberAnchorDiscard.bind(this);
                 ele.onclick = bound_handler;
                 this.bomber_anchor_selection_handlers.push(ele);
                 if (ele.style.pointerEvents = 'none') { ele.style.pointerEvents = ''; }
@@ -6016,7 +6016,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 `;
                 token.append(skills_wrapper);
 
-                const bound_handler = this.onSelectSBSkill.bind(gameui);
+                const bound_handler = this.onSelectSBSkill.bind(this);
                 $('sb_face').onclick = bound_handler;
                 $('sb_crack').onclick = bound_handler;
                 $('sb_slab').onclick = bound_handler;
@@ -6901,7 +6901,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             function initRedoSB(token_ele) {
                 const id = token_ele.id.slice(-3).replace(/^\D+/g, '');
-                const type_arg = gameui.gamedatas.token_identifier[id];
+                const type_arg = game.gamedatas.token_identifier[id];
                 if (type_arg === '8') {
                     const selected = token_ele.querySelector('.selected_skill');
                     if (selected) {
@@ -6916,7 +6916,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             function finishRedoSB(token_ele) {
                 const id = token_ele.id.slice(-3).replace(/^\D+/g, '');
-                const type_arg = gameui.gamedatas.token_identifier[id];
+                const type_arg = game.gamedatas.token_identifier[id];
                 if (type_arg === '8') {
                     token_ele.firstElementChild.click();
                     $(`sb_${game.guidebook_temp_type}`).click();
@@ -7464,7 +7464,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         abX : ab_pos[0],
                         abY : ab_pos[1],
                     }), `character_${character_num}`);
-                    delete gameui.gamedatas.board_assets[player_id]['gear'];
+                    delete this.gamedatas.board_assets[player_id]['gear'];
                 }
                 else if (character_name === 'young_prodigy') {
                     asset_board = dojo.place(this.format_block('jstpl_yp_asset_board', {
@@ -7473,10 +7473,10 @@ function (dojo, declare, aspect, BgaAutofit) {
                         abX : ab_pos[0],
                         abY : ab_pos[1],
                     }), `character_${character_num}`);
-                    gameui.gamedatas.board_assets[player_id]['gear'][5] = {};
-                    delete gameui.gamedatas.board_assets[player_id]['face'][4];
-                    delete gameui.gamedatas.board_assets[player_id]['crack'][4];
-                    delete gameui.gamedatas.board_assets[player_id]['slab'][4];
+                    this.gamedatas.board_assets[player_id]['gear'][5] = {};
+                    delete this.gamedatas.board_assets[player_id]['face'][4];
+                    delete this.gamedatas.board_assets[player_id]['crack'][4];
+                    delete this.gamedatas.board_assets[player_id]['slab'][4];
                 }
                 else {
                     asset_board = dojo.place(this.format_block('jstpl_asset_board', {
@@ -7610,7 +7610,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 objective_2_ele.classList.remove('objective_2_board');
 
                 // init tracker and attach tooltips
-                gameui.gamedatas.personal_objectives_tracker = {
+                this.gamedatas.personal_objectives_tracker = {
                     [objective_1_type_arg] : [],
                     [objective_2_type_arg] : [],
                 };
@@ -7636,7 +7636,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.resizeHand();
 
                 // init tracker and attach tooltips
-                gameui.gamedatas.personal_objectives_tracker = {
+                this.gamedatas.personal_objectives_tracker = {
                     [objective_1_type_arg] : [],
                     [objective_2_type_arg] : [],
                 };
@@ -9062,7 +9062,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     $('climbing_dimmer').classList.add('dim_bg');
 
                     if (this.isCurrentPlayerActive()) {
-                        const bound_handler = this.onSelectClimbingCardChoice.bind(gameui);
+                        const bound_handler = this.onSelectClimbingCardChoice.bind(this);
                         const choice_top = $(`${climbing_card_info.id}_top`);
                         choice_top.onclick = bound_handler;
                         this.climbing_card_choice_handlers.push(choice_top);
@@ -9092,7 +9092,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 $('climbing_dimmer').classList.add('dim_bg');
 
                 if (this.isCurrentPlayerActive()) {
-                    const bound_handler = this.onSelectClimbingCardChoice.bind(gameui);
+                    const bound_handler = this.onSelectClimbingCardChoice.bind(this);
                     const choice_top = $(`${climbing_card_info.id}_top`);
                     choice_top.onclick = bound_handler;
                     this.climbing_card_choice_handlers.push(choice_top);
@@ -13233,7 +13233,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 $('climbing_dimmer').classList.add('dim_bg');
 
                 if (this.isCurrentPlayerActive()) {
-                    const bound_handler = this.onSelectClimbingCardChoice.bind(gameui);
+                    const bound_handler = this.onSelectClimbingCardChoice.bind(this);
                     const choice_top = $(`${chosen_id}_top`);
                     choice_top.onclick = bound_handler;
                     this.climbing_card_choice_handlers.push(choice_top);
@@ -13271,7 +13271,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.cleanClimbingDiscardPile();
 
                 if (this.isCurrentPlayerActive()) {
-                    const bound_handler = this.onSelectClimbingCardChoice.bind(gameui);
+                    const bound_handler = this.onSelectClimbingCardChoice.bind(this);
                     const choice_top = $(`${chosen_id}_top`);
                     choice_top.onclick = bound_handler;
                     this.climbing_card_choice_handlers.push(choice_top);
