@@ -925,7 +925,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 			clicksOn: function(type) {
 
 				if (this.button_undo) {
-					game.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => game.onUndoClimbingCard(), undefined, undefined, 'red');
+					game.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => game.onUndoClimbingCard(), undefined, undefined, 'red');
 					this.button_undo = false;
 				}
 
@@ -3097,7 +3097,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 				if (!game.choices_info['a']['requirements_met'] && !game.choices_info['b']['requirements_met'] && !jesus_piece) {
 					
-					game.addActionButton('pass_button', _('Pass'), 'onPassClimbingCard', null, false, 'white');
+					game.bga.gameui.addActionButton('pass_button', _('Pass'), 'onPassClimbingCard', null, false, 'white');
 					$('generalactions').lastElementChild.insertAdjacentHTML('afterend',
 						`<span id="pass_message" class="msg">${_('You cannot choose<br>either option')}</span>`
 					);
@@ -3298,7 +3298,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		                    	return new Promise(async (resolve) => {
 
 		                    		this.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
-									game.removeActionButtons();
+									game.bga.gameui.removeActionButtons();
 
 		                    		let card_idx = 1;
 		                    		for (const [card, display_slot, hand_slot, flip_arr] of cards) {
@@ -4097,7 +4097,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
 					$('show_hide_card_button').click();
 				}
-				game.removeActionButtons();
+				game.bga.gameui.removeActionButtons();
 				dojo.query('#asset_deck > .draw_button').forEach(ele => { ele.remove(); });
 				dojo.query('#asset_deck > #draw_num').forEach(ele => { ele.remove(); });
 				dojo.query('#assets_wrap .asset').forEach(ele => { ele.classList.remove('cursor'); });
@@ -4316,7 +4316,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				if (button.id === 'confirm_requirements_button' && requirements_met === 1) {
 
 					$('confirm_requirements_button').remove();
-					game.addActionButton('risk_it_button', _('Risk it'), 'onConfirmRequirements', null, false, 'white');
+					game.bga.gameui.addActionButton('risk_it_button', _('Risk it'), 'onConfirmRequirements', null, false, 'white');
 					button = $('risk_it_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
@@ -4329,7 +4329,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 					$('risk_it_button').remove();
 					if ($('risk_it_message')) { $('risk_it_message').remove(); }
-					game.addActionButton('confirm_requirements_button', _('Climb'), 'onConfirmRequirements', null, false, 'white');
+					game.bga.gameui.addActionButton('confirm_requirements_button', _('Climb'), 'onConfirmRequirements', null, false, 'white');
 					const button = $('confirm_requirements_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
