@@ -1244,14 +1244,14 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				game.bga.gameui.addTooltipHtml(ele, html, 1000);
 
 				if (log) {
-					const label_before = game.tooltips[ele].label.slice(0, 25);
-					const label_after = game.tooltips[ele].label.slice(25);
-					game.tooltips[ele].label = label_before + ' log_personal_objective_tooltip_parent' + label_after;
+					const label_before = game.bga.gameui.tooltips[ele].label.slice(0, 25);
+					const label_after = game.bga.gameui.tooltips[ele].label.slice(25);
+					game.bga.gameui.tooltips[ele].label = label_before + ' log_personal_objective_tooltip_parent' + label_after;
 				}
 				else {
-					const label_before = game.tooltips[ele].label.slice(0, 25);
-					const label_after = game.tooltips[ele].label.slice(25);
-					game.tooltips[ele].label = label_before + ' game_personal_objective_tooltip_parent' + label_after;
+					const label_before = game.bga.gameui.tooltips[ele].label.slice(0, 25);
+					const label_after = game.bga.gameui.tooltips[ele].label.slice(25);
+					game.bga.gameui.tooltips[ele].label = label_before + ' game_personal_objective_tooltip_parent' + label_after;
 				}
 			},
 
@@ -1306,7 +1306,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        },
 
 	        shouldAnimate: function() {
-	            return document.visibilityState !== 'hidden' && !game.instantaneousMode;
+	            return document.visibilityState !== 'hidden' && !game.bga.gameui.instantaneousMode;
 	        },
 
 	        // F13 (replay fix): a console warning (players see nothing) when a handler finds an element missing that
@@ -1965,7 +1965,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 							const exposure = exposure_button.id.slice(0, -7);
 							const type_button = trifecta_box.querySelector('.tri_type.trifecta_selected');
 							const type = type_button.id.slice(0, -7);
-							const player_id = game.getActivePlayerId();
+							const player_id = game.bga.gameui.getActivePlayerId();
 							this.trifecta_selections[player_id] = `${exposure} ${type}`;
 							document.querySelectorAll('.trifecta_selected').forEach(ele => { ele.classList.remove('trifecta_selected'); });
 							trifecta_box.style.display = '';
@@ -4075,7 +4075,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			disableSummitBetaTokens: function() {
 
-				if (game.getActivePlayerId() == game.bga.players.getCurrentPlayerId()) {
+				if (game.bga.gameui.getActivePlayerId() == game.bga.players.getCurrentPlayerId()) {
 
 					dojo.query('.selected_token.summit_beta').forEach(ele => {
 
@@ -4228,7 +4228,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						let idx = 1;
 						let counter_to_display = [];
 						let display_to_discard = [];
-						const player_id = game.getActivePlayerId();
+						const player_id = game.bga.gameui.getActivePlayerId();
 						const tokens = game.gamedatas.token_identifier;
 
 						if (!summit_beta_type_args || summit_beta_type_args.length === 0) { resolve(); }
@@ -4910,7 +4910,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			getPeeOffTheLedgeHexes: function() {
 
-				const player_id = game.getActivePlayerId();
+				const player_id = game.bga.gameui.getActivePlayerId();
 				const player_pitches = game.gamedatas.pitch_tracker[player_id];
 				const current_hex = Number(player_pitches[player_pitches.length-1]);
 				const board = game.board;

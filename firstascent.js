@@ -1199,7 +1199,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             // state specific refresh
 
                 // style and connect asset deck and spread during draw asset action
-            if (this.checkAction('drawAsset', true)) {
+            if (this.bga.gameui.checkAction('drawAsset', true)) {
                 $('asset_deck').classList.add('selectable');
                 for (let slot=0; slot<=3; slot++) {
                     const available_asset = dojo.query(`#spread_slot${slot+1}`)[0].firstChild;
@@ -1796,7 +1796,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
             let formattedString = '';
             if (log) {
-                const clientTranslatedString = this.clienttranslate_string(log);
+                const clientTranslatedString = this.bga.gameui.clienttranslate_string(log);
                 if (clientTranslatedString === null) {
                     this.bga.gameui.showMessage('Missing translation for `' + log + '`', 'error');
                     console.error('Missing translation for `' + log + '`', 'error');
@@ -1804,7 +1804,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
 
                 const { i18n = [] } = (args || {});
-                (i18n || []).forEach(key => args[key] = this.clienttranslate_string(args[key]));
+                (i18n || []).forEach(key => args[key] = this.bga.gameui.clienttranslate_string(args[key]));
                 Object.keys(args).forEach(key => {
                     if (key !== 'i18n' && typeof args[key] === 'object') {
                         if (args[key] !== null) {
@@ -2050,7 +2050,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         }
 
                         // Free Soloist & Phil
-                        const player_id = this.getActivePlayerId();
+                        const player_id = this.bga.gameui.getActivePlayerId();
                         const active_character_id = this.gamedatas.player_names_and_colors[player_id]['character'];
                         if (['2', '8'].includes(active_character_id)) { $('pagemaintitletext').innerHTML = $('pagemaintitletext').innerHTML.replace('five', _('six')); }
 
@@ -2100,7 +2100,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     let hand_cards_of_discard_type = false;
 
                     const played = climbing_card && (climbing_card_info['choice_args']['card_in_hand'] || climbing_card_info['choice_args']['gear_in_hand']) ? true : false;
-                    const player_id = this.getActivePlayerId();
+                    const player_id = this.bga.gameui.getActivePlayerId();
 
                     if (this.bga.players.isCurrentPlayerActive()) {
 
@@ -2181,7 +2181,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 case 'selectPortaledge':
                     (async () => {
-                        if (this.utils.notAZombie(this.getActivePlayerId())) {
+                        if (this.utils.notAZombie(this.bga.gameui.getActivePlayerId())) {
                             const climbing_card_info = this.gamedatas.climbing_card_info;
                             if (climbing_card_info != [] && $('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
                         
@@ -2189,7 +2189,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             this.portaledge_num = climbing_card_info.portaledge_num || null;
                             this.portaledge_types = climbing_card_info.portaledge_types || null;
 
-                            if (this.getActivePlayerId() == this.bga.players.getCurrentPlayerId()) {
+                            if (this.bga.gameui.getActivePlayerId() == this.bga.players.getCurrentPlayerId()) {
                                 
                                 this.utils.enableSummitBetaTokens();
 
@@ -2437,7 +2437,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     // remove selectable effects and event listeners for the player who just chose their character
                     if (this.bga.players.isCurrentPlayerActive()) { 
                         dojo.query('#character_selection > *').forEach((ele) => { ele.classList.remove('cursor'); });
-                        this.disconnect($('confirm_button'), 'onclick');
+                        this.bga.gameui.disconnect($('confirm_button'), 'onclick');
                     }
                     break;
 
@@ -3034,9 +3034,9 @@ function (dojo, declare, aspect, BgaAutofit) {
         onSelectCharacter: function(evt) {
             dojo.stopEvent(evt);
 
-            if (this.checkAction('actConfirmCharacter')) {
+            if (this.bga.gameui.checkAction('actConfirmCharacter')) {
 
-                const player_id = this.getActivePlayerId();
+                const player_id = this.bga.gameui.getActivePlayerId();
                 const character_ele = evt.currentTarget;
                 const character_num = evt.currentTarget.id.slice(-2).replace(/^\D+/g, '');
                 const character = this.gamedatas.characters[character_num];
@@ -3661,7 +3661,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.undoTrifecta();
             this.utils.updateTitlebar(_('You must choose 3 Assets of the same type'));
 
-            const player_id = this.getActivePlayerId();
+            const player_id = this.bga.gameui.getActivePlayerId();
 
             this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmTradeResources(evt), null, false, 'blue');
             $('confirm_button').classList.add('disabled');
@@ -4149,8 +4149,8 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             // Trifecta
             let trifecta_selections = '';
-            if (this.utils.trifecta_selections[this.getActivePlayerId()]) {
-                trifecta_selections = this.utils.trifecta_selections[this.getActivePlayerId()];
+            if (this.utils.trifecta_selections[this.bga.gameui.getActivePlayerId()]) {
+                trifecta_selections = this.utils.trifecta_selections[this.bga.gameui.getActivePlayerId()];
             }
 
             // Phil
@@ -4202,7 +4202,7 @@ function (dojo, declare, aspect, BgaAutofit) {
         onShowHideCard: function(evt) {
             dojo.stopEvent(evt);
 
-            const player_id = this.getActivePlayerId();
+            const player_id = this.bga.gameui.getActivePlayerId();
             const show_hide_button = $('show_hide_card_button');
             const confirm_button = document.getElementById('confirm_button');
             const climbing_dimmer = document.getElementById('climbing_dimmer');
@@ -4405,7 +4405,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.sanitizeAssetBoards();
             let asset_ele;
-            const player_id = this.getActivePlayerId();
+            const player_id = this.bga.gameui.getActivePlayerId();
 
             if (evt.currentTarget.classList.contains('tucked_minus_click')) {
                 const draw_box = evt.currentTarget.parentElement;
@@ -4766,7 +4766,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             const water = resources.water;
             const psych = resources.psych;
 
-            const character_num = this.gamedatas.players[this.getActivePlayerId()]['character'];
+            const character_num = this.gamedatas.players[this.bga.gameui.getActivePlayerId()]['character'];
             const max_num = character_num != '8' ? 6 : 7;     // Phil
             const rest_num = !['2', '8'].includes(character_num) ? 5 : 6;
             const draw_counter = $('draw_counter');
@@ -8485,7 +8485,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
         notif_riskReturnAssets: async function (notif) {
 
-            const player_id = this.getActivePlayerId();
+            const player_id = this.bga.gameui.getActivePlayerId();
             const risked_cards = dojo.query('#spread_draw .asset');
             let cards_to_anim = [];
             let cards_to_place = [];
@@ -8577,7 +8577,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
         notif_confirmTradePublic: async function (notif) {
 
-            const player_id = this.getActivePlayerId();
+            const player_id = this.bga.gameui.getActivePlayerId();
             const discard_arr = notif.args.discard_arr;
             const drawn_type = notif.args.drawn_type;
             const hand_count = notif.args.hand_count;
@@ -8868,7 +8868,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 player_span.insertAdjacentHTML('afterbegin', name_span);
                 player_span.append(new_types_span);
                 trifecta_types_drawer.append(player_span);
-                delete this.utils.trifecta_selections[this.getActivePlayerId()];
+                delete this.utils.trifecta_selections[this.bga.gameui.getActivePlayerId()];
             }
 
             dojo.query('.available_pitch').forEach((ele) => {
@@ -11400,7 +11400,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                         for (let player of players) {
                             const player_id = player.id.split('_').pop();
-                            if (player_id != this.bga.players.getCurrentPlayerId() && player_id != this.getActivePlayerId()) { other_opponents.push(player_id); }
+                            if (player_id != this.bga.players.getCurrentPlayerId() && player_id != this.bga.gameui.getActivePlayerId()) { other_opponents.push(player_id); }
                         }
 
                         const opponents_num = other_opponents.length;
@@ -11464,7 +11464,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             
             } else { // shouldn't animate
                 for (const id of Object.keys(this.gamedatas.players)) {
-                    if (id != this.getActivePlayerId()) {
+                    if (id != this.bga.gameui.getActivePlayerId()) {
                         const hand_count = Number(dojo.query(`#hand_num_${id}`)[0].innerHTML) + 1;
                         this.utils.handCount(id, hand_count);
                     }
@@ -12962,7 +12962,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             else {
 
-                const player_id = this.getActivePlayerId();
+                const player_id = this.bga.gameui.getActivePlayerId();
 
                 const token_ele = dojo.place(this.bga.gameui.format_block('jstpl_summit_beta', {
                     TOKEN_ID : '9',
@@ -13294,7 +13294,7 @@ function (dojo, declare, aspect, BgaAutofit) {
         },
 
         notif_undoClimbingCleanup: function (notif) {
-            const player_id = this.getActivePlayerId();
+            const player_id = this.bga.gameui.getActivePlayerId();
             const character = this.gamedatas.player_names_and_colors[player_id]['character'];
             if (character === '10' && $('climbing_slot').firstElementChild) {
                 $('climbing_slot').firstElementChild.remove();
