@@ -202,6 +202,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
     - Imports from subfolders (`./components/X.js`).
     - BGA's terser minification across several modules [Game.js doc:202–206].
     - **Check:** P3.5 uses one subfolder import; P7.3 runs Studio's "test minified version".
+    - **Result (P3.5, 2026-12-07):** the subfolder import works on Studio (`Game.js` imports `./core/Log.js`), and so do `importEsmLib` and `importDojoLibs` at a module's top level (U12). Minification stays for P7.3.
 - **The global `gameui`.**
   - utils.js reads game fields and calls game methods through the global `gameui`, 334 times (333 in code and 1 in a comment, counted at `182bf69` in P3.1–P3.3): `gameui.gamedatas` ×141, `gameui.resources` ×32, `gameui.onSummitBetaRerack`, `gameui.onConfirmPitch`, … `firstascent.js` used it 50 times (`.bind(gameui)` ×33, `gameui.` ×17).
   - That works only because the legacy game object *is* gameui. After the switch, gameui will be the framework object, not our `Game` **[inferred]**. So P3.2 gives utils.js an explicit game reference first.
@@ -209,9 +210,11 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - js overrides `format_string_recursive` (`js:format_string_recursive ~1791`) and hooks `dojo.string.substitute` through `dojo/aspect` (`js:constructor ~31`).
   - A class that doesn't extend gameui can't override gameui methods just by defining them **[inferred]**. The docs only mention `this.bga.gameui.format_string_recursive` [Game.js doc:483–487]; the supported hook is **[unverified]**.
   - **Check (P3.5):** log entries still show card names with tooltips and colored player names. Fallback: wrap `this.bga.gameui.format_string_recursive` in `setup`.
+  - **Result (P3.5, 2026-12-07):** the class keeps its own `format_string_recursive`, and `core/Log.js` points `bga.gameui.format_string_recursive` at it from the constructor. The log and the title bar are formatted by it (card, pitch, Climbing Card, Summit Beta token and objective names with tooltips; coloured player names) in live play, after F5, in a spectator's tab and in finished-game replays (U13).
 - **[unverified]** Which entry file loads if both exist. P3.5 deletes `firstascent.js` and `modules/utils.js` on Studio in the same deploy. **Check:** the console line printed by `Game.js`'s constructor.
   - **Note (2026-11-28):** the workspace is not the game server (§1.7, item 3), so the same console-line check now also bears on whether the deletion reached the game server. The line shows which entry file runs; it settles the deletion only if the old file would win when both exist (U10).
   - **Note (2026-12-01):** on Studio, a file deleted from the workspace leaves the game server once a later upload rebuilds the bundle (P1.10's probe C, `progress.md`, the 2026-12-01 P1.10 "done" entry); with no later upload, not known; for Production, not known.
+  - **Result (P3.5, 2026-12-07):** with both old files deleted on Studio and a later upload, `modules/js/Game.js` ran on every page load (its console lines; U10). Which file wins when both exist was not tested.
 - **Consequence:** P3 is four preparation steps inside the legacy files (each playtested) plus one mechanical switch.
 
 ### 1.5 `.tpl` / `.view.php` vs building the layout in JS: can coexist **[docs suggest; unverified]**
@@ -220,6 +223,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
   - The current Game.js doc documents `this.bga.gameui.format_block` with "`jstpl_…` is defined in .tpl file" [Game.js doc:452–461].
   - The current ExpandableSection doc pairs a `.tpl` snippet with a `Game.js` that uses `importDojoLibs` [ExpandableSection doc:7–30].
   - Neither says so outright. **Check (P3.5):** the board, hand and player panels render.
+  - **Result (P3.5, 2026-12-07):** they do: the `.tpl` and its `jstpl_` templates work with `Game.js` on a 2-player table and on a 4-player table (the forest board, the hands, the four panels; a spectator's tab too) (U11).
 - **`view.php` does real work:** shared-objective positions, tile coordinates, pitch order and face-down Headwall pitches (`view.php:build_page ~24–105`). That logic must move into `getAllDatas` and JS before the files can go.
 - **Consequence:** keep the `.tpl` and `view.php` through the switch; replace them in P6, after components render themselves (P5).
 
@@ -257,10 +261,10 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 | U7 | `bga->globals->get` returns arrays or `stdClass` for JSON objects ([Game.php doc:286] shows `stdClass` for a stored class) | P1.3 (checked on Studio with `debug_globalsShape`: JSON objects come back as arrays, in the old column's key order; a top-level empty object as `stdClass`; a stored 0 as int 0. `getGlobalVariable` converts these back to the old shapes; `progress.md`, 2026-11-10 and 2026-11-11) |
 | U8 | Whether PHP can read a file under `misc/` at runtime on Studio (for the setup-overrides file, §6.3). Checked only if P1.1 finds that §6.3 is needed (D4) | P1.1, conditional |
 | U9 | A rejected promise under `setupPromiseNotifications` | P4.2 |
-| U10 | Which client entry wins when both exist (avoided by deleting) | P3.5 |
-| U11 | `.tpl` + `jstpl_` with `Game.js`; `this.gamedatas` set on the new class [Game.js doc:254] | P3.5 |
-| U12 | Subfolder ES imports; `dojo` global and `importDojoLibs(['dojo/aspect'])` from a module | P3.5 |
-| U13 | Supported log-formatting hook in the new class | P3.5 |
+| U10 | Which client entry wins when both exist (avoided by deleting) | P3.5 (avoided: with both old files deleted on Studio and a later upload, `modules/js/Game.js` ran on every page load, by its console lines, tables 1010166 and 1018076, 2026-12-07) |
+| U11 | `.tpl` + `jstpl_` with `Game.js`; `this.gamedatas` set on the new class [Game.js doc:254] | P3.5. **Result (2026-12-07):** the `.tpl` and `jstpl_` templates work with `Game.js` (2- and 4-player tables, a spectator's tab). The framework does not set `gamedatas` on the class before `setup`; `setup`'s argument is `bga.gameui.gamedatas`, which `setup` assigns to `this.gamedatas` (`BGA_PITFALLS.md`, "Client") |
+| U12 | Subfolder ES imports; `dojo` global and `importDojoLibs(['dojo/aspect'])` from a module | P3.5. **Result (2026-12-07):** all work: `import … from './core/Log.js'`, `importDojoLibs(['dojo/aspect'])` and `importEsmLib('bga-autofit', '1.x')` at a module's top level, and the `dojo` global |
+| U13 | Supported log-formatting hook in the new class | P3.5. **Result (2026-12-07):** no documented hook was used: assigning `bga.gameui.format_string_recursive` from the constructor (`core/Log.js`) makes the framework format the log and the title bar with the game's method, in live play, after F5, in a spectator's tab and in replays |
 | U14 | A registered JS state class mixed with `Game.onEnteringState` for other states | P5.1 |
 | U15 | Terser minification across modules | P7.3 |
 | U16 | Debug functions reachable in production (§6.4) | Not checkable on Studio; guarded instead |
@@ -910,26 +914,28 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 **P3.4 status:** done (2026-12-07): commits `64c6310` and `e7c6719` (two `struct:` commits: the framework calls through `bga.gameui` with the `restoreActionBar()` helper, and the action-button handlers as callbacks); details in `progress.md`.
 
 **P3.5 The switch** (L review, syntax-only)
-- **Scope:**
-  - `git mv firstascent.js modules/js/Game.js` → `export class Game { constructor(bga) { this.bga = bga; … } }`, with each `name: function (…) {…},` turned into `name(…) {…}`. Indentation stays as it is, so the diff remains one line per method.
-  - `git mv modules/utils.js modules/js/Utils.js` → `export class Utils`.
-  - Imports: `importEsmLib('bga-autofit', '1.x')` [BgaAutofit doc:22]. Counter needs no import [Counter doc:9].
-  - The `dojo/aspect` hook and the log-formatting hook are recreated (U12, U13).
-  - The recreated log hook (U13) keeps the deferral of pitch tooltips whose pitch isn't on the page yet (the replay fix, `4e82116`; `DECISIONS.md`, "Handlers that find an element missing").
-- **Files:** `firstascent.js` → `modules/js/Game.js`; `modules/utils.js` → `modules/js/Utils.js`; one small module in a subfolder for the U12 check.
+- **Scope** (as decided in P3.5; `DECISIONS.md`, "P3.5: members through `bga.gameui`; …"). Two commits; counts at `0a20d10`, `firstascent.js` + `modules/utils.js`:
+  - **(a), in the legacy files:** the members both files still took from `gameui` go through `bga.gameui` (the game object there, by P3.3's probe): `getActivePlayerId(` (18 + 4), `checkAction(` (2), `clienttranslate_string(` (2), `disconnect(` (1), `instantaneousMode` (1, `utils.js`), `tooltips` (6, `utils.js`). The switches to `bga.players` and `bga.actions` are P5.1's.
+  - **(b), the switch:** `git mv firstascent.js modules/js/Game.js` → `export class Game { constructor(bga) { this.bga = bga; … } }`; `git mv modules/utils.js modules/js/Utils.js` → `export class Utils`, the game in a module-level `let game`. Each `name: function (…) {` becomes `name(…) {` and each member's closing `},` becomes `}`: two changed lines per method (150 + 102). Indentation and comments unchanged.
+  - Imports: `./Utils.js`, `./core/Log.js`, and `importEsmLib('bga-autofit', '1.x')` [BgaAutofit doc:22]. Counter needs no import [Counter doc:9]; the `ebg/core/gamegui` and `ebg/counter` dependencies go.
+  - `setup` sets `this.gamedatas = gamedatas;` first: the framework's object, which it keeps up to date.
+  - `modules/js/core/Log.js`, `installLogHooks(game)`, called from the constructor: the `dojo/aspect` hook, recreated with `bga.gameui` as `dojo.string.substitute`'s fourth argument (U12), and `bga.gameui.format_string_recursive` pointed at the game's, which is unchanged (U13). The deferral of pitch tooltips whose pitch isn't on the page yet (the replay fix, `4e82116`) stays in `logInject`, unchanged.
+  - Two temporary `[FA P3.5]` console lines, at the top of `setup` and of `setupNotifications`; removed in P7 (`TODO.md`).
+- **Files:** `firstascent.js` → `modules/js/Game.js`; `modules/utils.js` → `modules/js/Utils.js`; `modules/js/core/Log.js` (new, the subfolder module for the U12 check).
 - **Done when:**
   - the game plays end to end;
   - log formatting works;
   - F5 works in every state;
   - the spectator view works;
   - no new console errors.
-- **Playtest:**
-  - S-smoke, as a 2-player and a 4-player game.
-  - The log with card, pitch, token and objective names.
-  - A refresh in each state group.
-  - A replay of a new game through at least a full round, from each seat (F13), with P1.3's criteria.
+- **Playtest** (trimmed from the plan's, Jonathan's decision; `DECISIONS.md`):
+  - S-smoke on 2 players without the spectator, played to the end, with the log and title-bar names (F10) and an F5 in each state group.
+  - The finished game's replay from each seat (F13), with P1.3's criteria.
+  - A 4-player table with a spectator, from setup through the first climb.
 - **Repros:** F10 (log formatting), F13. Checks U10–U13.
-- **Studio after:** playable. Delete on Studio: `firstascent.js`, `modules/utils.js`.
+- **Studio after:** playable. Deleted on Studio: `firstascent.js`, `modules/utils.js`.
+
+**P3.5 status:** done (2026-12-07): commits `be907ae` and `c5de578` (two `struct:` commits: the members through `bga.gameui`, and the switch to ES modules with `core/Log.js`); details in `progress.md`.
 
 #### Phase P4: client infrastructure (the freeze principles)
 
@@ -1035,7 +1041,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 
 | Slice | (a) Server | (b) Payloads | (c) Client | (d) Fixes | Playtest focus |
 |---|---|---|---|---|---|
-| **P5.1** Status bar and popups (cross-cutting) | The re-entry check (§4.1.1, U18), before any slice relies on re-entry | — | `StatusBar` (titles with an owner, `statusBar` buttons, counters and messages, `restore()`); the API switches P3.4 left (`DECISIONS.md`, "P3.4: calls through `this.bga.gameui`; …"): `addActionButton` → `statusBar.addActionButton`, `updatePageTitle` → `statusBar.setTitle`, `removeActionButtons` → `statusBar.removeActionButtons()` (documented as removing all buttons, while the game also puts counters, requirement icons, messages and checkboxes in `#generalactions`), `confirmationDialog` → `dialogs.confirmation(…).then(…)` (the Bail and Permanent Assets dialogs add their own content to `.standard_popin > .clear` once it opens), `showMessage` → `dialogs.showMessage`, and the mechanism inside `restoreActionBar()`; `OutsideClick` (one manager per popup instead of the single slot set from 22 sites, `utils.js:setupOutsideClickListener ~1759`); UX-6 (decided: a popup closes only on a click inside the game's area; the replay half is in `4e82116`, the live half isn't scheduled: P8, or here if Jonathan chooses); JS state-class scaffolding (checks U14); the `.msg` observer (`js ~1751`) goes. The review's Action Bar point (round information) is UX-2 in the register, implemented in P8 | T6 (title-bar colors in dark mode) | Every state's title and buttons; no-transition flows; every popup still closes on an outside click as before (UX-6's live half aside); the re-entry check |
+| **P5.1** Status bar and popups (cross-cutting) | The re-entry check (§4.1.1, U18), before any slice relies on re-entry | — | `StatusBar` (titles with an owner, `statusBar` buttons, counters and messages, `restore()`); the API switches P3.4 left (`DECISIONS.md`, "P3.4: calls through `this.bga.gameui`; …"): `addActionButton` → `statusBar.addActionButton`, `updatePageTitle` → `statusBar.setTitle`, `removeActionButtons` → `statusBar.removeActionButtons()` (documented as removing all buttons, while the game also puts counters, requirement icons, messages and checkboxes in `#generalactions`), `confirmationDialog` → `dialogs.confirmation(…).then(…)` (the Bail and Permanent Assets dialogs add their own content to `.standard_popin > .clear` once it opens), `showMessage` → `dialogs.showMessage`, and the mechanism inside `restoreActionBar()`; `getActivePlayerId` → `bga.players.getActivePlayerId()` and `checkAction` → `bga.actions.checkAction()`, which P3.5 left on `bga.gameui` (`DECISIONS.md`, "P3.5: …"; one site passes the active id to `notAZombie`, whose `includes` compares strictly, so check the type); `OutsideClick` (one manager per popup instead of the single slot set from 22 sites, `utils.js:setupOutsideClickListener ~1759`); UX-6 (decided: a popup closes only on a click inside the game's area; the replay half is in `4e82116`, the live half isn't scheduled: P8, or here if Jonathan chooses); JS state-class scaffolding (checks U14); the `.msg` observer (`js ~1751`) goes. The review's Action Bar point (round information) is UX-2 in the register, implemented in P8 | T6 (title-bar colors in dark mode) | Every state's title and buttons; no-transition flows; every popup still closes on an outside click as before (UX-6's live half aside); the re-entry check |
 | **P5.2** Setup, characters, player panels | `Setup` service (setup body, `initSharedObjectives`); `Players` model; rules p.4–5; Q-R6 (setup path) | `getAllDatas` builder without side effects (B1); `player_order` computed (`php:stNextRound ~6506`) | `Characters`, `PlayerPanels`; JS `CharacterSelection` | T29, Q-R6 (the Spread card goes to the discard pile at setup) | 2–5 players, both boards; spectator; zombie during selection; F5 |
 | **P5.3** Drawing (hand, Spread, deck) | `Drawing` service (`confirmAssets ~1007`, Spread refill, 4 of a kind), `Cards` model, `nextDraw`/`nextRound` logic (`php:stNextDraw ~5604`); rules p.5, p.11; Q-R2 (fixed in P0.2; regression check); Q-R6 (during-play path) | `confirmOpponentAssets` + `confirmYourAssets` → one `notify->all` with `_private`; post-state: hand, counts, Spread, discard top | `Hand`, `Spread`/deck; JS `DrawAssets` | T5 if still open; Q-R6 check: the replaced Spread card lands on top of the discard pile unless a card was discarded more recently | Rack Up with 2–5 players; Rerack after a failed climb (draws 1), a rest and a bail; Simul Climb; deck reshuffle |
 | **P5.4** Portaledge (rest, trade, card draws, refills) | `Portaledge` service (`confirmPortaledge ~4008`, `drawFromPortaledge utils.php ~590`, `confirmTrade ~2029`, `rest ~2105`, `stPortaledgeAll ~5803`, `argResting ~5481`, `argSelectPortaledge ~5359`); rules p.7, 8, 11; Q-R5 (check whether the code reshuffles the Asset deck after the top-up; if it doesn't, it matters digitally only if a player can know the deck order) | `confirmPortaledge*`, `automaticPortaledge*`, `confirmTrade*` → `_private`; post-state: Portaledge counts and empty flags, Water/Psych, hand | `Portaledge` (popup, +/−, rest Water/Psych, refill and reshuffle animations, re-show before animating); JS `Resting`, `SelectPortaledge` | T19, T20, T21, T6 (resting numbers in dark mode) | F1, F2, F8: the Portaledge reappears and animates, no freeze, no warning; card 49; a refill from an empty stack |

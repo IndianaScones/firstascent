@@ -114,6 +114,30 @@ Jonathan's decisions 1–3 of P3.4's prompt (`misc/prompts/p3-4.md`), recorded 2
 - **Shown in the playtest** (table 1016946): the buttons, the confirmations, the restores after Undo Token, Undo Trade and Undo Pitch, and the no-transition flows behave as before.
 
 
+## P3.5: members through `bga.gameui`; `gamedatas` and the log hooks; `core/Log.js`; a trimmed playtest (2026-12-07)
+
+Jonathan's decisions 1–9 of P3.5's prompt (`misc/prompts/p3-5.md`), recorded 2026-12-07.
+
+- **Commit (a): the members the files still took from `gameui` go through `bga.gameui`, in the legacy files:** `getActivePlayerId(`, `checkAction(`, `clienttranslate_string(` and `disconnect(` on `this`; `getActivePlayerId(`, `instantaneousMode` and `tooltips` on `game` in `utils.js`. Arguments unchanged.
+  - **Why:** in the legacy file each is the same member of the same object (P3.3's probe); after the switch each is the same framework member on the framework's object, so the value doesn't change. Not `bga.players.getActivePlayerId()` or `bga.actions.checkAction()` now: they may be different implementations, and one site passes the active id to `notAZombie`, whose `includes` compares strictly. Those switches go to P5.1, with P3.4's.
+- **`gamedatas`: `setup` assigns `this.gamedatas = gamedatas;` first** (commit (b)).
+  - **Why:** the code uses `gamedatas.gamestate` 23 times (21 reads of `.name`, and the `descriptionmyturn` the title bar shows), which the framework keeps up to date on its own object, so the class's `gamedatas` must be that object. Not a getter: if the framework assigned `gamedatas` on the class, a getter without a setter would throw in strict mode.
+- **Log formatting (U13): the game's `format_string_recursive` stays, and the framework's is pointed at it:** `gameui.format_string_recursive = (log, args) => game.format_string_recursive(log, args)`.
+  - **Why:** the class isn't `gameui`, so defining the method doesn't reach the framework **[inferred]**. Not `bgaFormatText`: it only pre-processes the log and its args, while `logInject` works on the formatted string. That rewrite is P5.13's.
+- **The `dojo/aspect` hook is recreated with `bga.gameui` as `dojo.string.substitute`'s fourth argument,** not the `Game`.
+  - **Why:** it passed the game object, which was `gameui`. No template uses a `${key:format}`, so the argument only binds transforms the framework passes in. Whether to drop the hook is in `TODO.md` (P5.13).
+- **`modules/js/core/Log.js` holds only that glue:** the `dojo/aspect` import and `installLogHooks(game)`, which the constructor calls where it installed the hook.
+  - **Why:** it starts §3.2's `core/Log.js`, and its import makes the subfolder check (U12) real.
+- **Two `struct:` commits, (a) then (b), and no rename-only commit.** (b) holds both `git mv`s with the syntax change: `define`/`declare` → `export class Game` / `export class Utils`, each `name: function (…) {` → `name(…) {` (`async` in front), each closing `},` → `}`, `constructor(bga)`, the imports, the `gamedatas` line, the log hooks and `new Utils(this)`. Indentation and comments unchanged.
+  - **Why:** Git detects both renames with the change in one commit, and a rename-only commit would leave a state that can't be deployed.
+- **Imports:** `./Utils.js`, `./core/Log.js`, and `bga-autofit` through `importEsmLib`. The `ebg/core/gamegui` and `ebg/counter` dependencies go: neither file uses `ebg.` beyond the `declare` line. `dojo`, `$`, `_` stay globals.
+- **`Utils` keeps the game in a module-level `let game`,** set by its constructor: the 334 `game.` sites don't change, and one module holds one instance, so the closure means what it did.
+- **Two temporary `[FA P3.5]` console lines,** at the top of `setup` and of `setupNotifications`: they show which entry file runs (U10), whether `setup`'s argument is the framework's object (a stop rule if not), and whether the framework also calls `setupNotifications` (every handler would run twice). Removed in P7 (`TODO.md`).
+- **A trimmed playtest** (a deviation from the plan's): S-smoke on 2 players, played to the end and replayed from each seat; a 4-player table with a spectator through setup and the first climb only.
+  - **Why:** the switch doesn't depend on the player count except in setup code.
+- **Shown in the playtest** (tables 1010166 and 1018076, 2026-12-07): the new entry file runs; `setup`'s argument is `bga.gameui.gamedatas`, and the class has none before; `bga.gameui` is defined in the constructor; the framework doesn't call `setupNotifications`; the log redirect, the subfolder import and the 4-player layout work (`BGA_PITFALLS.md`, "Client").
+
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).

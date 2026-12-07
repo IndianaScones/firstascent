@@ -69,6 +69,12 @@ Moved from `MIGRATION_PLAN.md` §9.5 (decision D3, 2026-10-21). They come from t
   - `bga.players.isCurrentPlayerSpectator()` equals `isSpectator`, and `bga.players.isCurrentPlayerActive()` equals `isCurrentPlayerActive()`.
   - `bga.gameui` is the game object itself (`gameui`), so `bga.gameui.format_block` and `bga.gameui.addTooltipHtml` are the same functions.
   - `bga.playerPanels.getScoreCounter(id)` returns the `scoreCtrl[id]` object for a text id and for a number id.
+- **The ES-module client** (`modules/js/Game.js`, a class that doesn't extend `gameui`), shown by P3.5's playtest (2026-12-07; tables 1010166 and 1018076: 2-player, 4-player and spectator tabs, and two finished-game replays; every page load printed the console lines below once):
+  - The framework doesn't set `gamedatas` on the class before `setup` (`this.gamedatas === gamedatas` was false on entry). `setup`'s argument is `bga.gameui.gamedatas` itself, so `this.gamedatas = gamedatas` shares the object the framework keeps up to date: a `descriptionmyturn` written on it reached the title bar through `updatePageTitle`.
+  - `bga.gameui` is defined in the class's constructor.
+  - The framework doesn't call the class's `setupNotifications`; `setup` calls it.
+  - Assigning `bga.gameui.format_string_recursive` (from the constructor) makes the framework format the log and the title bar with the game's own method, in live play, after F5, in a spectator's tab and in replays.
+  - A relative import from a subfolder (`./core/Log.js`) works, and so do `importEsmLib` and `importDojoLibs` at a module's top level, with `dojo` as a global.
 - **BGA's bottom bar makes the game area shorter** (front-end release 261207-1539, 2026-12-07; Jonathan's observation in P3.4's playtest). The game runs in a frame (the Console's context dropdown), and `vh`, `vmin` and `vmax` inside it follow that frame's size. So any layout that sizes one thing in `vmin` against another in `px`, or a box in `vmax` × `vmin`, changes shape when the bar shrinks the frame. Two were seen in P3.4's playtest, the Bail dialog's icons and the Rerack discard box (`TODO.md`); the bar as their cause is suspected, not shown.
 
 ## Replays
