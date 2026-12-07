@@ -579,7 +579,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					const character_num = character_ele.id.slice(-2).replace(/^\D+/g, '');
 					const character = game.gamedatas.characters[character_num];
 					const ab_pos = character['ab_x_y'];
-					const asset_board = dojo.place(game.format_block('jstpl_asset_board', {
+					const asset_board = dojo.place(game.bga.gameui.format_block('jstpl_asset_board', {
 						player : 0,
 						character : character['name'],
 						abX : ab_pos[0],
@@ -600,7 +600,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			resizeHand: function(asset_or_token='', added_to_hand=[]) {
 
-				if (!game.isSpectator) {
+				if (!game.bga.players.isCurrentPlayerSpectator()) {
 			
 					const assets_wrap = $('assets_wrap');
 					const hand_ratio = $('hand_ratio');
@@ -1001,7 +1001,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                case 'asset':
 	                	this.log_span_num++;
 	                    const asset_title = game.gamedatas['asset_cards'][item]['description'];
-	                    return game.format_block('jstpl_log_item', {
+	                    return game.bga.gameui.format_block('jstpl_log_item', {
 	                    		num: this.log_span_num,
 	                            item_key: item,
 	                            item_type: 'asset_tt',
@@ -1011,7 +1011,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                case 'pitch':
 	                	this.log_span_num++;
 	                    const pitch_title = game.gamedatas['pitches'][item]['description'];
-	                    return game.format_block('jstpl_log_item', {
+	                    return game.bga.gameui.format_block('jstpl_log_item', {
 	                    		num: this.log_span_num,
 	                            item_key: item,
 	                            item_type: 'pitch_tt',
@@ -1021,7 +1021,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                case 'climbing':
 	                	this.log_span_num++;
 	                	const climbing_title = game.gamedatas['climbing_cards'][item]['description'];
-	                	return game.format_block('jstpl_log_item', {
+	                	return game.bga.gameui.format_block('jstpl_log_item', {
 	                			num: this.log_span_num,
 	                			item_key: item,
 	                			item_type: 'climbing_tt',
@@ -1031,7 +1031,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                case 'summit_beta':
 	                	this.log_span_num++;
 	                	const summit_beta_title = game.gamedatas['summit_beta_tokens'][item]['description'];
-	                	return game.format_block('jstpl_log_item', {
+	                	return game.bga.gameui.format_block('jstpl_log_item', {
 	                			num: this.log_span_num,
 	                			item_key: item,
 	                			item_type: 'summit_beta_tt',
@@ -1041,7 +1041,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					case 'personal_objective':
 						this.log_span_num++;
 						const personal_objective_title = game.gamedatas['personal_objectives'][item]['description'];
-						return game.format_block('jstpl_log_item', {
+						return game.bga.gameui.format_block('jstpl_log_item', {
 								num: this.log_span_num,
 								item_key: item,
 								item_type: 'personal_objective_tt',
@@ -1059,7 +1059,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	            const html = `<div style="margin-bottom: 5px; display: inline;"><strong>${description}</strong></div>
 	                          <span style="font-size: 12px; margin-left: 5px;">${skill}</span>
 	                          <div class="asset asset_tt" style="background-position: -${bg_pos[0]}% -${bg_pos[1]}%; margin-bottom: 5px;"></div>`;
-	            game.addTooltipHtml(ele, html, 1000);
+	            game.bga.gameui.addTooltipHtml(ele, html, 1000);
 	        },
 
 	        pitchTooltip: function(ele, pitch_type, tokens=false, rope_order) {
@@ -1082,7 +1082,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                          ${skill_tokens}</div>
 	                          <div> Type: ${type} / Value: ${game.gamedatas.pitches[pitch_type]['value']}</div>
 							  <br><div class="rope_order">${rope_order}</div>`;
-	            game.addTooltipHtml(ele, html, 1000);
+	            game.bga.gameui.addTooltipHtml(ele, html, 1000);
 	        },
 
 			getSkillTokens: function(pitch_num) {
@@ -1117,7 +1117,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                     }
                     for (let player_id of rope_ids) {
                         const player = game.gamedatas.players[player_id];
-                        const name_span = game.format_block('jstpl_colored_name', {
+                        const name_span = game.bga.gameui.format_block('jstpl_colored_name', {
                             player_id : player_id,
                             color : `#${player.color}`,
                             player_name : player.name,
@@ -1143,7 +1143,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        				  <div style="text-align: center;"><i>${effect_a_flavor}</i></div><br><div>${effect_a}</div>
 	        				  <div style="text-align: center; position: relative; bottom: 4px;">_________________________</div>
 	        				  <div style="text-align: center;"><i>${effect_b_flavor}</i></div><br><div>${effect_b}</div></div>`;
-	        	game.addTooltipHtml(ele, html, 1000);
+	        	game.bga.gameui.addTooltipHtml(ele, html, 1000);
 	        },
 
 	        summitBetaTooltip: function(ele, summit_beta_type) {
@@ -1156,7 +1156,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                             <div class="summit_beta summit_beta_tt" style="background-position: -${bg_pos[0]}% -${bg_pos[1]}%;"></div>
                             <div>${effect_string}</div>
                             <div style="font-size:10px;"><i>${subscript_string}</i></div>`;
-                game.addTooltipHtml(ele, html, 1000);
+                game.bga.gameui.addTooltipHtml(ele, html, 1000);
 	        },
 
 			sharedObjectiveTooltip: function(shared_objective) {
@@ -1175,7 +1175,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                             <div style="font-size:10px;">${subscript}</div>
                             <br>
                             ${objective_tracker_ele.innerHTML}`;
-                game.addTooltipHtml(`shared_objective${shared_objective}`, html, 1000);
+                game.bga.gameui.addTooltipHtml(`shared_objective${shared_objective}`, html, 1000);
 			},
 
 			personalObjectiveTooltip: function(ele, personal_objective_type, log=false) {
@@ -1241,7 +1241,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 									 <br>
 									 <strong>${tracker_tt}</strong>`
 								   ;
-				game.addTooltipHtml(ele, html, 1000);
+				game.bga.gameui.addTooltipHtml(ele, html, 1000);
 
 				if (log) {
 					const label_before = game.tooltips[ele].label.slice(0, 25);
@@ -1388,7 +1388,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 	                const player = Object.values(game.gamedatas.players).find(entry => entry.name === name);
 
-	                const name_span = game.format_block('jstpl_colored_name', {
+	                const name_span = game.bga.gameui.format_block('jstpl_colored_name', {
 				                    		player_id : player.id,
 				                    		color : `#${player.color}`,
 				                    		player_name : name,
@@ -1750,7 +1750,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				const you_to_replace = message.match(you_regex);
 				let you_span;
 				if (you_to_replace) {
-					const player_id = game.player_id;
+					const player_id = game.bga.players.getCurrentPlayerId();
 					const names_and_colors = game.gamedatas.player_names_and_colors;
 					const player_color = names_and_colors[player_id]['color'];
 					you_span = document.createElement('span');
@@ -2105,7 +2105,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 								if (type === 'any_skill') { type_availability -= temp_resources['permanent_skills']['gear']; }
 							}
 
-							if (type === 'any_asset' && in_hand) { type_availability = Number($(`hand_num_${game.player_id}`).innerHTML); }
+							if (type === 'any_asset' && in_hand) { type_availability = Number($(`hand_num_${game.bga.players.getCurrentPlayerId()}`).innerHTML); }
 		                    if (type === 'give_assets') { type_availability = temp_resources['any_asset']; }
 							if (type === 'gear' && in_hand === 'gear' && gamestate === 'climbOrRest') {
 								type_availability -= temp_resources['permanent_skills']['gear'];
@@ -2243,7 +2243,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 						for (const player_id in game.gamedatas.players) {
 							const player = game.gamedatas.players[player_id];
-							const name_span = game.format_block('jstpl_colored_name', {
+							const name_span = game.bga.gameui.format_block('jstpl_colored_name', {
 								player_id : player_id,
 								color : `#${player.color}`,
 								player_name : player.name,
@@ -2263,7 +2263,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					} else if (['3', '4', '12'].includes(type_arg)) {  
 						for (const player_id in game.gamedatas.players) {
 							const player = game.gamedatas.players[player_id];
-							const name_span = game.format_block('jstpl_colored_name', {
+							const name_span = game.bga.gameui.format_block('jstpl_colored_name', {
 								player_id : player_id,
 								color : `#${player.color}`,
 								player_name : player.name,
@@ -2336,7 +2336,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					this.updateSharedObjectivesDisplay(notif.args.shared_objectives_tracker);
 
 					// update personal_objectives_tracker
-					if (game.isCurrentPlayerActive()) {
+					if (game.bga.players.isCurrentPlayerActive()) {
 						this.updatePersonalObjectivesTracker(destination_pitch_type_arg);
 					}
 
@@ -2355,7 +2355,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		                    const rope_info = this.getRope(current_pitch_id, destination_pitch_id, game.gamedatas.board);
 		                    const extra_class = rope_info['mini'] ? 'mini_rope' : '';
 
-		                    const rope_block = game.format_block('jstpl_rope', {
+		                    const rope_block = game.bga.gameui.format_block('jstpl_rope', {
 		                        player_id : player_id,
 		                        rope_num : rope_num,
 		                        extra_classes : extra_class,
@@ -2683,7 +2683,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					game.gamedatas.bailed_pitch = notif.args.bailed_pitch;
 
 					// points tracker
-					game.scoreCtrl[player_id].incValue(notif.args.new_points);
+					game.bga.playerPanels.getScoreCounter(player_id).incValue(notif.args.new_points);
 
 		            this.addTooltipsToLog();
 		            resolve();
@@ -3008,7 +3008,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 							if (card_type == 12) { asset_requirements = [['any_asset', -2]]; }
 							else { asset_requirements = [['any_asset', -1]]; }
 
-							if (card_in_hand && game.gamedatas.hand_count[game.player_id] === 0) { requirements_met = false; }
+							if (card_in_hand && game.gamedatas.hand_count[game.bga.players.getCurrentPlayerId()] === 0) { requirements_met = false; }
 						}
 						else { asset_requirements = Object.entries(choice_args.assets); }
 
@@ -3050,11 +3050,11 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						dojo.query('.asset_board_slot > .asset').forEach(ele => {
 							const player_id = ele.parentElement.parentElement.parentElement.id.split('_').pop();
 
-							if (player_id != game.player_id && !['3', '8', '14'].includes(card_type)) {
+							if (player_id != game.bga.players.getCurrentPlayerId() && !['3', '8', '14'].includes(card_type)) {
 								steal_requirement_met = true;
 								no_target_message = false;
 							}
-							else if (player_id != game.player_id && ['3', '8', '14'].includes(card_type)) {
+							else if (player_id != game.bga.players.getCurrentPlayerId() && ['3', '8', '14'].includes(card_type)) {
 								const asset_id = ele.id.slice(-3).replace(/^\D+/g, '');
 								const asset_arg = game.gamedatas.asset_identifier[asset_id];
 								const asset_type = this.getAssetType(asset_arg);
@@ -3139,7 +3139,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	            					if (new_psych > max_water_psych) { new_psych = max_water_psych; }
 
 	            					await this.updateWaterPsych(player, water, psych);
-	            					if (player == game.player_id) { this.updatePlayerResources(player, {'water' : new_water, 'psych' : new_psych}); }
+	            					if (player == game.bga.players.getCurrentPlayerId()) { this.updatePlayerResources(player, {'water' : new_water, 'psych' : new_psych}); }
 	            				}
 	            			}
 		        			if (notif.args.choice_args.hasOwnProperty('others') || notif.args.choice_args.hasOwnProperty('all')) { 
@@ -3160,7 +3160,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		        			const refill_portaledge = notif.args.refill_portaledge;
 							const player_resources = notif.args.player_resources;
 
-		        			if (player_id == game.player_id) {
+		        			if (player_id == game.bga.players.getCurrentPlayerId()) {
 		        				const type_arg = notif.args.portaledge_type_arg;
 				                const id = notif.args.portaledge_draw.id;
 				                const hand_count = notif.args.hand_count
@@ -3207,7 +3207,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					$(`${water_or_psych}_num_${player_id}`).innerHTML = new_loc;
 
 					game.gamedatas.water_psych_tracker[player_id][water_or_psych] = new_loc;
-					if (player_id == game.player_id) { game.gamedatas.resource_tracker[water_or_psych] = new_loc; }
+					if (player_id == game.bga.players.getCurrentPlayerId()) { game.gamedatas.resource_tracker[water_or_psych] = new_loc; }
 				};
 
 				if (this.notAZombie(player_id)) {
@@ -3252,7 +3252,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        			}
 	        			const slot_num = new_card_slots[id];
 	        			const hand_slot = $(`hand_asset_${slot_num}`);
-	        			const card = game.format_block('jstpl_asset_card', {
+	        			const card = game.bga.gameui.format_block('jstpl_asset_card', {
 	        											CARD_ID : id,
 	        											EXTRA_CLASSES : '',
 	        											acX : asset.x_y[0],
@@ -3262,7 +3262,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        			const display_slot = $(`deck_draw_${i}`);
 	        			i--;
 	       
-	        			const flip_arr = [game.format_block('jstpl_flip_card', {
+	        			const flip_arr = [game.bga.gameui.format_block('jstpl_flip_card', {
 	        				card_id : id,
 	        				extra_classes : '',
 	        				back_type : 'asset asset_back_for_flip',
@@ -3447,7 +3447,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		        						const deck = deck_ele.id;
 				        				for (let i=1; i<=value; i++) {
 
-				        					const asset_back = dojo.place(game.format_block('jstpl_asset_card', {
+				        					const asset_back = dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
 						                    				   CARD_ID : `00${i}`,
 						                    				   EXTRA_CLASSES : 'opponent_draw',
 						                    				   acX : 0,
@@ -3544,7 +3544,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
     				for (let i=1; i<=discard_num; i++) {
 
     					let args;
-    					const card_back_block = game.format_block('jstpl_asset_card', {
+    					const card_back_block = game.bga.gameui.format_block('jstpl_asset_card', {
     						CARD_ID : `temp_${i}`,
     						EXTRA_CLASSES : 'shuffle_back',
     						acX : 0,
@@ -3563,7 +3563,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
     				for (let i=1; i<=deck_num; i++) {
 
-    					const card_back_block = game.format_block('jstpl_asset_card', {
+    					const card_back_block = game.bga.gameui.format_block('jstpl_asset_card', {
     						CARD_ID : `temp_${i}`,
     						EXTRA_CLASSES : 'shuffle_back',
     						acX : 0,
@@ -3643,7 +3643,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					const new_discard_id = game.gamedatas.asset_discard_top_card['id'];
 					const new_discard_top_type_arg = game.gamedatas.asset_discard_top_card['type_arg'];
 					const new_discard_top_card = game.gamedatas.asset_cards[new_discard_top_type_arg];
-					dojo.place(game.format_block('jstpl_asset_card', {
+					dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
 						CARD_ID : new_discard_id,
 						EXTRA_CLASSES : '',
 						acX : new_discard_top_card.x_y[0],
@@ -3656,7 +3656,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 				const board_assets = game.gamedatas.board_assets;
 
-				if (this.shouldAnimate() && !game.isSpectator) {
+				if (this.shouldAnimate() && !game.bga.players.isCurrentPlayerSpectator()) {
 
 					let anims = [];
 					// arrange root z-indices for proper front/back appearance during animation
@@ -3737,7 +3737,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 											}
 										}
 										else { // tucked card
-											const card_ele = dojo.place(game.format_block('jstpl_asset_card', {
+											const card_ele = dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
 												CARD_ID : expected_id,
 												EXTRA_CLASSES : 'played_asset flipped',
 												acX : 0,
@@ -3840,7 +3840,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 										let expected_card = $(`asset_card_${expected_id}`);
 										if (expected_card) { slot.append(expected_card); }
 										else if (expected_id != null) {
-											dojo.place(game.format_block('jstpl_asset_card', {
+											dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
 												CARD_ID : expected_id,
 												EXTRA_CLASSES : 'played_asset flipped',
 												acX : 0,
@@ -3928,7 +3928,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			enableSummitBetaTokens: function(state=false) {
 
-				if (game.isCurrentPlayerActive()) {
+				if (game.bga.players.isCurrentPlayerActive()) {
 
 					this.disableSummitBetaTokens();
 
@@ -4032,7 +4032,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 								   else if (climbing_card_type_arg === '55' && choice === 'a') {
 
-										const current_pitch_ele = $(`meeple_${game.player_id}`).parentElement;
+										const current_pitch_ele = $(`meeple_${game.bga.players.getCurrentPlayerId()}`).parentElement;
 										const pitch_type_arg = current_pitch_ele.classList[1].slice(1);
 										const pitch = game.gamedatas.pitches[pitch_type_arg];
 										const sunny = !pitch.shade;
@@ -4067,7 +4067,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					});
 
 					game.enabled_summit_beta_tokens = enabled;
-					if (enabled && game.isCurrentPlayerActive() && dojo.query('#available_sb_message').length === 0) {
+					if (enabled && game.bga.players.isCurrentPlayerActive() && dojo.query('#available_sb_message').length === 0) {
 						$('generalactions').lastElementChild.insertAdjacentHTML('afterend', `<span id="available_sb_message" class="msg">${_('You have available<br>Summit Beta Tokens')}</span`);
 					}
 				}
@@ -4075,7 +4075,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			disableSummitBetaTokens: function() {
 
-				if (game.getActivePlayerId() == game.player_id) {
+				if (game.getActivePlayerId() == game.bga.players.getCurrentPlayerId()) {
 
 					dojo.query('.selected_token.summit_beta').forEach(ele => {
 
@@ -4177,7 +4177,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			discardPlayedSummitBetaTokens: async function(summit_beta_type_args=false) {
 
-				if (game.isCurrentPlayerActive()) { 
+				if (game.bga.players.isCurrentPlayerActive()) { 
 
 					return new Promise(async (resolve) => {
 
@@ -4239,7 +4239,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 							const token_id = Object.keys(tokens).find(key => tokens[key] === type_arg);
 							const token = game.gamedatas.summit_beta_tokens[type_arg];
-							const token_ele = dojo.place(game.format_block('jstpl_summit_beta', {
+							const token_ele = dojo.place(game.bga.gameui.format_block('jstpl_summit_beta', {
 								TOKEN_ID : token_id,
 								sbX : token.x_y[0],
 								sbY : token.x_y[1],
@@ -4584,7 +4584,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				let selected_pitch = dojo.query('.selected_pitch')[0].nextElementSibling;
 				let selected_hex = selected_pitch.id.slice(-2).replace(/^\D+/g, '');
 				for (const [player, pitch_list] of Object.entries(game.gamedatas.pitch_tracker)) {
-					if (player != game.player_id && pitch_list.includes(`${selected_hex}`)) {
+					if (player != game.bga.players.getCurrentPlayerId() && pitch_list.includes(`${selected_hex}`)) {
 						already_climbed++;
 					}
 				}
@@ -4668,7 +4668,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						const discard_top_asset = game.gamedatas.asset_cards[discard_top_type_arg];
 
 						discard_top.remove();
-						const flip_card = dojo.place(game.format_block('jstpl_flip_card', {
+						const flip_card = dojo.place(game.bga.gameui.format_block('jstpl_flip_card', {
 							card_id : discard_top_id,
 							extra_classes : '',
 							back_type : 'asset asset_back_for_flip',
@@ -4683,7 +4683,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 						for (let i=1; i<=7; i++) {
 
-							const card_back_block = game.format_block('jstpl_asset_card', {
+							const card_back_block = game.bga.gameui.format_block('jstpl_asset_card', {
 								CARD_ID : `temp_${i}`,
 								EXTRA_CLASSES : 'shuffle_back',
 								acX : 0,
@@ -4742,7 +4742,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 								await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
 								discard.innerHTML = '';
 								deck.style.zIndex = '1070';
-								const card_back = dojo.place(game.format_block('jstpl_asset_card', {
+								const card_back = dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
 									CARD_ID : `temp_back`,
 									EXTRA_CLASSES : '',
 									acX : 0,
@@ -4781,7 +4781,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						const discard_type_arg = game.gamedatas.token_identifier[discard_id];
 						const discard_info = game.gamedatas.summit_beta_tokens[discard_type_arg];
 						discard_top.remove();
-						const discard_flip = dojo.place(game.format_block('jstpl_flip_card', {
+						const discard_flip = dojo.place(game.bga.gameui.format_block('jstpl_flip_card', {
 							card_id : discard_id,
 							extra_classes : '',
 							back_type : 'summit_beta summit_back_for_flip',
@@ -4794,7 +4794,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						discard_flip.remove();
 
 						for (let i=1; i<=5; i++) {
-							let temp_back = dojo.place(game.format_block('jstpl_summit_beta', {
+							let temp_back = dojo.place(game.bga.gameui.format_block('jstpl_summit_beta', {
 								TOKEN_ID : `temp_${i}`,
 								sbX : 0,
 								sbY : 0,
@@ -4862,9 +4862,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 			updatePanelAfterDiscard: function(player_id, opponent, player_resources, opponent_resources, player_hand_count, opponent_hand_count, all_card_ids) {
 
-				if (player_id == game.player_id) { this.updatePlayerResources(player_id, player_resources); }
+				if (player_id == game.bga.players.getCurrentPlayerId()) { this.updatePlayerResources(player_id, player_resources); }
 				this.handCount(player_id, player_hand_count);
-				if (opponent == game.player_id) {
+				if (opponent == game.bga.players.getCurrentPlayerId()) {
 					this.updatePlayerResources(opponent, opponent_resources);
 					for (let id of all_card_ids) {
 						const type_arg = game.gamedatas.asset_identifier[id];
