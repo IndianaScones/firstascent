@@ -454,7 +454,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
         // Place Summit Beta Token pile and discard
 
-            let summmit_beta_coords;
+            let summit_beta_coords;
             if (this.player_count <= 3) { summit_beta_coords = [36.2, 1.88]; } // Desert board
             else { summit_beta_coords = [36.2, 2.27]; }                        // Forest board
             const summit_beta_pile = dojo.place(this.format_block('jstpl_summit_pile', {
@@ -1209,8 +1209,8 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 // portaledge
             if (gamedatas.current_state === 'selectPortaledge' || gamedatas.current_state === 'resting') {
-                portaledge.style.display = 'block';
-                portaledge.style.marginRight = 0;
+                $('portaledge').style.display = 'block';
+                $('portaledge').style.marginRight = 0;
 
                 for (let type of gamedatas.empty_portaledge) { $(`porta${type}`).style.visibility = 'hidden'; }
 
@@ -1222,13 +1222,13 @@ function (dojo, declare, aspect, BgaAutofit) {
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener(portaledge, closePopup);
+                this.utils.setupOutsideClickListener($('portaledge'), closePopup);
             }
 
                 // climbing
             let climbing_card_info = gamedatas.climbing_card_info;
             if (gamedatas.current_state === 'climbingCard' || gamedatas.current_state === 'addTokenToPitch') {
-                climbing_card = gamedatas.climbing_cards[climbing_card_info.type_arg];
+                const climbing_card = gamedatas.climbing_cards[climbing_card_info.type_arg];
                 $('climbing_slot').style.display = 'block';
                 const climbing_card_div = dojo.place(this.format_block('jstpl_climbing_card', {
                             CARD_ID : climbing_card_info.id,
@@ -1303,7 +1303,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                     gamedatas.risked_assets.selected_summit_betas.forEach(type_arg => {
                         const token_id = Object.keys(this.gamedatas.token_identifier).find(key => this.gamedatas.token_identifier[key] === type_arg);
-                        sb_token = $(`summit_beta_${token_id}`);
+                        const sb_token = $(`summit_beta_${token_id}`);
                         sb_token.classList.add('selected_token');
                         sb_token.parentElement.classList.add('selected_token_wrap');
                     });
@@ -1409,10 +1409,10 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 const crimper_display_1 = $('crimper_display_1');
                 const crimper_display_2 = $('crimper_display_2');
-                card_1_info = gamedatas.crimper_cards[0];
-                card_2_info = gamedatas.crimper_cards[1];
-                card_1 = gamedatas.climbing_cards[card_1_info.type_arg];
-                card_2 = gamedatas.climbing_cards[card_2_info.type_arg];
+                const card_1_info = gamedatas.crimper_cards[0];
+                const card_2_info = gamedatas.crimper_cards[1];
+                const card_1 = gamedatas.climbing_cards[card_1_info.type_arg];
+                const card_2 = gamedatas.climbing_cards[card_2_info.type_arg];
 
                 document.getElementById('crimper_display').style.display = 'block';
                 const card_1_div = dojo.place(this.format_block('jstpl_climbing_card', {
@@ -3405,7 +3405,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
             }
             if (this.already_climbed > 0 && unfulfilled_icons > 0) {
-                $titlebar_msg = dojo.string.substitute(_("As previously climbed, you must select ${already_climbed} Asset/s to ignore"), {
+                const $titlebar_msg = dojo.string.substitute(_("As previously climbed, you must select ${already_climbed} Asset/s to ignore"), {
                     already_climbed: this.already_climbed
                 });
                 this.utils.updateTitlebar($titlebar_msg);
@@ -4825,7 +4825,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             draw_counter.innerHTML = `${this.rest_resources}/${rest_num}`;
 
             if (this.rest_resources === rest_num) {
-                portaledge.querySelectorAll('.porta_plus').forEach(ele => {
+                $('portaledge').querySelectorAll('.porta_plus').forEach(ele => {
                     ele.style.display = 'none';
                 });
                 $('rest_water_plus_click').style.display = '';
@@ -4836,7 +4836,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 draw_counter.style.color = 'blue';
             }
             else if (this.rest_resources < rest_num) {
-                portaledge.querySelectorAll('.porta_plus').forEach(ele => {
+                $('portaledge').querySelectorAll('.porta_plus').forEach(ele => {
                     ele.style.display = '';
                 });
                 $('rest_water_plus_click').style.display = 'block';
@@ -6881,6 +6881,7 @@ function (dojo, declare, aspect, BgaAutofit) {
         },
 
         onSelectConversion: function(evt) {
+            const game = this;
             dojo.stopEvent(evt);
 
             this.utils.updateTitlebar(_('You must select Assets'));
@@ -6905,7 +6906,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     const selected = token_ele.querySelector('.selected_skill');
                     if (selected) {
                         const type = selected.id.slice(3);
-                        this.guidebook_temp_type = type;
+                        game.guidebook_temp_type = type;
                         token_ele.firstElementChild.click();
                     }
                 } else {
@@ -6918,8 +6919,8 @@ function (dojo, declare, aspect, BgaAutofit) {
                 const type_arg = gameui.gamedatas.token_identifier[id];
                 if (type_arg === '8') {
                     token_ele.firstElementChild.click();
-                    $(`sb_${this.guidebook_temp_type}`).click();
-                    delete this.guidebook_temp_type;
+                    $(`sb_${game.guidebook_temp_type}`).click();
+                    delete game.guidebook_temp_type;
                 } else {
                     token_ele.firstElementChild.click();
                 }
@@ -7455,6 +7456,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 const character = this.gamedatas.characters[character_num];
                 const character_name = character.name;
                 const ab_pos = character['ab_x_y'];
+                let asset_board;
                 if (character_name === 'free_soloist') {
                     asset_board = dojo.place(this.format_block('jstpl_fs_asset_board', {
                         player : player_id,
@@ -7926,7 +7928,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                 const last_slot = last_asset_ele.parentElement;
                                 const discard_pile = $('asset_discard');
                                 discard_pile.append(last_asset_ele);
-                                last_replacement = spread_assets_arr[spread_assets_arr.length-1];
+                                const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
                                 const last_type_arg = this.gamedatas.asset_identifier[last_replacement.id];
                                 const last_asset = this.gamedatas.asset_cards[last_type_arg];
                                 dojo.place(this.format_block('jstpl_asset_card', {
@@ -8125,7 +8127,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                 const card = $(`asset_card_${id}`);
                                 const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
 
-                                args = [card, hand_slot];
+                                const args = [card, hand_slot];
                                 this.utils.assetDisplayToHandCalc(card, hand_slot);
                                 asset_display_to_hand.push(this.utils.animationPromise.bind(null, card, 'asset_display_to_hand', 'anim', this.utils.moveToNewParent(), false, true, ...args));
                             }
@@ -8291,7 +8293,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                                 const last_slot = last_asset_ele.parentElement;
                                 const discard_pile = $('asset_discard');
                                 discard_pile.append(last_asset_ele);
-                                last_replacement = spread_assets_arr[spread_assets_arr.length-1];
+                                const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
                                 const last_type_arg = this.gamedatas.asset_identifier[last_replacement.id];
                                 const last_asset = this.gamedatas.asset_cards[last_type_arg];
                                 dojo.place(this.format_block('jstpl_asset_card', {
@@ -11912,7 +11914,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 player_name_span.innerHTML = player_name;
                 player_name_span.style.color = player_color;
                 $('pagemaintitletext').parentElement.insertBefore(player_name_span, $('pagemaintitletext').nextElementSibling);
-                player_name_span_copy = player_name_span.cloneNode(true);
+                const player_name_span_copy = player_name_span.cloneNode(true);
                 player_name_span_copy.id = `${player.name}_span_copy`;
                 $('gameaction_status_wrap').firstElementChild.append(player_name_span_copy);
                 this.utils.resizeHand();
@@ -12144,7 +12146,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                             // unflipped
                         for (let asset_id of discarded_assets[player_id]['unflipped'][type]) {
 
-                            asset_ele = $(`asset_card_${asset_id}`);
+                            const asset_ele = $(`asset_card_${asset_id}`);
                             const slot_num = asset_ele.parentElement.id.slice(-1);
                             if (player_id == this.player_id) { this.gamedatas.resource_tracker['asset_board']['skills'][type]--; }
 
@@ -12160,7 +12162,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 await (async () => {
                     return new Promise(async (resolve) => {
                         let i = 1;
-                        for (asset_id of discard_ids) {
+                        for (const asset_id of discard_ids) {
 
                             const asset_ele = $(`asset_card_${asset_id}`);
                             const num_ele = asset_ele.parentElement.nextElementSibling;
@@ -12337,7 +12339,7 @@ function (dojo, declare, aspect, BgaAutofit) {
             const ids_to_flip = notif.args.ids_to_flip;
             let flip_anims = [];
             let slots = [];
-            for (id of ids_to_flip) {
+            for (const id of ids_to_flip) {
                 const unflipped_ele = $(`asset_card_${id}`);
                 const slot = unflipped_ele.parentElement;
                 slots.push(slot);
@@ -12372,7 +12374,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                         Promise.all(flip_anims.map((func) => { return func(); }))
                         .then(() => {
-                            for (slot of slots) {
+                            for (const slot of slots) {
                                 slot.firstElementChild.remove();
                                 const id = ids_to_flip.shift();
                                 dojo.place(this.format_block('jstpl_asset_card', {
@@ -12387,7 +12389,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     
                     } else { // shouldn't animate
 
-                        for (slot of slots) {
+                        for (const slot of slots) {
                             dojo.place(this.format_block('jstpl_asset_card', {
                                 CARD_ID : ids_to_flip.shift(),
                                 EXTRA_CLASSES : 'played_asset flipped',
@@ -12425,7 +12427,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                     const board = notif.args.board;
                     const tile_coords = notif.args.tile_coords;
                     let flip_anims = [];
-                    new_pitches = [];
+                    const new_pitches = [];
                     const min_hex = this.board === 'desert' ? 22 : 28;
                     for (const [location, type_arg] of Object.entries(board)) {
 
@@ -12911,9 +12913,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.queryOrWarn('#bomber_anchor_counter', 'notif_bomberAnchorCleanup')?.remove();
                 for (const ele of this.bomber_anchor_selection_handlers) { ele.onclick = null; }
                 this.bomber_anchor_selection_handlers = [];
-                portaledge.querySelectorAll('.porta_plus').forEach(ele => { ele.remove(); });
-                portaledge.querySelectorAll('.porta_minus').forEach(ele => { ele.remove(); });
-                portaledge.querySelectorAll('.draw_num').forEach(ele => { ele.remove(); });
+                $('portaledge').querySelectorAll('.porta_plus').forEach(ele => { ele.remove(); });
+                $('portaledge').querySelectorAll('.porta_minus').forEach(ele => { ele.remove(); });
+                $('portaledge').querySelectorAll('.draw_num').forEach(ele => { ele.remove(); });
                 document.querySelectorAll('.draw').forEach(ele => {
                     ele.classList.remove(ele.classList[ele.classList.length-1], 'draw');
                 });
@@ -13052,7 +13054,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 player_name_span.innerHTML = player_name;
                 player_name_span.style.color = `#${player_color}`;
                 $('pagemaintitletext').parentElement.insertBefore(player_name_span, $('pagemaintitletext').nextElementSibling);
-                player_name_span_copy = player_name_span.cloneNode(true);
+                const player_name_span_copy = player_name_span.cloneNode(true);
                 player_name_span_copy.id = `${player_name}_span_copy`;
                 $('gameaction_status_wrap').firstElementChild.append(player_name_span_copy);
 
@@ -13204,12 +13206,12 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.cleanClimbingDiscardPile();
 
                 // move chosen card to climbing_slot
-                start_pos = chosen_ele.getBoundingClientRect();
+                const start_pos = chosen_ele.getBoundingClientRect();
                 climbing_slot.append(chosen_ele);
-                end_pos = chosen_ele.getBoundingClientRect();
-                x_diff = Math.abs(end_pos.left - start_pos.left);
+                const end_pos = chosen_ele.getBoundingClientRect();
+                let x_diff = Math.abs(end_pos.left - start_pos.left);
                 if (chosen_direction === 'left') { x_diff = -x_diff; }
-                y_diff = -(end_pos.top - start_pos.top);
+                const y_diff = -(end_pos.top - start_pos.top);
 
                 dojo.setStyle(chosen_ele.id, {
                     'top' : `${y_diff}px`,
@@ -13243,7 +13245,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
 
                 crimper_display.style.display = '';
-                while (summit_discard.childElementCount > 1) { summit_discard.firstElementChild.remove(); }
+                while ($('summit_discard').childElementCount > 1) { $('summit_discard').firstElementChild.remove(); }
 
                 if (!['2', '6', '36', '41', '50', '54', '63'].includes(chosen_type_arg)) { this.utils.checkClimbingChoices(); }
 
@@ -13324,13 +13326,13 @@ function (dojo, declare, aspect, BgaAutofit) {
             if (climbing_slot.firstElementChild) {
                 const climbing_div = climbing_slot.firstElementChild;
                 const origin = climbing_div.parentElement;
-                climbing_discard_90.append(climbing_div);
+                $('climbing_discard_90').append(climbing_div);
                 const size = climbing_div.getBoundingClientRect();
                 origin.append(climbing_div);
                 climbing_div.style.setProperty('--dw', size.width + 'px');
                 climbing_div.style.setProperty('--dh', size.height + 'px');
 
-                const discard_args = [climbing_div, climbing_discard_90, 3];
+                const discard_args = [climbing_div, $('climbing_discard_90'), 3];
                 await this.utils.animationPromise(climbing_div, 'climbing_card_slot_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...discard_args);
 
             } else if (climbing_discard_straightened.firstElementChild) {

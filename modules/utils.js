@@ -1068,7 +1068,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	            let skill_tokens = '';
 
 	            if (tokens) {
-	            	for (token of tokens) {
+	            	for (const token of tokens) {
 	            		let clone = token.cloneNode(true);
 	            		clone.classList.add('pitch_token_wrapper_tt');
 						if (rope_order) { clone.classList.add('with_rope_order'); }
@@ -1867,7 +1867,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 						this.removeOutsideClickListener();
 					};
-					this.setupOutsideClickListener([scorecard, scorecard_toggle], closePopup);
+					this.setupOutsideClickListener([$('scorecard'), $('scorecard_toggle')], closePopup);
 				}
 			},
 
@@ -1906,7 +1906,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 						this.removeOutsideClickListener();
 					};
-					this.setupOutsideClickListener([scorecard, opponent_objectives_toggle], closePopup);
+					this.setupOutsideClickListener([$('scorecard'), $('opponent_objectives_toggle')], closePopup);
 				}
 			},
 
@@ -2237,7 +2237,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					if (['1', '2', '5', '6', '7', '8', '9', '10', '11', '13', '14', '15', '16'].includes(type_arg)) {
 
 						if (Object.values(info['players_met']).length > 0) { info['players_met'] = Object.values(info['players_met']); }
-						players_met = info['players_met'].map(Number);
+						const players_met = info['players_met'].map(Number);
 
 						for (const player_id in gameui.gamedatas.players) {
 							const player = gameui.gamedatas.players[player_id];
@@ -3308,7 +3308,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		                    			// Animating Card
 
 		                    			const flip_card = dojo.place(flip_arr[0], flip_arr[1]);
-		                    			args = [flip_card, display_slot];
+		                    			const args = [flip_card, display_slot];
 		                    			this.animationPromise(flip_card.firstElementChild, 'flip_transform', 'anim', null, false, true);
 		                    			const card_anim = this.animationPromise(flip_card, 'asset_portaledge_to_display', 'anim', this.moveToNewParent(), false, true, ...args);
 
@@ -3344,7 +3344,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		                    for (const [card, display_slot, hand_slot, flip_arr] of cards) {
 
 		                    	const card_ele = dojo.place(card, display_slot);
-	                			args = [card_ele, hand_slot];
+	                			const args = [card_ele, hand_slot];
 								this.assetDisplayToHandCalc(card_ele, hand_slot);
 	                			asset_display_to_hand.push(this.animationPromise.bind(null, card_ele, 'asset_display_to_hand', 'anim', this.moveToNewParent(), false, true, ...args));
 		                    }
@@ -3502,9 +3502,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 	                	} else {
 
-		                    await this.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-	                		portaledge.style.marginRight = '';
-		                	portaledge.style.display = '';
+		                    await this.animationPromise($('portaledge'), 'portaledge_close', 'anim', null, false, true);
+	                		$('portaledge').style.marginRight = '';
+		                	$('portaledge').style.display = '';
 	                		resolve();
 	                	}
 
@@ -3513,11 +3513,11 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						this.updateDiscardTopCard();
 	                	if (climbing_card_info && climbing_card_info.portaledge_all
 	                	&& climbing_card_info.finished_portaledge.length+1 == Object.keys(gameui.gamedatas.players).length) {
-	                		portaledge.style.marginRight = '';
-			                portaledge.style.display = '';
+	                		$('portaledge').style.marginRight = '';
+			                $('portaledge').style.display = '';
 	                	} else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-	                		portaledge.style.marginRight = '';
-			                portaledge.style.display = '';
+	                		$('portaledge').style.marginRight = '';
+			                $('portaledge').style.display = '';
 	                	}
 	                	this.handCount(player_id, hand_count);
 
@@ -3571,7 +3571,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
     					const card_back = dojo.place(card_back_block, $('asset_deck'));
     					card_back.style.visibility = 'visible';
     					card_back.style.position = 'absolute';
-    					args = [card_back, deck_ele, 2];
+    					const args = [card_back, deck_ele, 2];
     					this.animationPromise(card_back, 'asset_to_portaledge', 'anim', this.moveToNewParent(), false, true, ...args);
     					await (async function() { return new Promise(resolve => setTimeout(resolve, 100)) })();
 
@@ -4607,7 +4607,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                 }
                 if ($('risk_it_button')) {
 
-                    resources_copy = JSON.parse(JSON.stringify(selected_resources));
+                    const resources_copy = JSON.parse(JSON.stringify(selected_resources));
                     let fulfilled = true;
                     let minus_1 = false;
                     for (const [type, val] of Object.entries(pitch_requirements)) {
