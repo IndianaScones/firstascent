@@ -69,6 +69,7 @@ Moved from `MIGRATION_PLAN.md` §9.5 (decision D3, 2026-10-21). They come from t
   - `bga.players.isCurrentPlayerSpectator()` equals `isSpectator`, and `bga.players.isCurrentPlayerActive()` equals `isCurrentPlayerActive()`.
   - `bga.gameui` is the game object itself (`gameui`), so `bga.gameui.format_block` and `bga.gameui.addTooltipHtml` are the same functions.
   - `bga.playerPanels.getScoreCounter(id)` returns the `scoreCtrl[id]` object for a text id and for a number id.
+- **BGA's bottom bar makes the game area shorter** (front-end release 261207-1539, 2026-12-07; Jonathan's observation in P3.4's playtest). The game runs in a frame (the Console's context dropdown), and `vh`, `vmin` and `vmax` inside it follow that frame's size. So any layout that sizes one thing in `vmin` against another in `px`, or a box in `vmax` × `vmin`, changes shape when the bar shrinks the frame. Two were seen in P3.4's playtest, the Bail dialog's icons and the Rerack discard box (`TODO.md`); the bar as their cause is suspected, not shown.
 
 ## Replays
 Seen in the replay fix (F13; `progress.md`, 2026-11-09). "Seen on production" means on the BGA Production site; [S] means on Studio.

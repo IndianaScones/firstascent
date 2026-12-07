@@ -884,26 +884,30 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 **P3.1–P3.3 status:** done (2026-12-06): commits `85c91ea`, `f155809` and `c466500` (three `struct:` commits: the implicit globals declared, `utils.js` freed from `gameui`, the first framework calls through `this.bga`); details in `progress.md`.
 
 **P3.4 Framework calls through `this.bga`, part 2** (M)
-- **Scope:**
+- **Scope** (as decided in P3.4: every call goes through `bga.gameui`, the game object in the legacy file, so each site calls the same function; the API switches move to P5.1; `DECISIONS.md`, "P3.4: calls through `this.bga.gameui`; API switches to P5.1; handlers as callbacks"). Counts at `8f752b5`, `firstascent.js` + `modules/utils.js`:
 
-  | Legacy call | Current call |
-  |---|---|
-  | `addActionButton` (80) | `this.bga.gameui.addActionButton` (deprecated but documented [Game.js doc:1805]; converted to `statusBar` in P5.1) |
-  | `removeActionButtons` (18) | `this.bga.statusBar.removeActionButtons()` [:2050] |
-  | `confirmationDialog` (4) | `this.bga.dialogs.confirmation(…).then(…)` [:1446–1463] |
-  | `showMessage` | `this.bga.dialogs.showMessage` [:1379] |
-  | `updatePageTitle` | `this.bga.gameui.updatePageTitle` [:1940] |
-  | `this.notifqueue` (153) | `this.bga.gameui.notifqueue` [:1179] |
-  | `restoreServerGameState` (8 sites) | one `restoreActionBar()` helper, so P5.1 can replace the mechanism |
+  | Legacy call | Call after P3.4 | API switch, in P5.1 |
+  |---|---|---|
+  | `addActionButton` (80 + 4) | `this.bga.gameui.addActionButton` (deprecated but documented [Game.js doc:1805]) | `this.bga.statusBar.addActionButton` [:1949] |
+  | `removeActionButtons` (18 + 2) | `this.bga.gameui.removeActionButtons` | `this.bga.statusBar.removeActionButtons()` [:2050] |
+  | `confirmationDialog` (4) | `this.bga.gameui.confirmationDialog`, with its two callbacks | `this.bga.dialogs.confirmation(…).then(…)` [:1446–1463] |
+  | `showMessage` (1) | `this.bga.gameui.showMessage` | `this.bga.dialogs.showMessage` [:1379] |
+  | `updatePageTitle` (1) | `this.bga.gameui.updatePageTitle` [:1940] | `this.bga.statusBar.setTitle` [:1927] |
+  | `this.notifqueue` (152) | `this.bga.gameui.notifqueue` [:1179] | — |
+  | `restoreServerGameState` (8 sites) | `this.restoreActionBar()`, a new method next to `onUndoSummitBeta` whose body is `this.bga.gameui.restoreServerGameState();` | P5.1 replaces the mechanism in that one place |
 
-  The helper is needed because `restoreServerGameState` is documented for client states only [:188–190], and its use outside them is unverified (FREEZE Background 5).
+  - The helper is needed because `restoreServerGameState` is documented for client states only [:188–190], and its use outside them is unverified (FREEZE Background 5). The `removeActionButtons()` calls next to the 8 sites stay where they are.
+  - `utils.js` makes the same calls through the closure: `game.X(` → `game.bga.gameui.X(`.
+  - The 69 `addActionButton` calls that name their handler by a method-name string (66 + 3) pass a callback: `'onX'` → `(evt) => this.onX(evt)`, `(evt) => game.onX(evt)` in `utils.js`. After P3.5, `bga.gameui` is not our `Game`, so a name would no longer resolve **[inferred]**. The 15 handlers that were already functions (14 + 1) are unchanged.
 - **Files:** `firstascent.js`, `modules/utils.js`.
-- **Done when:** each legacy pattern in the table has zero remaining uses outside the helper.
+- **Done when:** each legacy pattern in the table has zero remaining uses in code outside the helper, and no `addActionButton` call names its handler by a string.
 - **Playtest:** S-smoke, plus:
   - each no-transition flow: trade, Rerack, Energy Drink, Simul Climb, Bomber Anchor;
   - Undo Token;
   - the confirmation dialogs.
 - **Studio after:** playable.
+
+**P3.4 status:** done (2026-12-07): commits `64c6310` and `e7c6719` (two `struct:` commits: the framework calls through `bga.gameui` with the `restoreActionBar()` helper, and the action-button handlers as callbacks); details in `progress.md`.
 
 **P3.5 The switch** (L review, syntax-only)
 - **Scope:**
@@ -1031,7 +1035,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 
 | Slice | (a) Server | (b) Payloads | (c) Client | (d) Fixes | Playtest focus |
 |---|---|---|---|---|---|
-| **P5.1** Status bar and popups (cross-cutting) | The re-entry check (§4.1.1, U18), before any slice relies on re-entry | — | `StatusBar` (titles with an owner, `statusBar` buttons, counters and messages, `restore()`); `OutsideClick` (one manager per popup instead of the single slot set from 22 sites, `utils.js:setupOutsideClickListener ~1759`); UX-6 (decided: a popup closes only on a click inside the game's area; the replay half is in `4e82116`, the live half isn't scheduled: P8, or here if Jonathan chooses); JS state-class scaffolding (checks U14); the `.msg` observer (`js ~1751`) goes. The review's Action Bar point (round information) is UX-2 in the register, implemented in P8 | T6 (title-bar colors in dark mode) | Every state's title and buttons; no-transition flows; every popup still closes on an outside click as before (UX-6's live half aside); the re-entry check |
+| **P5.1** Status bar and popups (cross-cutting) | The re-entry check (§4.1.1, U18), before any slice relies on re-entry | — | `StatusBar` (titles with an owner, `statusBar` buttons, counters and messages, `restore()`); the API switches P3.4 left (`DECISIONS.md`, "P3.4: calls through `this.bga.gameui`; …"): `addActionButton` → `statusBar.addActionButton`, `updatePageTitle` → `statusBar.setTitle`, `removeActionButtons` → `statusBar.removeActionButtons()` (documented as removing all buttons, while the game also puts counters, requirement icons, messages and checkboxes in `#generalactions`), `confirmationDialog` → `dialogs.confirmation(…).then(…)` (the Bail and Permanent Assets dialogs add their own content to `.standard_popin > .clear` once it opens), `showMessage` → `dialogs.showMessage`, and the mechanism inside `restoreActionBar()`; `OutsideClick` (one manager per popup instead of the single slot set from 22 sites, `utils.js:setupOutsideClickListener ~1759`); UX-6 (decided: a popup closes only on a click inside the game's area; the replay half is in `4e82116`, the live half isn't scheduled: P8, or here if Jonathan chooses); JS state-class scaffolding (checks U14); the `.msg` observer (`js ~1751`) goes. The review's Action Bar point (round information) is UX-2 in the register, implemented in P8 | T6 (title-bar colors in dark mode) | Every state's title and buttons; no-transition flows; every popup still closes on an outside click as before (UX-6's live half aside); the re-entry check |
 | **P5.2** Setup, characters, player panels | `Setup` service (setup body, `initSharedObjectives`); `Players` model; rules p.4–5; Q-R6 (setup path) | `getAllDatas` builder without side effects (B1); `player_order` computed (`php:stNextRound ~6506`) | `Characters`, `PlayerPanels`; JS `CharacterSelection` | T29, Q-R6 (the Spread card goes to the discard pile at setup) | 2–5 players, both boards; spectator; zombie during selection; F5 |
 | **P5.3** Drawing (hand, Spread, deck) | `Drawing` service (`confirmAssets ~1007`, Spread refill, 4 of a kind), `Cards` model, `nextDraw`/`nextRound` logic (`php:stNextDraw ~5604`); rules p.5, p.11; Q-R2 (fixed in P0.2; regression check); Q-R6 (during-play path) | `confirmOpponentAssets` + `confirmYourAssets` → one `notify->all` with `_private`; post-state: hand, counts, Spread, discard top | `Hand`, `Spread`/deck; JS `DrawAssets` | T5 if still open; Q-R6 check: the replaced Spread card lands on top of the discard pile unless a card was discarded more recently | Rack Up with 2–5 players; Rerack after a failed climb (draws 1), a rest and a bail; Simul Climb; deck reshuffle |
 | **P5.4** Portaledge (rest, trade, card draws, refills) | `Portaledge` service (`confirmPortaledge ~4008`, `drawFromPortaledge utils.php ~590`, `confirmTrade ~2029`, `rest ~2105`, `stPortaledgeAll ~5803`, `argResting ~5481`, `argSelectPortaledge ~5359`); rules p.7, 8, 11; Q-R5 (check whether the code reshuffles the Asset deck after the top-up; if it doesn't, it matters digitally only if a player can know the deck order) | `confirmPortaledge*`, `automaticPortaledge*`, `confirmTrade*` → `_private`; post-state: Portaledge counts and empty flags, Water/Psych, hand | `Portaledge` (popup, +/−, rest Water/Psych, refill and reshuffle animations, re-show before animating); JS `Resting`, `SelectPortaledge` | T19, T20, T21, T6 (resting numbers in dark mode) | F1, F2, F8: the Portaledge reappears and animates, no freeze, no warning; card 49; a refill from an empty stack |
@@ -1693,8 +1697,8 @@ The migration keeps the current appearance and behavior by default. **Decided (D
 | `playerScore`/`playerScoreAux` [PlayerCounter and TableCounter doc:20] | 8 raw score SQL updates | S | None with a `null` message | Adopt (P1.4) |
 | Deck through `deckFactory` [`_ide_helper.php ~2274`] | `getNew('module.common.deck')` | S | None | Adopt (P1.5) |
 | `_private` notifications [Game.php doc:1144] | 15 public/private pairs and their client ignore predicates | M | None visible | Adopt (P5 slices) |
-| `statusBar` [Game.js doc:1923–2052] | `addActionButton` (80 sites), title writes | M | None intended. Colors map 1:1; `autoclick`, `confirm` and `tooltip` options become available | Adopt as the API (P5.1) |
-| `dialogs` [Game.js doc:1432] | `confirmationDialog` (4 sites) | S | None | Adopt (P3.4) |
+| `statusBar` [Game.js doc:1923–2052] | `addActionButton` (80 sites), title writes, `removeActionButtons` (18 sites) | M | None intended. Colors map 1:1; `autoclick`, `confirm` and `tooltip` options become available. `removeActionButtons()` is documented as removing all buttons [:2050], while the game also puts counters, requirement icons, messages and checkboxes in `#generalactions` | Adopt as the API (P5.1) |
+| `dialogs` [Game.js doc:1432] | `confirmationDialog` (4 sites) | S | The Bail and Permanent Assets dialogs add their own content to `.standard_popin > .clear` once it opens; the promise dialog may not build it in the same way or at the same time | Adopt (P5.1; moved from P3.4, `DECISIONS.md`, "P3.4: calls through `this.bga.gameui`; …") |
 | ItemManager [ItemManager doc] | the Deck plus 30 raw SQL queries | L | Schema change (an `order` column); typed values (ints where today's strings are) risk subtle comparison bugs [ItemManager doc:567] | Adopt in P8, before resubmission because of the schema change (D8) |
 | PlayerCounter/TableCounter + `ebg.counter` [PlayerCounter and TableCounter doc; Counter doc] | panel numbers (Water/Psych, ropes, hand count, skills, techniques), round and phase | M | Counters animate changes (100 ms default); extra `setPlayerCounter` notifications | Adopt during the migration, in the P5 slices that own each counter (D8); fits §4.1 |
 | BgaAnimations [BgaAnimations doc] | `moveToNewParent` and the 96 CSS keyframe animations | L | Different motion curves and timings; different z-index handling | Adopt in P8, per component (D8) |

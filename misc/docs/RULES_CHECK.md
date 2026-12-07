@@ -292,3 +292,14 @@ Added in P2.6–P2.7 (2026-12-05), from the rules check of states 40 (`matchingT
 - **My view:** accept, as R-27 to R-29.
 - **Answer (Jonathan, 2026-12-05):** "Accepted with your caveats." The skipped scoring stays. The missing objective log line stays in `TODO.md` with the note below, assigned to P8.
 - **Jonathan's note (2026-12-05):** "No log line for Z's objectives. There probably should be, but it is a very low priority." (Z was the leaver in that game.)
+
+## Characters: Rope Gun's Water
+
+Added in P3.4 (2026-12-06), noticed while choosing the playtest's characters (Rope Gun, against `RULES.md` p. 15). Code locations are lines at `8f752b5`.
+
+### R-31 Rope Gun's ability: "may" in the code's text, "must" in the rules
+- **Rules:** p. 15, Rope Gun: "You must use 1 less `[Water]` on each Pitch you climb." with "No effect if the Pitch does not require Water."
+- **Code:** the ability text players see says "may": `material.inc.php:4814`, "You may use 1 less Water on each Pitch you climb." The behaviour follows "must" **[inferred]**: `modules/utils.js` `checkRequirements` (`:4370`) takes 1 off the Pitch's Water whenever the Pitch needs Water and the player is Rope Gun, and offers no choice. The climb sends the requirements the client computed (`actConfirmRequirements` and `actRiskIt`, `Game.php:1173`, `:1186`; Water read at `:1212`), so the server charges the reduced Water. Not seen on Studio.
+- **Outcome:** discrepancy (the ability text only; the behaviour matches the rules **[inferred]**).
+- **Status:** OPEN.
+- **My view:** align the text with the rules ("You must use 1 less Water…"), keeping the behaviour. The ruling is Jonathan's (P5 or later).

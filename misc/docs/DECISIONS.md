@@ -99,6 +99,21 @@ Jonathan's decisions 1–5 of P3.1–P3.3's prompt (`misc/prompts/p3-1-p3-3.md`)
 - **Shown in the playtest** (table 1011585 and the replay of 1014935): the legacy and current values agree in a player's tab, a spectator's tab and a replay (`BGA_PITFALLS.md`, "Client").
 
 
+## P3.4: calls through `this.bga.gameui`; API switches to P5.1; handlers as callbacks (2026-12-06)
+
+Jonathan's decisions 1–3 of P3.4's prompt (`misc/prompts/p3-4.md`), recorded 2026-12-07. They depart from the plan's P3.4 table on purpose.
+
+- **Every call goes through `bga.gameui` in P3.4:** `this.X(` → `this.bga.gameui.X(` for `addActionButton`, `removeActionButtons`, `confirmationDialog`, `showMessage` and `updatePageTitle`, and `this.notifqueue` → `this.bga.gameui.notifqueue`; in `utils.js`, `game.X(` → `game.bga.gameui.X(`. Arguments are unchanged; `confirmationDialog` keeps its two callbacks.
+  - **Why:** `bga.gameui` is the game object in the legacy file (P3.3's probe), so each site calls the same function on the same object. The plan's other targets are different functions with unknown differences: `statusBar.removeActionButtons()` is documented as removing "all buttons", while the game also puts counters, requirement icons, messages and checkboxes in `#generalactions`; and two confirmations (Bail, Permanent Assets) add their own content to `.standard_popin > .clear` right after the dialog opens, which the promise dialog may not build in the same way or at the same time.
+  - **The API switches move to P5.1:** `removeActionButtons` → `statusBar.removeActionButtons()`, `confirmationDialog` → `dialogs.confirmation(…).then(…)`, `showMessage` → `dialogs.showMessage`, with `addActionButton` → `statusBar.addActionButton` and `updatePageTitle` → `statusBar.setTitle` (`MIGRATION_PLAN.md`, P5.1 and the adoption table).
+- **One `restoreActionBar()` method** wraps `this.bga.gameui.restoreServerGameState()`, next to `onUndoSummitBeta`; the 8 sites call it, and the `removeActionButtons()` calls beside them stay.
+  - **Why:** a pure wrapper lets P5.1 replace the mechanism in one place. Not `bga.states.restoreServerGameState()`: the doc doesn't list `states` among the sub-components a legacy file gets, and it is documented for client states only, while the game uses it outside them (unverified, FREEZE Background 5).
+- **The 69 method-name handlers become callbacks** (a gap in the plan): `'onX'` → `(evt) => this.onX(evt)`, and `(evt) => game.onX(evt)` in `utils.js`.
+  - **Why:** `addActionButton` resolves a name on the object it is called on, and after P3.5 `bga.gameui` is not our `Game` **[inferred]**, so a name would do nothing or throw. Converting now keeps P3.5 syntax-only and is playtested in the legacy file. It is equivalent there **[inferred]**: the legacy call connects the click through `dojo.connect` with the game as scope, resolving the name on the game when clicked and passing the event, as the callback does.
+  - **The parameter stays `evt`** (Jonathan, 2026-12-06): it adds 30 ESLint `no-shadow` hits in 13 methods whose own parameter is `evt`. Each callback passes on its own click's event, as the string handler did, so no rename.
+- **Shown in the playtest** (table 1016946): the buttons, the confirmations, the restores after Undo Token, Undo Trade and Undo Pitch, and the no-transition flows behave as before.
+
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).
