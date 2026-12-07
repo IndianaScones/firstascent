@@ -3097,7 +3097,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 				if (!game.choices_info['a']['requirements_met'] && !game.choices_info['b']['requirements_met'] && !jesus_piece) {
 					
-					game.bga.gameui.addActionButton('pass_button', _('Pass'), 'onPassClimbingCard', null, false, 'white');
+					game.bga.gameui.addActionButton('pass_button', _('Pass'), (evt) => game.onPassClimbingCard(evt), null, false, 'white');
 					$('generalactions').lastElementChild.insertAdjacentHTML('afterend',
 						`<span id="pass_message" class="msg">${_('You cannot choose<br>either option')}</span>`
 					);
@@ -4316,7 +4316,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				if (button.id === 'confirm_requirements_button' && requirements_met === 1) {
 
 					$('confirm_requirements_button').remove();
-					game.bga.gameui.addActionButton('risk_it_button', _('Risk it'), 'onConfirmRequirements', null, false, 'white');
+					game.bga.gameui.addActionButton('risk_it_button', _('Risk it'), (evt) => game.onConfirmRequirements(evt), null, false, 'white');
 					button = $('risk_it_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
@@ -4329,7 +4329,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 					$('risk_it_button').remove();
 					if ($('risk_it_message')) { $('risk_it_message').remove(); }
-					game.bga.gameui.addActionButton('confirm_requirements_button', _('Climb'), 'onConfirmRequirements', null, false, 'white');
+					game.bga.gameui.addActionButton('confirm_requirements_button', _('Climb'), (evt) => game.onConfirmRequirements(evt), null, false, 'white');
 					const button = $('confirm_requirements_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
