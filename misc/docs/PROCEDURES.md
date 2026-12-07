@@ -69,6 +69,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - "Until someone is asked to act" goes in the same sub-step as the action that starts it, not in a sub-sub-step under it.
 - "Afterwards" in a step means after the game has settled: the title bar of the following state, not during animations. If a list wants a title bar during animations, it says so explicitly.
 - Jonathan can't record title bars during animations in two tabs at once. Ask for one tab's title bars per action.
+- Watching animations (Jonathan, 2026-12-05): "I can only view changes/animations in one tab at a time. Save/Load state may be employed when it comes to viewing animations in different tabs. At the very least, I should be notified what to view in which tab, when and only when it is important." Studio's Save & restore state has 3 slots per table, and a restore refreshes only the page that restores, so the other tabs need F5.
 - Routine debug calls are reported only if they fail or give an unexpected result. A list asks for a debug call's result only when it has a specific reason.
 - Don't ask for title bars that flash by during automatic transitions. Ask only whether anything was out of the ordinary until someone is asked to act (P2.3's smoke, 2026-12-03).
 - When a step refers to "the Confirm" and a turn has more than one, name which one (for example, the climb's Confirm or the Climbing Card's Confirm).

@@ -203,7 +203,7 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
     - BGA's terser minification across several modules [Game.js doc:202–206].
     - **Check:** P3.5 uses one subfolder import; P7.3 runs Studio's "test minified version".
 - **The global `gameui`.**
-  - utils.js reads game fields and calls game methods through the global `gameui`, about 295 times: `gameui.gamedatas` ×142, `gameui.resources` ×32, `gameui.onSummitBetaRerack`, `gameui.onConfirmPitch`, …
+  - utils.js reads game fields and calls game methods through the global `gameui`, 334 times (333 in code and 1 in a comment, counted at `182bf69` in P3.1–P3.3): `gameui.gamedatas` ×141, `gameui.resources` ×32, `gameui.onSummitBetaRerack`, `gameui.onConfirmPitch`, … `firstascent.js` used it 50 times (`.bind(gameui)` ×33, `gameui.` ×17).
   - That works only because the legacy game object *is* gameui. After the switch, gameui will be the framework object, not our `Game` **[inferred]**. So P3.2 gives utils.js an explicit game reference first.
 - **Log formatting.**
   - js overrides `format_string_recursive` (`js:format_string_recursive ~1791`) and hooks `dojo.string.substitute` through `dojo/aspect` (`js:constructor ~31`).
@@ -836,8 +836,12 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 
 **P3.1 Strict-mode readiness** (S)
 - **Scope:**
-  - Declare the implicit globals (T32): `last_replacement`, `args`, `start_pos`, `end_pos`, `x_diff`, `y_diff`, `climbing_card`.
-  - Replace bare element globals (`portaledge`, `summit_discard`, `climbing_discard_90`; FREEZE "Other findings") with `$()` lookups.
+  - Declare the implicit globals (T32) with `let`/`const` at the scope of their first assignment. As found at `182bf69` (the undeclared-name scan of P3.1–P3.3):
+    - `firstascent.js`: `climbing_card`, `sb_token`, `card_1_info`, `card_2_info`, `card_1`, `card_2` and `summit_beta_coords` (declared misspelled as `summmit_beta_coords`) in `setup`; `$titlebar_msg` (`onConfirmPitch`); `asset_board` (`notif_confirmCharacter`); `last_replacement` (`notif_confirmOpponentAssets`, `notif_confirmYourAssets`); `args` (`notif_confirmYourAssets`); `asset_ele`, `asset_id` (`notif_grantPermanentAssets`); `id`, `slot` (`notif_flipPlayedAssets`); `new_pitches` (`notif_revealHeadwall`); `player_name_span_copy` (`notif_matchingTechniques`, `notif_useSpiderStick`); `start_pos`, `end_pos`, `x_diff`, `y_diff` (`notif_confirmCrimperClimbingCard`).
+    - `modules/utils.js`: `token` (`pitchTooltip`), `players_met` (`updateSharedObjectivesDisplay`), `args` (`portaledge`, `refillPortaledge`), `resources_copy` (`checkConfirmButton`).
+  - `initRedoSB` and `finishRedoSB`, plain-called functions in `onSelectConversion`, stored `guidebook_temp_type` on their own `this` (`window`, undefined in strict mode): they store it on a local holding the game, captured at the top of `onSelectConversion`.
+  - Three undeclared reads stay as they are (strict mode doesn't change a read; `TODO.md`): `type` (`onSelectResource`), `i++` (`notif_confirmStealFromAssetBoardOpponent`), `missing_requirements` (`utils.js` `updateRequirementsForSB`).
+  - Replace bare element globals with `$()` lookups: `portaledge` (also in `onRestWaterPsych`, `notif_bomberAnchorCleanup` and `utils.js` `portaledgeOpponent`), `summit_discard`, `climbing_discard_90` (FREEZE "Other findings"), and `scorecard`, `scorecard_toggle`, `opponent_objectives_toggle` (`utils.js` `toggleScorecard`, `toggleOpponentObjectives`).
   - ES modules always run in strict mode, which makes assigning to an undeclared variable throw.
 - **Files:** `firstascent.js`, `modules/utils.js`.
 - **Done when:** a scratch scan finds no implicit or bare element globals.
@@ -847,11 +851,12 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 
 **P3.2 Free utils.js from the global `gameui`** (L, mechanical)
 - **Scope:**
-  - `new bgagame.utils(this)` stores `this.game`.
-  - About 295 `gameui.` uses become `this.game.` (game fields and game methods) or `this.game.bga.…` (framework).
-  - In the legacy file `this.game` *is* gameui, so behavior doesn't change.
-- **Files:** `modules/utils.js`, `firstascent.js` (the constructor call).
-- **Done when:** utils.js has no reference to the global `gameui`.
+  - `new bgagame.utils(this)`; the constructor sets `game`, a variable declared in the `define` factory: a closure, not `this.game`, because 8 sites run with a `this` that isn't the utils object (`DECISIONS.md`, "P3.1–P3.3: how the client sweeps are done").
+  - `gameui` → `game` by whole word throughout `modules/utils.js` (334: 333 in code, 1 in a comment).
+  - `firstascent.js`'s 50 uses of `gameui`: the 48 directly in a method become `this`; the 2 in `initRedoSB` and `finishRedoSB` use the local captured in P3.1.
+  - In the legacy file `game` *is* gameui, so behavior doesn't change.
+- **Files:** `modules/utils.js`, `firstascent.js`.
+- **Done when:** neither file refers to the global `gameui` in code.
 - **Playtest:** S-smoke, a Summit Beta token from the hand, a Trifecta climb.
 - **Studio after:** playable.
 
@@ -860,19 +865,23 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 
   | Legacy call | Current call |
   |---|---|
-  | `this.player_id` (99 sites) | `this.bga.players.getCurrentPlayerId()` [Game.js doc:210] |
-  | `this.isCurrentPlayerActive()` (40) | `this.bga.players.isCurrentPlayerActive()` [:230] |
-  | `this.isSpectator` | `this.bga.players.isCurrentPlayerSpectator()` [:216] |
+  | `this.player_id` (97 sites) | `this.bga.players.getCurrentPlayerId()` [Game.js doc:210] |
+  | `this.isCurrentPlayerActive()` (39) | `this.bga.players.isCurrentPlayerActive()` [:230] |
+  | `this.isSpectator` (7) | `this.bga.players.isCurrentPlayerSpectator()` [:216] |
   | `this.format_block` (181) | `this.bga.gameui.format_block` [:452] |
   | `this.addTooltipHtml` (23) | `this.bga.gameui.addTooltipHtml` [:1284] |
   | `this.scoreCtrl[id]` (7) | `this.bga.playerPanels.getScoreCounter(id)` [:1767] |
 
-  `this.gamedatas` stays [:254].
+  `this.gamedatas` stays [:254]. Counts in `firstascent.js` at `182bf69`.
+  - `modules/utils.js` makes the same calls through the closure: `game.player_id` → `game.bga.players.getCurrentPlayerId()` and so on (51 sites).
+  - One exception stays, for parity: `utils.js`'s `this.player_id` in the Jumar check of `enableSummitBetaTokens` (`TODO.md`, P5.10).
 - **Files:** `firstascent.js`, `modules/utils.js`.
-- **Done when:** each legacy pattern in the table has zero remaining uses.
+- **Done when:** each legacy pattern in the table has zero remaining uses in code in either file, except the Jumar check.
 - **Playtest:** S-smoke as a spectator and as each player; tooltips; scores.
 - **Repros:** T29 (client side).
 - **Studio after:** playable.
+
+**P3.1–P3.3 status:** done (2026-12-06): commits `85c91ea`, `f155809` and `c466500` (three `struct:` commits: the implicit globals declared, `utils.js` freed from `gameui`, the first framework calls through `this.bga`); details in `progress.md`.
 
 **P3.4 Framework calls through `this.bga`, part 2** (M)
 - **Scope:**
@@ -1784,7 +1793,7 @@ The migration keeps the current appearance and behavior by default. **Decided (D
 | T13 | P5.6 | T29 | P1.5, P3.3, P5.2 |
 | T14 | P5.6 | T30 | P7.1 |
 | T15 | P5.8 | T31 | UX-5 in the register (§12); P8 if decided |
-| T16 | P5.6 | T32 | P3.1 |
+| T16 | P5.6 | T32 | P3.1 (done 2026-12-06, `85c91ea`) |
 | F1, F2 | P4.1, P5.4 | F8 | P4.1, P5.4, P5.10 |
 | F3 | P4.1, P5.10 | F9 | P4.4–P4.6, P5 (`_private`) |
 | F4 | P4.2, P5.9, P5.10 | F10 | P3.5, P5.13 |

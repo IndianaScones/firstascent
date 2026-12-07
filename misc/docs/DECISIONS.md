@@ -78,6 +78,27 @@ Jonathan's decision of 2026-12-03, at P2.4–P2.5 (decision 8 of its prompt).
 - **Related:** `RULES_CHECK.md` R-26.
 
 
+## P3.1–P3.3: how the client sweeps are done (2026-12-05)
+
+Jonathan's decisions 1–5 of P3.1–P3.3's prompt (`misc/prompts/p3-1-p3-3.md`), recorded 2026-12-06.
+
+- **Implicit globals (P3.1):** each name assigned without a declaration is declared with `let`/`const` (or `for (const x of …)`) at the scope of its first assignment; the misspelled `summmit_beta_coords` declaration is corrected.
+  - **Why:** every method that uses one writes it before reading it, and no method reads a value another method left, so a local declaration keeps behaviour. Strict mode (the ES module, P3.5) makes the assignment throw.
+  - Bare element globals become `$('…')` lookups. Strict mode doesn't need it; the plan asks for it.
+  - `initRedoSB` and `finishRedoSB`, called plainly, store `guidebook_temp_type` on a local holding the game, captured in `onSelectConversion`: their own `this` is `window` today and undefined in strict mode.
+  - Three undeclared *reads* (`type`, `i++`, `missing_requirements`) stay as they are: strict mode doesn't change a read (`TODO.md`).
+  - Stop rule: a name not on the list, or one shared between methods, is reported before it is declared.
+- **How `utils.js` reaches the game (P3.2): a closure variable, not `this.game`.** `let game;` in the `define` factory, set by the constructor (`new bgagame.utils(this)`), and `gameui` → `game` by whole word. It departs from the plan's wording.
+  - **Why:** 8 sites run with a `this` that isn't the utils object: plain callbacks in `displayRequirements` and `updateWaterPsych`, and methods called with a foreign `this` (`highlightRoute` as an event listener, `checkTitlebarSize` as a MutationObserver callback, `animationPromise` bound with `null` at 51 sites). `this.game` would break them.
+- **`firstascent.js`'s 50 uses of `gameui` (P3.2):** the 48 directly in a method become `this`, the 2 in `initRedoSB` and `finishRedoSB` the captured local. A callback's own `this` is never changed.
+  - **Why:** after the switch, `gameui` is the framework object, so `.bind(gameui)` would bind handlers to it **[inferred]**.
+- **Framework calls (P3.3), in both files:** the plan's table (`player_id`, `isCurrentPlayerActive()`, `isSpectator`, `format_block`, `addTooltipHtml`, `scoreCtrl[id]` → their `bga` calls), through `this` in `firstascent.js` and the closure's `game` in `utils.js`. `gamedatas` stays.
+  - **Why:** both files call the same legacy members, and both must be off them before P3.5.
+- **The Jumar check keeps `this.player_id`:** in `enableSummitBetaTokens`, `this` is the utils object, which has no `player_id`. The bug can't show **[inferred]**; it is filed for P5.10.
+  - **Why:** P3 is behaviour-neutral (parity, D10).
+- **Shown in the playtest** (table 1011585 and the replay of 1014935): the legacy and current values agree in a player's tab, a spectator's tab and a replay (`BGA_PITFALLS.md`, "Client").
+
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).
