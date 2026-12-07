@@ -12,28 +12,21 @@
  * FirstAscent user interface script
  */
 
-define([
-    "dojo","dojo/_base/declare",
-    "dojo/aspect",
-    getLibUrl('bga-autofit', '1.x'),
-    "ebg/core/gamegui",
-    "ebg/counter",
-    g_gamethemeurl + "modules/utils.js"
-],
-function (dojo, declare, aspect, BgaAutofit) {
-    return declare("bgagame.firstascent", ebg.core.gamegui, {
-        constructor: function(){
+import { Utils } from './Utils.js';
+import { installLogHooks } from './core/Log.js';
+const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
+
+export class Game {
+        constructor(bga) {
+            this.bga = bga;
             console.log('firstascent constructor');
               
             // Here, you can init the global variables of your user interface
             // Example:
             // this.myGlobalValue = 0;
-            let gameObject = this;            //Needed as the 'this' object in aspect.before will not refer to the game object in which the formatting function resides
-            aspect.before(dojo.string, "substitute", function(template, map, transform) {      //This allows you to modify the arguments of the dojo.string.substitute method before they're actually passed to it
-                return [template, map, transform, gameObject];
-            });
-            this.utils = new bgagame.utils(this);
-        },
+            installLogHooks(this);
+            this.utils = new Utils(this);
+        }
         
         /*
             setup:
@@ -48,8 +41,10 @@ function (dojo, declare, aspect, BgaAutofit) {
             "gamedatas" argument contains all datas retrieved by your "getAllDatas" PHP method.
         */
         
-        setup: function( gamedatas )
+        setup( gamedatas )
         {
+            console.log('[FA P3.5] setup: gamedatas preset', this.gamedatas === gamedatas, '| same as bga.gameui.gamedatas', this.bga.gameui.gamedatas === gamedatas);
+            this.gamedatas = gamedatas;
 
             console.log( "Starting game setup" );
 
@@ -1785,10 +1780,10 @@ function (dojo, declare, aspect, BgaAutofit) {
             BgaAutofit.init();
 
             console.log( "Ending game setup" );
-        },
+        }
 
         // Override for log injection
-        format_string_recursive: function (log, args) {
+        format_string_recursive(log, args) {
 
             if (log === null) {
                 console.error('format_string_recursive called with a null string with args:', args);
@@ -1829,7 +1824,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
             }
             return this.utils.logInject(formattedString);
-        },
+        }
        
 
         ///////////////////////////////////////////////////
@@ -1838,7 +1833,7 @@ function (dojo, declare, aspect, BgaAutofit) {
         // onEnteringState: this method is called each time we are entering into a new game state.
         //                  You can use this method to perform some user interface changes at this moment.
         //
-        onEnteringState: function( stateName, args )
+        onEnteringState( stateName, args )
         {
             console.log( 'Entering state: '+stateName );
 
@@ -2413,12 +2408,12 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
             }
 
-        },
+        }
 
         // onLeavingState: this method is called each time we are leaving a game state.
         //                 You can use this method to perform some user interface changes at this moment.
         //
-        onLeavingState: function( stateName )
+        onLeavingState( stateName )
         {
             console.log( 'Leaving state: '+stateName );
 
@@ -2564,12 +2559,12 @@ function (dojo, declare, aspect, BgaAutofit) {
                     this.gamedatas.riskSummitBetaFace = null;
                     break;
             }
-        },
+        }
 
         // onUpdateActionButtons: in this method you can manage "action buttons" that are displayed in the
         //                        action status bar (ie: the HTML links in the status bar).
         //        
-        onUpdateActionButtons: function( stateName, args )
+        onUpdateActionButtons( stateName, args )
         {
             console.log( 'onUpdateActionButtons: '+stateName );
 
@@ -2885,7 +2880,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                         break;
                 }
             }
-        },        
+        }        
 
         ///////////////////////////////////////////////////
         //// Player's action
@@ -2901,11 +2896,11 @@ function (dojo, declare, aspect, BgaAutofit) {
         
         */
 
-        placeholder: function(evt) {
+        placeholder(evt) {
             return;
-        },
+        }
 
-        onShowHideReferenceCards: function(evt) {
+        onShowHideReferenceCards(evt) {
             if (evt && typeof evt.preventDefault === 'function') {
                 evt.preventDefault();
                 evt.stopPropagation();
@@ -3029,9 +3024,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             // start listener
             this.utils.setupOutsideClickListener(reference_popup, closePopup, true);
-        },
+        }
 
-        onSelectCharacter: function(evt) {
+        onSelectCharacter(evt) {
             dojo.stopEvent(evt);
 
             if (this.bga.gameui.checkAction('actConfirmCharacter')) {
@@ -3118,18 +3113,18 @@ function (dojo, declare, aspect, BgaAutofit) {
                 if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
                 this.bga.gameui.addActionButton('cancel_character', _('Cancel'), closePopup, undefined, undefined, 'red');
             }
-        },
+        }
 
-        onConfirmCharacter: function(evt) {
+        onConfirmCharacter(evt) {
             dojo.stopEvent(evt);
 
             this.utils.removeOutsideClickListener();
             const character = $('selected_character').firstElementChild.id.slice(-2).replace(/^\D+/g, '');
 
             this.bga.actions.performAction('actConfirmCharacter', { character : character });
-        },
+        }
 
-        onSelectAsset: function(evt) {
+        onSelectAsset(evt) {
             dojo.stopEvent(evt);
 
             const selection = evt.currentTarget;
@@ -3223,9 +3218,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 $('confirm_button').classList.add('disabled');
                 draw_counter.style.color = '';
             }
-        },
+        }
 
-        onConfirmAssets: function(evt) {
+        onConfirmAssets(evt) {
             dojo.stopEvent(evt);
 
             const spread_to_draw = [];
@@ -3249,9 +3244,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 deck_assets : deck_to_draw,
                 simul_climb : false
             });
-        },
+        }
 
-        onSelectPitch: function(evt) {
+        onSelectPitch(evt) {
             dojo.stopEvent(evt);
 
             const pitch = evt.target.previousElementSibling;
@@ -3370,9 +3365,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                     } else { $('confirm_button').classList.remove('disabled'); }
                 }
             }
-        },
+        }
 
-        onConfirmPitch: function(evt) {
+        onConfirmPitch(evt) {
             dojo.stopEvent(evt);
 
             for (let ele of this.pitch_handlers) { ele.onclick = null; }
@@ -3572,9 +3567,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                     }
                 }
             }
-        },
+        }
 
-        onConfirmBail: function(evt) {
+        onConfirmBail(evt) {
             dojo.stopEvent(evt);
 
             const player_id = this.bga.players.getCurrentPlayerId();
@@ -3611,9 +3606,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             water_icon.style.left = '16vmin';
             psych_icon.style.transform = `translateY(${offset}px)`;
             psych_icon.style.left = '17vmin';
-        },
+        }
 
-        onRest: function(evt) {
+        onRest(evt) {
             dojo.stopEvent(evt);
 
             dojo.query('#generalactions > .requirement_wrap').forEach(ele => { ele.remove(); });
@@ -3635,9 +3630,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 },
                 () => { this.utils.clicksOn('hard_on'); }
             );
-        },
+        }
 
-        onTrade: function(evt) {
+        onTrade(evt) {
             dojo.stopEvent(evt);
 
             dojo.query('#generalactions > .requirement_wrap').forEach(ele => { ele.remove(); });
@@ -3696,9 +3691,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
             });
             this.utils.clicksOff('pitches');
-        },
+        }
 
-        onSelectTrade: function(evt) {
+        onSelectTrade(evt) {
             dojo.stopEvent(evt);
 
             const asset_ele = evt.target;
@@ -3772,9 +3767,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 confirm_button.classList.add('disabled');
                 draw_counter.style.color = '';
             }
-        },
+        }
 
-        onConfirmTradeResources: async function(evt) {
+        async onConfirmTradeResources(evt) {
             dojo.stopEvent(evt);
 
             this.utils.clicksOff();
@@ -3878,9 +3873,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 draw_counter.innerHTML = '0/1';
                 $('generalactions').append(draw_counter);
             });
-        },
+        }
 
-        onConfirmTrade: function(evt) {
+        onConfirmTrade(evt) {
             dojo.stopEvent(evt);
 
             this.portaledge_num = null;
@@ -3911,9 +3906,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 traded_resources : traded_resources,
                 portaledge_to_draw : portaledge_to_draw
             });
-        },
+        }
 
-        onSelectResource: function(evt) {
+        onSelectResource(evt) {
             dojo.stopEvent(evt);
 
             const resource = evt.target;
@@ -4098,9 +4093,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.pitch_requirements = pitch_requirements;
             this.utils.checkConfirmButton(selected_resources, pitch_requirements);
-        },
+        }
 
-        onConfirmRequirements: function(evt) {
+        onConfirmRequirements(evt) {
             dojo.stopEvent(evt);
 
             const selected_resources = [];
@@ -4197,9 +4192,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                     extra_water : extra_water
                 });
             }
-        },
+        }
 
-        onShowHideCard: function(evt) {
+        onShowHideCard(evt) {
             dojo.stopEvent(evt);
 
             const player_id = this.bga.gameui.getActivePlayerId();
@@ -4307,9 +4302,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                     this.utils.setupOutsideClickListener(climbing_slot, closePopup);
                 }
             }            
-        },
+        }
 
-        onShowHidePortaledge: function() {
+        onShowHidePortaledge() {
 
             const portaledge = $('portaledge');
             const show_button = $('show_portaledge');
@@ -4345,9 +4340,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.bga.gameui.addActionButton('show_portaledge', _('Show<br>Portaledge'), () => { this.onShowHidePortaledge(); }, undefined, undefined, 'red');
                 this.utils.removeOutsideClickListener();
             }
-        },
+        }
 
-        onSelectClimbingCardChoice: function(evt) {
+        onSelectClimbingCardChoice(evt) {
             dojo.stopEvent(evt);
 
             if ($('pass_message')) { $('pass_message').remove(); }
@@ -4379,9 +4374,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             const confirm_button = $('confirm_button');
             if (this.choices_info[choice]['requirements_met']) { confirm_button.classList.remove('disabled'); }
             else if (!this.choices_info[choice]['requirements_met'] && !confirm_button.classList.contains('disabled')) { confirm_button.classList.add('disabled'); }
-        },
+        }
 
-        onConfirmClimbingCardChoice: async function(evt) {
+        async onConfirmClimbingCardChoice(evt) {
             dojo.stopEvent(evt);
 
             this.utils.removeOutsideClickListener();
@@ -4398,9 +4393,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 card_type : card_type,
                 jesus_piece : jesus_piece,
             });
-        },
+        }
 
-        onSelectAssetForDiscard: function(evt) {
+        onSelectAssetForDiscard(evt) {
             dojo.stopEvent(evt);
 
             this.utils.sanitizeAssetBoards();
@@ -4525,9 +4520,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 discard_counter.style.color = 'red';
                 $('confirm_button').classList.add('disabled');
             }
-        },
+        }
 
-        onConfirmAssetsForDiscard: function(evt) {
+        onConfirmAssetsForDiscard(evt) {
             dojo.stopEvent(evt);
 
             this.utils.disableSummitBetaTokens();
@@ -4560,18 +4555,18 @@ function (dojo, declare, aspect, BgaAutofit) {
                 tucked_card_types : tucked_card_types,
                 tucked_card_nums : tucked_card_nums,
             });
-        },
+        }
 
-        onSelectOpponent: function(evt) {
+        onSelectOpponent(evt) {
             dojo.stopEvent(evt);
 
             const selected_button = evt.currentTarget;
             dojo.query('.selected_opponent').forEach(ele => { ele.classList.remove('selected_opponent'); });
             selected_button.classList.add('selected_opponent');
             if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
-        },
+        }
 
-        onConfirmOpponent: function(evt) {
+        onConfirmOpponent(evt) {
             dojo.stopEvent(evt);
 
             let opponent_id = null;
@@ -4594,9 +4589,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 opponent_id : opponent_id,
                 jesus_party : jesus_party,
             });
-        },
+        }
 
-        onSelectPortaledge: function(evt) {
+        onSelectPortaledge(evt) {
             dojo.stopEvent(evt);
 
             const rest = this.gamedatas.gamestate.name === 'resting' && !this.bomber_anchor; // Bomber Anchor in resting uses the selectPortaledge logic
@@ -4727,9 +4722,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             if (rest) { this.rest_resources = rest_resources; }
-        },
+        }
 
-        onConfirmPortaledge: function(evt) {
+        onConfirmPortaledge(evt) {
             dojo.stopEvent(evt);
 
             const portaledge_to_draw = [];
@@ -4756,9 +4751,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.actions.performAction('actConfirmPortaledge', {
                 portaledge_to_draw : portaledge_to_draw,
             });
-        },
+        }
 
-        onRestWaterPsych: function(evt) {
+        onRestWaterPsych(evt) {
             dojo.stopEvent(evt);
 
             const button = evt.currentTarget;
@@ -4848,9 +4843,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
                 draw_counter.style.color = '';
             }
-        },
+        }
 
-        onSelectAssetType: function(evt) {
+        onSelectAssetType(evt) {
             dojo.stopEvent(evt);
 
             const button = evt.currentTarget;
@@ -4873,9 +4868,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 checkbox.innerHTML = '\u2611';
                 if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
             }
-        },
+        }
 
-        onConfirmAssetType: async function(evt) {
+        async onConfirmAssetType(evt) {
             dojo.stopEvent(evt);
 
             this.asset_token_type = dojo.query('.selected_asset_type')[0].parentElement.id.slice(0, -7);
@@ -4919,9 +4914,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmAddTokenToPitch(evt), null, false, 'blue');
             this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
             $('confirm_button').classList.add('disabled');
-        },
+        }
 
-        onConfirmAddTokenToPitch: function(evt) {
+        onConfirmAddTokenToPitch(evt) {
             dojo.stopEvent(evt);
 
             const selected_pitch = dojo.query('.selected_pitch')[0];
@@ -4935,9 +4930,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 pitch_type_arg : pitch_type_arg,
                 selected_pitch_id : selected_pitch.id,
             });
-        },
+        }
 
-        onSelectAssetToAssetBoard: function(evt) {
+        onSelectAssetToAssetBoard(evt) {
             dojo.stopEvent(evt);
 
             const asset_ele = evt.currentTarget;
@@ -4953,9 +4948,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
 
             if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
-        },
+        }
 
-        onConfirmAssetToAssetBoard: function(evt) {
+        onConfirmAssetToAssetBoard(evt) {
             dojo.stopEvent(evt);
 
             let selected_resource = dojo.query('.selected_resource')[0].id.slice(-3).replace(/^\D+/g, '');
@@ -4963,9 +4958,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.actions.performAction('actConfirmAssetToAssetBoard', {
                 selected_resource : selected_resource,
             });
-        },
+        }
 
-        onSelectStealFromAssetBoard: function(evt) {
+        onSelectStealFromAssetBoard(evt) {
             dojo.stopEvent(evt);
 
             this.utils.sanitizeAssetBoards();
@@ -5015,9 +5010,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                     $('confirm_button').classList.add('disabled');
             }
-        },
+        }
 
-        onConfirmStealFromAssetBoard: function(evt) {
+        onConfirmStealFromAssetBoard(evt) {
             dojo.stopEvent(evt);
 
             let selected_resource = '';
@@ -5049,9 +5044,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 opponent_id : opponent_id,
                 flipped : flipped,
             });
-        },
+        }
 
-        onSelectChooseSummitBetaToken: function(evt) {
+        onSelectChooseSummitBetaToken(evt) {
             dojo.stopEvent(evt);
 
             const selected_token = evt.currentTarget;
@@ -5061,9 +5056,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             selected_token.classList.add('selected_token');
 
             if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
-        },
+        }
 
-        onConfirmChooseSummitBetaToken: function(evt) {
+        onConfirmChooseSummitBetaToken(evt) {
             dojo.stopEvent(evt);
 
             let opponent_token_type_arg = null;
@@ -5106,9 +5101,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
             this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmChooseSummitBetaOpponent(evt), null, false, 'blue');
             $('confirm_button').classList.add('disabled');
-        },
+        }
 
-        onConfirmChooseSummitBetaOpponent: function (evt) {
+        onConfirmChooseSummitBetaOpponent(evt) {
             dojo.stopEvent(evt);
 
             const selected_token_id = this.selected_token_id;
@@ -5120,9 +5115,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 opponent_token_id : opponent_token_id,
                 opponent_id : opponent_id,
             });
-        },
+        }
 
-        onSelectTechniqueToken: function (evt) {
+        onSelectTechniqueToken(evt) {
             dojo.stopEvent(evt);
 
             const button = evt.currentTarget;
@@ -5145,9 +5140,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 checkbox.innerHTML = '\u2611';
                 if (confirm.classList.contains('disabled')) { confirm.classList.remove('disabled'); }
             }
-        },
+        }
 
-        onConfirmTechniqueToken: function (evt) {
+        onConfirmTechniqueToken(evt) {
             dojo.stopEvent(evt);
 
             this.technique_token_type = dojo.query('.selected_technique_type')[0].parentElement.id.slice(0, -7);
@@ -5157,25 +5152,25 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.actions.performAction('actConfirmChooseTechniqueToken', {
                 technique_token_type : this.technique_token_type,
             });
-        },
+        }
 
-        onPassClimbingCard: function (evt) {
+        onPassClimbingCard(evt) {
             dojo.stopEvent(evt);
 
             this.utils.removeOutsideClickListener();
 
             this.bga.actions.performAction('actPassClimbingCard');
-        },
+        }
 
-        onUndoClimbingCard: function (evt=null) {
+        onUndoClimbingCard(evt=null) {
             if (evt) { dojo.stopEvent(evt); }
 
             this.utils.removeOutsideClickListener();
 
             this.bga.actions.performAction('actUndoClimbingCard');
-        },
+        }
 
-        onSelectPermanentAsset: function (evt) {
+        onSelectPermanentAsset(evt) {
             dojo.stopEvent(evt);
 
             const button = evt.currentTarget;
@@ -5209,9 +5204,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                     );
                 }
             }
-        },
+        }
 
-        onConfirmPermanentAssets: function (evt) {
+        onConfirmPermanentAssets(evt) {
             dojo.stopEvent(evt);
 
             let gained_assets_list = [0,0,0,0];
@@ -5266,9 +5261,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                     }
                 }
             }
-        },
+        }
 
-        onSummitBetaRerack: function (evt) {
+        onSummitBetaRerack(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5295,9 +5290,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onConfirmSummitBetaRerack: function (evt) {
+        onConfirmSummitBetaRerack(evt) {
             dojo.stopEvent(evt);
 
             this.bga.gameui.removeActionButtons();
@@ -5323,9 +5318,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 asset_ele.onclick = bound_handler;
                 this.rerack_handlers.push(asset_ele);
             }
-        },
+        }
 
-        onSelectRerack: function (evt) {
+        onSelectRerack(evt) {
             dojo.stopEvent(evt);
 
             let temp_discard = JSON.parse(JSON.stringify(this.asset_discard));
@@ -5351,9 +5346,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             const confirm = $('confirm_button');
             if (selected_resources === 2 && confirm.classList.contains('disabled')) { confirm.classList.remove('disabled'); }
             else if (selected_resources != 2 && !confirm.classList.contains('disabled')) { confirm.classList.add('disabled'); }
-        },
+        }
 
-        onConfirmRerack: function (evt) {
+        onConfirmRerack(evt) {
             dojo.stopEvent(evt);
 
             for (const ele of this.rerack_handlers) { ele.onclick = null; }
@@ -5372,9 +5367,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.actions.performAction('actConfirmRerack', {
                 reracked_assets : reracked_assets
             });
-        },
+        }
 
-        onSummitBetaEnergyDrink: function (evt) {
+        onSummitBetaEnergyDrink(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5414,18 +5409,18 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onConfirmSummitBetaEnergyDrink: function (evt) {
+        onConfirmSummitBetaEnergyDrink(evt) {
             dojo.stopEvent(evt);
 
             this.enabled_summit_beta_tokens--;
             if (this.enabled_summit_beta_tokens < 1 && document.getElementById('available_sb_message')) { document.getElementById('available_sb_message').remove(); }
 
             this.bga.actions.performAction('actConfirmEnergyDrink');
-        },
+        }
 
-        onSummitBetaSimulClimb: function (evt) {
+        onSummitBetaSimulClimb(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5452,9 +5447,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != old_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onConfirmSummitBetaSimulClimb: function (evt) {
+        onConfirmSummitBetaSimulClimb(evt) {
             dojo.stopEvent(evt);
 
             this.bga.gameui.removeActionButtons();
@@ -5482,9 +5477,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaSimulClimbAssets(evt), null, false, 'blue');
             this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
             $('confirm_button').classList.add('disabled');
-        },
+        }
 
-        onSelectSimulClimb: function (evt) {
+        onSelectSimulClimb(evt) {
             dojo.stopEvent(evt);
 
             const deck_classes = $('asset_deck').classList;
@@ -5532,9 +5527,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             } else if ((deck_draw_num + spread_draw_num != 3) && !$('confirm_button').classList.contains('disabled')) {
                 $('confirm_button').classList.add('disabled');
             }
-        },
+        }
 
-        onConfirmSummitBetaSimulClimbAssets: function (evt) {
+        onConfirmSummitBetaSimulClimbAssets(evt) {
             dojo.stopEvent(evt);
 
             const spread_to_draw = [];
@@ -5561,9 +5556,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 deck_assets : deck_to_draw,
                 simul_climb : true
             });
-        },
+        }
 
-        onSummitBetaBomberAnchor: function (evt) {
+        onSummitBetaBomberAnchor(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5590,9 +5585,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onConfirmSummitBetaBomberAnchor: async function (evt) {
+        async onConfirmSummitBetaBomberAnchor(evt) {
             dojo.stopEvent(evt);
 
             this.bga.gameui.removeActionButtons();
@@ -5668,9 +5663,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaBomberAnchorAssets(evt), null, false, 'blue');
             this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
             $('confirm_button').classList.add('disabled');
-        },
+        }
 
-        onSelectBomberAnchorDiscard: function(evt) {
+        onSelectBomberAnchorDiscard(evt) {
             dojo.stopEvent(evt);
 
             this.utils.sanitizeAssetBoards();
@@ -5732,9 +5727,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onConfirmSummitBetaBomberAnchorAssets: function(evt) {
+        onConfirmSummitBetaBomberAnchorAssets(evt) {
             dojo.stopEvent(evt);
 
             const discard_ids = [];
@@ -5764,9 +5759,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 discard_ids : discard_ids,
                 portaledge_to_draw : portaledge_to_draw,
             });
-        },
+        }
 
-        onSummitBetaBorrowedRack: function(evt) {
+        onSummitBetaBorrowedRack(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5859,9 +5854,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect();
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onSummitBetaJumar: function(evt) {
+        onSummitBetaJumar(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5927,9 +5922,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onSummitBetaExtraWater: function (evt) {
+        onSummitBetaExtraWater(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -5988,9 +5983,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onSummitBetaGuidebook: function(evt) {
+        onSummitBetaGuidebook(evt) {
             dojo.stopEvent(evt);
 
             const token = evt.currentTarget.parentElement;
@@ -6026,9 +6021,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onSelectSBSkill: function(evt) {
+        onSelectSBSkill(evt) {
             dojo.stopEvent(evt);
 
             const skill = evt.currentTarget;
@@ -6105,7 +6100,7 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.phil_redo = false;
                 $('confirm_button').click();
             }
-        },
+        }
 
         onSummitBetaJesusPiece(evt) {
             dojo.stopEvent(evt);
@@ -6152,7 +6147,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
         onSummitBetaLuckyChalkbag(evt) {
             dojo.stopEvent(evt);
@@ -6180,15 +6175,15 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
         onConfirmSummitBetaLuckyChalkbag(evt) {
             dojo.stopEvent(evt);
 
             this.bga.actions.performAction('actConfirmLuckyChalkbag');
-        },
+        }
 
-        onUndoSummitBeta: async function() {
+        async onUndoSummitBeta() {
 
             return new Promise (async resolve => {
                 const asset_deck = document.getElementById('asset_deck');
@@ -6247,15 +6242,15 @@ function (dojo, declare, aspect, BgaAutofit) {
                 if (show_hide_card_button) { show_hide_card_button.click(); }
                 resolve();
             });
-        },
+        }
 
         // Restores the action bar (title and buttons) from the current server state.
         // The one place that does it, so P5.1 can replace the mechanism (MIGRATION_PLAN.md, P3.4).
-        restoreActionBar: function() {
+        restoreActionBar() {
             this.bga.gameui.restoreServerGameState();
-        },
+        }
 
-        onUndoSummitBetaPassive: function(token_ele, type_arg) {
+        onUndoSummitBetaPassive(token_ele, type_arg) {
 
             token_ele.classList.remove('selected_token');
             token_ele.parentElement.classList.remove('selected_token_wrap');
@@ -6372,9 +6367,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.pitch_requirements = pitch_requirements;
                 this.utils.checkConfirmButton(selected_resources, pitch_requirements);
             }
-        },
+        }
 
-        undoOnSelectResources: function() {
+        undoOnSelectResources() {
 
             const hand_ele = $('assets_wrap');
             const previous_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
@@ -6407,9 +6402,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
             if (new_bottom != previous_bottom) { this.utils.resizeHand(); }
-        },
+        }
 
-        onConfirmRiskSummitBeta: function(evt) {
+        onConfirmRiskSummitBeta(evt) {
             dojo.stopEvent(evt);
 
             this.utils.clicksOff('hard_off');
@@ -6420,9 +6415,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 },
                 () => { this.utils.clicksOn('hard_on'); }
             );
-        },
+        }
 
-        onSelectDirtbag: function(evt) {
+        onSelectDirtbag(evt) {
             dojo.stopEvent(evt);
 
             const button_wrap = evt.currentTarget;
@@ -6532,9 +6527,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
                 this.utils.clicksOn('hard_on');
             }
-        },
+        }
 
-        onSelectOverstoker: function(evt) {
+        onSelectOverstoker(evt) {
             dojo.stopEvent(evt);
 
             const button_wrap = evt.currentTarget;
@@ -6666,9 +6661,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.pitch_requirements = pitch_requirements;
                 this.utils.checkConfirmButton(selected_resources, pitch_requirements);
             }
-        },
+        }
 
-        onCrimperSelectCard: function(evt) {
+        onCrimperSelectCard(evt) {
             dojo.stopEvent(evt);
 
             const card = evt.currentTarget;
@@ -6681,9 +6676,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             card.classList.add('selected_asset');
             card.parentElement.style.zIndex = '1';
             document.getElementById('confirm_button').classList.remove('disabled');
-        },
+        }
 
-        onConfirmCrimperClimbingCard: function(evt) {
+        onConfirmCrimperClimbingCard(evt) {
             dojo.stopEvent(evt);
 
             this.utils.removeOutsideClickListener();
@@ -6697,9 +6692,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 chosen_id : chosen_id,
                 discard_id : discard_id
             });
-        },
+        }
 
-        onSelectCragMama: function(evt) {
+        onSelectCragMama(evt) {
             dojo.stopEvent(evt);
 
             const button_wrap = evt.currentTarget;
@@ -6789,9 +6784,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.pitch_requirements = pitch_requirements;
             this.utils.checkConfirmButton(selected_resources, pitch_requirements);
-        },
+        }
 
-        onSelectBionicWoman: function(evt) {
+        onSelectBionicWoman(evt) {
             dojo.stopEvent(evt);
 
             const button_wrap = evt.currentTarget;
@@ -6884,9 +6879,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
                 this.utils.clicksOn('hard_on');
             }
-        },
+        }
 
-        onSelectConversion: function(evt) {
+        onSelectConversion(evt) {
             const game = this;
             dojo.stopEvent(evt);
 
@@ -7119,7 +7114,7 @@ function (dojo, declare, aspect, BgaAutofit) {
 				this.onConfirmPitch(evt);
             }
             this.utils.checkConfirmButton(selected_resources, pitch_requirements);
-        },
+        }
         
         ///////////////////////////////////////////////////
         //// Reaction to cometD notifications
@@ -7133,8 +7128,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                   your firstascent.game.php file.
         
         */
-        setupNotifications: function()
+        setupNotifications()
         {
+            console.log('[FA P3.5] setupNotifications');
             console.log( 'notifications subscriptions setup' );
             
             // TODO: here, associate your game notifications with local methods
@@ -7334,13 +7330,13 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.bga.gameui.notifqueue.setSynchronous('preGameEnd');
 
             dojo.subscribe('debug', this, "notif_debug");
-        },
+        }
 
-        notif_debug: function(notif) {
+        notif_debug(notif) {
             
-        },
+        }
 
-        notif_confirmCharacter: function(notif) {
+        notif_confirmCharacter(notif) {
             this.utils.clicksOff();
 
             // close character popup and reset character selection area
@@ -7533,9 +7529,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.clicksOn();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_dealPersonalObjectives: async function (notif) {
+        async notif_dealPersonalObjectives(notif) {
 
             const current_personal_objectives = notif.args.current_personal_objectives;
             const objective_1_type_arg = current_personal_objectives[0];
@@ -7651,9 +7647,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_dealOpponentObjectives: async function (notif) {
+        async notif_dealOpponentObjectives(notif) {
 
             if (this.utils.shouldAnimate()) {
 
@@ -7709,9 +7705,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             } else { this.bga.gameui.notifqueue.setSynchronousDuration(); }
-        },
+        }
 
-        notif_confirmOpponentAssets: async function (notif) {
+        async notif_confirmOpponentAssets(notif) {
 
             if (notif.args.simul_climb && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
                 $('show_hide_card_button').click();
@@ -8001,9 +7997,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmYourAssets: async function (notif) {
+        async notif_confirmYourAssets(notif) {
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
 
@@ -8364,9 +8360,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_riskShowAssets: async function (notif) {
+        async notif_riskShowAssets(notif) {
             this.utils.clicksOff();
             dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
 
@@ -8481,9 +8477,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.clicksOn();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_riskReturnAssets: async function (notif) {
+        async notif_riskReturnAssets(notif) {
 
             const player_id = this.bga.gameui.getActivePlayerId();
             const risked_cards = dojo.query('#spread_draw .asset');
@@ -8573,9 +8569,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.clicksOn();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_confirmTradePublic: async function (notif) {
+        async notif_confirmTradePublic(notif) {
 
             const player_id = this.bga.gameui.getActivePlayerId();
             const discard_arr = notif.args.discard_arr;
@@ -8659,9 +8655,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.restoreActionBar();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_confirmTradePrivate: async function (notif) {
+        async notif_confirmTradePrivate(notif) {
 
             const player_resources = notif.args.player_resources;
             const discard_arr = notif.args.discard_arr;
@@ -8687,9 +8683,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             dojo.query('.pitch_click').forEach(ele => { ele.style.display = 'block'; });
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmOpponentRequirements: async function (notif) {
+        async notif_confirmOpponentRequirements(notif) {
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -8820,9 +8816,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             await this.utils.notif_confirmRequirements(notif);
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmYourRequirements: async function (notif) {
+        async notif_confirmYourRequirements(notif) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -8945,9 +8941,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.clicksOn();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmBail: async function(notif) {
+        async notif_confirmBail(notif) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -9014,9 +9010,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_drawClimbingCard: async function(notif) {
+        async notif_drawClimbingCard(notif) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Card'));
             this.bga.gameui.removeActionButtons();
@@ -9112,9 +9108,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_crimperDrawsClimbingCards: async function(notif) {
+        async notif_crimperDrawsClimbingCards(notif) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Cards'));
             this.bga.gameui.removeActionButtons();
@@ -9231,9 +9227,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_passedClimbingCard: async function(notif) {
+        async notif_passedClimbingCard(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
             const climbing_div = $('climbing_discard_straightened').firstElementChild;
@@ -9250,9 +9246,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
             if ($('pass_message')) { $('pass_message').remove(); }
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmClimbingChoiceOpponent: async function(notif) {
+        async notif_confirmClimbingChoiceOpponent(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -9275,9 +9271,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmClimbingChoice: async function (notif) {
+        async notif_confirmClimbingChoice(notif) {
             
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -9302,9 +9298,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmAssetsForDiscardPrivate: async function (notif) {
+        async notif_confirmAssetsForDiscardPrivate(notif) {
 
             this.utils.clicksOff();
 
@@ -9862,9 +9858,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmAssetsForDiscardPublic: async function (notif) {
+        async notif_confirmAssetsForDiscardPublic(notif) {
 
             if (notif.args.bomber_anchor && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
                 $('show_hide_card_button').click();
@@ -10269,9 +10265,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 }
             })();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmSummitBetaOpponent: async function (notif) {
+        async notif_confirmSummitBetaOpponent(notif) {
 
             const card_destination = $('climbing_discard_90');
             const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -10307,9 +10303,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             if (last_token) { $('summit_pile').style.visibility = 'hidden'; }
             this.utils.cleanClimbingDiscardPile();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmSummitBeta: async function (notif) {
+        async notif_confirmSummitBeta(notif) {
 
             const player_id = notif.args.player_id;
             const player_token_tracker = notif.args.player_token_tracker;
@@ -10377,9 +10373,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.initSummitBetaToken($(summit_beta_div_id), summit_beta_from_db.type_arg);
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmSymbolToken: async function (notif) {
+        async notif_confirmSymbolToken(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -10418,9 +10414,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmSymbolTokenOpponent: async function (notif) {
+        async notif_confirmSymbolTokenOpponent(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -10447,9 +10443,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_automaticPortaledgeOpponent: async function (notif) {
+        async notif_automaticPortaledgeOpponent(notif) {
 
             this.asset_discard = notif.args.asset_discard;
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
@@ -10459,9 +10455,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 await this.utils.discardClimbingCard();
             }
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
         
-        notif_automaticPortaledge: async function (notif) {
+        async notif_automaticPortaledge(notif) {
 
             this.asset_discard = notif.args.asset_discard;
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
@@ -10472,9 +10468,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 await this.utils.discardClimbingCard();
             }
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmPortaledgeOpponent: async function (notif) {
+        async notif_confirmPortaledgeOpponent(notif) {
 
             const player_id = notif.args.player_id;
             const asset_types = notif.args.asset_types;
@@ -10511,9 +10507,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmPortaledge: async function (notif) {
+        async notif_confirmPortaledge(notif) {
 
             const player_id = notif.args.player_id;
             const asset_ids = notif.args.new_asset_ids;
@@ -10550,9 +10546,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_updateWaterPsych: async function (notif) {
+        async notif_updateWaterPsych(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -10562,9 +10558,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             await this.utils.updateWaterPsych(player_id, water, psych);
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmAddTokenToPitch: async function (notif) {
+        async notif_confirmAddTokenToPitch(notif) {
 
             if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) {
                 dojo.query('.available_pitch').forEach((ele) => {
@@ -10639,9 +10635,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_rollDie: async function (notif) {
+        async notif_rollDie(notif) {
 
             this.utils.clicksOff();
 
@@ -10705,9 +10701,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.utils.clicksOn();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_sunnyPitch: async function (notif) {
+        async notif_sunnyPitch(notif) {
 
             this.utils.updateTitlebar('');
             this.bga.gameui.removeActionButtons();
@@ -10746,9 +10742,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_shareEffectPrivate: async function (notif) {
+        async notif_shareEffectPrivate(notif) {
 
             const player_id = notif.args.player_id;
             const opponent_id = notif.args.opponent_id;
@@ -10791,9 +10787,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_shareEffectPublic: async function (notif) {
+        async notif_shareEffectPublic(notif) {
 
             const player_id = notif.args.player_id;
             const opponent_id = notif.args.opponent_id;
@@ -10826,9 +10822,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }            
-        },
+        }
 
-        notif_confirmAssetToAssetBoard: async function (notif) {
+        async notif_confirmAssetToAssetBoard(notif) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -10890,9 +10886,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmAssetToAssetBoardOpponent: async function (notif) {
+        async notif_confirmAssetToAssetBoardOpponent(notif) {
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -10966,9 +10962,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmStealFromAssetBoardOpponent: async function(notif) {
+        async notif_confirmStealFromAssetBoardOpponent(notif) {
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -11136,9 +11132,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmStealFromAssetBoard: async function(notif) {
+        async notif_confirmStealFromAssetBoard(notif) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -11285,9 +11281,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_climbingCards15And24Public: async function(notif) {
+        async notif_climbingCards15And24Public(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -11352,9 +11348,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_climbingCards15And24Private: async function(notif) {
+        async notif_climbingCards15And24Private(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -11486,9 +11482,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.cleanClimbingDiscardPile();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_summitBetaChoices: async function(notif) {
+        async notif_summitBetaChoices(notif) {
 
             this.utils.clicksOff();
 
@@ -11600,9 +11596,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmChooseSummitBetaTokenPlayer: async function(notif) {
+        async notif_confirmChooseSummitBetaTokenPlayer(notif) {
 
             this.utils.clicksOff();
 
@@ -11657,9 +11653,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.disableSummitBetaTokens();
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmChooseSummitBetaTokenOpponent: async function(notif) {
+        async notif_confirmChooseSummitBetaTokenOpponent(notif) {
 
             this.utils.clicksOff();
 
@@ -11735,9 +11731,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmChooseSummitBetaTokenPublic: async function(notif) {
+        async notif_confirmChooseSummitBetaTokenPublic(notif) {
 
             this.utils.clicksOff();
 
@@ -11789,9 +11785,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.utils.clicksOn();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_matchingTechniques: async function(notif) {
+        async notif_matchingTechniques(notif) {
 
             const player_id = notif.args.player_id;
             const player_name = notif.args.player_name;
@@ -12084,23 +12080,23 @@ function (dojo, declare, aspect, BgaAutofit) {
                 while ($('summit_discard').childElementCount > 1) { $('summit_discard').firstElementChild.remove(); }
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_noMatchingTechniques: async function(notif) {
+        async notif_noMatchingTechniques(notif) {
 
             this.utils.updateTitlebar(_('Checking for sets of matching Technique symbols'));
             await (async function() { return new Promise(resolve => setTimeout(resolve, 1200)) })();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_noPermanentAssets: async function(notif) {
+        async notif_noPermanentAssets(notif) {
 
             this.utils.updateTitlebar(_('Checking for players eligible to gain Permanent Assets Token/s'));
             await (async function() { return new Promise(resolve => setTimeout(resolve, 1200)) })();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_grantPermanentAssets: async function(notif) {
+        async notif_grantPermanentAssets(notif) {
 
             const players = Object.keys(this.gamedatas.players);
             const gained_permanent_assets = notif.args.gained_permanent_assets;
@@ -12338,9 +12334,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_flipPlayedAssets: async function(notif) {
+        async notif_flipPlayedAssets(notif) {
 
             const ids_to_flip = notif.args.ids_to_flip;
             let flip_anims = [];
@@ -12409,9 +12405,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             })();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_passStartingPlayer: async function(notif) {
+        async notif_passStartingPlayer(notif) {
 
             const starting_player_token = $('starting_player');
             const new_starting_player = notif.args.new_starting_player;
@@ -12422,9 +12418,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             else { destination.append(starting_player_token); }
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_revealHeadwall: async function(notif) {
+        async notif_revealHeadwall(notif) {
 
             await (async () => {
 
@@ -12518,9 +12514,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             })();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_confirmRerackPublic: async function (notif) {
+        async notif_confirmRerackPublic(notif) {
 
             const player_id = notif.args.player_id;
             const reracked_assets = notif.args.reracked_assets;
@@ -12652,9 +12648,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.onUndoSummitBeta();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_confirmRerackPrivate: async function (notif) {
+        async notif_confirmRerackPrivate(notif) {
 
             this.utils.clicksOff();
 
@@ -12834,9 +12830,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 this.onUndoSummitBeta();
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_confirmEnergyDrink: async function (notif) {
+        async notif_confirmEnergyDrink(notif) {
 
             this.utils.clicksOff();
             const player_id = notif.args.player_id;
@@ -12910,9 +12906,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.clicksOn();
             this.onUndoSummitBeta();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_bomberAnchorCleanup: async function (notif) {
+        async notif_bomberAnchorCleanup(notif) {
 
             if (this.bga.players.isCurrentPlayerActive()) {
 
@@ -12998,9 +12994,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.onUndoSummitBeta();
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_discardJesusPiece: async function (notif) {
+        async notif_discardJesusPiece(notif) {
 
             this.bga.gameui.removeActionButtons();
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
@@ -13009,9 +13005,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             delete this.jesus_piece_requirements;
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_retractRiskDie: async function (notif) {
+        async notif_retractRiskDie(notif) {
 
             this.bga.gameui.removeActionButtons();
 
@@ -13032,9 +13028,9 @@ function (dojo, declare, aspect, BgaAutofit) {
             risk_die.style.display = '';
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_useSpiderStick: async function (notif) {
+        async notif_useSpiderStick(notif) {
 
             const player_id = notif.args.player_id;
             const token = this.gamedatas.summit_beta_tokens['12'];
@@ -13163,9 +13159,9 @@ function (dojo, declare, aspect, BgaAutofit) {
                 while (summit_discard.childElementCount > 1) { summit_discard.firstElementChild.remove(); }
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_confirmCrimperClimbingCard: async function (notif) {
+        async notif_confirmCrimperClimbingCard(notif) {
 
             const chosen_id = notif.args.chosen_id;
             const discard_id = notif.args.discard_id;
@@ -13291,33 +13287,33 @@ function (dojo, declare, aspect, BgaAutofit) {
                 if (!['2', '6', '36', '41', '50', '54', '63'].includes(chosen_type_arg)) { this.utils.checkClimbingChoices(); }
                 this.bga.gameui.notifqueue.setSynchronousDuration();
             }
-        },
+        }
 
-        notif_undoClimbingCleanup: function (notif) {
+        notif_undoClimbingCleanup(notif) {
             const player_id = this.bga.gameui.getActivePlayerId();
             const character = this.gamedatas.player_names_and_colors[player_id]['character'];
             if (character === '10' && $('climbing_slot').firstElementChild) {
                 $('climbing_slot').firstElementChild.remove();
             }
-        },
+        }
 
-        notif_updateFinalPersonalObjectivesTracker: function (notif) {
+        notif_updateFinalPersonalObjectivesTracker(notif) {
             this.gamedatas.personal_objectives_tracker = notif.args.final_personal_objectives_tracker;
-        },
+        }
 
-        notif_updatePlayerTokenTracker: function (notif) {
+        notif_updatePlayerTokenTracker(notif) {
             this.gamedatas.player_token_tracker = notif.args.player_token_tracker;
-        },
+        }
 
-        notif_addZombie: function (notif) {
+        notif_addZombie(notif) {
             this.gamedatas.zombie_players = notif.args.zombies;
-        },
+        }
 
-        notif_updatePlayerNamesAndColors: function (notif) {
+        notif_updatePlayerNamesAndColors(notif) {
             this.gamedatas.player_names_and_colors = notif.args.player_names_and_colors;
-        },
+        }
 
-        notif_cleanUpClimbOrRest: async function (notif) {
+        async notif_cleanUpClimbOrRest(notif) {
 
             // close portaledge
             if ($('portaledge').style.display === 'block') {
@@ -13347,9 +13343,9 @@ function (dojo, declare, aspect, BgaAutofit) {
 
             this.climbing_card_info = [];
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
+        }
 
-        notif_preGameEnd: function (notif) {
+        notif_preGameEnd(notif) {
 
             const score_tracker = notif.args.score_tracker;
             const scored_personal_objectives = notif.args.scored_personal_objectives;
@@ -13485,6 +13481,5 @@ function (dojo, declare, aspect, BgaAutofit) {
             this.utils.addTooltipsToLog();
 
             this.bga.gameui.notifqueue.setSynchronousDuration();
-        },
-    });
-});
+        }
+}

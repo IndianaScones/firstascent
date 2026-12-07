@@ -1,8 +1,6 @@
-define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"], 
-	function( dojo, declare ) {
 		let game;
-		return declare("bgagame.utils", null, {
-			constructor: function(game_object) { 
+export class Utils {
+			constructor(game_object) { 
 				game = game_object;
 				console.log('utils constructor');
 
@@ -17,10 +15,10 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				this.button_undo = false;
 				this.active_zIndex_map = new Map();
 				this.trifecta_selections = {};
-			},
+			}
 
 			// animations
-			moveToNewParent: function(ele, destination, adjust=null, orientation=false, offset_method=false) { // takes nodes
+			moveToNewParent(ele, destination, adjust=null, orientation=false, offset_method=false) { // takes nodes
 	            const beforeAnimation = (ele, destination, adjust, orientation, offset_method) => {
 
 	            	const origin = offset_method ? destination : ele.parentElement;
@@ -222,9 +220,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	            }
 
 	            return func;
-	        },
+	        }
 
-	        animationPromise: function(ele, class_name, type, func=null, destroy=false, remove_class=false, ...params) {
+	        animationPromise(ele, class_name, type, func=null, destroy=false, remove_class=false, ...params) {
 
 	            return new Promise(resolve => {
 					let before_result = {};
@@ -358,9 +356,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 	                } else { throw new Error('type must be anim or trans') }
 	            });
-	        },
+	        }
 
-			getStackingContextRoot: function(origin, destination) {
+			getStackingContextRoot(origin, destination) {
 				// find the lowest common ancestor
 				const origin_ancestors = new Set();
 				let current = origin.parentElement;
@@ -389,17 +387,17 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					direct_child = direct_child.parentElement;
 				}
 				return direct_child;
-			},
+			}
 
 	        // end animations
 
 			// mutation observer callbacks
-			checkTitlebarSize: function(mutation_list, observer) {
+			checkTitlebarSize(mutation_list, observer) {
 
 				if (mutation_list.some(mutation => mutation.type === 'childList')) { game.utils.resizeTitlebar(); }
-			},
+			}
 
-			resizeTitlebar: function() {
+			resizeTitlebar() {
 				// // 1. THROTTLE: If a frame is already scheduled, let it run.
 				// // Do NOT cancel it. This ensures the resize happens on the very next frame,
 				// // rather than waiting for a burst of events to finish.
@@ -557,21 +555,21 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				// 		}
 				// 	}
 				// });
-			},
+			}
 
-			delay: function(ms) {
+			delay(ms) {
 				return new Promise(function(resolve) {
 					setTimeout(resolve, ms);
 				});
-			},
+			}
 
-			getZIndex: function(ele) {
+			getZIndex(ele) {
 				const computed_style = window.getComputedStyle(ele);
 				const z_index_val = computed_style.getPropertyValue('z-index');
 				return !isNaN(parseInt(z_index_val)) ? Number(z_index_val) : 0;
-			},
+			}
 
-			showHideAssetBoard: function(evt) {
+			showHideAssetBoard(evt) {
 				const button_ele = evt.currentTarget;
 				const character_ele = button_ele.parentElement;
 
@@ -596,9 +594,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					button_ele.classList.remove('board_on');
 					button_ele.classList.add('board_off');
 				}
-			},
+			}
 
-			resizeHand: function(asset_or_token='', added_to_hand=[]) {
+			resizeHand(asset_or_token='', added_to_hand=[]) {
 
 				if (!game.bga.players.isCurrentPlayerSpectator()) {
 			
@@ -805,32 +803,32 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					if (asset_or_token === 'asset') { return new_card_slots; }
 					else if (asset_or_token === 'token') { return new_token_slot; }
 				}
-			},
+			}
 
-			convertPxToVmin: function(px) {
+			convertPxToVmin(px) {
 
 				const viewport_min = Math.min(window.innerHeight, window.innerWidth);
 				const vmin = (px / viewport_min) * 100;
 				return vmin;
-			},
+			}
 			
-			convertVmaxToPx: function(vmax) {
+			convertVmaxToPx(vmax) {
 
 				const viewport_width = window.innerWidth;
 				const viewport_height = window.innerHeight;
 				const larger_dimension = Math.max(viewport_width, viewport_height);
 				return (vmax / 100) * larger_dimension;
-			},
+			}
 
-			convertVminToPx: function(vmin) {
+			convertVminToPx(vmin) {
 
 				const viewport_width = window.innerWidth;
 				const viewport_height = window.innerHeight;
 				const smaller_dimension = Math.min(viewport_width, viewport_height);
 				return (vmin / 100) * smaller_dimension;
-			},
+			}
 
-			clicksOff: function(type='default') {
+			clicksOff(type='default') {
 
 				if ($('button_undo')) {
 					this.button_undo = true;
@@ -920,9 +918,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						});
 						break;
 				}
-			},
+			}
 
-			clicksOn: function(type) {
+			clicksOn(type) {
 
 				if (this.button_undo) {
 					game.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => game.onUndoClimbingCard(), undefined, undefined, 'red');
@@ -986,16 +984,16 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						this.selectable_pitches = [];
 						break;
 				}
-			},
+			}
 
-	        handCount: function(player_id, hand_count) {
+	        handCount(player_id, hand_count) {
 	            $(`hand_num_${player_id}`).innerHTML = hand_count;
 				game.gamedatas.hand_count[player_id] = hand_count;
-	        },
+	        }
 
 	        // Tooltips
 
-	        getTooltipForLog: function(item, type) {
+	        getTooltipForLog(item, type) {
 
 	            switch(type) {
 	                case 'asset':
@@ -1048,9 +1046,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 								item_name: personal_objective_title,
 						});
 	            }
-	        },
+	        }
 
-	        assetTooltip: function(ele, card_type) {
+	        assetTooltip(ele, card_type) {
 	        	const card = game.gamedatas.asset_cards[card_type];
 	            const bg_pos = card['x_y'];
 				let skill = dojo.string.substitute("${skill}", { skill: card['skill'] });
@@ -1060,9 +1058,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                          <span style="font-size: 12px; margin-left: 5px;">${skill}</span>
 	                          <div class="asset asset_tt" style="background-position: -${bg_pos[0]}% -${bg_pos[1]}%; margin-bottom: 5px;"></div>`;
 	            game.bga.gameui.addTooltipHtml(ele, html, 1000);
-	        },
+	        }
 
-	        pitchTooltip: function(ele, pitch_type, tokens=false, rope_order) {
+	        pitchTooltip(ele, pitch_type, tokens=false, rope_order) {
 	        	const pitch = game.gamedatas.pitches[pitch_type];
 	            const bg_pos = pitch['x_y'];
 				const description = dojo.string.substitute("${description}", { description: pitch['description'] });
@@ -1083,9 +1081,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                          <div> Type: ${type} / Value: ${game.gamedatas.pitches[pitch_type]['value']}</div>
 							  <br><div class="rope_order">${rope_order}</div>`;
 	            game.bga.gameui.addTooltipHtml(ele, html, 1000);
-	        },
+	        }
 
-			getSkillTokens: function(pitch_num) {
+			getSkillTokens(pitch_num) {
 				let skill_tokens = [];
                 if (Object.keys(game.gamedatas.pitch_asset_tokens).includes(pitch_num)) {
                     let i = 1;
@@ -1098,9 +1096,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                     }
                 }
 				return skill_tokens;
-			},
+			}
 
-			getRopeOrder: function(pitch_num) {
+			getRopeOrder(pitch_num) {
 				const rope_hub = $(`pitch_${pitch_num}_rope`);
                 let rope_order = '';
                 let rope_ids = [];
@@ -1127,9 +1125,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                     }
                 }
 				return rope_order;
-			},
+			}
 
-	        climbingTooltip: function(ele, card_type, log=false) {
+	        climbingTooltip(ele, card_type, log=false) {
 	        	const card = game.gamedatas.climbing_cards[card_type];
 	        	const bg_pos = card['x_y'];
 				const description = dojo.string.substitute("${description}", { description: card['description'] });
@@ -1144,9 +1142,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        				  <div style="text-align: center; position: relative; bottom: 4px;">_________________________</div>
 	        				  <div style="text-align: center;"><i>${effect_b_flavor}</i></div><br><div>${effect_b}</div></div>`;
 	        	game.bga.gameui.addTooltipHtml(ele, html, 1000);
-	        },
+	        }
 
-	        summitBetaTooltip: function(ele, summit_beta_type) {
+	        summitBetaTooltip(ele, summit_beta_type) {
 	        	const token = game.gamedatas.summit_beta_tokens[summit_beta_type];
 	        	const bg_pos = token['x_y'];
 				const description = dojo.string.substitute("${description}", { description: token['description'] });
@@ -1157,9 +1155,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                             <div>${effect_string}</div>
                             <div style="font-size:10px;"><i>${subscript_string}</i></div>`;
                 game.bga.gameui.addTooltipHtml(ele, html, 1000);
-	        },
+	        }
 
-			sharedObjectiveTooltip: function(shared_objective) {
+			sharedObjectiveTooltip(shared_objective) {
 				const shared_objectives = game.gamedatas.shared_objectives;
 				const objective = shared_objectives[shared_objective];
                 const bg_pos = objective['x_y'];
@@ -1176,9 +1174,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                             <br>
                             ${objective_tracker_ele.innerHTML}`;
                 game.bga.gameui.addTooltipHtml(`shared_objective${shared_objective}`, html, 1000);
-			},
+			}
 
-			personalObjectiveTooltip: function(ele, personal_objective_type, log=false) {
+			personalObjectiveTooltip(ele, personal_objective_type, log=false) {
 				const objective = game.gamedatas.personal_objectives[personal_objective_type];
 				const bg_pos = objective['x_y'];
 				const description = dojo.string.substitute("${description}", { description: objective['description'] });
@@ -1253,9 +1251,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					const label_after = game.bga.gameui.tooltips[ele].label.slice(25);
 					game.bga.gameui.tooltips[ele].label = label_before + ' game_personal_objective_tooltip_parent' + label_after;
 				}
-			},
+			}
 
-	        addTooltipsToLog: function() {
+	        addTooltipsToLog() {
 	            const item_elements = dojo.query('.item_tooltip:not(.tt_processed)');
 	            Array.from(item_elements).forEach(ele => {
 	                const ele_id = ele.id;
@@ -1303,26 +1301,26 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						this.personalObjectiveTooltip(ele_id, personal_objective_type, true);
 					}
 	            });
-	        },
+	        }
 
-	        shouldAnimate: function() {
+	        shouldAnimate() {
 	            return document.visibilityState !== 'hidden' && !game.bga.gameui.instantaneousMode;
-	        },
+	        }
 
 	        // F13 (replay fix): a console warning (players see nothing) when a handler finds an element missing that
 	        // only a click on this client creates. A replay, or a second window of the same player, never clicks.
-	        warnMissingElement: function(where, what, outcome) {
+	        warnMissingElement(where, what, outcome) {
 	            console.warn(`[FA missing element] ${where} | no ${what} | ${outcome}`);
-	        },
+	        }
 
 	        // F13: the first element matching selector, or null after a warning; the caller then skips that step
-	        queryOrWarn: function(selector, where) {
+	        queryOrWarn(selector, where) {
 	            const ele = document.querySelector(selector);
 	            if (!ele) { this.warnMissingElement(where, selector, 'step skipped'); }
 	            return ele;
-	        },
+	        }
 
-	        logInject: function (log_entry) { // also includes names from titlebar
+	        logInject(log_entry) { // also includes names from titlebar
 	            const asset_regex = /\[\w+-*\w* *\w*\(\d+\)\]/g;
 	            const pitch_regex = /\{\w*[-'. ]*\w*[-'. ]*\w*[-'. ]*\w*[-'. ]*\(*\w* *\w* *\w*\)*\(*\d*\)*\}/g;
 	            const climbing_regex = /\/\w* ?\w*'? ?-?\w*'? ?\w* ?\w*-? ?\w* ?\w*!?\(\d*\)\\/g;
@@ -1406,9 +1404,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				}
 
 	            return log_entry;
-	        },
+	        }
 
-	        sanitizeHand: function() {
+	        sanitizeHand() {
 	        	let temp_hand = Object.keys(game.gamedatas.hand_assets);
 
 	        	dojo.query('#assets_wrap .asset').forEach(ele => {
@@ -1421,9 +1419,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        			ele.remove();
 	        		}
 	        	});
-	        },
+	        }
 
-	        sanitizeAssetBoards: function() {
+	        sanitizeAssetBoards() {
 	        	const board_assets = game.gamedatas.board_assets;
 	        	for (const player_id of Object.keys(board_assets)) {
 
@@ -1463,9 +1461,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						}
 					}
 	        	}
-	        },
+	        }
 
-	        getCurrentPlayerResources: function() {
+	        getCurrentPlayerResources() {
 	        	let resources = {};
 
 	        	resources.water = game.gamedatas.resource_tracker['water'];
@@ -1487,9 +1485,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        	resources.asset_board = game.gamedatas.resource_tracker['asset_board']['skills'];
 
 	        	return JSON.parse(JSON.stringify(resources)); // deep copy so as not to affect game.gamedatas.resource_tracker
-	        },
+	        }
 
-	        updatePlayerResources: function (player_id, updated_resources) {
+	        updatePlayerResources(player_id, updated_resources) {
 
 	        	const player_names_and_colors = game.gamedatas.player_names_and_colors;
 	        	const character_num = player_names_and_colors[player_id].hasOwnProperty('character') ? player_names_and_colors[player_id]['character'] : 0;
@@ -1526,18 +1524,18 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		            if (updated_resources.hasOwnProperty('water') && resource === 'water') { ele.innerHTML = updated_resources['water']; }
 	            	if (updated_resources.hasOwnProperty('psych') && resource === 'psych') { ele.innerHTML = updated_resources['psych']; }
 	            });
-	        },
+	        }
 
-	        getAssetType: function(/*string*/ asset_type_arg) {
+	        getAssetType(/*string*/ asset_type_arg) {
                 const skills = game.gamedatas.asset_cards[asset_type_arg]['skills'];
                 let type = '';
                 for (const [key, value] of Object.entries(skills)) {
                     if (value) { type = key; }
                 }
                 return type;
-	        },
+	        }
 
-	        getAssetTechnique: function(/*string*/ asset_type_arg) {
+	        getAssetTechnique(/*string*/ asset_type_arg) {
 	        	const techniques = game.gamedatas.asset_cards[asset_type_arg]['techniques'];
 	        	let technique = '';
 	        	if (Object.values(techniques).includes('wild')) { technique = 'wild'; }
@@ -1547,23 +1545,23 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		        	}
 	        	}
 	        	return technique;
-	    	},
+	    	}
 
-			getCurrentClimbingCard: function() {
+			getCurrentClimbingCard() {
 				const climbing_card_ele = dojo.query('.drawn_climbing')[0];
                 const climbing_card_id = climbing_card_ele ? climbing_card_ele.id.slice(-3).replace(/^\D+/g, '') : null;
                 const climbing_card_type_arg = climbing_card_id ? game.gamedatas.climbing_card_identifier[climbing_card_id] : null;
 
 				return climbing_card_type_arg;
-			},
+			}
 
-	        getCurrentPitch: function(player_id) {
+	        getCurrentPitch(player_id) {
 	        	const meeple_parent = dojo.query(`#meeple_${player_id}`)[0].parentElement;
 	        	if (meeple_parent.parentElement.id != `player_board_${player_id}`) { return meeple_parent.id.slice(-2).replace(/^\D+/g, ''); }
 	        	else { return '0'; }
-	        },
+	        }
 
-			tradeEnabled: function() {
+			tradeEnabled() {
 				const hand = game.gamedatas.hand_assets;
 				const hand_types = {
 					'gear' : 0,
@@ -1577,17 +1575,17 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				});
 				const available_types = Object.keys(hand_types).filter(type => hand_types[type] >= 3);
 				return available_types.length > 0 ? available_types : false;
-			},
+			}
 
-	        includesDeep: function(array, value) {
+	        includesDeep(array, value) {
 	        	return array.some(subArray => {
 	        		return subArray.every(
 	        			(subArrayElem, index) => subArrayElem === value[index]
 	        		);
 	        	});
-	        },
+	        }
 
-			removeBacktrackPitchSets: function(pitch_sets) {
+			removeBacktrackPitchSets(pitch_sets) {
 				const seen_pairs = new Set();
 				const result = [];
 
@@ -1601,9 +1599,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				}
 
 				return result;
-			},
+			}
 
-	        getRope: function(/*strings*/ previous_pitch, current_pitch, board) {
+	        getRope(/*strings*/ previous_pitch, current_pitch, board) {
 	        	const path = [Number(previous_pitch), Number(current_pitch)];
 	        	let rotation;
 	        	let mini = false;
@@ -1740,9 +1738,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					}
 	        	}
 	        	return({rotation: rotation, mini: mini});
-	    	},
+	    	}
 
-	        updateTitlebar: function(message) {
+	        updateTitlebar(message) {
 
 				$('page-title').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
 				$('gameaction_status').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
@@ -1769,9 +1767,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					$('pagemaintitletext').innerHTML = message;
 				}
 				this.resizeTitlebar();
-	        },
+	        }
 
-			updateTitlebarAddon: function(message, type) {
+			updateTitlebarAddon(message, type) {
 
 				switch (type) {
 					case 'round':
@@ -1784,9 +1782,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						phase_tracker.innerHTML = dojo.string.substitute(_("Phase: ${message}"), { message : message });
 						break;
 				}
-			},
+			}
 
-			setupOutsideClickListener: function(target_elements, closeCallback, reference=false) {
+			setupOutsideClickListener(target_elements, closeCallback, reference=false) {
 
 				this.removeOutsideClickListener();
 				const game_instance = game;
@@ -1811,18 +1809,18 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				setTimeout(() => {
 					window.addEventListener('click', game_instance.globalOutsideClickListener, { capture: true });
 				}, 0);
-			},
+			}
 
-			triggerOutsideClickClose: function() {
+			triggerOutsideClickClose() {
 
 				const game_instance = game;
 				if (game_instance && typeof game_instance.globalCloseCallback === 'function') {
 					game_instance.globalCloseCallback();
 					this.removeOutsideClickListener();
 				}
-			},
+			}
 
-			removeOutsideClickListener: function() {
+			removeOutsideClickListener() {
 
 				const game_instance = game;
 				if (game_instance && game_instance.globalOutsideClickListener) {
@@ -1830,9 +1828,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					game_instance.globalOutsideClickListener = null;
 					game_instance.globalCloseCallback = null;
 				}
-			},
+			}
 
-			toggleScorecard: function() {
+			toggleScorecard() {
 
 				const toggle_button = $('scorecard_toggle');
 				const scorecard = $('scorecard');
@@ -1871,9 +1869,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					};
 					this.setupOutsideClickListener([$('scorecard'), $('scorecard_toggle')], closePopup);
 				}
-			},
+			}
 
-			toggleOpponentObjectives: function(evt) {
+			toggleOpponentObjectives(evt) {
 
 				const toggle_button = $('opponent_objectives_toggle');
 				const opponent_objectives = $('opponent_objectives_box');
@@ -1910,9 +1908,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					};
 					this.setupOutsideClickListener([$('scorecard'), $('opponent_objectives_toggle')], closePopup);
 				}
-			},
+			}
 
-			deleteExtraneousStats: function() {
+			deleteExtraneousStats() {
 
 				if ($('player_stats')) {
 					$('player_stats').querySelectorAll('tr').forEach(row => {
@@ -1927,9 +1925,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						if (uninitiated) { row.remove(); }
 					});
 				}
-			},
+			}
 
-			chooseTrifectaOption: function(evt) {
+			chooseTrifectaOption(evt) {
 				const trifecta_box = $('trifecta_box');
 				const trifecta_selected_box = $('trifecta_selected_box');
 
@@ -2036,9 +2034,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						}
 					}
 				}
-			},
+			}
 
-			undoTrifecta: function() {
+			undoTrifecta() {
 				this.updateTitlebar(_('You must choose a Pitch, Rest, or Trade Assets'));
 				if ($('risk_it_message')) { $('risk_it_message').remove(); }
 				document.querySelectorAll('.trifecta_selected').forEach(ele => { ele.classList.remove('trifecta_selected'); });
@@ -2051,9 +2049,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				});
 				trifecta_selected_box.style.display = '';
 				$('trifecta_undo_button').style.display = '';
-			},
+			}
 
-			toggleTrifectaTypesDrawer: function() {
+			toggleTrifectaTypesDrawer() {
 				const drawer = $('trifecta_types_drawer');
 				const triangle = document.querySelector('#trifecta_drawer_toggle path:last-child');
 				const action = drawer.style.display === 'grid' ? 'close' : 'open';
@@ -2065,9 +2063,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					drawer.style.display = '';
 					triangle.setAttribute('d', 'M 65 60 L 85 60 L 75 85 Z');
 				}
-			},
+			}
 	        
-	        displayRequirements: function(resources, requirements, others=false, in_hand=false) {
+	        displayRequirements(resources, requirements, others=false, in_hand=false) {
 
 	        	dojo.query('.requirement_wrap').forEach((ele) => { ele.remove(); });
 	        	dojo.query('.requirement_wrap_cards').forEach((ele) => { ele.remove(); });
@@ -2151,9 +2149,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		                }
 		            });
 	        	}
-	        },
+	        }
 
-			addRequirementBorder: function(evt) {
+			addRequirementBorder(evt) {
 
 				const icon = evt.currentTarget;
 				const type = icon.classList[1].slice(0, -5);
@@ -2174,9 +2172,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				});
 				game.utils.clicksOn('hard_on');
 				game.onConfirmPitch(evt);
-			},
+			}
 
-			checkForRequirementBorder: function(icon) {
+			checkForRequirementBorder(icon) {
 
 				const type = icon.classList[1].slice(0, -5);
 				const requirement_border = document.createElement('div');
@@ -2206,9 +2204,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						}
 						break;
 				}
-			},
+			}
 
-			toggleSharedObjectives: function() {
+			toggleSharedObjectives() {
 
 				const toggle = $('shared_objectives_toggle');
 				const shared_objectives = $('shared_objectives');
@@ -2226,9 +2224,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						ele.style.display = '';
 					})	;
 				}
-			},
+			}
 
-			updateSharedObjectivesDisplay: function(shared_objectives_tracker) {
+			updateSharedObjectivesDisplay(shared_objectives_tracker) {
 
 				const player_names_and_colors = game.gamedatas.player_names_and_colors;
 				// const toggle = $('shared_objectives_toggle');
@@ -2305,9 +2303,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 					this.sharedObjectiveTooltip(type_arg);
 				}
-			},
+			}
 
-	        notif_confirmRequirements: async function (notif) {
+	        async notif_confirmRequirements(notif) {
 	        	return new Promise(async (resolve) => {
 
 		            game.selected_pitch = dojo.query(`.p${notif.args.selected_pitch}`)[0];
@@ -2688,9 +2686,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		            this.addTooltipsToLog();
 		            resolve();
 	        	});
-	        },
+	        }
 
-			updatePersonalObjectivesTracker: function(destination_pitch_type_arg) {
+			updatePersonalObjectivesTracker(destination_pitch_type_arg) {
 
 				const personal_objectives_tracker = game.gamedatas.personal_objectives_tracker;
 				for (let objective_id of Object.keys(personal_objectives_tracker)) {
@@ -2718,9 +2716,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						this.personalObjectiveTooltip($(`personal_objective_${objective_id}`), objective_id);
 					}
 				}
-			},
+			}
 
-	        ledgeTeleportCheck: function(current_pitch_id, destination_pitch_id, cutoff_arr) {
+	        ledgeTeleportCheck(current_pitch_id, destination_pitch_id, cutoff_arr) {
 
 				const current_num = Number(current_pitch_id);
 				const dest_num = Number(destination_pitch_id);
@@ -2735,9 +2733,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					}
 				}
             	else { return false; }
-	        },
+	        }
 
-	        getRopeDifferentials: function(destination_pitch_id, rotation, overlap, current_width) { // returns [top, left] differentials
+	        getRopeDifferentials(destination_pitch_id, rotation, overlap, current_width) { // returns [top, left] differentials
 
 				const reference_width = 30.057; // desktop size
 				const scale = current_width / reference_width;
@@ -2780,9 +2778,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        	}
 
 	        	return [0, 0];
-	        },
+	        }
 
-	        highlightRoute: function(event) {
+	        highlightRoute(event) {
 
 	        	const meeple = event.target;
 	        	const player_id = meeple.id.split('_').pop();
@@ -2796,9 +2794,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        		}
 	        		else { ele.style.opacity = 0.25; }
 	        	});
-	        },
+	        }
 
-	        unHighlightRoute: function(event) {
+	        unHighlightRoute(event) {
 
 	        	const meeple = event.target;
 	        	const player_id = meeple.id.split('_').pop();
@@ -2811,9 +2809,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	        		}
 	        		else { ele.style.opacity = ''; }
 	        	});
-	        },
+	        }
 
-			moveClimbingSlotBehindPageTitle: function() {
+			moveClimbingSlotBehindPageTitle() {
 				const climbing_slot = $('climbing_slot');
 				const crimper_display = $('crimper_display');
 
@@ -2850,9 +2848,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					crimper_display.style.transform = 'none';
 					$('board').appendChild(crimper_display);
 				}
-			},
+			}
 
-			restoreClimbingSlot: function() {
+			restoreClimbingSlot() {
 				const climbing_slot = $('climbing_slot');
 				const crimper_display = $('crimper_display');
 
@@ -2874,9 +2872,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 				// 3. Clear state
 				delete this.climbing_slot_state;
-			},
+			}
 
-			freezeScroll: function() {
+			freezeScroll() {
 				// Save current position
 				const scrollY = window.scrollY;
 				
@@ -2885,9 +2883,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				document.body.style.top = `-${scrollY}px`;
 				document.body.style.width = '100%';
 				document.body.style.overflowY = 'scroll'; // Force scrollbar to stay visible
-			},
+			}
 
-			unfreezeScroll: function() {
+			unfreezeScroll() {
 				// Retrieve the scroll position from the body's top value
 				const scrollY = document.body.style.top;
 				
@@ -2899,9 +2897,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				
 				// Jump back to the original position immediately
 				window.scrollTo(0, parseInt(scrollY || '0') * -1);
-			},
+			}
 
-	        retractClimbingCard: async function() {
+	        async retractClimbingCard() {
 	        	return new Promise(async (resolve) => {
 
 					dojo.query('.choice').forEach(ele => { ele.style.pointerEvents = 'none'; });
@@ -2930,9 +2928,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					$('climbing_slot').style.display = '';
 		        	resolve();
 	        	});
-	        },
+	        }
 
-			discardClimbingCard: async function() {
+			async discardClimbingCard() {
 				return new Promise(async (resolve) => {
 
 					const card_ele = $('climbing_discard_straightened').firstElementChild;
@@ -2943,11 +2941,11 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					this.cleanClimbingDiscardPile();
 					resolve();
 				});
-			},
+			}
 
 	        // **** Climbing effects ****
 
-			checkClimbingChoices: function(bomber=false) {
+			checkClimbingChoices(bomber=false) {
 
 				game.choices_info = {
 					a : {
@@ -3102,9 +3100,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						`<span id="pass_message" class="msg">${_('You cannot choose<br>either option')}</span>`
 					);
 				}
-			},
+			}
 
-	        parseClimbingEffect: async function(type, notif) { // type = 'cost' or 'benefit'
+	        async parseClimbingEffect(type, notif) { // type = 'cost' or 'benefit'
 	        	return new Promise(async resolve => {
 		        	const player_id = notif.args.player_id;
 		        	let effect = '';
@@ -3179,9 +3177,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 		        			break;
 		        	}
 		        })
-	        },
+	        }
 
-			updateWaterPsych: async function(player_id, water = 0, psych = 0) {
+			async updateWaterPsych(player_id, water = 0, psych = 0) {
 				this.clicksOff();
 
 				const self = this;
@@ -3218,9 +3216,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				}
 
 				this.clicksOn();
-			},
+			}
 
-	        portaledge: async function(player_id, type_args, ids, auto=false, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
+	        async portaledge(player_id, type_args, ids, auto=false, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
 	        	return new Promise(async resolve => {
 
 					this.clicksOff();
@@ -3411,9 +3409,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                	resolve();
 	                }
 	            })
-	        },
+	        }
 
-	        portaledgeOpponent: async function(player_id, asset_types, auto=false, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, bomber_anchor=false) {
+	        async portaledgeOpponent(player_id, asset_types, auto=false, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, bomber_anchor=false) {
     			
 	        	return new Promise (async resolve => {
 	                if (this.shouldAnimate()) {
@@ -3526,9 +3524,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 	                	resolve();
 	                }
 	        	})
-	        },
+	        }
 
-	        refillPortaledge: async function(deck_ele, refill_portaledge) {
+	        async refillPortaledge(deck_ele, refill_portaledge) {
 
 				return new Promise(async (resolve) => {
 
@@ -3633,9 +3631,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
     					}
     				}
 				});
-	        },
+	        }
 
-			updateDiscardTopCard: function() {
+			updateDiscardTopCard() {
 
 				const discard = $('asset_discard');
 				discard.innerHTML = '';
@@ -3650,9 +3648,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						acY : new_discard_top_card.x_y[1],
 					}), discard);
 				}
-			},
+			}
 
-			matchBoardAssets: async function() {
+			async matchBoardAssets() {
 
 				const board_assets = game.gamedatas.board_assets;
 
@@ -3874,9 +3872,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						}
 					}
 				}			
-			},
+			}
 
-	        countAssetBoardColumn: function(player_id, type) {
+	        countAssetBoardColumn(player_id, type) {
 
 				const character_id = game.gamedatas.players[player_id]['character'];
 
@@ -3898,15 +3896,15 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				}
 
 	        	return count;
-	        },
+	        }
 
-	        decrementTuckedNum: function(num_ele) {
+	        decrementTuckedNum(num_ele) {
 
                 const old_num = Number(num_ele.innerHTML);
                 num_ele.innerHTML = `${old_num - 1}`;
-	        },
+	        }
 
-			initSummitBetaToken: function(ele, type_arg) {
+			initSummitBetaToken(ele, type_arg) {
 
 				switch (type_arg) {
 
@@ -3924,9 +3922,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					case '10': ele.firstElementChild.onclick = game.onSummitBetaJesusPiece.bind(game); break;
 					case '11': ele.firstElementChild.onclick = game.onSummitBetaLuckyChalkbag.bind(game); break;
 				}
-			},
+			}
 
-			enableSummitBetaTokens: function(state=false) {
+			enableSummitBetaTokens(state=false) {
 
 				if (game.bga.players.isCurrentPlayerActive()) {
 
@@ -4071,9 +4069,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						$('generalactions').lastElementChild.insertAdjacentHTML('afterend', `<span id="available_sb_message" class="msg">${_('You have available<br>Summit Beta Tokens')}</span`);
 					}
 				}
-			},
+			}
 
-			disableSummitBetaTokens: function() {
+			disableSummitBetaTokens() {
 
 				if (game.bga.gameui.getActivePlayerId() == game.bga.players.getCurrentPlayerId()) {
 
@@ -4090,9 +4088,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 
 					if ($('available_sb_message')) { $('available_sb_message').remove(); }
 				}
-			},
+			}
 
-			resetStateOnSummitBeta: function(summit_beta_type_arg=null, current_state=game.gamedatas.current_state) {
+			resetStateOnSummitBeta(summit_beta_type_arg=null, current_state=game.gamedatas.current_state) {
 
 				if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
 					$('show_hide_card_button').click();
@@ -4157,9 +4155,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				for (const ele of game.asset_handlers) { ele.onclick = null; }
 				game.asset_handlers = [];
 				game.unnecessary_requirements = 0;
-			},
+			}
 
-			getHandSummitBetaTokens: function(asArray = false) {
+			getHandSummitBetaTokens(asArray = false) {
 				if (asArray) {
 					// Return a stable list of IDs based on the sequence key (1, 2...)
 					const tracker = game.gamedatas.player_token_tracker;
@@ -4173,9 +4171,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					hand_sb_tokens[id] = type_arg;
 				}
 				return hand_sb_tokens;
-			},
+			}
 
-			discardPlayedSummitBetaTokens: async function(summit_beta_type_args=false) {
+			async discardPlayedSummitBetaTokens(summit_beta_type_args=false) {
 
 				if (game.bga.players.isCurrentPlayerActive()) { 
 
@@ -4281,27 +4279,27 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						}
 					});
 				}
-			},
+			}
 
-			cleanAssetDiscardPile: function() {
+			cleanAssetDiscardPile() {
 
 				const discard_pile = $('asset_discard');
 				while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
-			},
+			}
 
-			cleanClimbingDiscardPile: function() {
+			cleanClimbingDiscardPile() {
 
 				const discard_pile = $('climbing_discard_90');
 				while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
-			},
+			}
 
-			cleanSummitBetaDiscardPile: function() {
+			cleanSummitBetaDiscardPile() {
 
 				const discard_pile = $('summit_discard');
 				while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
-			},
+			}
 
-			updateRequirementsForSB: function() {
+			updateRequirementsForSB() {
 
 				const check_requirements = this.checkRequirements();
 				const pitch_requirements = check_requirements[1];
@@ -4352,9 +4350,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					}					
 				}
 				else if (game.extra_water_requirements && $('confirm_requirements_button') && missing_requirements > 1) { return true; }
-			},
+			}
 
-			checkRequirements: function() {
+			checkRequirements() {
 
 				const selected_pitch = dojo.query('.selected_pitch')[0].nextElementSibling;
 				const pitch_num = selected_pitch.classList[selected_pitch.classList.length-1].slice(-2).replace(/^\D+/g, '');
@@ -4481,9 +4479,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				}
 
 				return [selected_resources, pitch_requirements];
-			},
+			}
 
-			checkPotential: function() {
+			checkPotential() {
 
 				const pitch = $('pitches').querySelector('.selected_pitch').nextElementSibling;
 				const pitch_num = pitch.classList[pitch.classList.length-1].slice(-2).replace(/^\D+/g, '');
@@ -4595,9 +4593,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				if (game.character_id === '8' && requirements_met === true) { requirements_met = 1; } // Phil
 
 				return requirements_met;
-			},
+			}
 
-			checkConfirmButton: function(selected_resources, pitch_requirements) {
+			checkConfirmButton(selected_resources, pitch_requirements) {
 
 				const confirm_button = $('confirm_requirements_button') ? $('confirm_requirements_button') : $('risk_it_button');
 
@@ -4625,9 +4623,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                     if (!fulfilled || game.unnecessary_requirements) { confirm_button.classList.add('disabled'); }
 					else if (fulfilled) { confirm_button.classList.remove('disabled'); }
                 }
-			},
+			}
 
-			enableRequirementButtons: function(elements, action) {
+			enableRequirementButtons(elements, action) {
 
 				elements.forEach(icon => {
 
@@ -4650,9 +4648,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
                                 break;
                         }
 				});
-			},
+			}
 
-			deckReshuffle: async function() {
+			async deckReshuffle() {
 				return new Promise(async (resolve) => {
 
 					this.updateTitlebar(_('Shuffling the Asset Deck'));
@@ -4763,9 +4761,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						resolve();
 					}
 				});
-			},
+			}
 
-			sbReshuffle: async function() {
+			async sbReshuffle() {
 				return new Promise(async (resolve) => {
 
 					const sb_discard = $('summit_discard');
@@ -4858,9 +4856,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 						resolve();
 					}
 				});
-			},
+			}
 
-			updatePanelAfterDiscard: function(player_id, opponent, player_resources, opponent_resources, player_hand_count, opponent_hand_count, all_card_ids) {
+			updatePanelAfterDiscard(player_id, opponent, player_resources, opponent_resources, player_hand_count, opponent_hand_count, all_card_ids) {
 
 				if (player_id == game.bga.players.getCurrentPlayerId()) { this.updatePlayerResources(player_id, player_resources); }
 				this.handCount(player_id, player_hand_count);
@@ -4872,9 +4870,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					}
 				}
 				if (opponent) { this.handCount(opponent, opponent_hand_count); }	
-			},
+			}
 
-			decrementTuckedNums: function(player_id, types) {
+			decrementTuckedNums(player_id, types) {
 
 				const player = game.gamedatas.players[player_id];
 				const character_id = player.character;
@@ -4885,9 +4883,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					const tucked_num = $(`${character.name}_${type}_counter`).children[1];
 					tucked_num.innerHTML = String(Number(tucked_num.innerHTML) -1);
 				}
-			},
+			}
 
-			assetDisplayToHandCalc: function(asset, slot) {
+			assetDisplayToHandCalc(asset, slot) {
 				const asset_deck_draw = $('asset_deck_draw');
 				let hide_display = false;
 				if (asset_deck_draw.style.display !== 'flex') {
@@ -4906,9 +4904,9 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 				asset.style.setProperty('--dw2h', `${slot_box.width}px`);
 				asset.style.setProperty('--dh2h', `${slot_box.height}px`);
 				if (hide_display) { asset_deck_draw.style.display = ''; }
-			},
+			}
 
-			getPeeOffTheLedgeHexes: function() {
+			getPeeOffTheLedgeHexes() {
 
 				const player_id = game.bga.gameui.getActivePlayerId();
 				const player_pitches = game.gamedatas.pitch_tracker[player_id];
@@ -4950,7 +4948,7 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 					for (let i=0; i < row_idx; i++) { available_hexes.push(...board_hexes[i]); }
 				}
 				return available_hexes;
-			},
+			}
 
 			fitStringToCell(text, cell, targetPercentage = 0.95) {
 
@@ -4979,11 +4977,10 @@ define([ "dojo", "dojo/_base/declare", "ebg/core/gamegui"],
 			  
 				cell.style.fontSize = tempSpan.style.fontSize;
 				cell.textContent = text;
-			},
+			}
 
 			notAZombie(player_id) {
 				const zombie_players = game.gamedatas.zombie_players;
 				return !zombie_players.includes(player_id);
-			},
-		});
-	});
+			}
+}
