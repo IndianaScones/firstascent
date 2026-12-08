@@ -943,12 +943,15 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 - **Scope:**
   - Port `utils.js:animationPromise ~225–359` and `moveToNewParent ~21–224` into `modules/js/core/Animations.js`, with the contract, the registry and the `event.target` check.
   - `Utils` keeps thin delegating methods, so the 146 `animationPromise` and 127 `moveToNewParent` call sites don't change yet.
-  - Harness `misc/tests/animations.html`: the 22 cases from 2026-10-14 plus the new ones (§4.2).
+  - Harness `misc/tests/animations.html`: 24 cases, C1–C24 (§4.2; the 2026-10-14 harness, scratch and never committed, was not found).
 - **Files:** `modules/js/core/Animations.js` (new), `modules/js/Utils.js`, `misc/tests/animations.html` (new).
 - **Done when:** the harness passes every case, and the playtest shows exactly one warning per forced fallback and none in normal play.
 - **Playtest:** F1, F2, F6, F7, F8 (each continues, with exactly one warning), a normal full round (no warnings), a card-49 refill (T20; warnings compared with the legacy counts); F13: a replay of a new game with a rest, from each seat, as in P1.3 (no new console error, only the expected fallback warnings; `[FA missing element]` warnings recorded).
+  - **As run** (the prompt's "The playtest" section): one playtest on the `struct:` and `fix:` commits together, not one per commit as §10 says (Jonathan's decision, 2026-12-07). Table 1, 2 players, replayed: full rounds with a rest and a climb, nothing hidden; T5 (the climber's tab) and T12 (the other player's tab); `debug_endGameSoon`, then F13 from each seat. Table 2, 2 players, one the Cool-Headed Crimper: F2 (trade, then rest), F1, F8, F6, F7 and T20.
 - **Repros:** F1, F2, F6, F7, F8, F13; z-index leaks behind T5 and T12 (re-check).
 - **Studio after:** playable.
+
+**P4.1 status:** done (2026-12-08): commits `e04797d`, `6a56899` and `e89e8bb` (`struct:` the module and the delegators, `fix:` rule 6 and hook errors that settle, `tool:` the harness); details in `progress.md`.
 
 **P4.2–P4.3 are one step** (the notifications module and the dev tools): one playtest, the union of the two playtest lists below. The U9 experiment and Jonathan's approval of the message wording (D6) stay. Each part keeps its scope, files and done criteria.
 
@@ -966,7 +969,8 @@ Jonathan decided D1–D14. The full text and reasons are in `DECISIONS.md` ("Mig
 - **Scope:**
   - Server: `getAllDatas` gets `dev = (getBgaEnvironment() === 'studio')`, and a Studio-only `debug_snapshot()`.
   - Client: `modules/js/dev/DevTools.js` is loaded with a dynamic import only when `dev` is true. It provides `faSnapshot()`, `faCheck()` and `faLog()`.
-- **Files:** `modules/js/dev/DevTools.js` (new), `modules/js/Game.js`, `modules/php/Game.php`.
+  - §4.2's rule 7, its marker half (moved from P4.1): the user-hideable containers carry `data-fa-hideable` (`#portaledge` and `#climbing_slot` in the `.tpl`, `#crimper_display` where `Game.js` builds it), and when `dev` is true `core/Animations.js` warns when an awaited animation starts under one. Its other half (re-show the container, or animate a clone in a fly layer) is component work in P5 (T21).
+- **Files:** `modules/js/dev/DevTools.js` (new), `modules/js/Game.js`, `modules/php/Game.php`, `modules/js/core/Animations.js`, `firstascent_firstascent.tpl`.
 - **Done when:** the three functions work on Studio, and the code loads none of them when `dev` is false (reviewed in code; production can't be tested from Studio).
 - **Playtest:**
   - During F1, before P5.4: `faSnapshot()` shows either no pending wait or the fallback warning entry.
@@ -1315,7 +1319,7 @@ modules/js/
 - This still replaces `restoreServerGameState()` outside client states with server data.
 
 ### 4.2 Animation helper contract (`core/Animations.js`)
-- **API:** `animate(element, className, options)`. It returns a promise that **always resolves**, never rejects, with `{ ok: true }` or `{ ok: false, reason }`. `moveTo`, `destroy` and `keepClass` cover today's `func.before/after`, `destroy` and `remove_class` parameters.
+- **API:** `animate(element, className, options)`. It returns a promise that **always resolves**, never rejects, with `{ ok: true }` or `{ ok: false, reason }`. `hooks`, `destroy` and `keepClass` cover today's `func.before/after`, `destroy` and `remove_class` parameters (`options = { hooks = null, params = [], destroy = false, keepClass = true }`, P4.1). `hooks` is any `{ before?, after? }` object, called as `func` was (`before(...params)`, `after(...params, before_result)`); it replaces this plan's `moveTo` because of the custom hook at `Game.js:10673` (`roll_die`, `{ after }` only). A throw in `before` logs `[FA animation error]`, doesn't add the class and resolves `{ ok: false }`; a throw in `after` logs the same, the rest of the completion still runs, and the wait resolves `{ ok: false }` (P4.1's `fix:` commit). The legacy `'trans'` path (`transitionend`) is dropped: no call used it.
 - **Rules carried over from the legacy fallback** (`948f472`; `progress.md` 2026-10-14):
   1. **One-frame check.** One frame after the class is applied, settle with a warning if any of these holds:
      - the element is out of the document;
@@ -1327,13 +1331,16 @@ modules/js/
   5. **One warning per fallback.** The format stays `[FA animation fallback] reason | element | class | state | title`.
 - **New rules:**
   6. **Own events only.** Only `animationend` events whose target is the element count. Today the listener also fires on a child's bubbling event (FREEZE Background 2), which can end a parent's wait early. The "wrong card in front, then snapping" symptom (T12) fits this cause **[inferred]**.
+     - **Done in P4.1** (`fix:` commit). T12 was not seen in its playtest, so it is taken as fixed **[inferred]**; T5 was still seen, so this is not T5's cause. A consequence (harness case C24): a wait whose own animation is cancelled while a child's still runs now settles by the backstop, with one warning, where the child's bubbling `animationend` used to settle it silently. If such a warning shows in normal play, the fix is a re-check on a descendant's `animationend` (settle without a warning once nothing is left running).
   7. **No dependence on container visibility** (`DECISIONS.md`, the principle on container visibility). An awaited animation never runs inside a container the player can hide. Either:
      - the component re-shows the container first (T21, already the desired behavior for the Portaledge and the crimper display), or
      - the animation runs on a clone in an always-rendered fly layer.
 
      User-hideable containers carry `data-fa-hideable`. In dev builds, starting an awaited animation under one logs a warning.
+     - **Owner:** P4.2–P4.3 for the marker and the dev-only warning (they need P4.3's `dev` flag, and that step edits `Game.js` anyway); P5 for the re-show or the fly layer (T21). Not in P4.1.
   8. **Instant mode.** When `this.bga.gameui.bgaAnimationsActive()` is false (replays, fast mode, a hidden tab) [Game.js doc:571–584], apply the end state and resolve immediately. This replaces `utils.js:shouldAnimate ~1291`.
-  9. **z-index tracker.** The `moveToNewParent` tracker releases its entries on every settle, fallbacks included. Today a wait that never ends leaves its stacking root raised for the whole session (FREEZE §5.4; T5). The temporary values (700, and 1053 on mobile) are kept for parity, even though 1053 sits above BGA dialogs at 950 [CSS doc:56–60]; changing that is a candidate UX item.
+     - **Owner:** the first P5 slice that calls `animate()` directly. Until then `shouldAnimate()` keeps its expression (parity). Why deferred from P4.1: it touches the 98 `shouldAnimate` call sites and every unguarded call during replays, a behaviour change that would only add risk to F13.
+  9. **z-index tracker.** The `moveToNewParent` tracker releases its entries on every settle, fallbacks included. Before `948f472` a wait that never ended left its stacking root raised for the whole session (FREEZE §5.4; T5); since then every fallback goes through the completion, which runs `after()` and so releases the tracker, and the only wait that can still never settle is an infinite animation (`firstascent.css` has none). The temporary values (700, and 1053 on mobile) are kept for parity, even though 1053 sits above BGA dialogs at 950 [CSS doc:56–60]; changing that is a candidate UX item.
   10. **Registry.** Each wait records: id, element path, class, origin (the notification type and uid in flight, or the click handler's name, set by `Notifications.js`), start time, visibility at start, state. Entries are removed on settle.
 - **Harness:** `misc/tests/animations.html`. Cases:
   - normal;
@@ -1344,7 +1351,9 @@ modules/js/
   - a child's bubbling `animationend`;
   - hidden tab;
   - infinite animation;
-  - instant mode.
+  - instant mode (with rule 8, not in P4.1).
+
+  P4.1's harness has 24 cases, C1–C24: these except instant mode, the `moveToNewParent` paths, the z-index tracker, a swallowed end, hook errors, the registry and the delegators' shapes.
 
   Served with `py -m http.server` (Python 3.13 is installed; there is no Node). Browsers block ES-module imports from `file://` **[inferred: standard browser behavior]**.
 
@@ -1791,15 +1800,15 @@ The migration keeps the current appearance and behavior by default. **Decided (D
 | T1 | P5.9 | T17 | P5.8, P5.10 |
 | T2 | P5.9 | T18 | P5.7 |
 | T3 | P4.1, P5.11 | T19 | P5.4 |
-| T4 | P5.12 | T20 | P4.1 (warnings), P5.4 (race) |
-| T5 | P4.1, P5.3 | T21 | P5.4, P5.7 |
+| T4 | P5.12 | T20 | P4.1 (warnings: 16, the double refill), P5.4 (race) |
+| T5 | P4.1 (not fixed: still seen in its playtest), P5.3 | T21 | P5.4, P5.7 |
 | T6 | P5.1, P5.4 | T22 | P5.8 |
 | T7 | P5.7 | T23 | Dropped 2026-10-30 (Jonathan's judgement, D9) |
 | T8 | P5.6, P5.10 | T24 | P1.2 (fixed: `0bce03f` renames `Utils.php` to `UtilTrait.php`, the casing problem; `c453c4a` deletes the `require_once`) |
 | T9 | P5.6 | T25 | P5.5 |
 | T10 | P5.6 | T26 | P1.9b (first run, 2026-12-01), P5.10 |
 | T11 | P5.6, P5.10 | T27 | P5.6 |
-| T12 | P4.1, P5.11 | T28 | P5.6, P5.10 |
+| T12 | P4.1 (fixed by rule 6 [inferred]: not seen in its playtest), P5.11 | T28 | P5.6, P5.10 |
 | T13 | P5.6 | T29 | P1.5, P3.3, P5.2 |
 | T14 | P5.6 | T30 | P7.1 |
 | T15 | P5.8 | T31 | UX-5 in the register (§12); P8 if decided |

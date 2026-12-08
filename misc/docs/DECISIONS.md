@@ -138,6 +138,34 @@ Jonathan's decisions 1–9 of P3.5's prompt (`misc/prompts/p3-5.md`), recorded 2
 - **Shown in the playtest** (tables 1010166 and 1018076, 2026-12-07): the new entry file runs; `setup`'s argument is `bga.gameui.gamedatas`, and the class has none before; `bga.gameui` is defined in the constructor; the framework doesn't call `setupNotifications`; the log redirect, the subfolder import and the 4-player layout work (`BGA_PITFALLS.md`, "Client").
 
 
+## P4.1: the Animations module; rule 6 and errors as a fix; rules 7 and 8 moved; one playtest (2026-12-07)
+
+Jonathan's decisions 1–8 of P4.1's prompt (`misc/prompts/p4-1.md`) and its "The playtest" section, recorded 2026-12-08. (The prompt asked for decisions 1–8 and "10"; there is no decision 10: it means "The playtest" section, Jonathan, 2026-12-07.)
+
+- **Commit (a), `struct:`: `moveToNewParent`, `getStackingContextRoot` and `animationPromise`'s `'anim'` path move to `modules/js/core/Animations.js`, verbatim apart from the names:** the z-index tracker is a module-level `active_zIndex_map`; the game comes from a module-level `let game`, set by `initAnimations(game)`, which `Utils`' constructor calls; `$`, `dojo` and `CSSAnimation` stay globals; the module imports nothing.
+  - **Why:** a verbatim port can be checked by a reverse map, and a module that imports nothing loads alone in the harness.
+- **The API is `animate(element, className, { hooks, params, destroy, keepClass })`,** `hooks` being any `{ before?, after? }`, called exactly as `func` was. §4.2 said `moveTo`.
+  - **Why:** `Game.js:10673` (`roll_die`) passes a custom `{ after }` hook, which a `moveTo` option couldn't express.
+- **It resolves `{ ok: true }`, or `{ ok: false, reason }` on a fallback** (it resolved `undefined`), **and keeps a registry** (rule 10): one entry per wait, `{ id, path, className, origin, start, visibleAtStart, state }`, from the class being applied to the settle, with `setAnimationOrigin()` and `pendingAnimationWaits()` (copies).
+  - **Why:** P4.2–P4.3 read both (the in-flight registry, `faSnapshot()`), and neither changes what a player sees: no caller reads the value (checked by script: every call is awaited, pushed, bound, passed to `Promise.all` or a bare statement; the one assignment, `card_anim`, is only awaited).
+- **`'trans'` is dropped.** No call passes it; `animationPromise`'s delegator rejects any type other than `'anim'`, as an unknown type did.
+- **`Utils` keeps two thin delegators** (`moveToNewParent`, `animationPromise`), so none of the 203 `animationPromise` sites and 127 `moveToNewParent` calls changes. `animationPromise`'s uses no `this`.
+  - **Why:** 51 sites call it through `.bind(null, …)`, so any `this.` read there would throw. The call sites move in the P5 slices.
+- **Rules 1–5 and 9 are a straight port:** they were already in the legacy body (`948f472`); rule 9 too, since every fallback goes through the completion, which runs `after()`.
+- **Commit (b), `fix:`: rule 6 and hook errors that settle** (T12; T5 [inferred]). The `animationend` listener ignores events whose target isn't the element. A throw in `hooks.before` logs `[FA animation error]`, doesn't add the class and resolves `{ ok: false }` (it rejected); a throw in `hooks.after` logs the same, the rest of the completion still runs, and the wait resolves `{ ok: false }` (it stayed pending).
+  - **Why a separate commit:** §10 keeps fixes out of `struct:` commits.
+  - **A consequence, accepted** (Jonathan, 2026-12-07; harness case C24): a wait whose own animation is cancelled while a child's still runs now settles by the backstop, with one warning, where the child's bubbling `animationend` used to settle it silently. If such a warning shows in normal play, the fix is a re-check on a descendant's `animationend` (settle without a warning once nothing is left running). Not added now.
+- **Rule 7 moves to P4.2–P4.3** (the `data-fa-hideable` marker and the dev-only warning), **and to P5 for its component half** (re-show the container, or a fly layer; T21).
+  - **Why:** the warning needs P4.3's `dev` flag, and that step edits `Game.js` anyway.
+- **Rule 8 (instant mode) is deferred to the first P5 slice that calls `animate()` directly;** `shouldAnimate()` keeps its expression until then.
+  - **Why:** it touches the 98 `shouldAnimate` call sites and every unguarded call during replays, a behaviour change that would only add risk to F13.
+- **The harness, `misc/tests/animations.html`:** 24 cases, served from the repo root with `py -m http.server`. At (a) C15, C16, C18, C19 and C24 fail, which shows they detect the fix; at (b) all pass. No mutation test. It is committed last (`tool:`), because it needs the module.
+- **Three commits, `struct:`, `fix:`, `tool:`, each staged from its reviewed diff.**
+- **One playtest on (a)+(b),** not one per commit as §10 says (Jonathan's decision, 2026-12-07). If anything had regressed, deploying (a) alone would have separated the two.
+- **The playtest** (the prompt's "The playtest" section): table 1, 2 players, replayed: full rounds with a rest and a climb, nothing hidden; T5 and T12, each with the tab to watch named; `debug_endGameSoon`, then F13 from each seat; only debug calls that change nothing the client shows without a notification and that the game can't refuse. Table 2, 2 players, one the Cool-Headed Crimper: F1, F2 (trade and rest), F8, F6, F7, and T20 (reached in about 6 extra actions).
+- **Shown in the playtest** (tables 1010237 and 1017337, 2026-12-08): no fallback and no error in normal play or in either replay; one warning per forced fallback where the tab was visible (F2's trade 3 and F6 1; F2's rest 8 where 9 were expected, unexplained); T12 not seen (taken as fixed, [inferred]); T5 still seen, so rule 6 is not its cause. **A tab that is hidden when a notification arrives runs no animation** (`shouldAnimate()`), so three zero counts tested nothing; `PROCEDURES.md`, "Playtest lists", now asks for two windows side by side when the other player's side is checked.
+
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).
