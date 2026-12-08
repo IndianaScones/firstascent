@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>animations harness: running</title>
+<!--
+  Browser harness for modules/js/core/Animations.js and Utils.js's two delegating methods (P4.1; MIGRATION_PLAN.md §4.2).
+  Serve the repo root (browsers block module imports from file://), then open misc/tests/animations.html:
+      py -m http.server 8000        (in the repo root)
+      http://localhost:8000/misc/tests/animations.html
+  The cases run one after another (about 10 s). The summary line ("PASS n/n" or "FAIL k/n: <ids>") goes into the
+  page title and into <pre id="summary">; the table below it gives each case's checks and captured console lines.
+  Not deployed to Studio.
+-->
+<style>
+    body { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    td, th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    td.pass { color: #060; } td.fail { color: #a00; font-weight: bold; }
+    td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+    /* the fixture area: visible, so animations run */
+    #stage { position: relative; height: 140px; border: 1px dashed #ccc; overflow: hidden; }
+    .area { position: relative; display: inline-block; width: 140px; height: 120px; margin: 4px; background: #f4f4f4; }
+    .slot { position: relative; width: 120px; height: 50px; margin: 4px; background: #e8e8f8; }
+    .card { position: relative; width: 40px; height: 40px; background: #88a; }
+    .child { width: 20px; height: 20px; background: #a88; }
+    /* the harness's own keyframes (100-400 ms) */
+    @keyframes t_pulse { from { opacity: 1; } to { opacity: 0.6; } }
+    .a100 { animation: t_pulse 100ms linear; }
+    .a250 { animation: t_pulse 250ms linear; }
+    .a300 { animation: t_pulse 300ms linear; }
+    .a400 { animation: t_pulse 400ms linear; }
+    .ainf { animation: t_pulse 100ms linear infinite; }
+    .noanim { outline: 1px solid red; }
+    .c100 { animation: t_pulse 100ms linear; }
+</style>
+<script>
+    // Globals the modules read: $ and dojo.setStyle (moveToNewParent), #ebd-body / #page-title / #pagemaintitletext.
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+    window.dojo = { setStyle(node, style) { for (const [k, v] of Object.entries(style)) { node.style[k] = v; } } };
+</script>
+</head>
+<body>
+<div id="ebd-body">
+    <div id="page-title"><span id="pagemaintitletext">Stub title</span></div>
+    <pre id="summary">running…</pre>
+    <div id="stage"></div>
+    <table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+</div>
+<script type="module">
+import * as A from '../../modules/js/core/Animations.js';
+import { Utils } from '../../modules/js/Utils.js';
+
+const STATE = 'stubState', TITLE = 'Stub title';
+const stub_game = { gamedatas: { gamestate: { name: STATE } } };
+const utils = new Utils(stub_game); // its constructor calls initAnimations(game)
+
+// ---- console capture, per case ----
+let cur = null;
+const orig_warn = console.warn.bind(console), orig_error = console.error.bind(console);
+console.warn = (...a) => { if (cur) { cur.warns.push(a.map(String).join(' ')); } orig_warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : String(x)).join(' ')); } orig_error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + (e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const stage = () => document.getElementById('stage');
+function el(html, parent = stage()) {
+    const d = document.createElement('div'); d.innerHTML = html.trim();
+    const e = d.firstElementChild; parent.appendChild(e); return e;
+}
+// follows a promise without awaiting it: done, value, rejected, error, t (ms from the call)
+function track(p) {
+    const s = { done: false, value: undefined, rejected: false, error: null, t: null };
+    const t0 = performance.now();
+    p.then(v => { s.done = true; s.value = v; s.t = performance.now() - t0; },
+        e => { s.done = true; s.rejected = true; s.error = e; s.t = performance.now() - t0; });
+    return s;
+}
+async function until(s, ms) { const end = performance.now() + ms; while (!s.done && performance.now() < end) { await sleep(5); } return s.done; }
+const okTrue = s => s.done && !s.rejected && s.value && s.value.ok === true && Object.keys(s.value).length === 1;
+const okFalse = s => s.done && !s.rejected && s.value && s.value.ok === false && typeof s.value.reason === 'string';
+// the fixture for moves: #areaA > #from > .card, #areaB > #to; the stacking root of #from -> #to is #areaA
+function moveFixture(card_html = '<div class="card" id="card"></div>') {
+    const a = el('<div class="area" id="areaA"><div class="slot" id="from"></div></div>');
+    const b = el('<div class="area" id="areaB"><div class="slot" id="to"></div></div>');
+    const from = a.querySelector('#from'), to = b.querySelector('#to');
+    const card = el(card_html, from);
+    return { a, b, from, to, card };
+}
+// the z-index tracker holds no entry for root and origin: a fresh before() raises both (an entry would only count++)
+function trackerFree(f) {
+    const probe = el('<div class="card"></div>', f.from);
+    const root0 = f.a.style.zIndex, origin0 = f.from.style.zIndex;
+    const h = A.moveToNewParent();
+    const r = h.before(probe, f.to);
+    const fresh = r.stacking_context_root === f.a && f.a.style.zIndex !== root0 && f.from.style.zIndex !== origin0;
+    h.after(probe, f.to, r);
+    probe.remove();
+    return fresh && f.a.style.zIndex === root0 && f.from.style.zIndex === origin0;
+}
+function moveHooks(log) {
+    const h = A.moveToNewParent();
+    return { before: (...a) => { log.before = performance.now(); return h.before(...a); },
+        after: (...a) => { log.after = performance.now(); log.after_count = (log.after_count || 0) + 1; return h.after(...a); } };
+}
+const fallbackRe = reason => new RegExp(String.raw`^\[FA animation fallback\] ` + reason);
+
+// ---- the cases (expected results are for state (b) of P4.1) ----
+const CASES = [
+    { id: 'C1', name: 'normal end; keepClass false removes the class, true keeps it', warn: [], async run() {
+        const e1 = el('<div class="card"></div>'), e2 = el('<div class="card"></div>');
+        const s1 = track(A.animate(e1, 'a100', { keepClass: false }));
+        const s2 = track(A.animate(e2, 'a100', { keepClass: true }));
+        await until(s1, 1500); await until(s2, 1500);
+        return [[okTrue(s1), 'resolves { ok: true } (keepClass false)'], [!e1.classList.contains('a100'), 'class removed'],
+            [okTrue(s2), 'resolves { ok: true } (keepClass true)'], [e2.classList.contains('a100'), 'class kept']];
+    } },
+    { id: 'C2', name: 'destroy removes the element after the end', warn: [], async run() {
+        const e = el('<div class="card"></div>');
+        const s = track(A.animate(e, 'a100', { destroy: true }));
+        const mid = e.isConnected;
+        await until(s, 1500);
+        return [[okTrue(s), '{ ok: true }'], [mid, 'connected before the end'], [!e.isConnected, 'removed after the end']];
+    } },
+    { id: 'C3', name: 'moveToNewParent hooks, normal path', warn: [], async run() {
+        const f = moveFixture(); f.card.style.zIndex = '5';
+        const s = track(A.animate(f.card, 'a300', { hooks: A.moveToNewParent(), params: [f.card, f.to], keepClass: false }));
+        const raised = f.a.style.zIndex === '700' && f.from.style.zIndex === '700' && Number(f.card.style.zIndex) >= 700;
+        await until(s, 2000);
+        return [[okTrue(s), '{ ok: true }'], [raised, 'root, origin and element raised during the move'],
+            [f.card.parentElement === f.to, 'ends in the destination'], [f.card.style.zIndex === '5', 'element inline z-index restored'],
+            [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'stacking root and origin restored'], [trackerFree(f), 'tracker map empty (probe)']];
+    } },
+    { id: 'C4', name: 'the offset path: --dx, --dy, --sx, --sy and the transform cleared', warn: [], async run() {
+        const f = moveFixture();
+        const s = track(A.animate(f.card, 'a100', { hooks: A.moveToNewParent(), params: [f.card, f.to, null, false, true], keepClass: false }));
+        const set = f.card.style.getPropertyValue('--dx') !== '' && f.card.style.transform !== '';
+        await until(s, 1500);
+        const st = f.card.style;
+        return [[okTrue(s), '{ ok: true }'], [set, 'set during the move'], [f.card.parentElement === f.to, 'in the destination'],
+            [['--dx', '--dy', '--sx', '--sy'].every(p => st.getPropertyValue(p) === ''), 'custom properties cleared'], [st.transform === '', 'transform cleared']];
+    } },
+    { id: 'C5', name: 'two concurrent moves sharing a stacking root', warn: [], async run() {
+        const f = moveFixture();
+        const c2 = el('<div class="card" id="card2"></div>', f.from);
+        const s1 = track(A.animate(f.card, 'a100', { hooks: A.moveToNewParent(), params: [f.card, f.to], keepClass: false }));
+        const after_one = f.a.style.zIndex;
+        const s2 = track(A.animate(c2, 'a400', { hooks: A.moveToNewParent(), params: [c2, f.to], keepClass: false }));
+        const after_two = f.a.style.zIndex;
+        await until(s1, 1500);
+        const mid = f.a.style.zIndex;
+        await until(s2, 2000);
+        return [[okTrue(s1) && okTrue(s2), 'both { ok: true }'], [after_one === '700' && after_two === '700', 'root raised once (not 1400)'],
+            [mid === '700', 'still raised after the first settles'], [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'restored after the second'],
+            [trackerFree(f), 'tracker map empty (probe)']];
+    } },
+    { id: 'C6', name: 'element out of the document at the frame check', warn: [fallbackRe('element is not in the document')], async run() {
+        const f = moveFixture(); const log = {};
+        const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+        f.card.remove();
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }'], [log.after_count === 1, 'after() cleanup ran'],
+            [!f.card.isConnected && !f.to.contains(f.card), 'not attached at the destination'],
+            [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker map empty (probe)']];
+    } },
+    { id: 'C7', name: 'hidden ancestor (display: none)', warn: [fallbackRe(String.raw`element or an ancestor is not rendered \(display:none\)`)], async run() {
+        const box = el('<div style="display:none"><div class="card"></div></div>');
+        const s = track(A.animate(box.firstElementChild, 'a100'));
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }']];
+    } },
+    { id: 'C8', name: 'class already present', warn: [fallbackRe('class was already present and no animation is running')], async run() {
+        const e = el('<div class="card a100"></div>');
+        await sleep(200); // its first run is over
+        const s = track(A.animate(e, 'a100'));
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }']];
+    } },
+    { id: 'C9', name: 'a class with no animation', warn: [fallbackRe('no animation started')], async run() {
+        const s = track(A.animate(el('<div class="card"></div>'), 'noanim'));
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }']];
+    } },
+    { id: 'C10', name: 'removed mid-animation, moveToNewParent hooks (the card-49 shape)', warn: [/^\[FA animation fallback\] .*element removed/], async run() {
+        const f = moveFixture(); const log = {};
+        const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+        await sleep(100);
+        f.card.remove();
+        await until(s, 2500);
+        return [[okFalse(s), '{ ok: false, reason }'], [log.after_count === 1, 'after() cleanup ran'],
+            [!f.card.isConnected && !f.to.contains(f.card), 'not re-inserted at the destination'],
+            [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker released (probe)']];
+    } },
+    { id: 'C11', name: 'an ancestor hidden mid-animation', warn: [fallbackRe(String.raw`animation cancelled \|`)], async run() {
+        const f = moveFixture(); const log = {};
+        const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+        await sleep(100);
+        f.a.style.display = 'none';
+        await until(s, 1500);
+        f.a.style.display = '';
+        return [[okFalse(s), '{ ok: false, reason }'], [log.after_count === 1, 'after() ran'],
+            [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker released (probe)']];
+    } },
+    { id: 'C12', name: 'the end event swallowed', warn: [fallbackRe(String.raw`no animationend within \d+ ms \|`)], async run() {
+        const box = el('<div></div>'); const e = el('<div class="card"></div>', box);
+        box.addEventListener('animationend', ev => { if (ev.target === e) { ev.stopPropagation(); } }, true);
+        const s = track(A.animate(e, 'a100'));
+        await sleep(600);
+        const early = s.done;
+        await until(s, 2500);
+        return [[!early, 'not settled by the end it never saw'], [okFalse(s), 'settled by the backstop, { ok: false }'], [s.t >= 1000, `after the backstop (${Math.round(s.t)} ms)`]];
+    } },
+    { id: 'C13', name: 'hidden tab when the backstop fires, then visible', timeout: 6000, warn: [fallbackRe(String.raw`no animationend within 1000 ms \|`)], async run() {
+        const box = el('<div></div>'); const e = el('<div class="card"></div>', box);
+        box.addEventListener('animationend', ev => { if (ev.target === e) { ev.stopPropagation(); } }, true);
+        let hidden = true;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        try {
+            const s = track(A.animate(e, 'a100'));
+            await sleep(1600); // the first backstop (about 1.1 s) fired while hidden
+            const while_hidden = s.done;
+            hidden = false;
+            document.dispatchEvent(new Event('visibilitychange'));
+            await sleep(500);
+            const too_soon = s.done;
+            await until(s, 2500);
+            return [[!while_hidden, 'no settle while hidden'], [!too_soon, 'not settled at once on visible'], [okFalse(s), 'settled on the re-armed backstop, { ok: false }']];
+        } finally { delete document.hidden; }
+    } },
+    { id: 'C14', name: "the warning's format", warn: [/^\[FA animation fallback\] no animation started \| element: #fmt > span\.x\.y \| class: noanim \| state: stubState \| title: "Stub title"$/], async run() {
+        const box = el('<div id="fmt"><span class="x y z"></span></div>');
+        const s = track(A.animate(box.firstElementChild, 'noanim'));
+        await until(s, 1500);
+        return [[okFalse(s) && s.value.reason === 'no animation started', 'reason is the warning\'s text']];
+    } },
+    { id: 'C15', name: "a child's animationend before the element's own (rule 6)", warn: [], async run() {
+        const e = el('<div class="card"><div class="child"></div></div>');
+        e.firstElementChild.classList.add('c100');
+        const s = track(A.animate(e, 'a300'));
+        await until(s, 2000);
+        return [[okTrue(s), '{ ok: true }, no warning'], [s.t >= 280, `settles at the element's own end (${Math.round(s.t)} ms; child 100, element 300)`]];
+    } },
+    { id: 'C16', name: 'C15 with moveToNewParent hooks (the T12 shape)', warn: [], async run() {
+        const f = moveFixture('<div class="card" id="card"><div class="child"></div></div>'); const log = {};
+        f.card.firstElementChild.classList.add('c100');
+        const t0 = performance.now();
+        const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+        await sleep(200); // the child has ended, the element hasn't
+        const mid_parent = f.card.parentElement === f.from, mid_z = f.card.style.zIndex === '700' && f.a.style.zIndex === '700' && f.from.style.zIndex === '700';
+        await until(s, 2000);
+        const after_at = log.after - t0;
+        return [[okTrue(s), '{ ok: true }'], [mid_parent, 'still in its origin at 200 ms'], [mid_z, 'z-indices still raised at 200 ms'],
+            [after_at >= 280, `after() no earlier than the element's own end (${Math.round(after_at)} ms)`], [f.card.parentElement === f.to, 'in the destination at the end'],
+            [f.a.style.zIndex === '' && f.from.style.zIndex === '' && f.card.style.zIndex === '', 'restored at the end'], [trackerFree(f), 'tracker map empty (probe)']];
+    } },
+    { id: 'C17', name: 'an infinite animation: pending, no backstop; then cleaned up', timeout: 5000, warn: [fallbackRe(String.raw`animation cancelled \|`)], async run() {
+        const e = el('<div class="card"></div>');
+        const s = track(A.animate(e, 'ainf'));
+        await sleep(1500); // three times its duration, and past any backstop a finite animation would get
+        const pending = !s.done;
+        const listed = A.pendingAnimationWaits().filter(w => w.className === 'ainf').length === 1;
+        e.style.animation = 'none'; // the harness's cleanup: a cancel with nothing left running settles it
+        await until(s, 1500);
+        return [[pending, 'still pending after 1500 ms'], [listed, 'listed by pendingAnimationWaits()'], [okFalse(s), 'settled by the cleanup']];
+    } },
+    { id: 'C18', name: 'a throw in after()', warn: [], error: [/^\[FA animation error\] a100 Error: boom-after$/], async run() {
+        const e = el('<div class="card"></div>');
+        const s = track(A.animate(e, 'a100', { hooks: { after: () => { throw new Error('boom-after'); } }, destroy: true, keepClass: false }));
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }'], [!e.classList.contains('a100'), 'class still removed'], [!e.isConnected, 'destroy still done']];
+    } },
+    { id: 'C19', name: 'a throw in before()', warn: [], error: [/^\[FA animation error\] a100 Error: boom-before$/], async run() {
+        const e = el('<div class="card"></div>');
+        const s = track(A.animate(e, 'a100', { hooks: { before: () => { throw new Error('boom-before'); } } }));
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }'], [!e.classList.contains('a100'), 'class not added']];
+    } },
+    { id: 'C20', name: 'the registry', warn: [fallbackRe('no animation started')], async run() {
+        const e = el('<div id="reg"><div class="card x"></div></div>').firstElementChild;
+        const s = track(A.animate(e, 'a300'));
+        await sleep(60); // past the one-frame check
+        const w = A.pendingAnimationWaits();
+        const x = w[0] || {};
+        const fields = ['id', 'path', 'className', 'origin', 'start', 'visibleAtStart', 'state'];
+        const all = w.length === 1 && fields.every(k => k in x) && Object.keys(x).length === fields.length;
+        const values = typeof x.id === 'number' && x.path === '#reg > div.card.x' && x.className === 'a300' && x.origin === null
+            && typeof x.start === 'number' && x.visibleAtStart === true && x.state === STATE;
+        const seen = JSON.stringify(x);
+        w[0] && (w[0].className = 'changed');
+        const copy = A.pendingAnimationWaits()[0].className === 'a300';
+        const origin = { type: 'notifTest', uid: 'u1' };
+        A.setAnimationOrigin(origin);
+        const s2 = track(A.animate(el('<div class="card"></div>'), 'a100'));
+        const w2 = A.pendingAnimationWaits().find(v => v.className === 'a100');
+        const ids = w2 && w2.id > x.id;
+        A.setAnimationOrigin(null);
+        const s3 = track(A.animate(el('<div class="card"></div>'), 'noanim')); // a fallback settle
+        await until(s, 1500); await until(s2, 1500); await until(s3, 1500);
+        return [[all, 'one entry with exactly the seven fields'], [values, `values (${seen})`], [copy, 'pendingAnimationWaits() returns copies'],
+            [w2 && w2.origin === origin, 'origin set by setAnimationOrigin is on the next wait'], [ids, 'ids increase'],
+            [okTrue(s) && okTrue(s2) && okFalse(s3), 'all settle'], [A.pendingAnimationWaits().length === 0, 'removed on settle (normal and fallback)']];
+    } },
+    { id: 'C21', name: "utils.animationPromise.bind(null, …)() (the 51 sites' shape)", warn: [], async run() {
+        const e = el('<div class="card"></div>');
+        const s = track(utils.animationPromise.bind(null, e, 'a100', 'anim', null, false, true)());
+        const f = moveFixture();
+        const s2 = track(utils.animationPromise.bind(null, f.card, 'a100', 'anim', utils.moveToNewParent(), false, true, f.card, f.to)());
+        await until(s, 1500); await until(s2, 1500);
+        return [[okTrue(s), 'resolves { ok: true }'], [!e.classList.contains('a100'), 'remove_class honoured'],
+            [okTrue(s2) && f.card.parentElement === f.to, 'with moveToNewParent hooks: ends in the destination'], [trackerFree(f), 'tracker map empty (probe)']];
+    } },
+    { id: 'C22', name: 'the custom hook shape ({ after } only, as Game.js:10673)', warn: [], async run() {
+        const e = el('<div class="card"></div>'); let n = 0;
+        const s = track(utils.animationPromise(e, 'a100', 'anim', { after: () => { n++; e.style.display = 'none'; } }));
+        await until(s, 1500);
+        return [[okTrue(s), '{ ok: true }'], [n === 1, 'after runs once'], [e.style.display === 'none', 'its effect applied']];
+    } },
+    { id: 'C23', name: "utils.animationPromise(el, cls, 'trans') rejects", warn: [], async run() {
+        const e = el('<div class="card"></div>'); let before = 0;
+        const s = track(utils.animationPromise(e, 'a100', 'trans', { before: () => { before++; } }));
+        await until(s, 500);
+        return [[s.done && s.rejected && s.error instanceof Error && s.error.message === 'type must be anim', 'rejects with Error("type must be anim")'],
+            [!e.classList.contains('a100') && before === 0, 'nothing applied']];
+    } },
+    { id: 'C24', name: "cancel on the element while a child's animation still runs", timeout: 5000, warn: [fallbackRe(String.raw`no animationend within \d+ ms \|`)], async run() {
+        const e = el('<div class="card"><div class="child"></div></div>');
+        e.firstElementChild.classList.add('a250');
+        const s = track(A.animate(e, 'a400'));
+        await sleep(60);
+        e.style.animation = 'none'; // cancels the element's own animation; the child's keeps running
+        await sleep(100);
+        const at_cancel = s.done;
+        await sleep(300); // the child has ended (250 ms)
+        const after_child = s.done;
+        await until(s, 3000);
+        return [[!at_cancel, 'no settle at the cancel (the child still runs)'], [!after_child, "no settle at the child's end (rule 6)"],
+            [okFalse(s), `settled by the backstop, { ok: false } (${Math.round(s.t)} ms)`]];
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+function matchAll(lines, res) { // each expected regex matched by exactly one line, and no line left over
+    const left = [...lines]; const missing = [];
+    for (const re of res) { const i = left.findIndex(l => re.test(l)); if (i < 0) { missing.push(String(re)); } else { left.splice(i, 1); } }
+    return { missing, extra: left };
+}
+const rows = document.querySelector('#results tbody');
+const failed = [];
+for (const c of CASES) {
+    cur = { warns: [], errors: [], uncaught: [] };
+    stage().innerHTML = '';
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), c.timeout || 4000); } catch (e) { crash = e && e.message || String(e); }
+    await sleep(30);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    const w = matchAll(cur.warns, c.warn || []), er = matchAll(cur.errors, c.error || []);
+    w.missing.forEach(m => problems.push('warning missing: ' + m)); w.extra.forEach(m => problems.push('unexpected warning: ' + m));
+    er.missing.forEach(m => problems.push('error missing: ' + m)); er.extra.forEach(m => problems.push('unexpected error: ' + m));
+    cur.uncaught.forEach(m => problems.push(m));
+    const left = A.pendingAnimationWaits();
+    if (left.length) { problems.push('registry not empty: ' + JSON.stringify(left)); }
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems,
+        ...cur.warns.map(x => 'warn: ' + x), ...cur.errors.map(x => 'error: ' + x)].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.id} ${c.name}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+cur = null;
+const n = CASES.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = line;
+document.title = line;
+</script>
+</body>
+</html>
