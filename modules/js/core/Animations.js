@@ -250,7 +250,14 @@ export function animate(element, className, options = {}) {
     return new Promise(resolve => {
         let before_result = {};
         if (func && 'before' in func) {
-            before_result = func.before(...params);
+            // a throw in before() settles the wait at once ({ ok: false }), without adding the class
+            try {
+                before_result = func.before(...params);
+            } catch (error) {
+                console.error('[FA animation error]', class_name, error);
+                resolve({ ok: false, reason: `before() threw: ${error}` });
+                return;
+            }
         }
 
         // fallback: if the animation can't run or its end never arrives, settle anyway (with a warning)
@@ -274,9 +281,16 @@ export function animate(element, className, options = {}) {
             const old_parent = ele.parentNode;
             const old_next = ele.nextSibling;
 
+            let after_error = null;
             if (func && 'after' in func) {
                 const after_args = [...params, before_result];
-                func.after(...after_args);
+                // a throw in after() is logged, and the rest of the completion below still runs
+                try {
+                    func.after(...after_args);
+                } catch (error) {
+                    console.error('[FA animation error]', class_name, error);
+                    after_error = `after() threw: ${error}`;
+                }
             }
             // an element that was removed from the document stays removed: after() still runs its cleanup
             // (z-index map, styles), but the element is put back where it was instead of at its destination
@@ -287,9 +301,11 @@ export function animate(element, className, options = {}) {
             if (remove_class) { ele.classList.remove(class_name); }
             ele.removeEventListener('animationend', afterAnimationCb);
             if (destroy) { ele.remove(); }
-            resolve(reason === null ? { ok: true } : { ok: false, reason });
+            const reasons = [reason, after_error].filter(r => r !== null);
+            resolve(reasons.length === 0 ? { ok: true } : { ok: false, reason: reasons.join('; ') });
         };
-        const afterAnimationCb = () => complete(false);
+        // only the element's own animationend ends the wait: one bubbling up from a descendant is ignored (rule 6)
+        const afterAnimationCb = (event) => { if (event.target === ele) { complete(false); } };
 
         // CSS animations still to come on the element or its descendants (animationend bubbles up from them)
         const liveAnimations = () => ele.getAnimations({ subtree: true }).filter(anim =>
