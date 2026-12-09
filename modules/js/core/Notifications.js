@@ -1,8 +1,8 @@
 // Notification handlers behind one wrapper (P4.2; MIGRATION_PLAN.md §4.3). A handler registered here runs inside a
 // wrapped call that sets the animation origin, catches what the handler throws or rejects, has a backstop, and always
 // resolves, so a failing handler can't strand the notification queue. The legacy handlers move here in P4.4–P4.6;
-// until then nothing is registered, and the framework finds no function on the wrapper handed to
-// setupPromiseNotifications.
+// until then no game handler is registered, and outside Studio the framework finds no function on the wrapper handed
+// to setupPromiseNotifications (on Studio it finds the two test handlers below).
 import { setAnimationOrigin, pendingAnimationWaits } from './Animations.js';
 
 // A wrapped call still pending after this long resolves anyway, with one warning. A starting value (§4.3: about 20 s
@@ -12,7 +12,7 @@ const FINISHED_KEPT = 20;
 
 let game = null;
 let installed = false;
-const backstop_ms = HANDLER_BACKSTOP_MS;
+let backstop_ms = HANDLER_BACKSTOP_MS;
 // The one handler object setupPromiseNotifications gets, never the game object or a state class. The framework finds
 // handlers with Object.getOwnPropertyNames(Object.getPrototypeOf(handler)) (its source at release 261208-1537), so
 // registerNotification puts the notif_<type> functions on wrapper_prototype, and the wrapper itself has none.
@@ -44,8 +44,26 @@ export function setupNotificationWrapper(game_object) {
     if (installed) { throw new Error('setupNotificationWrapper: already installed'); }
     game = game_object;
     const handlers = [wrapper];
+    if (game.gamedatas && game.gamedatas.dev === true) { handlers.push(installTestHandlers()); }
     installed = true;
     game.bga.notifications.setupPromiseNotifications({ handlers, minDuration: 1 });
+}
+
+// Studio only (gamedatas.dev): the test handlers for debug_testNotif (U9 and D6, §4.3). They must exist when
+// setupPromiseNotifications runs, before dev/DevTools.js can load, so they are here. faTestThrow (promise form) and
+// faTestStall (release form) go through the wrapper; faTestReject and faTestHang are registered unwrapped, on a second
+// object's prototype (where the framework looks), to show what the framework does with a handler that rejects or
+// never settles; faTestAfter is subscribed the legacy way, with no setSynchronous. They stay until P7's cleanup.
+function installTestHandlers() {
+    registerNotification('faTestThrow', (args, notif) => {
+        throw new Error(`faTestThrow (the second argument ${notif && notif.args ? 'has' : 'has no'} args)`);
+    }, 'promise');
+    registerNotification('faTestStall', () => { /* never calls release() */ }, 'release');
+    dojo.subscribe('faTestAfter', null, notif => console.log('[FA test] faTestAfter', notif.args.mode));
+    return Object.create({
+        notif_faTestReject: () => Promise.reject(new Error('faTestReject')),
+        notif_faTestHang: () => new Promise(() => { /* never settles */ }),
+    });
 }
 
 // Copies of the registry: the calls in flight (at most one, as the queue runs one notification at a time), and the
@@ -56,6 +74,11 @@ export function notificationsInFlight() {
 
 export function finishedNotifications() {
     return finished.map(entry => ({ ...entry }));
+}
+
+// For misc/tests/notifications.html only: a shorter backstop (null restores HANDLER_BACKSTOP_MS).
+export function setHandlerBackstopForTests(ms) {
+    backstop_ms = ms === null ? HANDLER_BACKSTOP_MS : ms;
 }
 
 // The registry's text for a thrown or rejected value. String() throws for a value it can't convert (Object.create(null),

@@ -854,6 +854,9 @@ class Game extends \Bga\GameFramework\Table
 
         $result['zombie_players'] = $this->getGlobalVariable('zombie_players', true);
 
+        // the dev tools (P4.3, MIGRATION_PLAN.md §4.4) and the test handlers (P4.2) load only on Studio
+        $result['dev'] = ($this->getBgaEnvironment() === 'studio');
+
         return $result;
     }
 

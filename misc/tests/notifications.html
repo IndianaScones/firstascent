@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>notifications harness: running</title>
+<!--
+  Browser harness for modules/js/core/Notifications.js (P4.2; MIGRATION_PLAN.md §4.3), with the real core/Animations.js.
+  Serve the repo root (browsers block module imports from file://), then open misc/tests/notifications.html:
+      py -m http.server 8000        (in the repo root)
+      http://localhost:8000/misc/tests/notifications.html
+  The cases run one after another (about 7 s), with the backstop shortened to 300 ms. The summary line ("PASS n/n" or
+  "FAIL k/n: <ids>") goes into the page title and into <pre id="summary">; the table gives each case's checks and
+  captured console lines. Each module instance is imported with its own query string, so each has its own registry
+  and its own once-per-load message. setupPromiseNotifications is a stub of the framework's, rebuilt from its source at
+  release 261208-1537 (frameworkStub below), and every case's notification goes through it. Not deployed to Studio.
+-->
+<style>
+    body { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    td, th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    td.pass { color: #060; } td.fail { color: #a00; font-weight: bold; }
+    td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+    #stage { position: relative; height: 60px; border: 1px dashed #ccc; overflow: hidden; }
+    .card { position: relative; display: inline-block; width: 30px; height: 30px; margin: 4px; background: #88a; }
+    @keyframes t_pulse { from { opacity: 1; } to { opacity: 0.6; } }
+    .a100 { animation: t_pulse 100ms linear; }
+    .a1000 { animation: t_pulse 1000ms linear; }
+</style>
+<script>
+    // Globals the modules read: _ (the message), dojo.subscribe (faTestAfter), and $ / dojo.setStyle (Animations.js).
+    window._ = (text) => text;
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+    window.__subs = null; // the subscriptions made while an instance installs
+    window.dojo = {
+        subscribe(topic, context, method) { (window.__subs || (window.__stray = window.__stray || [])).push({ topic, context, method }); return [topic]; },
+        setStyle(node, style) { for (const [k, v] of Object.entries(style)) { node.style[k] = v; } },
+    };
+</script>
+</head>
+<body>
+<div id="ebd-body">
+    <div id="page-title"><span id="pagemaintitletext">Stub title</span></div>
+    <pre id="summary">running…</pre>
+    <div id="stage"></div>
+    <table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+</div>
+<script type="module">
+import * as A from '../../modules/js/core/Animations.js';
+
+const STATE = 'stubState';
+const MSG = 'Something went wrong while showing that move. If the game looks wrong, refresh the page.';
+const BACKSTOP = 300;
+A.initAnimations({ gamedatas: { gamestate: { name: STATE } } });
+
+// ---- console capture, per case ----
+let cur = null;
+// text for any value, without throwing (String() throws for Object.create(null))
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+console.log = (...a) => { if (cur) { cur.logs.push(fmt(a)); } orig.log(...a); };
+console.warn = (...a) => { if (cur) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const stage = () => document.getElementById('stage');
+function el(html, parent = stage()) {
+    const d = document.createElement('div'); d.innerHTML = html.trim();
+    const e = d.firstElementChild; parent.appendChild(e); return e;
+}
+// follows a promise without awaiting it: done, value, rejected, error, t (ms from the call)
+function track(p) {
+    const s = { done: false, value: undefined, rejected: false, error: null, t: null };
+    const t0 = performance.now();
+    p.then(v => { s.done = true; s.value = v; s.t = performance.now() - t0; },
+        e => { s.done = true; s.rejected = true; s.error = e; s.t = performance.now() - t0; });
+    return s;
+}
+async function until(s, ms) { const end = performance.now() + ms; while (!s.done && performance.now() < end) { await sleep(5); } return s.done; }
+const resolvedOk = s => s.done && !s.rejected && s.value === undefined;
+const notif = (uid, move_id, args) => ({ type: 'stub', uid, move_id, args, log: '' });
+// A case's handler behaviour travels by key: the stub clones args (structuredClone), as the framework does, so a
+// function can't travel in args. args.run holds the key.
+const RUNS = new Map();
+let next_run = 1;
+const runArgs = spec => { const key = `run${next_run++}`; RUNS.set(key, spec.run); return { ...spec, run: key }; };
+
+// The framework's setupPromiseNotifications, rebuilt from its source as printed in Studio's game frame at release
+// 261208-1537 (2026-12-08), for a stub game: one call per page (a second does nothing); the default handler
+// game.GameModule || game; each handler's notif_ functions found with getOwnPropertyNames(getPrototypeOf(handler));
+// each type subscribed with dojo.subscribe(type, game, ...) and made synchronous with setSynchronous(type, undefined);
+// the handler called as handler[prefix + type](args, notif); the log formatted after that call; the minimum duration
+// waited only while animations are active; the queue's wait ended only in Promise.all(...).then(...), with no catch
+// and no time limit. Left out: the logger, onStart and onEnd options (never passed). Harness additions, marked: the
+// detected [handler, type] pairs are kept, and the notification's own __ended callback runs when the wait ends.
+function frameworkStub(game, record) {
+    let called = false;
+    return function setupPromiseNotifications(t = undefined) {
+        if (called) { return; }
+        called = true;
+        const i = game.GameModule || game;
+        t = { prefix: 'notif_', minDuration: 500, minDurationNoText: 1, handlers: [i], logger: null, ignoreNotifications: [], onStart: undefined, onEnd: undefined, ...t };
+        const n = [];
+        t.handlers.forEach(h => Object.getOwnPropertyNames(Object.getPrototypeOf(h)).filter(name => name.startsWith(t.prefix))
+            .map(name => n.push([h, name.slice(t.prefix.length)])));
+        record.detected = n; // harness addition
+        n.filter(([, type]) => !t.ignoreNotifications.includes(type)).forEach(([h, type]) => {
+            dojo.subscribe(type, game, notif => {
+                const o = h[t.prefix + type](notif.args, notif), a = o ? [o] : [];
+                let s = t.minDurationNoText;
+                const l = game.format_string_recursive(notif.log, game.notifqueue.playerNameFilterGame(structuredClone(notif.args)));
+                if (l !== '') { s = t.minDuration; }
+                if (game.bgaAnimationsActive()) { a.push(game.wait(s)); }
+                Promise.all(a).then(() => {
+                    game.notifqueue.onSynchronousNotificationEnd();
+                    if (typeof notif.__ended === 'function') { notif.__ended(); } // harness addition
+                });
+            });
+            game.notifqueue.setSynchronous(type, undefined);
+        });
+    };
+}
+
+// One module instance, installed with a stub game. Registrations go in before(mod), ahead of the install.
+async function instance(tag, { dev = false, backstop = BACKSTOP, before = null } = {}) {
+    const mod = await import(`../../modules/js/core/Notifications.js?${tag}`);
+    const calls = [], messages = [], subs = [], sync = [], record = { detected: null };
+    const game = { gamedatas: { dev, gamestate: { name: STATE } },
+        notifqueue: { setSynchronous: (type, duration) => sync.push([type, duration]), onSynchronousNotificationEnd: () => {}, playerNameFilterGame: args => args },
+        format_string_recursive: log => log, bgaAnimationsActive: () => true, wait: ms => sleep(ms),
+        bga: { notifications: {}, dialogs: { showMessage: (m, t) => messages.push([m, t]) } } };
+    const stub = frameworkStub(game, record);
+    game.bga.notifications.setupPromiseNotifications = params => { calls.push(params); stub(params); };
+    mod.setHandlerBackstopForTests(backstop);
+    if (before) { before(mod); }
+    window.__subs = subs;
+    try { mod.setupNotificationWrapper(game); } finally { window.__subs = null; }
+    // a notification as the queue hands it to the stub's subscription; resolves when the stub ends the queue's wait
+    const deliver = (type, args, n) => new Promise(resolve => {
+        const sub = subs.find(x => x.topic === type && x.context === game);
+        if (!sub) { throw new Error(`no framework subscription for ${type}`); }
+        sub.method({ ...n, type, args, __ended: resolve });
+    });
+    return { mod, calls, messages, subs, sync, record, game, deliver, wrapper: calls[0] && calls[0].handlers[0],
+        legacy: subs.filter(x => x.context !== game) };
+}
+
+// The main instance: two types whose behaviour each call passes in args.run, one per form.
+//   p (promise form): args.run(args, notif);  r (release form): notif.args.run(notif, release)
+const M = await instance('main', { before: mod => {
+    mod.registerNotification('p', (args, n) => RUNS.get(args.run)(args, n), 'promise');
+    mod.registerNotification('r', (n, release) => RUNS.get(n.args.run)(n, release), 'release');
+} });
+// a notification through the stub framework, which calls the wrapper as (args, notif), notif.args being args
+const callP = (spec, n) => M.deliver('p', runArgs(spec), n);
+const callR = (spec, n) => M.deliver('r', runArgs(spec), n);
+const last = () => { const f = M.mod.finishedNotifications(); return f[f.length - 1] || {}; };
+const backstopRe = (type, uid, move, form, waits) => new RegExp(String.raw`^\[FA notif backstop\] ${type} \| uid: ${uid} \| move: ${move} \| form: ${form} \| still pending after \d+ ms \| ${waits}$`);
+const errorRe = (type, uid, text) => new RegExp(String.raw`^\[FA notif error\] ${type} ${uid} ${text}$`);
+
+// ---- the cases ----
+const CASES = [
+    { id: 'N1', name: 'promise form, normal: resolves after the handler; registry', async run() {
+        const before = M.mod.finishedNotifications().length;
+        const s = track(callP({ run: () => sleep(80) }, notif('u-N1', 11)));
+        await sleep(20);
+        const fl = M.mod.notificationsInFlight();
+        const flying = fl.length === 1 && fl[0].type === 'p' && fl[0].uid === 'u-N1' && fl[0].move_id === 11 && fl[0].form === 'promise' && typeof fl[0].start === 'number';
+        const early = s.done;
+        await until(s, 1000);
+        const f = last();
+        return [[resolvedOk(s), 'resolves (undefined), never rejects'], [!early && s.t >= 75, `after the handler (${Math.round(s.t)} ms)`],
+            [flying, `in flight while it runs (${JSON.stringify(fl)})`],
+            [M.mod.finishedNotifications().length === before + 1 && f.type === 'p' && f.uid === 'u-N1' && f.move_id === 11 && f.outcome === 'ok' && f.duration >= 75 && !('error' in f), `registry entry (${JSON.stringify(f)})`],
+            [M.mod.notificationsInFlight().length === 0, 'nothing in flight afterwards']];
+    } },
+    { id: 'N2', name: 'a synchronous throw: one error line, the message once, resolves', error: [errorRe('p', 'u-N2', 'Error: boom-sync')], async run() {
+        const s = track(callP({ run: () => { throw new Error('boom-sync'); } }, notif('u-N2', 12)));
+        await until(s, 1000);
+        return [[resolvedOk(s), 'resolves, never rejects'], [M.messages.length === 1 && M.messages[0][0] === MSG && M.messages[0][1] === 'info', `the message once, 'info' (${JSON.stringify(M.messages)})`],
+            [last().outcome === 'error' && last().error === 'Error: boom-sync', 'registry outcome error'], [M.mod.notificationsInFlight().length === 0, 'nothing in flight']];
+    } },
+    { id: 'N3', name: 'a rejection (its own instance, its first failure): as N2', error: [errorRe('p', 'u-N3', 'Error: boom-reject')], async run() {
+        const I = await instance('n3', { before: mod => mod.registerNotification('p', (args) => RUNS.get(args.run)(), 'promise') });
+        const s = track(I.deliver('p', runArgs({ run: async () => { await sleep(20); throw new Error('boom-reject'); } }), notif('u-N3', 13)));
+        await until(s, 1000);
+        const f = I.mod.finishedNotifications();
+        return [[resolvedOk(s), 'resolves, never rejects'], [I.messages.length === 1 && I.messages[0][0] === MSG && I.messages[0][1] === 'info', `the message once (${JSON.stringify(I.messages)})`],
+            [f.length === 1 && f[0].outcome === 'error', 'registry outcome error']];
+    } },
+    { id: 'N4', name: 'a second failure in the same load: a second error line, no second message', error: [errorRe('p', 'u-N4a', 'Error: again'), errorRe('r', 'u-N4b', 'Error: again-release')], async run() {
+        const s1 = track(callP({ run: () => Promise.reject(new Error('again')) }, notif('u-N4a', 14)));
+        const s2 = track(callR({ run: () => { throw new Error('again-release'); } }, notif('u-N4b', 14)));
+        await until(s1, 1000); await until(s2, 1000);
+        return [[resolvedOk(s1) && resolvedOk(s2), 'both resolve'], [M.messages.length === 1, `still one message (${M.messages.length})`]];
+    } },
+    { id: 'N5', name: 'promise form never settles: one backstop warning, listing the wait started inside', timeout: 4000,
+        warn: [backstopRe('p', 'u-N5', 15, 'promise', String.raw`pending waits with this origin: a1000 on #n5box > div\.card \(\d+ ms\)`)], async run() {
+        const box = el('<div id="n5box"><div class="card"></div></div>');
+        let anim = null;
+        const s = track(callP({ run: () => { anim = track(A.animate(box.firstElementChild, 'a1000')); return new Promise(() => {}); } }, notif('u-N5', 15)));
+        await sleep(BACKSTOP - 80);
+        const early = s.done;
+        await until(s, 1000);
+        const t = s.t;
+        await until(anim, 2000); // the animation ends on its own, so the registry empties
+        return [[!early, 'not settled before the backstop'], [resolvedOk(s), 'resolves'], [t >= BACKSTOP - 5 && t < BACKSTOP + 250, `at the backstop (${Math.round(t)} ms)`],
+            [last().uid === 'u-N5' && last().outcome === 'backstop', 'registry outcome backstop'], [anim.done && anim.value && anim.value.ok === true, 'the animation still ends normally']];
+    } },
+    { id: 'N6', name: 'hidden tab at the backstop: no settle while hidden; settles on the re-armed backstop', timeout: 4000,
+        warn: [backstopRe('p', 'u-N6', 16, 'promise', 'pending waits: none')], async run() {
+        let hidden = true;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        try {
+            const s = track(callP({ run: () => new Promise(() => {}) }, notif('u-N6', 16)));
+            await sleep(BACKSTOP + 150);
+            const while_hidden = s.done;
+            hidden = false;
+            document.dispatchEvent(new Event('visibilitychange'));
+            await sleep(BACKSTOP / 2);
+            const too_soon = s.done;
+            await until(s, 1000);
+            return [[!while_hidden, 'no settle while hidden'], [!too_soon, 'not settled at once on visible'], [resolvedOk(s), 'resolves on the re-armed backstop'],
+                [s.t >= 2 * BACKSTOP, `after both backstops (${Math.round(s.t)} ms)`], [last().outcome === 'backstop', 'registry outcome backstop']];
+        } finally { delete document.hidden; }
+    } },
+    { id: 'N7', name: 'release form: resolves at release(), not at the return; a second release() changes nothing', async run() {
+        const before = M.mod.finishedNotifications().length;
+        let returned_at = null;
+        const t0 = performance.now();
+        const s = track(callR({ run: async (n, release) => {
+            setTimeout(release, 120); setTimeout(release, 180);
+            await sleep(20); returned_at = performance.now() - t0;
+        } }, notif('u-N7', 17)));
+        await sleep(70);
+        const at_return = s.done;
+        await until(s, 1000);
+        await sleep(150); // past the second release()
+        const f = M.mod.finishedNotifications();
+        return [[resolvedOk(s), 'resolves'], [returned_at !== null && !at_return, `not at the return (${Math.round(returned_at)} ms)`], [s.t >= 115, `at release() (${Math.round(s.t)} ms)`],
+            [f.length === before + 1 && f[f.length - 1].outcome === 'ok' && f[f.length - 1].form === 'release', 'one registry entry, outcome ok, form release']];
+    } },
+    { id: 'N8', name: 'release form: release() before the handler returns', async run() {
+        const s = track(callR({ run: (n, release) => { release(); return sleep(200); } }, notif('u-N8', 18)));
+        await until(s, 1000);
+        const t = s.t;
+        await sleep(250); // the handler's own promise settles later and changes nothing
+        return [[resolvedOk(s), 'resolves'], [t < 100, `at once (${Math.round(t)} ms)`], [last().uid === 'u-N8' && last().outcome === 'ok', 'registry outcome ok']];
+    } },
+    { id: 'N9', name: 'release form never released: backstop, as N5', timeout: 4000,
+        warn: [backstopRe('r', 'u-N9', 19, 'release', String.raw`pending waits with this origin: a1000 on #n9box > div\.card \(\d+ ms\)`)], async run() {
+        const box = el('<div id="n9box"><div class="card"></div></div>');
+        let anim = null;
+        const s = track(callR({ run: () => { anim = track(A.animate(box.firstElementChild, 'a1000')); } }, notif('u-N9', 19)));
+        await until(s, 1000);
+        const t = s.t;
+        await until(anim, 2000);
+        return [[resolvedOk(s), 'resolves'], [t >= BACKSTOP - 5 && t < BACKSTOP + 250, `at the backstop (${Math.round(t)} ms)`], [last().outcome === 'backstop', 'registry outcome backstop']];
+    } },
+    { id: 'N10', name: 'a handler that settles after its backstop: nothing more happens', timeout: 4000,
+        warn: [backstopRe('p', 'u-N10a', 20, 'promise', 'pending waits: none'), backstopRe('p', 'u-N10b', 20, 'promise', 'pending waits: none'), backstopRe('r', 'u-N10c', 20, 'release', 'pending waits: none')], async run() {
+        const before = M.mod.finishedNotifications().length;
+        const msgs = M.messages.length;
+        const late = BACKSTOP + 200;
+        let resolves = 0;
+        const count = p => { p.then(() => { resolves++; }); return track(p); };
+        const s1 = count(callP({ run: () => sleep(late) }, notif('u-N10a', 20)));
+        const s2 = count(callP({ run: async () => { await sleep(late); throw new Error('too-late'); } }, notif('u-N10b', 20)));
+        const s3 = count(callR({ run: (n, release) => { setTimeout(release, late); } }, notif('u-N10c', 20)));
+        await until(s1, 1000); await until(s2, 1000); await until(s3, 1000);
+        await sleep(late); // all three handlers have settled late
+        const f = M.mod.finishedNotifications().slice(before);
+        return [[resolvedOk(s1) && resolvedOk(s2) && resolvedOk(s3), 'all resolve'], [resolves === 3, `one resolve each (${resolves})`],
+            [f.length === 3 && f.every(e => e.outcome === 'backstop'), `three entries, all still backstop (${f.map(e => e.outcome)})`], [M.messages.length === msgs, 'no message']];
+    } },
+    { id: 'N11', name: 'the origin: inside the handler { type, uid, move_id }; after it ends null', async run() {
+        const box = el('<div id="n11box"><div class="card" id="e1"></div><div class="card" id="e2"></div><div class="card" id="e3"></div></div>');
+        const waits = [];
+        const s = track(callP({ run: async () => {
+            waits.push(track(A.animate($('e1'), 'a100')));
+            await sleep(10);
+            waits.push(track(A.animate($('e2'), 'a100'))); // after an await, still inside the call
+        } }, notif('u-N11', 21)));
+        await sleep(30);
+        const inside = A.pendingAnimationWaits().filter(w => w.className === 'a100');
+        await until(s, 1000);
+        waits.push(track(A.animate($('e3'), 'a100')));
+        const after = A.pendingAnimationWaits().filter(w => w.className === 'a100' && w.path === '#e3');
+        for (const w of waits) { await until(w, 1500); }
+        const o = inside[0] && inside[0].origin;
+        return [[inside.length === 2 && JSON.stringify(o) === JSON.stringify({ type: 'p', uid: 'u-N11', move_id: 21 }), `inside: ${JSON.stringify(inside.map(w => w.origin))}`],
+            [inside.length === 2 && inside[0].origin === inside[1].origin, 'the same origin object for both'],
+            [after.length === 1 && after[0].origin === null, `after it ends: ${after.length && JSON.stringify(after[0].origin)}`]];
+    } },
+    { id: 'N12', name: 'the params; the stub framework detects exactly the registered types in each object; the game is never a handler', async run() {
+        const I = await instance('n12');
+        const p = I.calls[0] || {};
+        const keys = Object.keys(p).sort().join(',');
+        const m = M.calls[0] || {};
+        // the detected types, each marked ? if it was found on an object other than the instance's wrapper
+        const types = R => (R.record.detected || []).map(([h, type]) => (h === R.wrapper ? '' : '?') + type).sort().join(',');
+        const noGame = R => ((R.calls[0] || {}).handlers || []).every(h => h !== R.game) && (R.record.detected || []).every(([h]) => h !== R.game);
+        return [[I.calls.length === 1 && M.calls.length === 1, 'setupPromiseNotifications called once per instance'], [keys === 'handlers,minDuration', `params keys (${keys})`],
+            [Array.isArray(p.handlers) && p.handlers.length === 1 && m.handlers.length === 1, 'handlers given: one object'],
+            [p.minDuration === 1 && m.minDuration === 1, 'minDuration 1'], [noGame(I) && noGame(M), 'the game is never a handler, given or detected'],
+            [Array.isArray(I.record.detected) && I.record.detected.length === 0 && I.sync.length === 0, `no registrations: nothing detected (${types(I)})`],
+            [types(M) === 'p,r', `main instance: exactly the registered types, on its wrapper (${types(M)})`],
+            [M.sync.length === 2 && M.sync.map(([t]) => t).sort().join(',') === 'p,r' && M.sync.every(([, d]) => d === undefined), 'setSynchronous(type, undefined) for each']];
+    } },
+    { id: 'N13', name: 'dev false: no test handler, no faTestAfter subscription; dev true: all five, the unwrapped two outside the wrapper', timeout: 4000,
+        log: [/^\[FA test\] faTestAfter throw$/], uncaught: [/^unhandled rejection: faTestReject$/],
+        error: [errorRe('faTestThrow', 'u-T', String.raw`Error: faTestThrow \(the second argument has args\)`)],
+        warn: [backstopRe('faTestStall', 'u-S', 31, 'release', 'pending waits: none')], async run() {
+        const off = await instance('n13off');
+        const offp = off.calls[0];
+        const D = await instance('n13on', { dev: true, backstop: 200 });
+        const h = D.calls[0].handlers;
+        const sub = D.legacy.filter(x => x.topic === 'faTestAfter');
+        const on = (R, obj) => R.record.detected.filter(([x]) => x === obj).map(([, type]) => type).sort().join(',');
+        const checks = [[offp.handlers.length === 1 && off.record.detected.length === 0 && off.legacy.length === 0, 'dev false: nothing detected, no faTestAfter subscription'],
+            [M.legacy.length === 0 && !M.record.detected.some(([, type]) => type.startsWith('faTest')), 'main instance (dev false): none either'],
+            [h.length === 2 && !h.includes(D.game), 'dev true: two handler objects, not the game'],
+            [on(D, h[0]) === 'faTestStall,faTestThrow', `detected on the wrapper: ${on(D, h[0])}`],
+            [on(D, h[1]) === 'faTestHang,faTestReject' && D.record.detected.length === 4, `detected unwrapped, outside the wrapper: ${on(D, h[1])}`],
+            [D.legacy.length === 1 && sub.length === 1 && typeof sub[0].method === 'function', 'faTestAfter subscribed (dojo.subscribe)']];
+        // the unwrapped two, called as the framework would
+        let rejected = null;
+        const rej = h[1].notif_faTestReject({ mode: 'reject' }, notif('u-R', 30, { mode: 'reject' }));
+        await rej.then(() => { rejected = 'resolved'; }, e => { rejected = e && e.message; });
+        const hang = track(h[1].notif_faTestHang({ mode: 'hang' }, notif('u-H', 30, { mode: 'hang' })));
+        // a rejection through the stub framework: no catch, so the queue's wait never ends (U9, from the source)
+        const via = track(D.deliver('faTestReject', { mode: 'reject' }, notif('u-R2', 32)));
+        // the wrapped two, through the stub framework
+        const st = track(D.deliver('faTestThrow', { mode: 'throw' }, notif('u-T', 30)));
+        await until(st, 1000);
+        const ss = track(D.deliver('faTestStall', { mode: 'stall' }, notif('u-S', 31)));
+        await until(ss, 1000);
+        sub[0] && sub[0].method.call(null, { args: { mode: 'throw' } });
+        await sleep(50);
+        return [...checks, [rejected === 'faTestReject', `faTestReject rejects (${rejected})`], [!hang.done, 'faTestHang never settles'],
+            [!via.done, 'through the framework, faTestReject never ends the queue\'s wait'],
+            [resolvedOk(st) && D.messages.length === 1 && D.messages[0][0] === MSG, 'faTestThrow: resolves, the message once'], [resolvedOk(ss) && ss.t >= 195, `faTestStall: the backstop (${Math.round(ss.t)} ms)`]];
+    } },
+    { id: 'N15', name: 'a value with no prototype, thrown or rejected: resolves, one error line each, registry outcome error', timeout: 3000,
+        error: [errorRe('p', 'u-N15a', String.raw`\[object Object\]`), errorRe('p', 'u-N15b', String.raw`\[object Object\]`)], async run() {
+        const s1 = track(callP({ run: () => { throw Object.create(null); } }, notif('u-N15a', 25)));
+        await until(s1, 1000);
+        const f1 = last();
+        const s2 = track(callP({ run: () => Promise.reject(Object.create(null)) }, notif('u-N15b', 26)));
+        await until(s2, 1000);
+        const f2 = last();
+        return [[resolvedOk(s1), 'thrown: resolves'], [f1.uid === 'u-N15a' && f1.outcome === 'error' && f1.error === '[object Object]', `thrown: registry ${JSON.stringify(f1)}`],
+            [resolvedOk(s2), 'rejected: resolves'], [f2.uid === 'u-N15b' && f2.outcome === 'error' && f2.error === '[object Object]', `rejected: registry ${JSON.stringify(f2)}`]];
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+function matchAll(lines, res) { // each expected regex matched by exactly one line, and no line left over
+    const left = [...lines]; const missing = [];
+    for (const re of res) { const i = left.findIndex(l => re.test(l)); if (i < 0) { missing.push(String(re)); } else { left.splice(i, 1); } }
+    return { missing, extra: left };
+}
+const rows = document.querySelector('#results tbody');
+const failed = [];
+for (const c of CASES) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    stage().innerHTML = '';
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), c.timeout || 3000); } catch (e) { crash = e && e.message || String(e); }
+    await sleep(30);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    for (const [kind, lines, res] of [['log', cur.logs, c.log || []], ['warning', cur.warns, c.warn || []], ['error', cur.errors, c.error || []]]) {
+        const m = matchAll(lines, res);
+        m.missing.forEach(x => problems.push(`${kind} missing: ${x}`)); m.extra.forEach(x => problems.push(`unexpected ${kind}: ${x}`));
+    }
+    const u = matchAll(cur.uncaught, c.uncaught || []);
+    u.missing.forEach(x => problems.push(`uncaught missing: ${x}`)); u.extra.forEach(x => problems.push(x));
+    if (A.pendingAnimationWaits().length) { problems.push('animation registry not empty: ' + JSON.stringify(A.pendingAnimationWaits())); }
+    if (M.mod.notificationsInFlight().length) { problems.push('a call still in flight: ' + JSON.stringify(M.mod.notificationsInFlight())); }
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems,
+        ...cur.logs.map(x => 'log: ' + x), ...cur.warns.map(x => 'warn: ' + x), ...cur.errors.map(x => 'error: ' + x)].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.id} ${c.name}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+cur = null;
+const n = CASES.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = line;
+document.title = line;
+</script>
+</body>
+</html>

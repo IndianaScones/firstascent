@@ -1328,6 +1328,22 @@ trait UtilTrait {
         ]);
     }
 
+    // U9 and D6 (MIGRATION_PLAN.md §4.3, P4.2): sends the calling player one test notification, then faTestAfter with
+    // a log line naming the mode. The client registers their handlers only on Studio (core/Notifications.js): reject
+    // and hang unwrapped, throw and stall through the wrapper. No reload: the notifications must reach the calling page.
+    public function debug_testNotif(string $mode) {
+        if ($this->getBgaEnvironment() !== 'studio') {
+            throw new \Bga\GameFramework\SystemException('Studio only');
+        }
+        $types = ['reject' => 'faTestReject', 'hang' => 'faTestHang', 'throw' => 'faTestThrow', 'stall' => 'faTestStall'];
+        if (!array_key_exists($mode, $types)) {
+            throw new \Bga\GameFramework\VisibleSystemException("Invalid mode '$mode': expected reject, hang, throw or stall");
+        }
+        $player_id = (int)$this->getCurrentPlayerId();
+        $this->bga->notify->player($player_id, $types[$mode], '', ['mode' => $mode]);
+        $this->bga->notify->player($player_id, 'faTestAfter', 'Test notification: faTestAfter after ${mode}', ['mode' => $mode]);
+    }
+
     // U7 (MIGRATION_PLAN.md §1): what bga->globals returns for each shape of value, next to the wrapper
     // (P1.3; the wrapper now sits on bga->globals, so a W line differs from its F line only by the conversion in
     // getGlobalVariable). It writes only keys that start with zz_shape_, touches no game key and changes no game state.
