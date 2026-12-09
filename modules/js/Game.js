@@ -14,6 +14,7 @@
 
 import { Utils } from './Utils.js';
 import { installLogHooks } from './core/Log.js';
+import { setupNotificationWrapper } from './core/Notifications.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -7330,6 +7331,9 @@ export class Game {
             this.bga.gameui.notifqueue.setSynchronous('preGameEnd');
 
             dojo.subscribe('debug', this, "notif_debug");
+
+            // the wrapper (core/Notifications.js), after the legacy subscriptions; no game handler is registered in it yet
+            setupNotificationWrapper(this);
         }
 
         notif_debug(notif) {

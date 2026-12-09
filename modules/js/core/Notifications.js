@@ -1,0 +1,165 @@
+// Notification handlers behind one wrapper (P4.2; MIGRATION_PLAN.md §4.3). A handler registered here runs inside a
+// wrapped call that sets the animation origin, catches what the handler throws or rejects, has a backstop, and always
+// resolves, so a failing handler can't strand the notification queue. The legacy handlers move here in P4.4–P4.6;
+// until then nothing is registered, and the framework finds no function on the wrapper handed to
+// setupPromiseNotifications.
+import { setAnimationOrigin, pendingAnimationWaits } from './Animations.js';
+
+// A wrapped call still pending after this long resolves anyway, with one warning. A starting value (§4.3: about 20 s
+// [inferred]); P4.4–P4.6 measure the longest legitimate handler from the durations kept below.
+export const HANDLER_BACKSTOP_MS = 20000;
+const FINISHED_KEPT = 20;
+
+let game = null;
+let installed = false;
+const backstop_ms = HANDLER_BACKSTOP_MS;
+// The one handler object setupPromiseNotifications gets, never the game object or a state class. The framework finds
+// handlers with Object.getOwnPropertyNames(Object.getPrototypeOf(handler)) (its source at release 261208-1537), so
+// registerNotification puts the notif_<type> functions on wrapper_prototype, and the wrapper itself has none.
+const wrapper_prototype = {};
+const wrapper = Object.create(wrapper_prototype);
+// The in-flight registry: the wrapped calls not yet ended, and the last FINISHED_KEPT ended (oldest first).
+const in_flight = new Map();
+const finished = [];
+let next_call_id = 1;
+let current_origin = null;
+let message_shown = false;
+
+// Registers a handler for one notification type; every registration comes before setupNotificationWrapper(). Forms:
+//  - 'promise': handler(args, notif), as the framework calls it; the call ends when its return value settles;
+//  - 'release': handler(notif, release), the legacy shape; the call ends when the handler calls release() (in place
+//    of its setSynchronousDuration()), before or after it returns. A second release() is ignored.
+export function registerNotification(type, handler, form = 'promise') {
+    if (installed) { throw new Error(`registerNotification(${type}): the wrapper is already installed`); }
+    if (form !== 'promise' && form !== 'release') { throw new Error(`registerNotification(${type}): unknown form ${form}`); }
+    if (typeof handler !== 'function') { throw new Error(`registerNotification(${type}): the handler is not a function`); }
+    const name = 'notif_' + type;
+    if (Object.prototype.hasOwnProperty.call(wrapper_prototype, name)) { throw new Error(`registerNotification(${type}): already registered`); }
+    wrapper_prototype[name] = (args, notif) => runCall(type, handler, form, args, notif);
+}
+
+// Hands the wrapper to the framework, once, after the legacy subscriptions (setupNotifications). handlers is always
+// given: by default the framework would take the game object and register its notif_ methods a second time.
+export function setupNotificationWrapper(game_object) {
+    if (installed) { throw new Error('setupNotificationWrapper: already installed'); }
+    game = game_object;
+    const handlers = [wrapper];
+    installed = true;
+    game.bga.notifications.setupPromiseNotifications({ handlers, minDuration: 1 });
+}
+
+// Copies of the registry: the calls in flight (at most one, as the queue runs one notification at a time), and the
+// last FINISHED_KEPT ended, with duration (ms) and outcome ('ok', 'error' or 'backstop').
+export function notificationsInFlight() {
+    return [...in_flight.values()].map(entry => ({ ...entry }));
+}
+
+export function finishedNotifications() {
+    return finished.map(entry => ({ ...entry }));
+}
+
+// The registry's text for a thrown or rejected value. String() throws for a value it can't convert (Object.create(null),
+// for one); this can't, so a call still ends.
+function errorText(error) {
+    try { return String(error); } catch (e) { return Object.prototype.toString.call(error); }
+}
+
+// A throw or rejection: the console line every time, the player's message once per page load (D6).
+function reportError(type, uid, error) {
+    console.error('[FA notif error]', type, uid, error);
+    if (message_shown) { return; }
+    message_shown = true;
+    try {
+        game.bga.dialogs.showMessage(_("Something went wrong while showing that move. If the game looks wrong, refresh the page."), 'info');
+    } catch (message_error) {
+        console.error('[FA notif error] the message could not be shown', message_error);
+    }
+}
+
+// The pending animation waits that the backstop's warning lists: those with this call's origin, or all of them.
+function pendingWaitsText(origin) {
+    const waits = pendingAnimationWaits();
+    const own = waits.filter(wait => wait.origin === origin);
+    if (waits.length === 0) { return 'pending waits: none'; }
+    const label = own.length > 0 ? 'pending waits with this origin' : 'pending waits (none with this origin, all listed)';
+    const now = performance.now();
+    return `${label}: ` + (own.length > 0 ? own : waits)
+        .map(wait => `${wait.className} on ${wait.path} (${Math.round(now - wait.start)} ms)`).join('; ');
+}
+
+// One wrapped call. It always resolves, never rejects.
+function runCall(type, handler, form, args, notif) {
+    const entry = {
+        id: next_call_id++,
+        type,
+        uid: notif && notif.uid !== undefined ? notif.uid : null,
+        move_id: notif && notif.move_id !== undefined ? notif.move_id : null,
+        form,
+        start: performance.now(),
+    };
+    in_flight.set(entry.id, entry);
+    const origin = { type, uid: entry.uid, move_id: entry.move_id };
+    current_origin = origin;
+    setAnimationOrigin(origin);
+
+    return new Promise(resolve => {
+        let outcome = null; // set once: 'ok', 'error' or 'backstop'
+        let ended = null;   // the finished entry
+        let timer = null;
+
+        const end = (result, error = null) => {
+            if (outcome !== null) { return; }
+            outcome = result;
+            clearTimeout(timer);
+            document.removeEventListener('visibilitychange', onVisible);
+            if (current_origin === origin) {
+                current_origin = null;
+                setAnimationOrigin(null);
+            }
+            in_flight.delete(entry.id);
+            ended = { ...entry, duration: Math.round(performance.now() - entry.start), outcome: result };
+            if (error !== null) { ended.error = errorText(error); }
+            finished.push(ended);
+            if (finished.length > FINISHED_KEPT) { finished.shift(); }
+            resolve();
+        };
+
+        // a throw or rejection; after the backstop it changes nothing more, after a release it is still reported
+        const fail = (error) => {
+            if (outcome === 'backstop') { return; }
+            reportError(type, entry.uid, error);
+            if (outcome === null) { end('error', error); }
+            else if (ended.outcome === 'ok') { ended.outcome = 'error'; ended.error = errorText(error); }
+        };
+
+        // the backstop; like the animation backstop it waits while the tab is hidden, and re-arms once it's visible
+        const onBackstop = () => {
+            if (outcome !== null) { return; }
+            if (document.hidden) {
+                document.addEventListener('visibilitychange', onVisible);
+                return;
+            }
+            const elapsed = Math.round(performance.now() - entry.start);
+            console.warn(`[FA notif backstop] ${type} | uid: ${entry.uid} | move: ${entry.move_id} | form: ${form}`
+                + ` | still pending after ${elapsed} ms | ${pendingWaitsText(origin)}`);
+            end('backstop');
+        };
+        const onVisible = () => {
+            if (document.hidden || outcome !== null) { return; }
+            document.removeEventListener('visibilitychange', onVisible);
+            timer = setTimeout(onBackstop, backstop_ms);
+        };
+        timer = setTimeout(onBackstop, backstop_ms);
+
+        try {
+            if (form === 'release') {
+                const returned = handler(notif, () => end('ok'));
+                if (returned && typeof returned.then === 'function') { returned.then(null, fail); }
+            } else {
+                Promise.resolve(handler(args, notif)).then(() => end('ok'), fail);
+            }
+        } catch (error) {
+            fail(error);
+        }
+    });
+}
