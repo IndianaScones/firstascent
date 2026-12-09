@@ -1344,6 +1344,20 @@ trait UtilTrait {
         $this->bga->notify->player($player_id, 'faTestAfter', 'Test notification: faTestAfter after ${mode}', ['mode' => $mode]);
     }
 
+    // P4.3 (MIGRATION_PLAN.md §4.4): sends the calling player getAllDatas() without the static material, as the private
+    // notification faDevSnapshot, which the dev tools compare with the page (faCheck). getAllDatas() runs once: its
+    // writes are those of any F5 (B1), and it adds the pitch tokens to $this->pitches in memory. No reload.
+    public function debug_snapshot() {
+        if ($this->getBgaEnvironment() !== 'studio') {
+            throw new \Bga\GameFramework\SystemException('Studio only');
+        }
+        $snapshot = $this->getAllDatas();
+        foreach (['pitches', 'asset_cards', 'climbing_cards', 'summit_beta_tokens', 'shared_objectives', 'characters', 'personal_objectives'] as $key) {
+            unset($snapshot[$key]);
+        }
+        $this->bga->notify->player((int)$this->getCurrentPlayerId(), 'faDevSnapshot', '', ['snapshot' => $snapshot]);
+    }
+
     // U7 (MIGRATION_PLAN.md §1): what bga->globals returns for each shape of value, next to the wrapper
     // (P1.3; the wrapper now sits on bga->globals, so a W line differs from its F line only by the conversion in
     // getGlobalVariable). It writes only keys that start with zz_shape_, touches no game key and changes no game state.

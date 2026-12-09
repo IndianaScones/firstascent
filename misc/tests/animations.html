@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>animations harness: running</title>
 <!--
-  Browser harness for modules/js/core/Animations.js and Utils.js's two delegating methods (P4.1; MIGRATION_PLAN.md §4.2).
+  Browser harness for modules/js/core/Animations.js and Utils.js's two delegating methods (P4.1; MIGRATION_PLAN.md §4.2),
+  and since P4.2-P4.3 rule 7's dev-only warning and the dev tools' listener (C25-C29).
   Serve the repo root (browsers block module imports from file://), then open misc/tests/animations.html:
       py -m http.server 8000        (in the repo root)
       http://localhost:8000/misc/tests/animations.html
@@ -338,6 +339,72 @@ const CASES = [
         await until(s, 3000);
         return [[!at_cancel, 'no settle at the cancel (the child still runs)'], [!after_child, "no settle at the child's end (rule 6)"],
             [okFalse(s), `settled by the backstop, { ok: false } (${Math.round(s.t)} ms)`]];
+    } },
+    // P4.2-P4.3: rule 7's dev-only warning (setAnimationDevChecks) and the listener (setAnimationListener)
+    { id: 'C25', name: 'dev checks: under a hidden hideable container at the start', warn: [/^\[FA hideable\] a100 \| element: #hidebox > div\.card \| container: #hidebox \| hidden now: yes$/,
+        fallbackRe(String.raw`element or an ancestor is not rendered \(display:none\)`)], async run() {
+        A.setAnimationDevChecks(true);
+        const box = el('<div id="hidebox" data-fa-hideable style="display:none"><div class="card"></div></div>');
+        const s = track(A.animate(box.firstElementChild, 'a100'));
+        const entry = A.pendingAnimationWaits().find(w => w.path === '#hidebox > div.card') || {};
+        await until(s, 1500);
+        return [[okFalse(s), '{ ok: false, reason }'], [entry.hideable === '#hidebox', `the registry entry names the container (${entry.hideable})`]];
+    } },
+    { id: 'C26', name: 'dev checks: moved under a hideable container by hooks.before (an offset moveToNewParent)', warn: [/^\[FA hideable\] a100 \| element: #to > div\.card \| container: #hb2 \| hidden now: no$/], async run() {
+        A.setAnimationDevChecks(true);
+        el('<div class="area" id="areaA"><div class="slot" id="from"><div class="card"></div></div></div>');
+        el('<div class="area" id="hb2" data-fa-hideable><div class="slot" id="to"></div></div>');
+        const card = $('from').firstElementChild;
+        const at_start = card.closest('[data-fa-hideable]');
+        const s = track(A.animate(card, 'a100', { hooks: A.moveToNewParent(), params: [card, $('to'), null, false, true], keepClass: false }));
+        const entry = A.pendingAnimationWaits().find(w => w.path === '#to > div.card') || {};
+        await until(s, 1500);
+        return [[at_start === null, 'not under one at the start'], [okTrue(s) && card.parentElement === $('to'), '{ ok: true }, in the destination'],
+            [entry.hideable === '#hb2', `the registry entry names the container (${entry.hideable})`]];
+    } },
+    { id: 'C27', name: 'dev checks: the same class and container again: no second warning', warn: [], async run() {
+        A.setAnimationDevChecks(true);
+        el('<div class="area" id="areaA"><div class="slot" id="from"><div class="card"></div></div></div>');
+        el('<div class="area" id="hb2" data-fa-hideable><div class="slot" id="to"></div></div>');
+        const card = $('from').firstElementChild;
+        const s = track(A.animate(card, 'a100', { hooks: A.moveToNewParent(), params: [card, $('to'), null, false, true], keepClass: false }));
+        await until(s, 1500);
+        return [[okTrue(s), '{ ok: true }']];
+    } },
+    { id: 'C28', name: 'dev checks off: no warning, no hideable field', warn: [], async run() {
+        A.setAnimationDevChecks(false);
+        const box = el('<div id="hb3" data-fa-hideable><div class="card"></div></div>');
+        const s = track(A.animate(box.firstElementChild, 'a100'));
+        const entry = A.pendingAnimationWaits().find(w => w.path === '#hb3 > div.card') || {};
+        await until(s, 1500);
+        return [[okTrue(s), '{ ok: true }'], [entry.className === 'a100' && !('hideable' in entry), 'the registry entry has no hideable field']];
+    } },
+    { id: 'C29', name: 'the listener: start and settle; fallback in C6\'s shape; none after null', warn: [fallbackRe('element is not in the document')], async run() {
+        const events = [];
+        A.setAnimationListener(e => events.push(e));
+        let s1, s2, f;
+        try {
+            s1 = track(A.animate(el('<div class="card"></div>'), 'a100'));
+            await until(s1, 1500);
+            f = moveFixture();
+            s2 = track(A.animate(f.card, 'a300', { hooks: A.moveToNewParent(), params: [f.card, f.to], keepClass: false }));
+            f.card.remove();
+            await until(s2, 1500);
+        } finally { A.setAnimationListener(null); }
+        const n = events.length;
+        const s3 = track(A.animate(el('<div class="card"></div>'), 'a100'));
+        await until(s3, 1500);
+        const ids = [...new Set(events.map(e => e.id))];
+        const kinds = id => events.filter(e => e.id === id).map(e => e.kind).join(',');
+        const settle = id => events.find(e => e.id === id && e.kind === 'animation-settle') || {};
+        const kept = A.animationFallbackWarnings();
+        const lastWarning = kept[kept.length - 1] || {};
+        return [[ids.length === 2, `events for two waits (${ids.length})`],
+            [kinds(ids[0]) === 'animation-start,animation-settle' && settle(ids[0]).ok === true, `normal: ${kinds(ids[0])}`],
+            [kinds(ids[1]) === 'animation-start,animation-fallback,animation-settle' && settle(ids[1]).ok === false, `C6's shape: ${kinds(ids[1])}`],
+            [events[0].className === 'a100' && typeof events[0].path === 'string' && events[0].origin === null, 'the start event carries the registry entry'],
+            [events.length === n && okTrue(s3), 'no listener: no event and no error'],
+            [fallbackRe('element is not in the document').test(lastWarning.text || '') && typeof lastWarning.t === 'number', 'kept among the fallback warnings since load']];
     } },
 ];
 

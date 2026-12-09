@@ -15,6 +15,7 @@
 import { Utils } from './Utils.js';
 import { installLogHooks } from './core/Log.js';
 import { setupNotificationWrapper } from './core/Notifications.js';
+import { setAnimationDevChecks } from './core/Animations.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -46,6 +47,8 @@ export class Game {
         {
             console.log('[FA P3.5] setup: gamedatas preset', this.gamedatas === gamedatas, '| same as bga.gameui.gamedatas', this.bga.gameui.gamedatas === gamedatas);
             this.gamedatas = gamedatas;
+            // dev builds (Studio; getAllDatas' dev): rule 7's warning in core/Animations.js, before any animation runs
+            if (gamedatas.dev === true) { setAnimationDevChecks(true); }
 
             console.log( "Starting game setup" );
 
@@ -947,7 +950,7 @@ export class Game {
                             </span>`
                         )
                         $('climbing_slot').insertAdjacentHTML('afterend',
-                            `<span id="crimper_display">
+                            `<span id="crimper_display" data-fa-hideable>
                                 <span id="crimper_display_1"></span>
                                 <span id="crimper_display_2"></span>
                             </span>`
@@ -1037,7 +1040,7 @@ export class Game {
                                 </span>`
                             )
                             $('climbing_slot').insertAdjacentHTML('afterend',
-                                `<span id="crimper_display">
+                                `<span id="crimper_display" data-fa-hideable>
                                     <span id="crimper_display_1"></span>
                                     <span id="crimper_display_2"></span>
                                 </span>`
@@ -1778,6 +1781,12 @@ export class Game {
 
             // Setup game notifications to handle (see "setupNotifications" method below)
             this.setupNotifications();
+            // dev builds only: the dev tools (dev/DevTools.js), not awaited; outside Studio the import never runs
+            if (gamedatas.dev === true) {
+                import('./dev/DevTools.js')
+                    .then(module => { module.installDevTools(this); console.log('[FA dev] tools loaded'); })
+                    .catch(error => console.error('[FA dev] the dev tools could not be loaded', error));
+            }
             BgaAutofit.init();
 
             console.log( "Ending game setup" );
@@ -7449,7 +7458,7 @@ export class Game {
                     </span>`
                 )
                 $('climbing_slot').insertAdjacentHTML('afterend',
-                    `<span id="crimper_display">
+                    `<span id="crimper_display" data-fa-hideable>
                         <span id="crimper_display_1"></span>
                         <span id="crimper_display_2"></span>
                     </span>`

@@ -345,6 +345,24 @@ const CASES = [
             [!via.done, 'through the framework, faTestReject never ends the queue\'s wait'],
             [resolvedOk(st) && D.messages.length === 1 && D.messages[0][0] === MSG, 'faTestThrow: resolves, the message once'], [resolvedOk(ss) && ss.t >= 195, `faTestStall: the backstop (${Math.round(ss.t)} ms)`]];
     } },
+    { id: 'N14', name: 'the listener: start and end, error, backstop; none after null', timeout: 3000,
+        error: [errorRe('p', 'u-N14b', 'Error: listened')], warn: [backstopRe('p', 'u-N14c', 23, 'promise', 'pending waits: none')], async run() {
+        const events = [];
+        M.mod.setNotificationListener(e => events.push(e));
+        try {
+            const s1 = track(callP({ run: () => sleep(20) }, notif('u-N14a', 22)));
+            const s2 = track(callP({ run: () => { throw new Error('listened'); } }, notif('u-N14b', 22)));
+            const s3 = track(callP({ run: () => new Promise(() => {}) }, notif('u-N14c', 23)));
+            await until(s1, 1000); await until(s2, 1000); await until(s3, 1000);
+        } finally { M.mod.setNotificationListener(null); }
+        const n = events.length;
+        const s4 = track(callP({ run: () => null }, notif('u-N14d', 24)));
+        await until(s4, 1000);
+        const kinds = uid => events.filter(e => e.uid === uid).map(e => e.kind).join(',');
+        return [[kinds('u-N14a') === 'notif-start,notif-end', `ok: ${kinds('u-N14a')}`], [kinds('u-N14b') === 'notif-start,notif-error', `error: ${kinds('u-N14b')}`],
+            [kinds('u-N14c') === 'notif-start,notif-backstop', `backstop: ${kinds('u-N14c')}`],
+            [events.every(e => e.type === 'p' && typeof e.id === 'number'), 'events carry the registry entry'], [events.length === n && resolvedOk(s4), 'no listener: no event and no error']];
+    } },
     { id: 'N15', name: 'a value with no prototype, thrown or rejected: resolves, one error line each, registry outcome error', timeout: 3000,
         error: [errorRe('p', 'u-N15a', String.raw`\[object Object\]`), errorRe('p', 'u-N15b', String.raw`\[object Object\]`)], async run() {
         const s1 = track(callP({ run: () => { throw Object.create(null); } }, notif('u-N15a', 25)));

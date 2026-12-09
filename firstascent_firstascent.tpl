@@ -21,13 +21,13 @@
         </div>
     </div>
 
-    <div id="climbing_slot"></div>
+    <div id="climbing_slot" data-fa-hideable></div>
     <div id="climbing_dimmer"></div>
 
     <div class="board_ratio">
         <div class="board_ratio_child">
 
-            <div id="portaledge">
+            <div id="portaledge" data-fa-hideable>
             
                 <div id="portagear" class="portaledge portagear" style="transform: none;"></div>
                 <div id="portaface" class="portaledge portaface" style="transform: none;"></div>

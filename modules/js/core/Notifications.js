@@ -24,6 +24,8 @@ const finished = [];
 let next_call_id = 1;
 let current_origin = null;
 let message_shown = false;
+// The dev tools' listener (dev/DevTools.js, faLog): one, null by default, so production pays one null check per event.
+let listener = null;
 
 // Registers a handler for one notification type; every registration comes before setupNotificationWrapper(). Forms:
 //  - 'promise': handler(args, notif), as the framework calls it; the call ends when its return value settles;
@@ -76,6 +78,16 @@ export function finishedNotifications() {
     return finished.map(entry => ({ ...entry }));
 }
 
+// The listener gets { kind, ...the registry entry } for each call's start ('notif-start') and end ('notif-end',
+// 'notif-error' or 'notif-backstop'), and 'notif-error' with late: true for an error after a release. null removes it.
+export function setNotificationListener(fn) {
+    listener = typeof fn === 'function' ? fn : null;
+}
+
+function emit(event) {
+    try { listener(event); } catch (error) { console.error('[FA dev] notification listener', error); }
+}
+
 // For misc/tests/notifications.html only: a shorter backstop (null restores HANDLER_BACKSTOP_MS).
 export function setHandlerBackstopForTests(ms) {
     backstop_ms = ms === null ? HANDLER_BACKSTOP_MS : ms;
@@ -121,6 +133,7 @@ function runCall(type, handler, form, args, notif) {
         start: performance.now(),
     };
     in_flight.set(entry.id, entry);
+    if (listener !== null) { emit({ kind: 'notif-start', ...entry }); }
     const origin = { type, uid: entry.uid, move_id: entry.move_id };
     current_origin = origin;
     setAnimationOrigin(origin);
@@ -144,6 +157,7 @@ function runCall(type, handler, form, args, notif) {
             if (error !== null) { ended.error = errorText(error); }
             finished.push(ended);
             if (finished.length > FINISHED_KEPT) { finished.shift(); }
+            if (listener !== null) { emit({ kind: result === 'ok' ? 'notif-end' : `notif-${result}`, ...ended }); }
             resolve();
         };
 
@@ -152,7 +166,11 @@ function runCall(type, handler, form, args, notif) {
             if (outcome === 'backstop') { return; }
             reportError(type, entry.uid, error);
             if (outcome === null) { end('error', error); }
-            else if (ended.outcome === 'ok') { ended.outcome = 'error'; ended.error = errorText(error); }
+            else if (ended.outcome === 'ok') {
+                ended.outcome = 'error';
+                ended.error = errorText(error);
+                if (listener !== null) { emit({ kind: 'notif-error', late: true, ...ended }); }
+            }
         };
 
         // the backstop; like the animation backstop it waits while the tab is hidden, and re-arms once it's visible

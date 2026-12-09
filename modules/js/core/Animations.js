@@ -11,6 +11,19 @@ const pending_waits = new Map();
 let next_wait_id = 1;
 let animation_origin = null;
 
+// The [FA animation fallback] warnings since load, the last FALLBACK_WARNINGS_KEPT (kept in production too, §4.4).
+const FALLBACK_WARNINGS_KEPT = 50;
+const fallback_warnings = [];
+
+// Dev builds only (setAnimationDevChecks, from Game.js's setup when gamedatas.dev is true): rule 7's warning, once per
+// class and container, and each wait's element, for the dev tools' "visible now".
+let dev_checks = false;
+const hideable_warned = new Set();
+const wait_elements = new Map();
+
+// The dev tools' listener (dev/DevTools.js, faLog): one, null by default, so production pays one null check per event.
+let listener = null;
+
 export function initAnimations(game_object) {
     game = game_object;
 }
@@ -23,6 +36,55 @@ export function setAnimationOrigin(origin) {
 // Copies of the registry's entries, oldest first.
 export function pendingAnimationWaits() {
     return [...pending_waits.values()].map(entry => ({ ...entry }));
+}
+
+// Rule 7 (§4.2), dev builds only: warn when an awaited animation runs under a [data-fa-hideable] container.
+export function setAnimationDevChecks(on) {
+    dev_checks = on === true;
+}
+
+// The listener gets { kind: 'animation-start' | 'animation-settle' | 'animation-fallback' | 'animation-hideable', ... }.
+export function setAnimationListener(fn) {
+    listener = typeof fn === 'function' ? fn : null;
+}
+
+// Copies of the fallback warnings since load: { t (ms since the page loaded), text }, oldest first.
+export function animationFallbackWarnings() {
+    return fallback_warnings.map(warning => ({ ...warning }));
+}
+
+// Whether a pending wait's element is rendered now; null when not known (dev checks off, or the wait has settled).
+export function animationWaitVisibleNow(id) {
+    const ele = wait_elements.get(id);
+    if (!ele) { return null; }
+    return ele.isConnected && (ele.checkVisibility ? ele.checkVisibility() : ele.getClientRects().length > 0);
+}
+
+function emit(event) {
+    try { listener(event); } catch (error) { console.error('[FA dev] animation listener', error); }
+}
+
+// The user-hideable container an element is under (itself included), or null.
+function hideableContainer(ele) {
+    return ele && typeof ele.closest === 'function' ? ele.closest('[data-fa-hideable]') : null;
+}
+
+function containerName(container) {
+    return container.id ? `#${container.id}` : container.tagName.toLowerCase();
+}
+
+// Rule 7's warning, at most once per class and container per page load.
+function warnHideable(containers, entry) {
+    for (const container of containers) {
+        const name = containerName(container);
+        const key = `${entry.className}|${name}`;
+        if (hideable_warned.has(key)) { continue; }
+        hideable_warned.add(key);
+        const hidden = !(container.checkVisibility ? container.checkVisibility() : container.getClientRects().length > 0);
+        const text = `[FA hideable] ${entry.className} | element: ${entry.path} | container: ${name} | hidden now: ${hidden ? 'yes' : 'no'}`;
+        console.warn(text);
+        if (listener !== null) { emit({ kind: 'animation-hideable', id: entry.id, className: entry.className, container: name, hidden, text }); }
+    }
 }
 
 // The element path the fallback warning prints, for the registry.
@@ -249,6 +311,8 @@ export function animate(element, className, options = {}) {
 
     return new Promise(resolve => {
         let before_result = {};
+        // rule 7 (dev builds): the element is under a hideable container before before() runs, or after it
+        const hideable_at_start = dev_checks ? hideableContainer(ele) : null;
         if (func && 'before' in func) {
             // a throw in before() settles the wait at once ({ ok: false }), without adding the class
             try {
@@ -259,6 +323,7 @@ export function animate(element, className, options = {}) {
                 return;
             }
         }
+        const hideables = dev_checks ? [...new Set([hideable_at_start, hideableContainer(ele)])].filter(c => c !== null) : null;
 
         // fallback: if the animation can't run or its end never arrives, settle anyway (with a warning)
         // through the normal completion path, instead of leaving the caller waiting forever
@@ -273,6 +338,7 @@ export function animate(element, className, options = {}) {
             if (settled) { return; }
             settled = true;
             pending_waits.delete(wait_id);
+            if (dev_checks) { wait_elements.delete(wait_id); }
             cancelAnimationFrame(check_frame);
             cancelAnimationFrame(cancel_frame);
             clearTimeout(backstop);
@@ -302,7 +368,9 @@ export function animate(element, className, options = {}) {
             ele.removeEventListener('animationend', afterAnimationCb);
             if (destroy) { ele.remove(); }
             const reasons = [reason, after_error].filter(r => r !== null);
-            resolve(reasons.length === 0 ? { ok: true } : { ok: false, reason: reasons.join('; ') });
+            const result = reasons.length === 0 ? { ok: true } : { ok: false, reason: reasons.join('; ') };
+            if (listener !== null) { emit({ kind: 'animation-settle', id: wait_id, className: class_name, ...result }); }
+            resolve(result);
         };
         // only the element's own animationend ends the wait: one bubbling up from a descendant is ignored (rule 6)
         const afterAnimationCb = (event) => { if (event.target === ele) { complete(false); } };
@@ -324,8 +392,12 @@ export function animate(element, className, options = {}) {
             }
             const gamestate = game.gamedatas && game.gamedatas.gamestate;
             const title = document.getElementById('pagemaintitletext');
-            console.warn(`[FA animation fallback] ${reason} | element: ${path.join(' > ')} | class: ${class_name}`
-                + ` | state: ${gamestate ? gamestate.name : '?'} | title: "${title ? title.textContent.trim() : ''}"`);
+            const text = `[FA animation fallback] ${reason} | element: ${path.join(' > ')} | class: ${class_name}`
+                + ` | state: ${gamestate ? gamestate.name : '?'} | title: "${title ? title.textContent.trim() : ''}"`;
+            console.warn(text);
+            fallback_warnings.push({ t: Math.round(performance.now()), text });
+            if (fallback_warnings.length > FALLBACK_WARNINGS_KEPT) { fallback_warnings.shift(); }
+            if (listener !== null) { emit({ kind: 'animation-fallback', id: wait_id, className: class_name, reason, text }); }
             complete(!ele.isConnected, reason);
         };
 
@@ -355,6 +427,7 @@ export function animate(element, className, options = {}) {
 
         const checkAnimation = () => {
             if (settled) { return; }
+            if (hideables !== null && hideables.length > 0) { warnHideable(hideables, pending_waits.get(wait_id)); }
             pending_waits.get(wait_id).visibleAtStart = ele.isConnected && isRendered();
             if (!ele.isConnected) { fallback('element is not in the document'); }
             else if (!isRendered()) { fallback('element or an ancestor is not rendered (display:none)'); }
@@ -380,6 +453,11 @@ export function animate(element, className, options = {}) {
         // would force a style recalculation before the caller has finished placing and showing things
         pending_waits.set(wait_id, { id: wait_id, path: elementPath(ele, class_name), className: class_name, origin: animation_origin,
             start: performance.now(), visibleAtStart: null, state: gamestate_at_start ? gamestate_at_start.name : '?' });
+        if (dev_checks) {
+            pending_waits.get(wait_id).hideable = hideables.length > 0 ? hideables.map(containerName).join(' then ') : null;
+            wait_elements.set(wait_id, ele);
+        }
+        if (listener !== null) { emit({ kind: 'animation-start', ...pending_waits.get(wait_id) }); }
         ele.classList.add(class_name);
 
         // checked one frame later, after the caller has finished placing and showing things
