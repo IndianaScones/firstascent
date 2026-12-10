@@ -2,7 +2,8 @@
 // gamedatas.dev is true (Studio), so nothing here exists in production. The tools observe and never change the game:
 // window.faSnapshot(), faLog() and faCheck(), a ring buffer of events, and the comparison of debug_snapshot's
 // faDevSnapshot notification with the page. For now (P4.3): faCheck compares with the DOM only (the model comes in P5,
-// StateView in P6.2), and faSnapshot has no model summary (P5), title owner or popups (P5.1).
+// StateView in P6.2), and faSnapshot has no model summary (P5), title owner or popups (P5.1). Since P4.4–P4.6 also
+// faDurations(): each notification type's wrapped calls and their durations, kept across F5 (§4.3's N).
 import { pendingAnimationWaits, animationFallbackWarnings, animationWaitVisibleNow, setAnimationListener } from '../core/Animations.js';
 import { notificationsInFlight, finishedNotifications, setNotificationListener } from '../core/Notifications.js';
 
@@ -12,11 +13,17 @@ const LOG_KEPT = 300;
 const events = []; // the ring buffer: the last LOG_KEPT events, oldest first
 let game = null;
 let last_check = null;
+let installed = false;
 
 export function installDevTools(game_object) {
+    // once per page: an undo re-runs setup, and with it this call (P4.3 installed the hooks, the title observer and
+    // the faDevSnapshot subscription a second time; P4.4–P4.6)
+    if (installed) { return; }
+    installed = true;
     game = game_object;
-    setNotificationListener(push);
+    setNotificationListener(onNotificationEvent);
     setAnimationListener(push);
+    try { startDurations(); } catch (error) { console.error('[FA dev] faDurations could not start', error); }
     // before advice that returns nothing: the methods get their arguments unchanged and run as before
     aspect.before(game, 'onEnteringState', (stateName) => { push({ kind: 'state-enter', state: stateName }); });
     aspect.before(game, 'onLeavingState', (stateName) => { push({ kind: 'state-leave', state: stateName }); });
@@ -28,11 +35,94 @@ export function installDevTools(game_object) {
     window.faSnapshot = faSnapshot;
     window.faLog = faLog;
     window.faCheck = faCheck;
+    window.faDurations = faDurations;
 }
 
 function push(event) {
     events.push({ t: Math.round(performance.now()), ...event });
     if (events.length > LOG_KEPT) { events.shift(); }
+}
+
+function onNotificationEvent(event) {
+    push(event);
+    try { recordDuration(event); } catch (error) { console.error('[FA dev] faDurations could not record an event', error); }
+}
+
+// faDurations: per notification type since the first page load of this table in this tab (sessionStorage, keyed by
+// table and by live or replay, so an F5 keeps them): the calls, those during which the tab stayed visible throughout
+// (visible at the start and at the end, no visibilitychange in between), the longest of those, the longest overall,
+// and the outcomes. N, the backstop's time, comes from the longest visible call (MIGRATION_PLAN.md §4.3).
+let durations = null; // { loads, types: { [type]: { count, visible, longestVisible, longest, outcomes } } }
+let durations_key = null;
+const call_visible = new Map(); // wrapped call id -> still visible throughout
+
+function startDurations() {
+    const table = read(() => game.bga.gameui.table_id);
+    // a replay (g_archive_mode: the finished game's replay, F13; g_replayFrom: a replay from a move) never adds to live
+    const replay = read(() => Boolean(globalThis.g_archive_mode) || globalThis.g_replayFrom !== undefined
+        || /\/archive\//.test(window.location.pathname)) === true;
+    durations_key = `fa-durations:${table}:${replay ? 'replay' : 'live'}`;
+    durations = { table, mode: replay ? 'replay' : 'live', loads: 0, types: {} };
+    try {
+        const saved = JSON.parse(window.sessionStorage.getItem(durations_key));
+        if (saved && typeof saved.loads === 'number' && saved.types && typeof saved.types === 'object') {
+            durations.loads = saved.loads;
+            durations.types = saved.types;
+        }
+    } catch (error) { /* no storage, or nothing usable in it: start empty */ }
+    durations.loads++;
+    saveDurations();
+    document.addEventListener('visibilitychange', () => {
+        for (const id of call_visible.keys()) { call_visible.set(id, false); }
+    });
+}
+
+function saveDurations() {
+    try { window.sessionStorage.setItem(durations_key, JSON.stringify(durations)); } catch (error) { /* storage full or refused */ }
+}
+
+function recordDuration(event) {
+    if (durations === null) { return; } // startDurations failed: reported once there
+    if (event.kind === 'notif-start') {
+        call_visible.set(event.id, document.visibilityState === 'visible');
+        return;
+    }
+    if (!['notif-end', 'notif-error', 'notif-backstop'].includes(event.kind)) { return; }
+    const stats = durations.types[event.type] = durations.types[event.type]
+        || { count: 0, visible: 0, longestVisible: null, longest: null, outcomes: { ok: 0, error: 0, backstop: 0, lateError: 0 } };
+    if (event.late === true) { // an error after the call had ended ok: counted once already
+        stats.outcomes.lateError++;
+        saveDurations();
+        return;
+    }
+    const call = { ms: event.duration, uid: event.uid, move_id: event.move_id };
+    const visible = call_visible.get(event.id) === true && document.visibilityState === 'visible';
+    call_visible.delete(event.id);
+    stats.count++;
+    stats.outcomes[event.outcome] = (stats.outcomes[event.outcome] || 0) + 1;
+    if (stats.longest === null || call.ms > stats.longest.ms) { stats.longest = call; }
+    if (visible) {
+        stats.visible++;
+        if (stats.longestVisible === null || call.ms > stats.longestVisible.ms) { stats.longestVisible = call; }
+    }
+    saveDurations();
+}
+
+function faDurations() {
+    if (durations === null) { console.log('[FA dev] faDurations: not started (see the error at page load)'); return null; }
+    const call = c => (c === null ? 'none' : `${c.ms} ms (uid ${c.uid}, move ${c.move_id})`);
+    const types = Object.entries(durations.types).sort(([, a], [, b]) =>
+        ((b.longestVisible ? b.longestVisible.ms : -1) - (a.longestVisible ? a.longestVisible.ms : -1))
+        || ((b.longest ? b.longest.ms : -1) - (a.longest ? a.longest.ms : -1)));
+    console.log(`[FA dev] faDurations | table ${durations.table} | ${durations.mode} | page loads ${durations.loads}`
+        + ` | ${types.length} types (sorted by the longest call with the tab visible throughout)`);
+    for (const [type, s] of types) {
+        const o = s.outcomes;
+        console.log(`[FA dev] faDurations ${type} | calls ${s.count} | visible throughout ${s.visible}`
+            + ` | longest visible ${call(s.longestVisible)} | longest ${call(s.longest)}`
+            + ` | ok ${o.ok} | error ${o.error} | backstop ${o.backstop} | late error ${o.lateError}`);
+    }
+    return JSON.parse(JSON.stringify(durations));
 }
 
 // a read that can't throw: a dev tool must never fail the page
@@ -87,9 +177,10 @@ function faSnapshot() {
     return snapshot;
 }
 
+// one console line per event: a console saved as a .log file cuts one long message (P4.4–P4.6's undo check)
 function faLog() {
-    const lines = events.map(({ t, kind, ...rest }) => `${t} ${kind} ${JSON.stringify(rest)}`);
-    console.log(`[FA dev] faLog: the last ${events.length} events (ms since the page loaded)\n` + lines.join('\n'));
+    console.log(`[FA dev] faLog: the last ${events.length} events (ms since the page loaded)`);
+    for (const { t, kind, ...rest } of events) { console.log(`${t} ${kind} ${JSON.stringify(rest)}`); }
     return events.map(event => ({ ...event }));
 }
 
