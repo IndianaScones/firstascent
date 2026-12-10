@@ -14,7 +14,7 @@
 
 import { Utils } from './Utils.js';
 import { installLogHooks } from './core/Log.js';
-import { setupNotificationWrapper } from './core/Notifications.js';
+import { registerNotification, setupNotificationWrapper } from './core/Notifications.js';
 import { setAnimationDevChecks } from './core/Animations.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
@@ -7155,24 +7155,17 @@ export class Game {
             // this.notifqueue.setSynchronous( 'cardPlayed', 3000 );
             // 
 
-            dojo.subscribe('confirmCharacter', this, "notif_confirmCharacter");
-            this.bga.gameui.notifqueue.setSynchronous('confirmCharacter');
-            dojo.subscribe('dealPersonalObjectives', this, "notif_dealPersonalObjectives");
-            this.bga.gameui.notifqueue.setSynchronous('dealPersonalObjectives');
-            dojo.subscribe('dealOpponentObjectives', this, "notif_dealOpponentObjectives");
-            this.bga.gameui.notifqueue.setSynchronous('dealOpponentObjectives');
+            registerNotification('confirmCharacter', (notif, release) => this.notif_confirmCharacter(notif, release), 'release');
+            registerNotification('dealPersonalObjectives', (notif, release) => this.notif_dealPersonalObjectives(notif, release), 'release');
+            registerNotification('dealOpponentObjectives', (notif, release) => this.notif_dealOpponentObjectives(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('dealOpponentObjectives', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('confirmOpponentAssets', this, "notif_confirmOpponentAssets");
-            dojo.subscribe('confirmYourAssets', this, "notif_confirmYourAssets");
-            this.bga.gameui.notifqueue.setSynchronous('confirmOpponentAssets');
-            this.bga.gameui.notifqueue.setSynchronous('confirmYourAssets');
+            registerNotification('confirmOpponentAssets', (notif, release) => this.notif_confirmOpponentAssets(notif, release), 'release');
+            registerNotification('confirmYourAssets', (notif, release) => this.notif_confirmYourAssets(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmOpponentAssets', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('riskShowAssets', this, "notif_riskShowAssets");
-            this.bga.gameui.notifqueue.setSynchronous('riskShowAssets');
-            dojo.subscribe('riskReturnAssets', this, "notif_riskReturnAssets");
-            this.bga.gameui.notifqueue.setSynchronous('riskReturnAssets');
+            registerNotification('riskShowAssets', (notif, release) => this.notif_riskShowAssets(notif, release), 'release');
+            registerNotification('riskReturnAssets', (notif, release) => this.notif_riskReturnAssets(notif, release), 'release');
 
             dojo.subscribe('confirmTradePublic', this, "notif_confirmTradePublic");
             this.bga.gameui.notifqueue.setSynchronous('confirmTradePublic');
@@ -7180,28 +7173,20 @@ export class Game {
             this.bga.gameui.notifqueue.setSynchronous('confirmTradePrivate');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmTradePublic', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('confirmOpponentRequirements', this, "notif_confirmOpponentRequirements");
-            dojo.subscribe('confirmYourRequirements', this, "notif_confirmYourRequirements");
-            this.bga.gameui.notifqueue.setSynchronous('confirmOpponentRequirements');
-            this.bga.gameui.notifqueue.setSynchronous('confirmYourRequirements');
+            registerNotification('confirmOpponentRequirements', (notif, release) => this.notif_confirmOpponentRequirements(notif, release), 'release');
+            registerNotification('confirmYourRequirements', (notif, release) => this.notif_confirmYourRequirements(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmOpponentRequirements', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('confirmBail', this, "notif_confirmBail");
-            this.bga.gameui.notifqueue.setSynchronous('confirmBail');
+            registerNotification('confirmBail', (notif, release) => this.notif_confirmBail(notif, release), 'release');
 
-            dojo.subscribe('drawClimbingCard', this, "notif_drawClimbingCard");
-            this.bga.gameui.notifqueue.setSynchronous('drawClimbingCard');
+            registerNotification('drawClimbingCard', (notif, release) => this.notif_drawClimbingCard(notif, release), 'release');
 
-            dojo.subscribe('crimperDrawsClimbingCards', this, "notif_crimperDrawsClimbingCards");
-            this.bga.gameui.notifqueue.setSynchronous('crimperDrawsClimbingCards');
+            registerNotification('crimperDrawsClimbingCards', (notif, release) => this.notif_crimperDrawsClimbingCards(notif, release), 'release');
 
-            dojo.subscribe('passedClimbingCard', this, "notif_passedClimbingCard");
-            this.bga.gameui.notifqueue.setSynchronous('passedClimbingCard');
+            registerNotification('passedClimbingCard', (notif, release) => this.notif_passedClimbingCard(notif, release), 'release');
 
-            dojo.subscribe('confirmClimbingChoice', this, "notif_confirmClimbingChoice");
-            this.bga.gameui.notifqueue.setSynchronous('confirmClimbingChoice');
-            dojo.subscribe('confirmClimbingChoiceOpponent', this, "notif_confirmClimbingChoiceOpponent");
-            this.bga.gameui.notifqueue.setSynchronous('confirmClimbingChoiceOpponent');
+            registerNotification('confirmClimbingChoice', (notif, release) => this.notif_confirmClimbingChoice(notif, release), 'release');
+            registerNotification('confirmClimbingChoiceOpponent', (notif, release) => this.notif_confirmClimbingChoiceOpponent(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmClimbingChoiceOpponent', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
             dojo.subscribe('confirmAssetsForDiscardPrivate', this, "notif_confirmAssetsForDiscardPrivate");
@@ -7240,11 +7225,9 @@ export class Game {
             dojo.subscribe('confirmAddTokenToPitch', this, "notif_confirmAddTokenToPitch");
             this.bga.gameui.notifqueue.setSynchronous('confirmAddTokenToPitch');
 
-            dojo.subscribe('rollDie', this, "notif_rollDie");
-            this.bga.gameui.notifqueue.setSynchronous('rollDie');
+            registerNotification('rollDie', (notif, release) => this.notif_rollDie(notif, release), 'release');
 
-            dojo.subscribe('sunnyPitch', this, "notif_sunnyPitch");
-            this.bga.gameui.notifqueue.setSynchronous('sunnyPitch');
+            registerNotification('sunnyPitch', (notif, release) => this.notif_sunnyPitch(notif, release), 'release');
 
             dojo.subscribe('shareEffectPrivate', this, "notif_shareEffectPrivate");
             this.bga.gameui.notifqueue.setSynchronous('shareEffectPrivate');
@@ -7294,11 +7277,9 @@ export class Game {
             dojo.subscribe('flipPlayedAssets', this, "notif_flipPlayedAssets");
             this.bga.gameui.notifqueue.setSynchronous('flipPlayedAssets');
 
-            dojo.subscribe('passStartingPlayer', this, "notif_passStartingPlayer");
-            this.bga.gameui.notifqueue.setSynchronous('passStartingPlayer');
+            registerNotification('passStartingPlayer', (notif, release) => this.notif_passStartingPlayer(notif, release), 'release');
 
-            dojo.subscribe('revealHeadwall', this, "notif_revealHeadwall");
-            this.bga.gameui.notifqueue.setSynchronous('revealHeadwall');
+            registerNotification('revealHeadwall', (notif, release) => this.notif_revealHeadwall(notif, release), 'release');
 
             dojo.subscribe('confirmRerackPublic', this, "notif_confirmRerackPublic");
             this.bga.gameui.notifqueue.setSynchronous('confirmRerackPublic');
@@ -7315,8 +7296,7 @@ export class Game {
             dojo.subscribe('discardJesusPiece', this, "notif_discardJesusPiece");
             this.bga.gameui.notifqueue.setSynchronous('discardJesusPiece');
 
-            dojo.subscribe('retractRiskDie', this, "notif_retractRiskDie");
-            this.bga.gameui.notifqueue.setSynchronous('retractRiskDie');
+            registerNotification('retractRiskDie', (notif, release) => this.notif_retractRiskDie(notif, release), 'release');
 
             dojo.subscribe('useSpiderStick', this, "notif_useSpiderStick");
             this.bga.gameui.notifqueue.setSynchronous('useSpiderStick');
@@ -7324,7 +7304,7 @@ export class Game {
             dojo.subscribe('confirmCrimperClimbingCard', this, "notif_confirmCrimperClimbingCard");
             this.bga.gameui.notifqueue.setSynchronous('confirmCrimperClimbingCard');
 
-            dojo.subscribe('undoClimbingCleanup', this, "notif_undoClimbingCleanup");
+            registerNotification('undoClimbingCleanup', (args, notif) => this.notif_undoClimbingCleanup(notif), 'promise');
 
             dojo.subscribe('updateFinalPersonalObjectivesTracker', this, "notif_updateFinalPersonalObjectivesTracker");
 
@@ -7333,15 +7313,14 @@ export class Game {
             dojo.subscribe('addZombie', this, "notif_addZombie");
             dojo.subscribe('updatePlayerNamesAndColors', this, "notif_updatePlayerNamesAndColors");
 
-            dojo.subscribe('cleanUpClimbOrRest', this, "notif_cleanUpClimbOrRest");
-            this.bga.gameui.notifqueue.setSynchronous('cleanUpClimbOrRest');
+            registerNotification('cleanUpClimbOrRest', (notif, release) => this.notif_cleanUpClimbOrRest(notif, release), 'release');
             
             dojo.subscribe('preGameEnd', this, "notif_preGameEnd");
             this.bga.gameui.notifqueue.setSynchronous('preGameEnd');
 
             dojo.subscribe('debug', this, "notif_debug");
 
-            // the wrapper (core/Notifications.js), after the legacy subscriptions; no game handler is registered in it yet
+            // the wrapper (core/Notifications.js), last: after every registerNotification and ignore check above
             setupNotificationWrapper(this);
         }
 
@@ -7349,7 +7328,7 @@ export class Game {
             
         }
 
-        notif_confirmCharacter(notif) {
+        notif_confirmCharacter(notif, release) {
             this.utils.clicksOff();
 
             // close character popup and reset character selection area
@@ -7533,18 +7512,18 @@ export class Game {
                     await this.utils.animationPromise(character_div, 'select_character', 'anim', this.utils.moveToNewParent(), false, true, ...args);
 
                     this.utils.clicksOn();
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 }
                 animateCharacter();
             } else { 
                 character_area.append(character_div);
 
                 this.utils.clicksOn();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_dealPersonalObjectives(notif) {
+        async notif_dealPersonalObjectives(notif, release) {
 
             const current_personal_objectives = notif.args.current_personal_objectives;
             const objective_1_type_arg = current_personal_objectives[0];
@@ -7633,7 +7612,7 @@ export class Game {
                 this.utils.personalObjectiveTooltip(`personal_objective_${objective_2_type_arg}`, objective_2_type_arg);
                 
                 this.utils.clicksOn();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
 
             } else { // shouldn't animate
 
@@ -7658,11 +7637,11 @@ export class Game {
                 this.utils.personalObjectiveTooltip(`personal_objective_${objective_1_type_arg}`, objective_1_type_arg);
                 this.utils.personalObjectiveTooltip(`personal_objective_${objective_2_type_arg}`, objective_2_type_arg);
 
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_dealOpponentObjectives(notif) {
+        async notif_dealOpponentObjectives(notif, release) {
 
             if (this.utils.shouldAnimate()) {
 
@@ -7716,11 +7695,11 @@ export class Game {
                 args = [objective_2_ele, hand_counter, null, false, true];
                 await this.utils.animationPromise(objective_2_ele, 'objective_board_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args);
 
-                this.bga.gameui.notifqueue.setSynchronousDuration();
-            } else { this.bga.gameui.notifqueue.setSynchronousDuration(); }
+                release();
+            } else { release(); }
         }
 
-        async notif_confirmOpponentAssets(notif) {
+        async notif_confirmOpponentAssets(notif, release) {
 
             if (notif.args.simul_climb && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
                 $('show_hide_card_button').click();
@@ -8009,10 +7988,10 @@ export class Game {
                 this.restoreActionBar();
             }
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_confirmYourAssets(notif) {
+        async notif_confirmYourAssets(notif, release) {
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
 
@@ -8372,10 +8351,10 @@ export class Game {
             }
 
             this.utils.clicksOn();
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_riskShowAssets(notif) {
+        async notif_riskShowAssets(notif, release) {
             this.utils.clicksOff();
             dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
 
@@ -8460,7 +8439,7 @@ export class Game {
                 .then(() => {
                     this.utils.clicksOn();
                     if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 });
             }
 
@@ -8488,11 +8467,11 @@ export class Game {
                     }
                 }
                 this.utils.clicksOn();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_riskReturnAssets(notif) {
+        async notif_riskReturnAssets(notif, release) {
 
             const player_id = this.bga.gameui.getActivePlayerId();
             const risked_cards = dojo.query('#spread_draw .asset');
@@ -8555,7 +8534,7 @@ export class Game {
                 })
                 .then(() => {
                     this.utils.clicksOn();
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 });
             }
 
@@ -8580,7 +8559,7 @@ export class Game {
                 this.risk_it = false;
                 this.risky_climb = false;
                 this.utils.clicksOn();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
@@ -8698,7 +8677,7 @@ export class Game {
             this.bga.gameui.notifqueue.setSynchronousDuration();
         }
 
-        async notif_confirmOpponentRequirements(notif) {
+        async notif_confirmOpponentRequirements(notif, release) {
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -8828,10 +8807,10 @@ export class Game {
 
             await this.utils.notif_confirmRequirements(notif);
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_confirmYourRequirements(notif) {
+        async notif_confirmYourRequirements(notif, release) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -8953,10 +8932,10 @@ export class Game {
             await this.utils.notif_confirmRequirements(notif);
             this.utils.clicksOn();
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_confirmBail(notif) {
+        async notif_confirmBail(notif, release) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -9015,17 +8994,17 @@ export class Game {
                 meeple.style.left = '';
                 const bailing_pitch = document.querySelector('.bailing_pitch');
                 if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
             else { // shouldn't animate
                 destination.append(meeple);
                 const bailing_pitch = document.querySelector('.bailing_pitch');
                 if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_drawClimbingCard(notif) {
+        async notif_drawClimbingCard(notif, release) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Card'));
             this.bga.gameui.removeActionButtons();
@@ -9090,7 +9069,7 @@ export class Game {
                     $('climbing_deck').style.zIndex = '199';
                     this.utils.climbingTooltip(`climbing_card_${climbing_card_info.id}`, climbing_card_info.type_arg);
 
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 }
                 await animateClimbingCard();
 
@@ -9119,11 +9098,11 @@ export class Game {
                 }
                 this.utils.climbingTooltip(`climbing_card_${climbing_card_info.id}`, climbing_card_info.type_arg);
 
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_crimperDrawsClimbingCards(notif) {
+        async notif_crimperDrawsClimbingCards(notif, release) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Cards'));
             this.bga.gameui.removeActionButtons();
@@ -9212,7 +9191,7 @@ export class Game {
                 
                 $('crimper_draw').style.display = '';
 
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
 
             else { // shouldn't animate
@@ -9238,11 +9217,11 @@ export class Game {
                 $('climbing_deck').style.zIndex = '199';
                 $('climbing_dimmer').classList.add('dim_bg');
 
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_passedClimbingCard(notif) {
+        async notif_passedClimbingCard(notif, release) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
             const climbing_div = $('climbing_discard_straightened').firstElementChild;
@@ -9258,10 +9237,10 @@ export class Game {
             }
             this.utils.cleanClimbingDiscardPile();
             if ($('pass_message')) { $('pass_message').remove(); }
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_confirmClimbingChoiceOpponent(notif) {
+        async notif_confirmClimbingChoiceOpponent(notif, release) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -9283,10 +9262,10 @@ export class Game {
             }
             this.utils.cleanClimbingDiscardPile();
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_confirmClimbingChoice(notif) {
+        async notif_confirmClimbingChoice(notif, release) {
             
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
@@ -9310,7 +9289,7 @@ export class Game {
             }
             this.utils.cleanClimbingDiscardPile();
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_confirmAssetsForDiscardPrivate(notif) {
@@ -10650,7 +10629,7 @@ export class Game {
             this.bga.gameui.notifqueue.setSynchronousDuration();
         }
 
-        async notif_rollDie(notif) {
+        async notif_rollDie(notif, release) {
 
             this.utils.clicksOff();
 
@@ -10696,7 +10675,7 @@ export class Game {
                     risk_die.style.display = '';
                 }
                 this.utils.clicksOn();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
             else { // shouldn't animate
 
@@ -10712,11 +10691,11 @@ export class Game {
                 }
 
                 this.utils.clicksOn();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_sunnyPitch(notif) {
+        async notif_sunnyPitch(notif, release) {
 
             this.utils.updateTitlebar('');
             this.bga.gameui.removeActionButtons();
@@ -10754,7 +10733,7 @@ export class Game {
             }
             
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_shareEffectPrivate(notif) {
@@ -12420,7 +12399,7 @@ export class Game {
             this.bga.gameui.notifqueue.setSynchronousDuration();
         }
 
-        async notif_passStartingPlayer(notif) {
+        async notif_passStartingPlayer(notif, release) {
 
             const starting_player_token = $('starting_player');
             const new_starting_player = notif.args.new_starting_player;
@@ -12430,10 +12409,10 @@ export class Game {
             if (this.utils.shouldAnimate()) { await this.utils.animationPromise(starting_player_token, 'pass_starting_player', 'anim', this.utils.moveToNewParent(), false, true, ...args); }
             else { destination.append(starting_player_token); }
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_revealHeadwall(notif) {
+        async notif_revealHeadwall(notif, release) {
 
             await (async () => {
 
@@ -12526,7 +12505,7 @@ export class Game {
                 });
             })();
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_confirmRerackPublic(notif) {
@@ -13020,7 +12999,7 @@ export class Game {
             this.bga.gameui.notifqueue.setSynchronousDuration();
         }
 
-        async notif_retractRiskDie(notif) {
+        async notif_retractRiskDie(notif, release) {
 
             this.bga.gameui.removeActionButtons();
 
@@ -13040,7 +13019,7 @@ export class Game {
             die_wrapper.style.display = '';
             risk_die.style.display = '';
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_useSpiderStick(notif) {
@@ -13326,7 +13305,7 @@ export class Game {
             this.gamedatas.player_names_and_colors = notif.args.player_names_and_colors;
         }
 
-        async notif_cleanUpClimbOrRest(notif) {
+        async notif_cleanUpClimbOrRest(notif, release) {
 
             // close portaledge
             if ($('portaledge').style.display === 'block') {
@@ -13355,7 +13334,7 @@ export class Game {
             }
 
             this.climbing_card_info = [];
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         notif_preGameEnd(notif) {
