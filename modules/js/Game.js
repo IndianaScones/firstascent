@@ -7191,10 +7191,8 @@ export class Game {
             registerNotification('confirmAssetsForDiscardPublic', (notif, release) => this.notif_confirmAssetsForDiscardPublic(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmAssetsForDiscardPublic', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId() || notif.args.opponent == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('confirmSummitBeta', this, "notif_confirmSummitBeta");
-            this.bga.gameui.notifqueue.setSynchronous('confirmSummitBeta');
-            dojo.subscribe('confirmSummitBetaOpponent', this, "notif_confirmSummitBetaOpponent");
-            this.bga.gameui.notifqueue.setSynchronous('confirmSummitBetaOpponent');
+            registerNotification('confirmSummitBeta', (notif, release) => this.notif_confirmSummitBeta(notif, release), 'release');
+            registerNotification('confirmSummitBetaOpponent', (notif, release) => this.notif_confirmSummitBetaOpponent(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmSummitBetaOpponent', (notif) => (notif.args.opponent_id == this.bga.players.getCurrentPlayerId() || (notif.args.opponent_id == false && notif.args.player_id == this.bga.players.getCurrentPlayerId())));
 
             registerNotification('confirmSymbolToken', (notif, release) => this.notif_confirmSymbolToken(notif, release), 'release');
@@ -7239,61 +7237,49 @@ export class Game {
             registerNotification('confirmChooseSummitBetaTokenPublic', (notif, release) => this.notif_confirmChooseSummitBetaTokenPublic(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmChooseSummitBetaTokenPublic', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId() || notif.args.opponent_id == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('matchingTechniques', this, "notif_matchingTechniques");
-            this.bga.gameui.notifqueue.setSynchronous('matchingTechniques');
-            dojo.subscribe('noMatchingTechniques', this, "notif_noMatchingTechniques");
-            this.bga.gameui.notifqueue.setSynchronous('noMatchingTechniques');
+            registerNotification('matchingTechniques', (notif, release) => this.notif_matchingTechniques(notif, release), 'release');
+            registerNotification('noMatchingTechniques', (notif, release) => this.notif_noMatchingTechniques(notif, release), 'release');
 
-            dojo.subscribe('noPermanentAssets', this, "notif_noPermanentAssets");
-            this.bga.gameui.notifqueue.setSynchronous('noPermanentAssets');
+            registerNotification('noPermanentAssets', (notif, release) => this.notif_noPermanentAssets(notif, release), 'release');
 
-            dojo.subscribe('grantPermanentAssets', this, "notif_grantPermanentAssets");
-            this.bga.gameui.notifqueue.setSynchronous('grantPermanentAssets');
+            registerNotification('grantPermanentAssets', (notif, release) => this.notif_grantPermanentAssets(notif, release), 'release');
 
-            dojo.subscribe('flipPlayedAssets', this, "notif_flipPlayedAssets");
-            this.bga.gameui.notifqueue.setSynchronous('flipPlayedAssets');
+            registerNotification('flipPlayedAssets', (notif, release) => this.notif_flipPlayedAssets(notif, release), 'release');
 
             registerNotification('passStartingPlayer', (notif, release) => this.notif_passStartingPlayer(notif, release), 'release');
 
             registerNotification('revealHeadwall', (notif, release) => this.notif_revealHeadwall(notif, release), 'release');
 
-            dojo.subscribe('confirmRerackPublic', this, "notif_confirmRerackPublic");
-            this.bga.gameui.notifqueue.setSynchronous('confirmRerackPublic');
-            dojo.subscribe('confirmRerackPrivate', this, "notif_confirmRerackPrivate");
-            this.bga.gameui.notifqueue.setSynchronous('confirmRerackPrivate');
+            registerNotification('confirmRerackPublic', (notif, release) => this.notif_confirmRerackPublic(notif, release), 'release');
+            registerNotification('confirmRerackPrivate', (notif, release) => this.notif_confirmRerackPrivate(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmRerackPublic', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            dojo.subscribe('confirmEnergyDrink', this, "notif_confirmEnergyDrink");
-            this.bga.gameui.notifqueue.setSynchronous('confirmEnergyDrink');
+            registerNotification('confirmEnergyDrink', (notif, release) => this.notif_confirmEnergyDrink(notif, release), 'release');
 
-            dojo.subscribe('bomberAnchorCleanup', this, "notif_bomberAnchorCleanup");
-            this.bga.gameui.notifqueue.setSynchronous('bomberAnchorCleanup');
+            registerNotification('bomberAnchorCleanup', (notif, release) => this.notif_bomberAnchorCleanup(notif, release), 'release');
 
-            dojo.subscribe('discardJesusPiece', this, "notif_discardJesusPiece");
-            this.bga.gameui.notifqueue.setSynchronous('discardJesusPiece');
+            registerNotification('discardJesusPiece', (notif, release) => this.notif_discardJesusPiece(notif, release), 'release');
 
             registerNotification('retractRiskDie', (notif, release) => this.notif_retractRiskDie(notif, release), 'release');
 
-            dojo.subscribe('useSpiderStick', this, "notif_useSpiderStick");
-            this.bga.gameui.notifqueue.setSynchronous('useSpiderStick');
+            registerNotification('useSpiderStick', (notif, release) => this.notif_useSpiderStick(notif, release), 'release');
 
             registerNotification('confirmCrimperClimbingCard', (notif, release) => this.notif_confirmCrimperClimbingCard(notif, release), 'release');
 
             registerNotification('undoClimbingCleanup', (args, notif) => this.notif_undoClimbingCleanup(notif), 'promise');
 
-            dojo.subscribe('updateFinalPersonalObjectivesTracker', this, "notif_updateFinalPersonalObjectivesTracker");
+            registerNotification('updateFinalPersonalObjectivesTracker', (args, notif) => this.notif_updateFinalPersonalObjectivesTracker(notif), 'promise');
 
-            dojo.subscribe('updatePlayerTokenTracker', this, "notif_updatePlayerTokenTracker");
+            registerNotification('updatePlayerTokenTracker', (args, notif) => this.notif_updatePlayerTokenTracker(notif), 'promise');
 
-            dojo.subscribe('addZombie', this, "notif_addZombie");
-            dojo.subscribe('updatePlayerNamesAndColors', this, "notif_updatePlayerNamesAndColors");
+            registerNotification('addZombie', (args, notif) => this.notif_addZombie(notif), 'promise');
+            registerNotification('updatePlayerNamesAndColors', (args, notif) => this.notif_updatePlayerNamesAndColors(notif), 'promise');
 
             registerNotification('cleanUpClimbOrRest', (notif, release) => this.notif_cleanUpClimbOrRest(notif, release), 'release');
             
-            dojo.subscribe('preGameEnd', this, "notif_preGameEnd");
-            this.bga.gameui.notifqueue.setSynchronous('preGameEnd');
+            registerNotification('preGameEnd', (notif, release) => this.notif_preGameEnd(notif, release), 'release');
 
-            dojo.subscribe('debug', this, "notif_debug");
+            registerNotification('debug', (args, notif) => this.notif_debug(notif), 'promise');
 
             // the wrapper (core/Notifications.js), last: after every registerNotification and ignore check above
             setupNotificationWrapper(this);
@@ -10234,7 +10220,7 @@ export class Game {
             release();
         }
 
-        async notif_confirmSummitBetaOpponent(notif) {
+        async notif_confirmSummitBetaOpponent(notif, release) {
 
             const card_destination = $('climbing_discard_90');
             const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -10269,10 +10255,10 @@ export class Game {
             }
             if (last_token) { $('summit_pile').style.visibility = 'hidden'; }
             this.utils.cleanClimbingDiscardPile();
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_confirmSummitBeta(notif) {
+        async notif_confirmSummitBeta(notif, release) {
 
             const player_id = notif.args.player_id;
             const player_token_tracker = notif.args.player_token_tracker;
@@ -10339,7 +10325,7 @@ export class Game {
 
             this.utils.initSummitBetaToken($(summit_beta_div_id), summit_beta_from_db.type_arg);
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_confirmSymbolToken(notif, release) {
@@ -11754,7 +11740,7 @@ export class Game {
             release();
         }
 
-        async notif_matchingTechniques(notif) {
+        async notif_matchingTechniques(notif, release) {
 
             const player_id = notif.args.player_id;
             const player_name = notif.args.player_name;
@@ -11985,7 +11971,7 @@ export class Game {
                 player_name_span_copy.remove();
                 while ($('summit_discard').childElementCount > 1) { $('summit_discard').firstElementChild.remove(); }
                 this.utils.updateTitlebar('');
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
 
             } else { // shouldn't animate
 
@@ -12045,25 +12031,25 @@ export class Game {
                 }
 
                 while ($('summit_discard').childElementCount > 1) { $('summit_discard').firstElementChild.remove(); }
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_noMatchingTechniques(notif) {
+        async notif_noMatchingTechniques(notif, release) {
 
             this.utils.updateTitlebar(_('Checking for sets of matching Technique symbols'));
             await (async function() { return new Promise(resolve => setTimeout(resolve, 1200)) })();
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_noPermanentAssets(notif) {
+        async notif_noPermanentAssets(notif, release) {
 
             this.utils.updateTitlebar(_('Checking for players eligible to gain Permanent Assets Token/s'));
             await (async function() { return new Promise(resolve => setTimeout(resolve, 1200)) })();
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_grantPermanentAssets(notif) {
+        async notif_grantPermanentAssets(notif, release) {
 
             const players = Object.keys(this.gamedatas.players);
             const gained_permanent_assets = notif.args.gained_permanent_assets;
@@ -12300,10 +12286,10 @@ export class Game {
                 }
             }
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_flipPlayedAssets(notif) {
+        async notif_flipPlayedAssets(notif, release) {
 
             const ids_to_flip = notif.args.ids_to_flip;
             let flip_anims = [];
@@ -12371,7 +12357,7 @@ export class Game {
                 });
             })();
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_passStartingPlayer(notif, release) {
@@ -12483,7 +12469,7 @@ export class Game {
             release();
         }
 
-        async notif_confirmRerackPublic(notif) {
+        async notif_confirmRerackPublic(notif, release) {
 
             const player_id = notif.args.player_id;
             const reracked_assets = notif.args.reracked_assets;
@@ -12575,7 +12561,7 @@ export class Game {
                     await this.utils.discardPlayedSummitBetaTokens(['1']);
                     $('asset_deck_draw').style.display = '';
                     this.onUndoSummitBeta();
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 });
             }
 
@@ -12613,11 +12599,11 @@ export class Game {
 
                 this.utils.handCount(player_id, notif.args.hand_count);
                 this.onUndoSummitBeta();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_confirmRerackPrivate(notif) {
+        async notif_confirmRerackPrivate(notif, release) {
 
             this.utils.clicksOff();
 
@@ -12750,7 +12736,7 @@ export class Game {
                     this.utils.resizeHand();
                     this.utils.clicksOn();
                     this.onUndoSummitBeta();
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 });
             }
 
@@ -12795,11 +12781,11 @@ export class Game {
 
                 this.utils.clicksOn();
                 this.onUndoSummitBeta();
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
-        async notif_confirmEnergyDrink(notif) {
+        async notif_confirmEnergyDrink(notif, release) {
 
             this.utils.clicksOff();
             const player_id = notif.args.player_id;
@@ -12872,10 +12858,10 @@ export class Game {
 
             this.utils.clicksOn();
             this.onUndoSummitBeta();
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_bomberAnchorCleanup(notif) {
+        async notif_bomberAnchorCleanup(notif, release) {
 
             if (this.bga.players.isCurrentPlayerActive()) {
 
@@ -12960,10 +12946,10 @@ export class Game {
             }
 
             this.onUndoSummitBeta();
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
-        async notif_discardJesusPiece(notif) {
+        async notif_discardJesusPiece(notif, release) {
 
             this.bga.gameui.removeActionButtons();
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
@@ -12971,7 +12957,7 @@ export class Game {
             else { await this.utils.discardPlayedSummitBetaTokens(['10']); }
 
             delete this.jesus_piece_requirements;
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 
         async notif_retractRiskDie(notif, release) {
@@ -12997,7 +12983,7 @@ export class Game {
             release();
         }
 
-        async notif_useSpiderStick(notif) {
+        async notif_useSpiderStick(notif, release) {
 
             const player_id = notif.args.player_id;
             const token = this.gamedatas.summit_beta_tokens['12'];
@@ -13076,7 +13062,7 @@ export class Game {
                     await this.utils.animationPromise(token_ele, 'token_hand_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
 
                     while (summit_discard.childElementCount > 1) { summit_discard.firstElementChild.remove(); }
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 }
 
                 else {
@@ -13102,7 +13088,7 @@ export class Game {
                     $('token_display').style.display = '';
 
                     while (summit_discard.childElementCount > 1) { summit_discard.firstElementChild.remove(); }
-                    this.bga.gameui.notifqueue.setSynchronousDuration();
+                    release();
                 }
             }
 
@@ -13124,7 +13110,7 @@ export class Game {
                 }
             
                 while (summit_discard.childElementCount > 1) { summit_discard.firstElementChild.remove(); }
-                this.bga.gameui.notifqueue.setSynchronousDuration();
+                release();
             }
         }
 
@@ -13312,7 +13298,7 @@ export class Game {
             release();
         }
 
-        notif_preGameEnd(notif) {
+        notif_preGameEnd(notif, release) {
 
             const score_tracker = notif.args.score_tracker;
             const scored_personal_objectives = notif.args.scored_personal_objectives;
@@ -13447,6 +13433,6 @@ export class Game {
             this.utils.updateTitlebarAddon(_('Game End'), 'phase');
             this.utils.addTooltipsToLog();
 
-            this.bga.gameui.notifqueue.setSynchronousDuration();
+            release();
         }
 }
