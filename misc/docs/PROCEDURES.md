@@ -71,6 +71,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Jonathan can't record title bars during animations in two tabs at once. Ask for one tab's title bars per action.
 - Watching animations (Jonathan, 2026-12-05): "I can only view changes/animations in one tab at a time. Save/Load state may be employed when it comes to viewing animations in different tabs. At the very least, I should be notified what to view in which tab, when and only when it is important." Studio's Save & restore state has 3 slots per table, and a restore refreshes only the page that restores, so the other tabs need F5.
 - A tab that is hidden when a notification arrives runs no animation (`shouldAnimate()`: `document.visibilityState`), so a warning count is valid only for a tab that is visible when the notification arrives (P4.1's playtest, 2026-12-08: three zero counts came from hidden tabs and tested nothing). Name the tab to watch for every console count and for anything about animations.
+  - A hidden tab runs no animation until it is shown, so to watch a later handler in tab X, switch to X right after the Confirm that starts it, never after an earlier animation ends: by then X has already settled (Jonathan, P4.4–P4.6's U11, 2026-12-10).
 - Tabs, not side-by-side windows, unless a step says why it needs two at once (Jonathan, 2026-12-08). Confirming in one tab and switching to another before the move arrives is valid: that tab is visible when the notification arrives.
 - Routine debug calls are reported only if they fail or give an unexpected result. A list asks for a debug call's result only when it has a specific reason.
 - After every command or debug call, say exactly what to write down, or "nothing to write down: it is in the saved console".
@@ -79,6 +80,9 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Don't ask for title bars that flash by during automatic transitions. Ask only whether anything was out of the ordinary until someone is asked to act (P2.3's smoke, 2026-12-03).
 - When a step refers to "the Confirm" and a turn has more than one, name which one (for example, the climb's Confirm or the Climbing Card's Confirm).
 - Each step Jonathan acts on is a task-list item ("- [ ] …"), so he can tick it. Report blocks stay as they are.
+- Give the reason for any constraint on a setup, or leave the constraint out, and say only what the step needs. For example "W risks it and holds a card and 1 Psych for the die result", not which card types W may hold (Jonathan, P4.4–P4.6's U9, 2026-12-10).
+- Every phase a player acts in gets its instructions, the Rerack included (U9 had none).
+- Don't call an action a player's only choice when others exist (S12 called Bail B's only choice; B could also rest or trade).
 
 **Content.**
 - Name who goes first in each round. With 2 players, turn order alternates between rounds.
@@ -87,7 +91,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Only 3 of the 12 characters are offered in a 2-player game. When a step needs a particular character, use `debug_setAvailableCharacters` before anyone chooses. Never let both sides of one mat be chosen (`otherSideOf` in `UtilTrait.php`).
 - Every Pitch tile except The Trifecta is placed at random per table, so "P1" and "P2" in a list are board positions, not pitch ids.
 - After a successful debug call, the list says to press F5 in the other tab. `debug_giveAssets`, for one, reloads only the caller's page.
-- G1, the deploy step, lists each file to deploy with its size and editor lines (the newline count, plus 1 for a file with no final newline, which an editor shows as one more line: `Game.php` has none), then this line, verbatim (the banner is the only sign that BGA's scan refused a file; `BGA_PITFALLS.md`, "Studio file hygiene"):
+- G1, the deploy step, names the folder the files come from (P4.4–P4.6's were in the scratch clone, not the repo, 2026-12-10), and lists each file to deploy with its size and editor lines (the newline count, plus 1 for a file with no final newline, which an editor shows as one more line: `Game.php` has none), then this line, verbatim (the banner is the only sign that BGA's scan refused a file; `BGA_PITFALLS.md`, "Studio file hygiene"):
   > Any red banner on the project page and on the table, with its full text (file, rule, line). If there is one, stop before S1.
 - A step where a player risks it must not forbid a character ability that the game counts when it decides whether the Pitch can be risked (The Overstoker's Psych substitution, for one). Give that climb to a character without such an ability, or allow the ability in that step.
 
