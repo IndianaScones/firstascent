@@ -39,4 +39,14 @@ trait AnyTimeSummitBetaActions
     {
         $this->game->actConfirmBomberAnchor($discard_ids, $portaledge_to_draw);
     }
+
+    // Studio only (P5.1 gate 1): re-enters the current state by returning its class, as D5 will. Remove when P5.9 builds D5
+    #[PossibleAction]
+    public function actDebugReenter(): string
+    {
+        if ($this->game->getBgaEnvironment() !== 'studio') {
+            throw new \Bga\GameFramework\SystemException('Studio only');
+        }
+        return static::class;
+    }
 }
