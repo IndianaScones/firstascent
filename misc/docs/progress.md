@@ -4,6 +4,52 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-12 (P5.1 gate 1, the re-entry check (U18): done; re-entry has no side effect of its own)
+
+**Step:** P5.1 gate 1 (`MIGRATION_PLAN.md`, Phase P5; full rigor), one session (continued from context summaries). **Date:** 2026-12-12. **Machine:** desktop. **Model and effort:** Opus 5.5, High. **Prompt:** [`misc/prompts/p5-1-gate-1.md`](../prompts/p5-1-gate-1.md), saved as sent. Later messages, one line each: (1) after the list went out: keep `at` in `faSnapshot()` (a change to decision 3, which named three fields); the diffs and the list approved; (2) the results, with his notes: they pass; the move number rose through both paths (record that D5's re-entry rides on an action that is already a move); the clock gaps aren't extra time; confirm and file the Water difference; check the `AbortError` against earlier logs; these docs.
+
+**The change** (two commits on `9202096`, in this order, each staged from its reviewed diff and `cmp`-equal to it; this `docs:` commit follows)
+- **(a) `a4170aa` `tool:`:** `AnyTimeSummitBetaActions.php`: `actDebugReenter`, a `#[PossibleAction]` that throws `SystemException('Studio only')` outside Studio and otherwise returns `static::class`, the using State class, so the action re-enters the current state (D5's path). The 14 states using the trait gain one possible action; the client never reads `possibleactions`.
+- **(b) `6a5d4f5` `tool:`:** `DevTools.js`: the snapshot diff after `check()` (first snapshot, no change, or one `changed <path> | before | after` line per key path; values cut at 200 characters; by key; in `try/catch`); `faSnapshot()` gains `at`, `moveNumber`, `gamestateId` and `reflexion`.
+- **Static checks** (all passed; scripts in `p5-1-g1-harness\`): each commit's file set; `php -l` on the trait; `technique_matching`: all checks passed; the trait's tokenizer method set gains exactly `actDebugReenter`; the 14 using classes parse and none has its own; `getBgaEnvironment()` is `final public static` (`_ide_helper.php:2304`); a State action may return a class (States doc:346–370); nothing in `modules/js` reads `possibleactions`; `node --check` on `.mjs` copies; the undefined-name walk: the base's 8 names; the diff function on hand-made pairs (equal, a changed leaf, an added key, a removed key, a reordered array), as expected. The production path by reading: `actDebugReenter` throws first; `DevTools.js` is imported only when `gamedatas.dev` is true (`Game.js:1785`).
+
+**Input (1)'s facts** (`p5-1-framework-source.txt`, release 261211-1246; quotes in `BGA_PITFALLS.md`, "Client"), all held: (a) `gameui.getActivePlayerId`, `checkAction`, `showMessage` and `restoreServerGameState` only call their `bga.players`/`actions`/`dialogs`/`states` names; (b) both `removeActionButtons` empty the whole bar, and `updatePageTitle` empties it on every state change; (c) `restoreServerGameState` outside a client state re-enters the current state on the client (leave, `gamestate` from `last_server_state` with the clock kept, `updatePageTitle`, enter), so the 8 `restoreActionBar()` calls already re-enter, and FREEZE's open point D is settled; (d) U14: the game's state methods and a registered class's both run for every state, and `register` throws on a duplicate; (e) U18's client half: no same-state comparison, the "yourturn" sound only when the player becomes active, no log line for a state change; (f) the active id is a Number under both APIs, `zombie_players` holds strings; (g) dark mode puts `dark` and `data-theme` on `<html>`; (h) `#gameaction_status_wrap` is hidden on every state change. Nuances: the real-time wake-up is scheduled only while the current player is active; (h) is in `ntf_newPrivateState` too.
+
+**The list:** `p5-1-g1-playtest-v1.md`, with the expected outcomes written first (`p5-1-g1-expected.md`).
+
+**The playtest** (table 1 1015679, real time: Z = IndianaScones0, W = IndianaScones1; table 2 1010289, turn-based: W = IndianaScones0, Z = IndianaScones1; characters by `debug_setAvailableCharacters 1,9`, decks by `debug_stackClimbingDeck 1,2`; results in `p5-1-g1-playtest-v1-results\`, 4 consoles). **Pass.**
+- **Every re-entry:** one `Leaving state`, `onUpdateActionButtons` and `Entering state` of the same state, in the active tab and in the other tab; in `faLog()` one `state-leave`/`state-enter` pair and no `title` event; `[FA check] no differences` (but the Water line below); the diff `[FA check] since the last snapshot: no change` after every re-entry, `addTokenToPitch`'s write included; in `faSnapshot()` the title and buttons identical, nothing in flight, no pending wait, no new fallback; no sound, no log line, the other tab ordinary.
+- **Clock and move number** (elapsed by `at`; the active player's clock in seconds; the gap is its fall beyond the elapsed time):
+
+| Re-entry | Mechanism, state, tab | Move | Elapsed | Active clock | Gap |
+|---|---|---|---|---|---|
+| 1 | `debug_goToState 20`, `climbOrRest`, Z | 6 → 7 | 136.4 s | −221 → −359 | +1.6 s |
+| 2 (twice) | `actDebugReenter` ×2, `climbOrRest`, Z | 7 → 9 | 218.6 s | −408 → −625 | −1.6 s |
+| 3 | `actDebugReenter`, `discardAssets`, Z | 11 → 12 | 82.4 s | −708 → −790 | −0.4 s |
+| 4 | `debug_goToState 22`, `discardAssets`, Z | 12 → 13 | 57.9 s | −836 → −893 | −0.9 s |
+| 5 | `debug_goToState 27`, `addTokenToPitch`, W | 15 → 16 | 54.6 s | 144 → 86 | +3.4 s |
+| 6 | `actDebugReenter`, `addTokenToPitch`, W | 16 → 17 | 79.4 s | 53 → −26 | −0.4 s |
+| 7 | `actDebugReenter`, `climbOrRest` (turn-based), Z | 5 → 6 | 63.9 s | 7,775,854 → 7,775,787 | +3.1 s |
+| 8 | `debug_goToState 20`, `climbOrRest` (turn-based), Z | 6 → 7 | 83.5 s | 7,775,708 → 7,775,624 | +0.5 s |
+
+  The inactive player's clock never changed. `debug_snapshot` alone made no move (7, 12, 16 and 6 unchanged, its clock gaps within 0.5 s).
+- **Outside the expectations, decided by Jonathan:** the move number rose for `debug_goToState` too (predicted only for `actDebugReenter`), so the two paths behave the same; the gaps at 5 and 7 exceed the expected 2 s, but the clock fell, never rose: not extra time; the Water difference was there before re-entry 3.
+- **Turn-based:** no "your turn" signal at 7 or 8; the only one was the ordinary title-bar turn change at Z's activation (U1). E-mails and push notifications: UNVERIFIED.
+- **Other lines, none at a re-entry:** BGA's negative-clock warnings with their sound (about 10 s after re-entries; Z's clock was negative from re-entry 1); the interface lock's "Sending move to server" with `actDebugReenter`; `Uncaught (in promise) AbortError: The play() request was interrupted by a call to pause()` from the framework's sound (table 1: W once; table 2: W twice and Z once; at turn changes), seen before (P1.8, 2026-11-27, in the archive), so not filed; four `[FA hideable]` warnings for the climbing card (`#climbing_slot`, hidden now: no), as in P4.2–P4.3's and P4.4–P4.6's logs; two `ReferenceError`s from console slips.
+- **Deviations:** re-entry 2 ran `actDebugReenter` twice, with a `debug_snapshot` between: nine re-entries, counted by the console; `debug_snapshot` typed once in Z's console, and `faSnapshot()` once in W's top frame (both harmless).
+
+**The rules check:** `RULES.md` p. 5 (the Rack Up, 5 cards each with 2 players), p. 7 (the first Pitch on the bottom row, turn order, Rest), p. 8 (Heinous rope drag (b): lose 1 Gear card, gain 1 Water; Chopped bolts: a token on any Pitch), p. 9 (no Pitch another Climber is on). No rules finding.
+
+**Findings:** (1) [state] the Water a climbing-card choice gives shows only after its discard: the server adds it at the choice (`Game.php:2180–2182`), and the page learns it at the discard (`TODO.md`, P5.8); (2) the missing-translation message shows twice (`TODO.md`, P5.13; G2-9); (3) `notAZombie` at `Game.js:2189` is always true (`TODO.md`, P5.8; fact (f)).
+
+**Docs:** `DECISIONS.md`, "P5.1: …" (decisions 1–5, the result, G2-1 to G2-9); `MIGRATION_PLAN.md`: P5.1's status and row, §4.1.1 (the client half, fact (c), the check as run), §1.7's U14 and U18, §4.4, §6's tooling line; `BGA_PITFALLS.md`: facts (a)–(h), re-entering a state; `TODO.md`: the findings, G2-6, G2-7 and G2-9 on four items, `actDebugReenter`'s removal (`TODO.md` has no `debug_testNotif` item, so it sits beside P3.5's console lines); `UX_CHANGES.md`: UX-6's status; `CLAUDE.md`'s "Now:" line.
+
+**Prompt line numbers** (at `9202096`): all as given, but `DevTools.js:159`, which is inside `faSnapshot` (it starts at `:156`).
+
+**Still open:** turn-based e-mails and push notifications (not checkable on Studio); the other 11 states live (each slice's JS state class, P5.9 and P5.10 for the flows); U19 (P7.3).
+
+**Next:** P5.1 gate 2 ((c)+(d), G2-1 to G2-9; its own prompt).
+
 ## 2026-12-10 (P4.4–P4.6, every notification handler behind the wrapper; `faDurations()`; N measured: done)
 
 **Step:** P4.4–P4.6 (`MIGRATION_PLAN.md`, Phase P4; the lighter process), one session (continued from context summaries). **Dates:** 2026-12-08 to 2026-12-10. **Machine:** desktop. **Model and effort:** Opus 5.5, High. **Prompt:** [`misc/prompts/p4-4-p4-6.md`](../prompts/p4-4-p4-6.md), saved as sent. Later messages, one line each: (1) after the stop at input (2): the undo is accepted; six additions (record the undo facts; a `BGA_PITFALLS.md` rule on `resetInterfaceWithAllDatas`; an install-once guard in `DevTools.js`; `faDurations()` and `faLog()` one `console.log` per line; the args check extended to (i)–(iii); fact (a) settles FREEZE S5); (2) after the second stop: both args hits are harmless (below); go on; (3) review of the four diffs and list v1: approved; one step added after S5, U2's console-lines report dropped; (4) the two files weren't in the repo for G1: deployed from the scratch clone; (5) the results pass; these docs.

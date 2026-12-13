@@ -215,6 +215,53 @@ Jonathan's decisions 1–9 of P4.4–P4.6's prompt (`misc/prompts/p4-4-p4-6.md`)
 - **Declared gaps** (Jonathan, 2026-12-10): `confirmSummitBeta`, `automaticPortaledgeOpponent`, `confirmAssetToAssetBoard` and `addZombie` were handled only in hidden tabs. Each ran through the wrapper and ended ok; only their animated branches went unseen, which this step doesn't change.
 - **The hidden-tab holds and the backstop's edge go to P5.7** (Jonathan, 2026-12-10; `TODO.md`), with rule 8: `discardClimbingCard()` has 31 call sites.
 
+## P5.1: gates and rigor; the re-entry check and its result; the framework's source; gate 2's decisions (2026-12-12)
+
+Jonathan's decisions 1–5 of P5.1 gate 1's prompt (`misc/prompts/p5-1-gate-1.md`), the result, and his decisions G2-1 to G2-9 for gate 2 (decided 2026-12-12, not implemented in gate 1), recorded 2026-12-12.
+
+- **The framework's source, as the design's basis** (input (1): the client source at front-end release 261211-1246, printed from the game frame's console on Studio; the facts and their quotes are in `BGA_PITFALLS.md`, "Client"): (a) four `gameui` methods only call their `bga` names; (b) both `removeActionButtons` empty the whole bar; (c) `restoreServerGameState` outside a client state re-enters the current state on the client, so the 8 `restoreActionBar()` calls already re-enter (FREEZE's open point D settled); (d) U14: a registered state class doesn't suppress the game's state methods; (e) U18's client half; (f) the active player's id is a Number; (g) dark mode's class and `data-theme` on `<html>`; (h) `#gameaction_status_wrap` hidden on every state change. All held.
+- **Gate 1, full rigor** (decision 1): the expected outcome of every observation written before the list went out (`p5-1-g1-expected.md`, work folder); a stop on any outcome outside it; the two `tool:` commits as dev aids, with static checks, no harness and no mutants.
+- **`actDebugReenter`** (decision 2, commit (a)): a Studio-only `#[PossibleAction]` in `AnyTimeSummitBetaActions` that returns `static::class`, the using State class, so the action re-enters the current state as D5's act methods will. Outside Studio it throws `SystemException('Studio only')` before anything else. It stays until P5.9 builds D5 (`TODO.md`).
+- **The snapshot diff and `faSnapshot()`'s new fields** (decision 3, commit (b); dev builds only, observing only): the diff against the previous `faDevSnapshot`; `moveNumber`, `gamestateId` and `reflexion`. **The session added `at`** beyond decision 3, so a clock can be judged against the time that passed; Jonathan kept it (2026-12-12, after the list went out).
+- **Two commits, (a) then (b), each staged from its reviewed diff, then the `docs:` commit** (decision 4).
+- **The experiment** (decision 5): §4.1.1's Studio check, narrowed to `climbOrRest`, `discardAssets` and `addTokenToPitch` in real time and `climbOrRest` in turn-based, each through `debug_goToState` and `actDebugReenter`. **Why not all 14 states:** the source shows no per-state branch in the client's handling, and §4.1.1 inventoried the server side; these three are re-entry-safe on the legacy client, and `addTokenToPitch` holds the one args write (idempotent).
+- **The result: re-entry has no player-visible side effect of its own, so there is no UX question (D5).** Nine re-entries (re-entry 2 ran twice; Jonathan: count it as two), in tables 1015679 and 1010289: one state change each, title and buttons rebuilt identical, no data change, no sound, no log line, no "your turn" signal in turn-based, the inactive clock unchanged and the active one down by the time that passed. Details: `MIGRATION_PLAN.md` §4.1.1 and `progress.md`.
+  - **The move number rose by 1 at every re-entry, through both paths** (the prediction covered only `actDebugReenter`). The two paths behave the same. **Jonathan: record that in D5 the re-entry rides on an action that is already a move,** so it adds no move of its own.
+  - **The clock fell 3.1–3.4 s more than the time that passed at re-entries 5 and 7** (the expected tolerance was 2 s): not extra time (Jonathan).
+  - **The `discardAssets` Water difference** (`faCheck()`: page 3, server 4) was there before re-entry 3 and unchanged after re-entry 4, so it isn't from the re-entries (Jonathan). Its cause is confirmed in the code and filed (`TODO.md`, P5.8).
+  - **The `AbortError` from the framework's sound playback** (at turn changes, not at a re-entry) was seen before (P1.8's playtest, 2026-11-27), so it isn't filed. The "Sending move to server" flash with `actDebugReenter` is the interface lock every action shows.
+- **G2-1, gates and rigor:** gate 1 is this check. Gate 2 is (c)+(d) under the lighter process, plus a harness and 2–3 mutants each for `OutsideClick` and `StatusBar`, which are new input-handling logic; probably two sessions, one playtest. **Why:** gate 1 is a small server-side experiment; gate 2 is large but mostly mechanical.
+- **G2-2, the renames:** `getActivePlayerId` (22 sites), `checkAction` (2), `showMessage` (1), `removeActionButtons` (20) and the call inside `restoreActionBar()` move to their `bga.players`, `bga.actions`, `bga.dialogs`, `bga.statusBar` and `bga.states` names in one mechanical `struct:` commit, checked by a reverse map. **Why:** facts (a) and (b): the same function, or the same effect.
+- **G2-3, the bar:** a `StatusBar` component (`modules/js/components/StatusBar.js`) owns:
+  - buttons: a thin method that hands off to `bga.statusBar.addActionButton`, for all 84 sites; `blue` and `white` map to `primary`, `red` to `alert` (the legacy call already made `white` blue); the game keeps handling its own `disabled` class;
+  - messages: the ~15 `.msg` sites go through it, and it keeps them last, so the `.msg` observer (`Game.js` ~1749) goes;
+  - counters; `clear()`;
+  - `restore()`: `bga.states.restoreServerGameState()`, the same code as today. Replacing the client-side re-entry itself is D5's work, in P5.9 and P5.10;
+  - the title-bar size observers, installed once (an undo re-runs `setup` and installs them again today).
+  - Requirement icons and checkboxes stay where they are (their slices own them). The button is a `<button>`, not an `<a>`: no CSS or JS selector in the game depends on the tag, and every state's buttons are in gate 2's playtest.
+- **G2-4, titles:** `Utils.updateTitlebar`'s 99 sites stay, delegating to `StatusBar`. **Why not `bga.statusBar.setTitle`:** it needs `${you}` placeholders (about 99 changed translatable strings) and colours "You" differently.
+  - The title owner is the last writer: `state` (the framework), a click flow, or `notif:<type>` from the wrapper's call in flight. It is recorded for `faSnapshot()` and not enforced, so handlers that write titles mid-notification behave as today.
+  - The one `updatePageTitle` site (`Game.js:5097`) becomes `setTitle` after a check that its branch of `onUpdateActionButtons` has no side effect it needs.
+- **G2-5, dialogs:** the 4 `confirmationDialog` sites move to `bga.dialogs.confirmation(…).then(…)`. **Why it holds:** the popup is built synchronously with the same popindialog structure, so the Bail and Permanent Assets content can still be added right after the call.
+  - The Bail icons' `fix:` puts the icons in the text's own flow and keeps the message where it is, below the buttons. Moving it above the buttons would be a visible change (P8 if wanted).
+- **G2-6, `OutsideClick`:** one registration per popup, with per-popup exemptions. Today's exemptions stay: the popup, `#generalactions` (not for the reference popup) and the replay rule.
+  - Gate 2 lists every pair of popups that can be open together and what a player would see differently now that a new registration no longer drops the old one. If anything visible changes, it stops and asks.
+  - The `closePopup` TypeError's `fix:`: with no Show/Hide button, the close does nothing visible and unregisters. The card stays shown, as players see it now, without the repeated throw.
+- **G2-7, exemptions** (Jonathan's and Garrett's call, decided by Jonathan):
+  - UX-6's live half lands in gate 2 as its own `ux:` commit (`UX_CHANGES.md`, UX-6's status).
+  - While the Climbing Card is shown, a click on a Summit Beta token in the hand doesn't close it. That fixes the Jesus Piece item, as a `fix:` in gate 2 (`TODO.md`). T7 stays with P5.7.
+- **G2-8, state-class scaffolding:** no class is registered in P5.1; fact (d) settles U14 from the source.
+  - The pattern, recorded: register in the constructor (an undo re-runs `setup`, not the constructor, and `register` throws on a duplicate); the state's code leaves `Game`'s switch in the same commit; the class adds its buttons in `onEnteringState`.
+  - Gate 2 adds `DevTools` feeding `bga.states.logger` into `faLog()`.
+  - The first class is P5.2's `CharacterSelection`, whose playtest shows U14 live.
+- **G2-9, findings and owners:**
+  - New `TODO.md` item: the missing-translation `showMessage` (`Game.js:1806`) shows twice, because each notification's log is formatted twice (`BGA_PITFALLS.md`, "Client"). Owner P5.13 (it rewrites `format_string_recursive`); P5.1 only renames the call.
+  - New `TODO.md` item: fact (f), `notAZombie` at `Game.js:2189` always true. Owner P5.8, with the zombie items.
+  - The "Giving Asset/s to" item gains its cause, fact (h): the name span is placed in `$('gameaction_status').parentElement`, which the framework hides. Fixed in gate 2.
+  - T6's two title-bar items: two `fix:` commits in gate 2, scoped to `html.dark` (fact (g)), the names following the framework's `getPlayerNameTextShadowStyle`. Jonathan judges them in dark mode.
+  - Rule 8 (instant mode) isn't P5.1's: nothing in it calls `animate()`.
+  - P5.1's files line has no `modules/js/notifications/<Domain>.js`: P5.1 owns no notification type and only changes calls inside handlers.
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).
