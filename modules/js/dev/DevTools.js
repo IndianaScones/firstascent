@@ -3,7 +3,9 @@
 // window.faSnapshot(), faLog() and faCheck(), a ring buffer of events, and the comparison of debug_snapshot's
 // faDevSnapshot notification with the page. For now (P4.3): faCheck compares with the DOM only (the model comes in P5,
 // StateView in P6.2), and faSnapshot has no model summary (P5), title owner or popups (P5.1). Since P4.4–P4.6 also
-// faDurations(): each notification type's wrapped calls and their durations, kept across F5 (§4.3's N).
+// faDurations(): each notification type's wrapped calls and their durations, kept across F5 (§4.3's N). Since P5.1's
+// gate 1 also the snapshot diff (what changed in debug_snapshot's payload since the previous one on this page) and
+// faSnapshot's time, move number, state id and clocks (the re-entry check, U18).
 import { pendingAnimationWaits, animationFallbackWarnings, animationWaitVisibleNow, setAnimationListener } from '../core/Animations.js';
 import { notificationsInFlight, finishedNotifications, setNotificationListener } from '../core/Notifications.js';
 
@@ -13,6 +15,7 @@ const LOG_KEPT = 300;
 const events = []; // the ring buffer: the last LOG_KEPT events, oldest first
 let game = null;
 let last_check = null;
+let last_snapshot = null; // the previous faDevSnapshot payload on this page (a copy), for the snapshot diff
 let installed = false;
 
 export function installDevTools(game_object) {
@@ -31,6 +34,11 @@ export function installDevTools(game_object) {
     // no setSynchronous: it never holds the notification queue; an error stays here, out of the framework's dispatch
     dojo.subscribe('faDevSnapshot', null, notif => {
         try { check(notif.args.snapshot); } catch (error) { console.error('[FA check] the check failed', error); }
+        try {
+            const lines = snapshotDiffLines(last_snapshot, notif.args.snapshot);
+            last_snapshot = JSON.parse(JSON.stringify(notif.args.snapshot));
+            for (const line of lines) { console.log(line); }
+        } catch (error) { console.error('[FA check] the snapshot diff failed', error); }
     });
     window.faSnapshot = faSnapshot;
     window.faLog = faLog;
@@ -157,7 +165,11 @@ function faSnapshot() {
     const now = performance.now();
     const gamestate = game.gamedatas && game.gamedatas.gamestate;
     const snapshot = {
+        at: Math.round(now), // ms since the page loaded, as faLog's times
         state: { name: gamestate ? gamestate.name : null, id: gamestate ? gamestate.id : null },
+        moveNumber: read(() => { const element = document.getElementById('move_nbr'); return element ? element.textContent.trim() : null; }),
+        gamestateId: gamestate ? gamestate.id : null,
+        reflexion: read(() => JSON.parse(JSON.stringify(gamestate.reflexion.total))),
         activePlayer: read(() => game.bga.players.getActivePlayerId()),
         isCurrentPlayerActive: read(() => game.bga.players.isCurrentPlayerActive()),
         bgaAnimationsActive: read(() => game.bga.gameui.bgaAnimationsActive()),
@@ -221,4 +233,27 @@ function check(snapshot) {
     last_check = { at: performance.now(), lines };
     push({ kind: 'check', differences: differences.length });
     for (const line of lines) { console.log(line); }
+}
+
+// The snapshot diff (P5.1 gate 1): what changed between two debug_snapshot payloads. Objects and arrays are walked by
+// key, so a reordered array shows as changed. One line per changed key path, each value cut at 200 characters.
+function snapshotDiffLines(previous, current) {
+    if (previous === null) { return ['[FA check] first snapshot on this page']; }
+    const text = value => {
+        const json = value === undefined ? '(absent)' : JSON.stringify(value);
+        return json.length > 200 ? `${json.slice(0, 200)}…` : json;
+    };
+    const branch = value => value !== null && typeof value === 'object';
+    const lines = [];
+    const walk = (before, after, keyPath) => {
+        if (branch(before) && branch(after) && Array.isArray(before) === Array.isArray(after)) {
+            for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+                walk(before[key], after[key], Array.isArray(before) ? `${keyPath}[${key}]` : (keyPath === '' ? key : `${keyPath}.${key}`));
+            }
+        } else if (before !== after) {
+            lines.push(`[FA check] changed ${keyPath === '' ? '(the whole snapshot)' : keyPath} | before ${text(before)} | after ${text(after)}`);
+        }
+    };
+    walk(previous, current, '');
+    return lines.length > 0 ? lines : ['[FA check] since the last snapshot: no change'];
 }
