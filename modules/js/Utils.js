@@ -1400,52 +1400,6 @@ export class Utils {
 				}
 			}
 
-			setupOutsideClickListener(target_elements, closeCallback, reference=false) {
-
-				this.removeOutsideClickListener();
-				const game_instance = game;
-				const targets = Array.isArray(target_elements) ? target_elements : [target_elements];
-				if (!reference) {
-					const general_actions = $('generalactions');
-					targets.push(general_actions);
-				}
-				game_instance.globalCloseCallback = closeCallback;
-				game_instance.globalOutsideClickListener = (evt) => {
-					const clicked_inside = targets.some(target => target && target.contains(evt.target));
-					// F13 (replay fix): in a replay, a click outside the game's area (the replay's "Next move" and the rest of the
-					// framework's page) leaves the popup open. Closing it there hid the Portaledge before the next move drew from it
-					const replay = (typeof g_archive_mode !== 'undefined' && g_archive_mode) || typeof g_replayFrom !== 'undefined';
-					if (!clicked_inside && replay && !$('FirstAscent_table_display')?.contains(evt.target)) { return; }
-					if (!clicked_inside) {
-						this.triggerOutsideClickClose();
-					}
-				};
-
-				// defer binding to prevent immediate firing
-				setTimeout(() => {
-					window.addEventListener('click', game_instance.globalOutsideClickListener, { capture: true });
-				}, 0);
-			}
-
-			triggerOutsideClickClose() {
-
-				const game_instance = game;
-				if (game_instance && typeof game_instance.globalCloseCallback === 'function') {
-					game_instance.globalCloseCallback();
-					this.removeOutsideClickListener();
-				}
-			}
-
-			removeOutsideClickListener() {
-
-				const game_instance = game;
-				if (game_instance && game_instance.globalOutsideClickListener) {
-					window.removeEventListener('click', game_instance.globalOutsideClickListener, { capture: true });
-					game_instance.globalOutsideClickListener = null;
-					game_instance.globalCloseCallback = null;
-				}
-			}
-
 			toggleScorecard() {
 
 				const toggle_button = $('scorecard_toggle');
@@ -1481,9 +1435,9 @@ export class Utils {
 					const closePopup = () => {
 						this.toggleScorecard();
 
-						this.removeOutsideClickListener();
+						game.outsideClick.close('scorecard');
 					};
-					this.setupOutsideClickListener([$('scorecard'), $('scorecard_toggle')], closePopup);
+					game.outsideClick.open('scorecard', [$('scorecard'), $('scorecard_toggle')], closePopup);
 				}
 			}
 
@@ -1520,9 +1474,9 @@ export class Utils {
 					const closePopup = () => {
 						this.toggleOpponentObjectives();
 
-						this.removeOutsideClickListener();
+						game.outsideClick.close('scorecard');
 					};
-					this.setupOutsideClickListener([$('scorecard'), $('opponent_objectives_toggle')], closePopup);
+					game.outsideClick.open('scorecard', [$('scorecard'), $('opponent_objectives_toggle')], closePopup);
 				}
 			}
 
@@ -1559,7 +1513,7 @@ export class Utils {
 							tooltip: _('Show Trifecta options'),
 						});
 						
-						this.removeOutsideClickListener();
+						game.outsideClick.close('trifecta');
 					};
 
 					// attach close logic to X button
@@ -1567,7 +1521,7 @@ export class Utils {
 					if (close_button) { close_button.onclick = () => closePopup(); }
 
 					// start listener
-					this.setupOutsideClickListener(trifecta_box, closePopup);
+					game.outsideClick.open('trifecta', trifecta_box, closePopup);
 				}
 				else {
 					const button = evt.currentTarget;
@@ -1594,7 +1548,7 @@ export class Utils {
 							selected_type.classList.add(type);
 							selected_type.classList.remove('always_cursor', 'trifecta_selected');
 							trifecta_selected_box.append(selected_exposure, selected_type);
-							this.removeOutsideClickListener();
+							game.outsideClick.close('trifecta');
 						}
 					}
 					else if (type === 'trifecta_undo') {
@@ -1615,7 +1569,7 @@ export class Utils {
 								tooltip: _('Show Trifecta options'),
 							});
 							
-							this.removeOutsideClickListener();
+							game.outsideClick.close('trifecta');
 						};
 
 						// attach close logic to X button
@@ -1623,7 +1577,7 @@ export class Utils {
 						if (close_button) { close_button.onclick = () => closePopup(); }
 
 						// start listener
-						this.setupOutsideClickListener(trifecta_box, closePopup);
+						game.outsideClick.open('trifecta', trifecta_box, closePopup);
 					}
 					else {
 						const exposures = ['sunny', 'shaded'];

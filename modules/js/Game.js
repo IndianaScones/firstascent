@@ -17,6 +17,7 @@ import { installLogHooks } from './core/Log.js';
 import { registerNotification, setupNotificationWrapper } from './core/Notifications.js';
 import { setAnimationDevChecks } from './core/Animations.js';
 import { StatusBar } from './core/StatusBar.js';
+import { OutsideClick } from './core/OutsideClick.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -30,6 +31,7 @@ export class Game {
             installLogHooks(this);
             this.utils = new Utils(this);
             this.statusBar = new StatusBar(this);
+            this.outsideClick = new OutsideClick(this);
         }
         
         /*
@@ -1219,11 +1221,11 @@ export class Game {
                 const closePopup = () => {
                     this.onShowHidePortaledge();
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('portaledge');
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener($('portaledge'), closePopup);
+                this.outsideClick.open('portaledge', $('portaledge'), closePopup);
             }
 
                 // climbing
@@ -1247,11 +1249,11 @@ export class Game {
                 const closePopup = () => {
                     $('show_hide_card_button').click();
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('climbingCard');
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener(climbing_slot, closePopup);
+                this.outsideClick.open('climbingCard', climbing_slot, closePopup);
 
                 if (gamedatas.current_state === 'climbingCard' && this.bga.players.isCurrentPlayerActive()) {
                     const choice_top = $(`${climbing_card_info.id}_top`);
@@ -1442,11 +1444,11 @@ export class Game {
                 const closePopup = () => {
                     $('show_hide_card_button').click();
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('climbingCard');
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener([crimper_display_1, crimper_display_2], closePopup);
+                this.outsideClick.open('climbingCard', [crimper_display_1, crimper_display_2], closePopup);
             }
 
                 // final round
@@ -1932,11 +1934,11 @@ export class Game {
                     const closePopup = () => {
                         $('show_hide_card_button').click();
 
-                        this.utils.removeOutsideClickListener();
+                        this.outsideClick.close('climbingCard');
                     };
 
                     // start listener
-                    this.utils.setupOutsideClickListener($('climbing_slot'), closePopup);
+                    this.outsideClick.open('climbingCard', $('climbing_slot'), closePopup);
                     break;
                 }
 
@@ -2018,11 +2020,11 @@ export class Game {
                         const closePopup = () => {
                             this.onShowHidePortaledge();
 
-                            this.utils.removeOutsideClickListener();
+                            this.outsideClick.close('portaledge');
                         };
 
                         // start listener
-                        this.utils.setupOutsideClickListener(portaledge, closePopup);
+                        this.outsideClick.open('portaledge', portaledge, closePopup);
                     })();
                     break;
 
@@ -2189,11 +2191,11 @@ export class Game {
                             const closePopup = () => {
                                 this.onShowHidePortaledge();
 
-                                this.utils.removeOutsideClickListener();
+                                this.outsideClick.close('portaledge');
                             };
 
                             // start listener
-                            this.utils.setupOutsideClickListener(portaledge, closePopup);
+                            this.outsideClick.open('portaledge', portaledge, closePopup);
                         }
                     })();
                     break;
@@ -2349,11 +2351,11 @@ export class Game {
                     const closePopup = () => {
                         $('show_hide_card_button').click();
 
-                        this.utils.removeOutsideClickListener();
+                        this.outsideClick.close('climbingCard');
                     };
 
                     // start listener
-                    this.utils.setupOutsideClickListener([crimper_display_1, crimper_display_2], closePopup);
+                    this.outsideClick.open('climbingCard', [crimper_display_1, crimper_display_2], closePopup);
                     break;
                 }
             }
@@ -2367,7 +2369,7 @@ export class Game {
         {
             console.log( 'Leaving state: '+stateName );
 
-            this.utils.removeOutsideClickListener();
+            this.outsideClick.closeAll();
             
             switch( stateName ) {
                 case 'characterSelection':
@@ -2965,7 +2967,7 @@ export class Game {
                 reference_popup.style.display = '';
                 climbing_dimmer.classList.remove('dim_bg');
 
-                this.utils.removeOutsideClickListener();
+                this.outsideClick.close('reference');
             };
 
             // attach close logic to X button
@@ -2973,7 +2975,7 @@ export class Game {
             if (close_button) { close_button.onclick = () => closePopup(); }
 
             // start listener
-            this.utils.setupOutsideClickListener(reference_popup, closePopup, true);
+            this.outsideClick.open('reference', reference_popup, closePopup, { reference: true });
         }
 
         onSelectCharacter(evt) {
@@ -3053,11 +3055,11 @@ export class Game {
                         ele.style.pointerEvents = '';
                     });
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('character');
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener(character_display, closePopup);
+                this.outsideClick.open('character', character_display, closePopup);
 
                 // enable confirm button and add cancel button
                 if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
@@ -3068,7 +3070,7 @@ export class Game {
         onConfirmCharacter(evt) {
             dojo.stopEvent(evt);
 
-            this.utils.removeOutsideClickListener();
+            this.outsideClick.close('character');
             const character = $('selected_character').firstElementChild.id.slice(-2).replace(/^\D+/g, '');
 
             this.bga.actions.performAction('actConfirmCharacter', { character : character });
@@ -3296,7 +3298,7 @@ export class Game {
                                     tooltip: _('Show Trifecta options'),
                                 });
 
-                                this.utils.removeOutsideClickListener();
+                                this.outsideClick.close('trifecta');
                             };
 
                             // attach close logic to X button
@@ -3304,7 +3306,7 @@ export class Game {
                             if (close_button) { close_button.onclick = () => closePopup(); }
 
                             // start listener
-                            this.utils.setupOutsideClickListener(trifecta_box, closePopup);
+                            this.outsideClick.open('trifecta', trifecta_box, closePopup);
                         }
 
                         this.requirements_met = requirements_met;
@@ -3780,11 +3782,11 @@ export class Game {
                 const closePopup = () => {
                     this.onShowHidePortaledge();
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('portaledge');
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener(portaledge, closePopup);
+                this.outsideClick.open('portaledge', portaledge, closePopup);
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTrade(evt), { id: 'confirm_button', color: 'primary' });
                 $('confirm_button').classList.add('disabled');
@@ -4145,7 +4147,7 @@ export class Game {
             if (reference_popup.style.display === 'flex') {
                 reference_popup.style.display = '';
                 $('climbing_dimmer').classList.remove('dim_bg');
-                this.utils.removeOutsideClickListener();
+                this.outsideClick.close('reference');
             }
 
             if (this.gamedatas.players[player_id]['character'] === '10' && this.gamedatas.current_state === 'crimperClimbingCards') { // Cool-Headed Crimper
@@ -4160,7 +4162,7 @@ export class Game {
                     show_hide_button.classList.remove('shown');
                     show_hide_button.classList.add('hidden');
                     if (this.bga.players.isCurrentPlayerActive()) { confirm_button.classList.add('disabled'); }
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('climbingCard');
                     
                 } else { // show                    
                     crimper_display.style.display = 'block';
@@ -4174,11 +4176,11 @@ export class Game {
                     const closePopup = () => {
                         show_hide_button.click();
 
-                        this.utils.removeOutsideClickListener();
+                        this.outsideClick.close('climbingCard');
                     };
 
                     // start listener
-                    this.utils.setupOutsideClickListener([crimper_display_1, crimper_display_2], closePopup);
+                    this.outsideClick.open('climbingCard', [crimper_display_1, crimper_display_2], closePopup);
                 }
             }
 
@@ -4198,7 +4200,7 @@ export class Game {
                         }
                         else { confirm_button.classList.add('disabled'); }
                     }
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('climbingCard');
 
                 } else { // show
                     climbing_slot.style.display = 'block';
@@ -4233,11 +4235,11 @@ export class Game {
                     const closePopup = () => {
                         $('show_hide_card_button').click();
 
-                        this.utils.removeOutsideClickListener();
+                        this.outsideClick.close('climbingCard');
                     };
 
                     // start listener
-                    this.utils.setupOutsideClickListener(climbing_slot, closePopup);
+                    this.outsideClick.open('climbingCard', climbing_slot, closePopup);
                 }
             }            
         }
@@ -4252,7 +4254,7 @@ export class Game {
             if (reference_popup.style.display === 'flex') {
                 reference_popup.style.display = '';
                 $('climbing_dimmer').classList.remove('dim_bg');
-                this.utils.removeOutsideClickListener();
+                this.outsideClick.close('reference');
             }
 
             if (portaledge.style.display === 'none' || portaledge.style.display === '') { // show portaledge
@@ -4264,11 +4266,11 @@ export class Game {
                 const closePopup = () => {
                     this.onShowHidePortaledge();
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('portaledge');
                 };
 
                 // start listener (during Bomber Anchor the hand counts as inside, as in onConfirmSummitBetaBomberAnchor)
-                this.utils.setupOutsideClickListener(this.bomber_anchor ? [portaledge, $('assets_wrap')] : portaledge, closePopup);
+                this.outsideClick.open('portaledge', this.bomber_anchor ? [portaledge, $('assets_wrap')] : portaledge, closePopup);
 
             } else { // hide portaledge
 
@@ -4276,7 +4278,7 @@ export class Game {
                 portaledge.classList.remove('portaledge_open');
                 portaledge.style.marginRight = '0';
                 this.statusBar.button(_('Show<br>Portaledge'), () => { this.onShowHidePortaledge(); }, { id: 'show_portaledge', color: 'alert' });
-                this.utils.removeOutsideClickListener();
+                this.outsideClick.close('portaledge');
             }
         }
 
@@ -4313,7 +4315,7 @@ export class Game {
         async onConfirmClimbingCardChoice(evt) {
             dojo.stopEvent(evt);
 
-            this.utils.removeOutsideClickListener();
+            this.outsideClick.close('climbingCard');
             this.utils.disableSummitBetaTokens();
 
             const choice = dojo.query('.selected_choice')[0].classList[1];
@@ -5087,7 +5089,7 @@ export class Game {
         onPassClimbingCard(evt) {
             dojo.stopEvent(evt);
 
-            this.utils.removeOutsideClickListener();
+            this.outsideClick.close('climbingCard');
 
             this.bga.actions.performAction('actPassClimbingCard');
         }
@@ -5095,7 +5097,7 @@ export class Game {
         onUndoClimbingCard(evt=null) {
             if (evt) { dojo.stopEvent(evt); }
 
-            this.utils.removeOutsideClickListener();
+            this.outsideClick.close('climbingCard');
 
             this.bga.actions.performAction('actUndoClimbingCard');
         }
@@ -5568,11 +5570,11 @@ export class Game {
             const closePopup = () => {
                 this.onShowHidePortaledge();
 
-                this.utils.removeOutsideClickListener();
+                this.outsideClick.close('portaledge');
             };
 
             // start listener (the hand counts as inside: its cards and tokens are clicked to resolve Bomber Anchor)
-            this.utils.setupOutsideClickListener([portaledge, $('assets_wrap')], closePopup);
+            this.outsideClick.open('portaledge', [portaledge, $('assets_wrap')], closePopup);
 
             dojo.query('.hand_asset_wrap > .asset').forEach(ele => {
 
@@ -6604,7 +6606,7 @@ export class Game {
         onConfirmCrimperClimbingCard(evt) {
             dojo.stopEvent(evt);
 
-            this.utils.removeOutsideClickListener();
+            this.outsideClick.close('climbingCard');
 
             const chosen_ele = document.querySelector('.drawn_climbing.selected_asset');
             const discard_ele = document.querySelector('.drawn_climbing:not(.selected_asset)');
@@ -13121,11 +13123,11 @@ export class Game {
                 const closePopup = () => {
                     $('show_hide_card_button').click();
 
-                    this.utils.removeOutsideClickListener();
+                    this.outsideClick.close('climbingCard');
                 };
 
                 // start listener
-                this.utils.setupOutsideClickListener(climbing_slot, closePopup);
+                this.outsideClick.open('climbingCard', climbing_slot, closePopup);
 
                 release();
             }
@@ -13277,9 +13279,9 @@ export class Game {
             // const closePopup = () => {
             //     this.utils.toggleScorecard();
 
-            //     this.utils.removeOutsideClickListener();
+            //     this.outsideClick.close('scorecard');
             // };
-            // this.utils.setupOutsideClickListener([scorecard, scorecard_toggle], closePopup);
+            // this.outsideClick.open('scorecard', [scorecard, scorecard_toggle], closePopup);
 
             // opponents' personal objectives
             const opponent_objectives_box = document.createElement('div');
