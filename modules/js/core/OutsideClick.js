@@ -6,8 +6,9 @@
 //    unregisters that key only; closeAll() unregisters every key (onLeavingState, which dropped whichever one was
 //    open).
 //  - A click closes a registration unless it lands in one of its targets, in #generalactions (not for
-//    options.reference), in one of options.exempt (elements, or selectors matched at the click), or, in a replay,
-//    outside #FirstAscent_table_display (F13's replay rule).
+//    options.reference), in one of options.exempt (elements, or selectors matched at the click), or outside
+//    #FirstAscent_table_display, the game's area (UX-6: live as in a replay). For options.reference,
+//    #generalactions counts as inside the game's area: an action-bar click closes the reference card, as before.
 //  - As before: one capture-phase click listener on window; a registration counts one tick after its open, so the
 //    opening click doesn't close it. A close unregisters before it calls its callback, so a callback that throws
 //    leaves no registration behind; the error still reaches the console.
@@ -63,12 +64,17 @@ export class OutsideClick {
     exempts(registration, target) {
         const inside = element => (typeof element === 'string' ? target.closest?.(element) != null : element != null && element.contains(target));
         if (registration.targets.some(inside)) { return true; }
+        // in today's layout #generalactions is outside the game's area, so the UX-6 rule below covers this too; kept
+        // for a layout that puts it inside (P6.2 may)
         if (registration.general_actions && inside(registration.general_actions)) { return true; }
         if (registration.exempt.some(inside)) { return true; }
-        // F13 (replay fix): in a replay, a click outside the game's area (the replay's "Next move" and the rest of the
-        // framework's page) leaves the popup open. Closing it there hid the Portaledge before the next move drew from it
-        const replay = (typeof g_archive_mode !== 'undefined' && g_archive_mode) || typeof g_replayFrom !== 'undefined';
-        if (replay && !$('FirstAscent_table_display')?.contains(target)) { return true; }
+        // UX-6: a click outside the game's area (the log, the player panels, the top bar, the title bar, and in a replay
+        // its controls) leaves the popup open, live as in a replay. F13 made the replay half: closing there hid the
+        // Portaledge before the replay's next move drew from it. The reference card's registration (option C, Jonathan)
+        // counts #generalactions as inside: an action-bar click closes it, as before UX-6
+        if (!$('FirstAscent_table_display')?.contains(target)) {
+            return !(registration.reference && $('generalactions')?.contains(target));
+        }
         return false;
     }
 
