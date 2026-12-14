@@ -1247,7 +1247,7 @@ export class Game {
                 // set popup to close if user clicks x or outside of element
                 const climbing_slot = $('climbing_slot');
                 const closePopup = () => {
-                    $('show_hide_card_button').click();
+                    if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
 
                     this.outsideClick.close('climbingCard');
                 };
@@ -1442,7 +1442,7 @@ export class Game {
 
                 // set popup to close if user clicks x or outside of element
                 const closePopup = () => {
-                    $('show_hide_card_button').click();
+                    if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
 
                     this.outsideClick.close('climbingCard');
                 };
@@ -1932,7 +1932,7 @@ export class Game {
 
                     // set popup to close if user clicks x or outside of element
                     const closePopup = () => {
-                        $('show_hide_card_button').click();
+                        if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
 
                         this.outsideClick.close('climbingCard');
                     };
@@ -2349,7 +2349,7 @@ export class Game {
 
                     // set popup to close if user clicks x or outside of element
                     const closePopup = () => {
-                        $('show_hide_card_button').click();
+                        if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
 
                         this.outsideClick.close('climbingCard');
                     };
@@ -4233,7 +4233,7 @@ export class Game {
 
                     // set popup to close if user clicks x or outside of element
                     const closePopup = () => {
-                        $('show_hide_card_button').click();
+                        if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
 
                         this.outsideClick.close('climbingCard');
                     };
@@ -13120,7 +13120,7 @@ export class Game {
 
                 // set popup to close if user clicks x or outside of element
                 const closePopup = () => {
-                    $('show_hide_card_button').click();
+                    if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
 
                     this.outsideClick.close('climbingCard');
                 };
