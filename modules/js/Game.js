@@ -3520,13 +3520,13 @@ export class Game {
 
             const player_id = this.bga.players.getCurrentPlayerId();
             this.utils.clicksOff('hard_off');
-            this.bga.gameui.confirmationDialog('',
+            this.bga.dialogs.confirmation('').then(confirmed => (confirmed ?
                 () => {
                     this.utils.clicksOn('hard_on');
                     this.bga.actions.performAction('actConfirmBail');
-                },
+                } :
                 () => { this.utils.clicksOn('hard_on'); }
-            );
+            )());
             const confirmation = document.querySelector('.standard_popin > .clear').firstElementChild;
             const msg_wrapper = document.createElement('div');
             msg_wrapper.id = 'msg_wrapper';
@@ -3568,14 +3568,14 @@ export class Game {
             this.utils.undoTrifecta();
 
             this.utils.clicksOff('hard_off');
-            this.bga.gameui.confirmationDialog(_('You will not climb a Pitch this round.'),
+            this.bga.dialogs.confirmation(_('You will not climb a Pitch this round.')).then(confirmed => (confirmed ?
                 () => {
                     this.utils.disableSummitBetaTokens();
                     this.utils.clicksOn('hard_on');
                     this.bga.actions.performAction('actRest');
-                },
+                } :
                 () => { this.utils.clicksOn('hard_on'); }
-            );
+            )());
         }
 
         onTrade(evt) {
@@ -5150,15 +5150,15 @@ export class Game {
             });
 
             this.utils.clicksOff('hard_off');
-            this.bga.gameui.confirmationDialog('',
+            this.bga.dialogs.confirmation('').then(confirmed => (confirmed ?
                 () => {
                     this.utils.clicksOn('hard_on');
                     this.bga.actions.performAction('actConfirmPermanentAssets', {
                         gained_assets : gained_assets_list,
                     });
-                },
+                } :
                 () => { this.utils.clicksOn('hard_on'); }
-            );
+            )());
             const confirmation = document.querySelector('.standard_popin > .clear').firstElementChild;
             const msg_wrapper = document.createElement('div');
             msg_wrapper.id = 'msg_wrapper';
@@ -6331,13 +6331,13 @@ export class Game {
             dojo.stopEvent(evt);
 
             this.utils.clicksOff('hard_off');
-            this.bga.gameui.confirmationDialog('',
+            this.bga.dialogs.confirmation('').then(confirmed => (confirmed ?
                 () => {
                     this.utils.clicksOn('hard_on');
                     this.bga.actions.performAction('actConfirmRiskSummitBeta');
-                },
+                } :
                 () => { this.utils.clicksOn('hard_on'); }
-            );
+            )());
         }
 
         onSelectDirtbag(evt) {
