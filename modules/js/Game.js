@@ -3541,19 +3541,15 @@ export class Game {
             const buttons = msg_wrapper.previousElementSibling;
             buttons.style.marginTop = '3vmin';
             buttons.style.marginBottom = '-2vmin';
-            const water_icon = document.createElement('div');
+            // the water and psych icons in the text's flow, after "You will lose" (before the line break, or at the end
+            // of a translation that has none), sized with the text (firstascent.css); vmin offsets moved with the frame
+            const water_icon = document.createElement('span');
             water_icon.classList.add('water_psych', 'water');
-            msg_wrapper.append(water_icon);
-            const psych_icon = document.createElement('div');
+            const psych_icon = document.createElement('span');
             psych_icon.classList.add('water_psych', 'psych');
-            msg_wrapper.append(psych_icon);
-            const parent_to_text_offset = msg.offsetTop;
-            const parent_to_icon_offset = water_icon.offsetTop;
-            const offset = parent_to_text_offset - parent_to_icon_offset - 5;
-            water_icon.style.transform = `translateY(${offset}px)`;
-            water_icon.style.left = '16vmin';
-            psych_icon.style.transform = `translateY(${offset}px)`;
-            psych_icon.style.left = '17vmin';
+            const line_break = msg.querySelector('br');
+            if (line_break) { line_break.before(' ', water_icon, psych_icon); }
+            else { msg.append(' ', water_icon, psych_icon); }
         }
 
         onRest(evt) {

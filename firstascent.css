@@ -1278,6 +1278,13 @@ body:not(.mobile_version) .fixed-page-title {
     display: inline-block;
     position: relative;
 }
+/* the Bail dialog's water and psych icons, in the text's flow and sized with it (P5.1 gate 2) */
+.confirmation_msg .water_psych {
+    width: 1.4em;
+    height: 1.4em;
+    margin-left: 0.15em;
+    vertical-align: middle;
+}
 
 #generalactions .token_button {
     display: inline-flex;
