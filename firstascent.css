@@ -3799,6 +3799,12 @@ html.dark #page-title .name_span[style*="d6a228"], html.dark #page-title .name_s
 html.dark #page-title .title_player_name[style*="d6a228"], html.dark #page-title .title_player_name[style*="214, 162, 40"] {
     text-shadow: 0 0 1px var(--game-bga-text-shadow-color-black, #000), 0 0 2px var(--game-bga-text-shadow-color-black, #000), 0 0 3px var(--game-bga-text-shadow-color-black, #000);
 }
+/* dark mode (html.dark): the draw and discard numbers in the title bar (P5.1 gate 2, T6). Pure red and blue are hard
+   to read on the dark title bar; lighter tints of the same two colours keep their meaning (red: still to do; blue:
+   done, set inline by Game.js, hence !important). Light mode unchanged. */
+html.dark #draw_counter, html.dark #discard_counter { color: #ff6b6b; }
+html.dark #draw_counter[style*="red"], html.dark #discard_counter[style*="red"] { color: #ff6b6b !important; }
+html.dark #draw_counter[style*="blue"], html.dark #discard_counter[style*="blue"] { color: #6cb4ff !important; }
 #bomber_anchor_counter {
     display: inline-block;
     position: relative;
