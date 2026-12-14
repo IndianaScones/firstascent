@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>statusbar harness: running</title>
+<!--
+  Browser harness for modules/js/core/StatusBar.js (P5.1 gate 2), with the real core/Notifications.js (its in-flight
+  registry gives the title owner) and core/Animations.js. Serve the repo root (browsers block module imports from
+  file://), then open misc/tests/statusbar.html:
+      py -m http.server 8000        (in the repo root)
+      http://localhost:8000/misc/tests/statusbar.html
+  The cases run one after another (under 2 s). The summary line ("PASS n/n" or "FAIL k/n: <ids>") goes into the page
+  title and into <pre id="summary">; the table gives each case's checks and captured console lines. The stub bga's
+  statusBar.addActionButton and removeActionButtons are the framework's own, copied from its source at front-end
+  release 261211-1246 (printed from Studio's game frame, 2026-12-12; BGA_PITFALLS.md, "Client"); S7 compares
+  setGameTitle with a copy of Utils.updateTitlebar as it was at 35dbb53. Not deployed to Studio.
+-->
+<style>
+    body { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    td, th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    td.pass { color: #060; } td.fail { color: #a00; font-weight: bold; }
+    td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+    #maintitlebar_content { width: 600px; }
+</style>
+<script>
+    // Globals the modules read: $ and _ (StatusBar.js), as the framework's page has them.
+    window._ = (text) => text;
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+</script>
+</head>
+<body>
+<div id="page-title">
+    <div id="maintitlebar_content"><div id="pagemaintitle_wrap"><span id="pagemaintitletext">Stub title</span></div><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div><div id="generalactions"></div></div>
+</div>
+<pre id="summary">running…</pre>
+<table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+<script type="module">
+import * as N from '../../modules/js/core/Notifications.js';
+import { StatusBar } from '../../modules/js/core/StatusBar.js';
+
+const ME = 2369492;
+
+// ---- console capture, per case ----
+let cur = null;
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+console.log = (...a) => { if (cur) { cur.logs.push(fmt(a)); } orig.log(...a); };
+console.warn = (...a) => { if (cur) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tick = () => new Promise(r => setTimeout(r, 0));
+const bar = () => document.getElementById('generalactions');
+const ids = () => [...bar().children].map(e => e.id || e.tagName);
+
+// The stub game: the framework's statusBar functions (verbatim, minified as printed), stub states and players, and a
+// stub utils that counts the title bar's resize calls (Utils.resizeTitlebar's body is commented out on Studio).
+function makeGame() {
+    const counts = { resize: 0, check: 0, restore: 0 };
+    const game = {
+        gamedatas: { player_names_and_colors: { [ME]: { name: 'IndianaScones0', color: '#ff0000' } } },
+        utils: { resizeTitlebar: () => { counts.resize++; }, checkTitlebarSize: (list) => { if (list.some(m => m.type === 'childList')) { counts.check++; } } },
+        confirmationDialog: () => { throw new Error('not used'); },
+        addTooltipHtml: () => { throw new Error('not used'); },
+    };
+    const statusBar = {
+        game,
+        // bga.statusBar.addActionButton, release 261211-1246 (the autoclick branch's pause button cut where the print was cut; not used)
+        addActionButton(e,t,i=void 0){(i={color:"primary",classes:"",...i}).destination&&i.destination.insertAdjacentElement||(i.destination=document.getElementById("generalactions"));const n=["action-button","bgabutton",...Array.isArray(i.classes)?i.classes:i.classes.split(/\s+/).filter(e=>""!==e)];["blue","primary","gray","secondary","red","alert"].includes(i.color)||(i.color="primary");["blue","primary"].includes(i.color)&&n.push("bgabutton_blue");["gray","secondary"].includes(i.color)&&n.push("bgabutton_gray");["red","alert"].includes(i.color)&&n.push("bgabutton_red");const o=document.createElement("button");o.type="button";i.id&&(o.id=i.id);i.title&&(o.title=i.title);i.disabled&&(o.disabled="disabled");o.classList.add(...n);o.innerHTML=e;i.destination.insertAdjacentElement("beforeend",o);let a=t;i.confirm&&("string"==typeof i.confirm&&""!==i.confirm.trim()?a=()=>this.game.confirmationDialog(i.confirm,t):"function"==typeof i.confirm&&(a=()=>{const e=i.confirm();"string"==typeof e&&""!==e.trim()?this.game.confirmationDialog(e,t):t()}));if(i.tooltip&&""!==i.tooltip.trim()){o.id||(o.id=`status-bar-button-${Math.random()}`);this.game.addTooltipHtml(o.id,i.tooltip)}let s=null;if(i.autoclick){throw new Error('autoclick: not in the stub')}o.addEventListener("click",e=>{s&&s();a(e)});return o},
+        // bga.statusBar.removeActionButtons, release 261211-1246
+        removeActionButtons(){document.getElementById("generalactions").textContent=""},
+    };
+    game.bga = {
+        statusBar,
+        states: { restoreServerGameState: () => { counts.restore++; } },
+        players: { getCurrentPlayerId: () => ME },
+    };
+    return { game, counts };
+}
+
+// Utils.updateTitlebar at 35dbb53 (modules/js/Utils.js:1383), with game passed in and this.resizeTitlebar() as the
+// stub's, and with fix (j)'s class on the "You" span: the reference for S7.
+function legacyUpdateTitlebar(game, message) {
+				$('page-title').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
+				$('gameaction_status').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
+				const you_regex = /You/g;
+				const you_to_replace = message.match(you_regex);
+				let you_span;
+				if (you_to_replace) {
+					const player_id = game.bga.players.getCurrentPlayerId();
+					const names_and_colors = game.gamedatas.player_names_and_colors;
+					const player_color = names_and_colors[player_id]['color'];
+					you_span = document.createElement('span');
+					you_span.innerHTML = _('You');
+					you_span.classList.add('title_player_name'); // fix (j)
+					you_span.style.color = player_color;
+					message = message.replace(you_to_replace, '');
+					$('gameaction_status').innerHTML = '';
+					$('gameaction_status').append(you_span);
+					$('gameaction_status').innerHTML += message;
+					$('pagemaintitletext').innerHTML = '';
+					$('pagemaintitletext').append(you_span);
+					$('pagemaintitletext').innerHTML += message;
+				}
+				else {
+					$('gameaction_status').innerHTML = message;
+					$('pagemaintitletext').innerHTML = message;
+				}
+				game.utils.resizeTitlebar();
+}
+
+// One wrapped notification call kept in flight until release() (the real registry, through a stub framework).
+let wrapper = null;
+N.registerNotification('sbTest', (notif, release) => { window.__release = release; }, 'release');
+N.setupNotificationWrapper({ gamedatas: { dev: false }, bga: { notifications: { setupPromiseNotifications: p => { wrapper = p.handlers[0]; } } } });
+function startCall() {
+    window.__release = null;
+    wrapper.notif_sbTest({}, { type: 'sbTest', uid: 'u-S8', move_id: 1, args: {} });
+    return () => window.__release();
+}
+
+let instances = [];
+function make() {
+    const g = makeGame();
+    const sb = new StatusBar(g.game);
+    instances.push(sb);
+    return { sb, ...g };
+}
+
+const CASES = [
+    { id: 'S1', name: 'button(): a <button type="button"> with the id, the label, the classes; a click calls the callback with the event', run: async () => {
+        const { sb } = make();
+        let got = [];
+        const b1 = sb.button('Undo<br>Climbing Card', evt => got.push(evt), { id: 'button_undo', color: 'alert' });
+        const b2 = sb.button('Confirm', evt => got.push(evt), { id: 'confirm_button', color: 'primary' });
+        b2.click();
+        return [[b1.tagName === 'BUTTON' && b1.type === 'button', `tag ${b1.tagName} type ${b1.type}`],
+            [b1.id === 'button_undo' && document.getElementById('button_undo') === b1, `id ${b1.id}`],
+            [b1.innerHTML === 'Undo<br>Climbing Card', `label ${b1.innerHTML}`],
+            [b1.className === 'action-button bgabutton bgabutton_red', `alert classes "${b1.className}"`],
+            [b2.className === 'action-button bgabutton bgabutton_blue', `primary classes "${b2.className}"`],
+            [b1.parentElement === bar() && b2.parentElement === bar(), 'both in #generalactions'],
+            [got.length === 1 && got[0] instanceof MouseEvent && got[0].target === b2, `callback got ${got.length} call(s), the click event`]];
+    } },
+    { id: 'S2', name: 'messages stay last after each button(), add() and counter(), checked after every call; two messages keep their order', run: async () => {
+        const { sb } = make();
+        const steps = [];
+        const step = (what, expected) => { const got = ids().join(','); steps.push([got === expected, `after ${what}: ${got}`]); };
+        sb.button('Confirm', () => {}, { id: 'confirm_button' });
+        step('button(confirm)', 'confirm_button');
+        sb.message('m1', 'First');
+        step('message(m1)', 'confirm_button,m1');
+        const icon = document.createElement('div'); icon.id = 'icon1'; icon.className = 'requirement_wrap';
+        sb.add(icon);
+        step('add(icon1), no button after it', 'confirm_button,icon1,m1');
+        sb.message('m2', 'Second');
+        step('message(m2)', 'confirm_button,icon1,m1,m2');
+        sb.counter('draw_counter', '0/3');
+        step('counter(draw_counter), no button after it', 'confirm_button,icon1,draw_counter,m1,m2');
+        sb.counter('draw_counter', '1/3');
+        step('counter(draw_counter) updated', 'confirm_button,icon1,draw_counter,m1,m2');
+        sb.button('Undo', () => {}, { id: 'undo_button', color: 'alert' });
+        step('button(undo)', 'confirm_button,icon1,draw_counter,undo_button,m1,m2');
+        const icon2 = document.createElement('div'); icon2.id = 'icon2';
+        sb.add(icon2);
+        step('add(icon2)', 'confirm_button,icon1,draw_counter,undo_button,icon2,m1,m2');
+        return steps;
+    } },
+    { id: 'S3', name: 'message() with an existing id replaces it, with no duplicate', run: async () => {
+        const { sb } = make();
+        sb.button('Confirm', () => {}, { id: 'confirm_button' });
+        sb.message('requirements_message', 'Can\'t fulfill<br>requirements');
+        sb.message('risk_it_message', 'You may<br>risk it');
+        const s = sb.message('requirements_message', 'No more<br>available slots', 'no_slots');
+        const all = bar().querySelectorAll('#requirements_message');
+        return [[all.length === 1 && all[0] === s, `${all.length} element(s) with the id`],
+            [s.innerHTML === 'No more<br>available slots' && s.className === 'no_slots msg', `"${s.innerHTML}" class "${s.className}"`],
+            [ids().join(',') === 'confirm_button,requirements_message,risk_it_message', `order ${ids().join(',')}`],
+            [s.tagName === 'SPAN' && s.outerHTML === '<span id="requirements_message" class="no_slots msg">No more<br>available slots</span>', s.outerHTML]];
+    } },
+    { id: 'S4', name: 'counter() creates once, then updates in place', run: async () => {
+        const { sb } = make();
+        sb.button('Confirm', () => {}, { id: 'confirm_button' });
+        const c1 = sb.counter('draw_counter', '0/3');
+        const c2 = sb.counter('draw_counter', '2/3');
+        const all = document.querySelectorAll('#draw_counter');
+        return [[c1 === c2 && all.length === 1, `one element (${all.length})`],
+            [c1.tagName === 'DIV' && c1.innerHTML === '2/3', `${c1.tagName} "${c1.innerHTML}"`],
+            [ids().join(',') === 'confirm_button,draw_counter', ids().join(',')]];
+    } },
+    { id: 'S5', name: 'clear() empties the bar', run: async () => {
+        const { sb } = make();
+        sb.button('Confirm', () => {}, { id: 'confirm_button' });
+        sb.counter('discard_counter', '0/2');
+        sb.message('pass_message', 'You cannot choose<br>either option');
+        bar().append(document.createTextNode(' '));
+        sb.clear();
+        return [[bar().childNodes.length === 0 && bar().textContent === '', `${bar().childNodes.length} node(s) left`]];
+    } },
+    { id: 'S6', name: 'restore() calls bga.states.restoreServerGameState() once', run: async () => {
+        const { sb, counts } = make();
+        sb.restore();
+        return [[counts.restore === 1, `${counts.restore} call(s)`]];
+    } },
+    { id: 'S7', name: 'setGameTitle() writes what the legacy updateTitlebar writes', run: async () => {
+        const checks = [];
+        const messages = ['You must choose 3 Assets of the same type', 'Giving Asset/s to', 'Waiting for <span style="color:#0000ff">Z</span>',
+            'You and You', 'Use Energy Drink?', ''];
+        const reset = () => {
+            $('pagemaintitletext').innerHTML = 'Old <span class="name_span">Old name</span>';
+            $('gameaction_status').innerHTML = 'Old status <span class="name_span">Old</span>';
+            const extra = document.createElement('span'); extra.className = 'name_span'; extra.textContent = 'beside';
+            $('pagemaintitle_wrap').append(extra);
+        };
+        const snap = () => ({ title: $('page-title').innerHTML, status: $('gameaction_status').innerHTML });
+        for (const m of messages) {
+            const { sb, game, counts } = make();
+            reset(); legacyUpdateTitlebar(game, m); const legacy = snap(); const legacy_resize = counts.resize;
+            reset(); sb.setGameTitle(m); const now = snap();
+            checks.push([legacy.title === now.title && legacy.status === now.status && counts.resize === legacy_resize * 2,
+                `"${m}": ${legacy.title === now.title && legacy.status === now.status ? 'same' : `legacy ${JSON.stringify(legacy)} | now ${JSON.stringify(now)}`}, resize calls ${legacy_resize}+${counts.resize - legacy_resize}`]);
+        }
+        return checks;
+    } },
+    { id: 'S8', name: 'the title owner: notif:<type> in flight, flow without, state for a write not through StatusBar', run: async () => {
+        const { sb } = make();
+        sb.install();
+        const before = sb.titleOwner();
+        sb.setGameTitle('You must choose');
+        const flow = sb.titleOwner();
+        $('pagemaintitletext').innerHTML = 'Written by the framework';
+        await tick();
+        const state = sb.titleOwner();
+        const release = startCall();
+        sb.setGameTitle('Giving Asset/s to');
+        const notif = sb.titleOwner();
+        release();
+        await tick();
+        $('pagemaintitletext').innerHTML = 'Framework again';
+        sb.setGameTitle('Your turn');
+        const same_task = sb.titleOwner();
+        await tick();
+        const settled = sb.titleOwner();
+        return [[before === null, `before any write: ${before}`], [flow === 'flow', `a write with no call in flight: ${flow}`],
+            [state === 'state', `a write not through StatusBar: ${state}`], [notif === 'notif:sbTest', `a write during a wrapped call: ${notif}`],
+            [same_task === 'flow' && settled === 'flow', `a framework write then ours in the same task: ${same_task}, then ${settled}`],
+            [N.notificationsInFlight().length === 0, 'the call ended']];
+    } },
+    { id: 'S9', name: 'install() twice leaves one set of observers', run: async () => {
+        const { sb, counts } = make();
+        const first = sb.install(), second = sb.install();
+        await sleep(50);
+        const r0 = counts.resize, c0 = counts.check;
+        bar().append(document.createElement('div'));
+        $('pagemaintitle_wrap').append(document.createElement('span'));
+        await tick();
+        const checks1 = counts.check - c0;
+        $('maintitlebar_content').style.width = '500px';
+        await sleep(100);
+        const resizes = counts.resize - r0;
+        $('maintitlebar_content').style.width = '';
+        return [[first === true && second === false, `install() returned ${first}, then ${second}`],
+            [checks1 === 1, `checkTitlebarSize calls for one batch of child changes: ${checks1}`],
+            [resizes === 1, `resizeTitlebar calls for one width change: ${resizes}`]];
+    } },
+    { id: 'S10', name: 'add(element, before): a non-message before puts it there; a message, a missing or an outside before falls back to before the messages', run: async () => {
+        const { sb } = make();
+        sb.button('A', () => {}, { id: 'a_button' });
+        sb.button('B', () => {}, { id: 'b_button' });
+        sb.message('m1', 'First');
+        const steps = [];
+        const step = (what, expected) => { const got = ids().join(','); steps.push([got === expected, `after ${what}: ${got}`]); };
+        const el = id => { const e = document.createElement('div'); e.id = id; return e; };
+        sb.add(el('x1'), $('b_button'));
+        step('add(x1, b_button)', 'a_button,x1,b_button,m1');
+        sb.add(el('x2'), $('a_button'));
+        step('add(x2, a_button), the first child', 'x2,a_button,x1,b_button,m1');
+        sb.add(el('x3'), $('m1'));
+        step('add(x3, m1), a message', 'x2,a_button,x1,b_button,x3,m1');
+        sb.add(el('x4'), null);
+        step('add(x4, null)', 'x2,a_button,x1,b_button,x3,x4,m1');
+        const outside = el('outside'); document.body.append(outside);
+        sb.add(el('x5'), outside);
+        outside.remove();
+        step('add(x5, an element outside the bar)', 'x2,a_button,x1,b_button,x3,x4,x5,m1');
+        const r = sb.add(el('x6'), bar().children[3]);
+        step('add(x6, children[3]), the Crag Mama form', 'x2,a_button,x1,x6,b_button,x3,x4,x5,m1');
+        steps.push([r.id === 'x6', `returns the element: ${r.id}`]);
+        return steps;
+    } },
+    { id: 'S11', name: 'setTitleHtml() writes the HTML and records flow, or notif:<type> during a wrapped call', run: async () => {
+        const { sb } = make();
+        sb.install();
+        $('pagemaintitletext').innerHTML = 'You may choose five <span>Assets</span>';
+        await tick();
+        const before = sb.titleOwner();
+        sb.setTitleHtml($('pagemaintitletext').innerHTML.replace('five', 'six'));
+        const html = $('pagemaintitletext').innerHTML;
+        const flow = sb.titleOwner();
+        await tick();
+        const settled = sb.titleOwner();
+        const release = startCall();
+        sb.setTitleHtml('Put back');
+        const notif = sb.titleOwner();
+        release();
+        await tick();
+        return [[before === 'state', `the framework's write first: ${before}`],
+            [html === 'You may choose six <span>Assets</span>', `the HTML: ${html}`],
+            [flow === 'flow' && settled === 'flow', `with no call in flight: ${flow}, then ${settled}`],
+            [notif === 'notif:sbTest', `during a wrapped call: ${notif}`],
+            [N.notificationsInFlight().length === 0, 'the call ended']];
+    } },
+    { id: 'S12', name: 'setGameTitle(message, suffixHtml): the suffix goes after the "You" handling, as it is, in both elements; the message\'s own "You" is still handled', run: async () => {
+        const checks = [];
+        // fix (f)'s suffix: an opponent's name from jstpl_colored_name, here one that contains "You"
+        const suffix = '<span id="2_span" class="name_span" style="font-weight: bold; color: #0000ff;">Youngster</span>';
+        for (const m of ['Giving Asset/s to ', 'You must give 1 Asset card/s to ']) {
+            const { sb, game, counts } = make();
+            legacyUpdateTitlebar(game, m);
+            const want_title = $('pagemaintitletext').innerHTML + suffix;
+            const want_status = $('gameaction_status').innerHTML + suffix;
+            const legacy_resize = counts.resize;
+            $('pagemaintitletext').innerHTML = 'Old';
+            $('gameaction_status').innerHTML = 'Old status';
+            sb.setGameTitle(m, suffix);
+            const title = $('pagemaintitletext').innerHTML, status = $('gameaction_status').innerHTML;
+            checks.push([title === want_title && status === want_status, `"${m}": ${title === want_title && status === want_status ? 'the legacy write, then the suffix, in both' : `title ${JSON.stringify(title)} | status ${JSON.stringify(status)}`}`]);
+            const names = [$('pagemaintitletext'), $('gameaction_status')].map(e => e.querySelector('.name_span')?.textContent);
+            checks.push([names.every(n => n === 'Youngster'), `the suffix's name in both: ${names.join(', ')}`]);
+            const yous = [$('pagemaintitletext'), $('gameaction_status')].map(e => e.querySelectorAll('.title_player_name').length);
+            const want_yous = m.startsWith('You') ? 1 : 0;
+            checks.push([yous.every(n => n === want_yous), `"You" spans (title, status): ${yous.join(', ')}, want ${want_yous} each`]);
+            checks.push([counts.resize === legacy_resize + 1, `one resize call: ${counts.resize - legacy_resize}`]);
+        }
+        // the next write replaces the suffix
+        const { sb } = make();
+        sb.setGameTitle('Giving Asset/s to ', suffix);
+        sb.setGameTitle('You must choose');
+        checks.push([!document.querySelector('#page-title .name_span, #gameaction_status .name_span'), 'the next write leaves no name']);
+        return checks;
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+const rows = document.querySelector('#results tbody');
+const failed = [];
+for (const c of CASES) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    bar().textContent = '';
+    $('pagemaintitletext').innerHTML = 'Stub title';
+    $('gameaction_status').innerHTML = '';
+    $('pagemaintitle_wrap').querySelectorAll('.name_span').forEach(e => e.remove());
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), 3000); } catch (e) { crash = e && e.message || String(e); }
+    for (const sb of instances) { if (sb.installed) { sb.installed.observers.forEach(o => o.disconnect()); } }
+    instances = [];
+    await sleep(30);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    [...cur.logs.map(x => 'unexpected log: ' + x), ...cur.warns.map(x => 'unexpected warning: ' + x), ...cur.errors.map(x => 'unexpected error: ' + x), ...cur.uncaught].forEach(x => problems.push(x));
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.firstElementChild.textContent = `${c.id} ${c.name}`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+cur = null;
+const n = CASES.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = line;
+document.title = line;
+</script>
+</body>
+</html>

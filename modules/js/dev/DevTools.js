@@ -2,10 +2,12 @@
 // gamedatas.dev is true (Studio), so nothing here exists in production. The tools observe and never change the game:
 // window.faSnapshot(), faLog() and faCheck(), a ring buffer of events, and the comparison of debug_snapshot's
 // faDevSnapshot notification with the page. For now (P4.3): faCheck compares with the DOM only (the model comes in P5,
-// StateView in P6.2), and faSnapshot has no model summary (P5), title owner or popups (P5.1). Since P4.4–P4.6 also
+// StateView in P6.2), and faSnapshot has no model summary (P5). Since P4.4–P4.6 also
 // faDurations(): each notification type's wrapped calls and their durations, kept across F5 (§4.3's N). Since P5.1's
 // gate 1 also the snapshot diff (what changed in debug_snapshot's payload since the previous one on this page) and
-// faSnapshot's time, move number, state id and clocks (the re-entry check, U18).
+// faSnapshot's time, move number, state id and clocks (the re-entry check, U18). Since P5.1's gate 2 faSnapshot's
+// titleOwner (core/StatusBar.js) and popups (core/OutsideClick.js' open registrations), and bga.states.logger into
+// faLog (state classes' enter, leave and activation events; none is registered before P5.2, so it stays silent).
 import { pendingAnimationWaits, animationFallbackWarnings, animationWaitVisibleNow, setAnimationListener } from '../core/Animations.js';
 import { notificationsInFlight, finishedNotifications, setNotificationListener } from '../core/Notifications.js';
 
@@ -30,6 +32,8 @@ export function installDevTools(game_object) {
     // before advice that returns nothing: the methods get their arguments unchanged and run as before
     aspect.before(game, 'onEnteringState', (stateName) => { push({ kind: 'state-enter', state: stateName }); });
     aspect.before(game, 'onLeavingState', (stateName) => { push({ kind: 'state-leave', state: stateName }); });
+    // the state classes' events (G2-8): bga.states calls its logger as console.log, so any arguments
+    if (game.bga && game.bga.states) { game.bga.states.logger = (...args) => { push({ kind: 'states', args: args.map(brief) }); }; }
     watchTitle();
     // no setSynchronous: it never holds the notification queue; an error stays here, out of the framework's dispatch
     dojo.subscribe('faDevSnapshot', null, notif => {
@@ -44,6 +48,16 @@ export function installDevTools(game_object) {
     window.faLog = faLog;
     window.faCheck = faCheck;
     window.faDurations = faDurations;
+}
+
+// a logger argument for the ring buffer: strings, numbers and small plain values as they are, anything else by name
+function brief(value) {
+    if (value === null || ['string', 'number', 'boolean', 'undefined'].includes(typeof value)) { return value; }
+    try {
+        const json = JSON.stringify(value);
+        if (json !== undefined && json.length <= 300) { return JSON.parse(json); }
+    } catch (error) { /* a cycle or a class instance */ }
+    return `[${value && value.constructor ? value.constructor.name : typeof value}]`;
 }
 
 function push(event) {
@@ -183,7 +197,9 @@ function faSnapshot() {
         actionBar: actionBar(),
         hideableContainers: [...document.querySelectorAll('[data-fa-hideable]')].map(container => ({
             id: container.id, display: getComputedStyle(container).display, classes: [...container.classList] })),
-        deferred: { modelSummary: 'P5', titleOwner: 'P5.1', openPopups: 'P5.1' },
+        titleOwner: read(() => game.statusBar.titleOwner()),
+        popups: read(() => game.outsideClick.openRegistrations()),
+        deferred: { modelSummary: 'P5' },
     };
     console.log('[FA dev] faSnapshot\n' + JSON.stringify(snapshot, null, 2));
     return snapshot;

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>outsideclick harness: running</title>
+<!--
+  Browser harness for modules/js/core/OutsideClick.js (P5.1 gate 2). Serve the repo root (browsers block module imports
+  from file://), then open misc/tests/outsideclick.html:
+      py -m http.server 8000        (in the repo root)
+      http://localhost:8000/misc/tests/outsideclick.html
+  The cases run one after another (under 2 s). The summary line ("PASS n/n" or "FAIL k/n: <ids>") goes into the page
+  title and into <pre id="summary">; the table gives each case's checks and captured console lines. The page models
+  the game's: #generalactions and the title-bar popups sit in #page-title, outside #FirstAscent_table_display, the
+  game's area. The default checks UX-6's live half (commit (l)): a click outside the game's area never closes a popup,
+  except that the reference card's registration counts #generalactions as inside (option C), so an action-bar click
+  closes it. ?rule=e checks the rule before (l): such a click closes a popup live, and only in a replay leaves it open.
+  Clicks are element.click(), which goes through window's capture phase as a player's click does. Not deployed.
+-->
+<style>
+    body { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    td, th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    td.pass { color: #060; } td.fail { color: #a00; font-weight: bold; }
+    td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+    #fixture { display: none; }
+</style>
+<script>
+    // The global the module reads: $ (OutsideClick.js), as the framework's page has it.
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+</script>
+</head>
+<body>
+<div id="fixture">
+    <div id="topbar"><a id="topbar_link">top bar</a></div>
+    <div id="page-title">
+        <span id="pagemaintitletext">Stub title</span>
+        <div id="generalactions"><button id="confirm_button">Confirm</button></div>
+        <div id="titlebar_extras_wrapper"><div id="reference_popup"><span id="ref_text">reference</span></div><div id="trifecta_box"><span id="trifecta_text">box</span></div></div>
+    </div>
+    <div id="FirstAscent_table_display">
+        <div id="board"><span id="board_spot">board</span></div>
+        <div id="portaledge"><span id="porta_card">card</span></div>
+        <div id="climbing_slot"><span id="climbing_card">card</span></div>
+        <div id="assets_wrap"><div class="hand_asset_wrap"><span id="hand_asset">asset</span></div><div class="hand_token_wrap"><span id="hand_token">token</span></div></div>
+    </div>
+    <div id="logs"><span id="log_line">log</span></div>
+</div>
+<pre id="summary">running…</pre>
+<table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+<script type="module">
+import { OutsideClick } from '../../modules/js/core/OutsideClick.js';
+
+const RULE = new URLSearchParams(location.search).get('rule') === 'e' ? 'e' : 'l';
+
+// ---- console capture, per case ----
+let cur = null;
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+console.log = (...a) => { if (cur) { cur.logs.push(fmt(a)); } orig.log(...a); };
+console.warn = (...a) => { if (cur) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tick = () => new Promise(r => setTimeout(r, 0));
+const click = id => $(id).click();
+let instances = [];
+function make() {
+    const oc = new OutsideClick({});
+    instances.push(oc);
+    const calls = {};
+    const close = key => () => { calls[key] = (calls[key] ?? 0) + 1; };
+    return { oc, calls, close };
+}
+const keys = oc => oc.openRegistrations().map(r => r.key).join(',');
+
+const CASES = [
+    { id: 'O1', name: 'a click on a target doesn\'t close', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', [$('portaledge')], close('portaledge'));
+        await tick();
+        click('porta_card'); click('portaledge');
+        return [[!calls.portaledge, `callback calls: ${calls.portaledge ?? 0}`], [keys(oc) === 'portaledge', `still registered: ${keys(oc)}`]];
+    } },
+    { id: 'O2', name: `a click in #generalactions doesn't close; for a reference registration it closes, before (l) and after (l) (option C) [rule ${RULE}]`, run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), close('portaledge'));
+        oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+        await tick();
+        click('confirm_button');
+        const reference_closes = true;
+        return [[!calls.portaledge, `not reference: callback calls ${calls.portaledge ?? 0}`],
+            [(calls.reference ?? 0) === (reference_closes ? 1 : 0), `reference: callback calls ${calls.reference ?? 0} (expected ${reference_closes ? 1 : 0})`],
+            [keys(oc) === (reference_closes ? 'portaledge' : 'portaledge,reference'), `registered after: ${keys(oc)}`]];
+    } },
+    { id: 'O3', name: 'a click inside the game\'s area, off the popup, closes once and unregisters; the listener goes with the last registration', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('climbingCard', $('climbing_slot'), close('climbingCard'));
+        await tick();
+        const bound_before = oc.bound;
+        click('board_spot');
+        click('board_spot');
+        return [[calls.climbingCard === 1, `callback calls: ${calls.climbingCard ?? 0}`], [keys(oc) === '', `registered after: "${keys(oc)}"`],
+            [bound_before === true && oc.bound === false, `window listener bound ${bound_before}, then ${oc.bound}`]];
+    } },
+    { id: 'O4', name: `a click outside the game's area (log, top bar, title): before (l) closes live, not in a replay; after (l) never closes [rule ${RULE}]`, run: async () => {
+        const checks = [];
+        const outside = ['log_line', 'topbar_link', 'pagemaintitletext'];
+        for (const mode of ['live', 'g_archive_mode', 'g_replayFrom']) {
+            for (const id of outside) {
+                if (mode === 'g_archive_mode') { window.g_archive_mode = true; }
+                if (mode === 'g_replayFrom') { window.g_replayFrom = 12; }
+                const { oc, calls, close } = make();
+                oc.open('portaledge', $('portaledge'), close('portaledge'));
+                await tick();
+                click(id);
+                const expected = RULE === 'e' && mode === 'live' ? 1 : 0;
+                checks.push([(calls.portaledge ?? 0) === expected, `${mode}, click on #${id}: callback calls ${calls.portaledge ?? 0} (expected ${expected})`]);
+                // inside the game's area it still closes, in a replay too
+                click('board_spot');
+                checks.push([(calls.portaledge ?? 0) === 1, `${mode}, then a click on the board: callback calls ${calls.portaledge ?? 0} (expected 1)`]);
+                delete window.g_archive_mode; delete window.g_replayFrom;
+            }
+        }
+        return checks;
+    } },
+    { id: 'O5', name: 'two keys open: one outside click closes both, each once', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), close('portaledge'));
+        oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+        await tick();
+        click('board_spot');
+        return [[calls.portaledge === 1 && calls.reference === 1, `callback calls: portaledge ${calls.portaledge ?? 0}, reference ${calls.reference ?? 0}`], [keys(oc) === '', `registered after: "${keys(oc)}"`]];
+    } },
+    { id: 'O6', name: 'reopening a key replaces its registration: one close, the new callback\'s', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), close('first'));
+        await tick();
+        oc.open('portaledge', [$('portaledge'), $('assets_wrap')], close('second'));
+        await tick();
+        const n = oc.openRegistrations().length;
+        click('hand_asset');  // inside the second registration's targets only
+        const after_hand = { ...calls };
+        click('board_spot');
+        return [[n === 1, `registrations: ${n}`], [!after_hand.first && !after_hand.second, `a click in the new targets: first ${after_hand.first ?? 0}, second ${after_hand.second ?? 0}`],
+            [!calls.first && calls.second === 1, `a click outside: first ${calls.first ?? 0}, second ${calls.second ?? 0}`]];
+    } },
+    { id: 'O7', name: 'close(key) leaves the other key registered', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), close('portaledge'));
+        oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+        await tick();
+        oc.close('reference');
+        const left = keys(oc);
+        click('board_spot');
+        return [[left === 'portaledge', `after close('reference'): ${left}`], [calls.portaledge === 1 && !calls.reference, `a click outside: portaledge ${calls.portaledge ?? 0}, reference ${calls.reference ?? 0}`]];
+    } },
+    { id: 'O8', name: 'the opening click doesn\'t close (the registration counts one tick later); a close before the tick binds nothing', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), close('portaledge'));
+        click('board_spot');  // the same task as the open, as the opening click is
+        const same_task = calls.portaledge ?? 0;
+        await tick();
+        click('board_spot');
+        const later = calls.portaledge ?? 0;
+        oc.open('climbingCard', $('climbing_slot'), close('climbingCard'));
+        oc.close('climbingCard');
+        await tick();
+        const bound = oc.bound;
+        click('board_spot');
+        return [[same_task === 0, `a click in the opening task: ${same_task} call(s)`], [later === 1, `a click one tick later: ${later} call(s)`],
+            [bound === false && !calls.climbingCard, `closed before the tick: listener bound ${bound}, callback calls ${calls.climbingCard ?? 0}`]];
+    } },
+    { id: 'O9', name: 'exempt elements and selectors don\'t close (the Climbing Card and a hand token, fix (i))', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('climbingCard', $('climbing_slot'), close('climbingCard'), { exempt: ['#assets_wrap .hand_token_wrap', $('logs')] });
+        await tick();
+        click('hand_token');
+        click('log_line');
+        const exempt_calls = calls.climbingCard ?? 0;
+        click('hand_asset');
+        return [[exempt_calls === 0, `clicks on a hand token and on an exempt element: ${exempt_calls} call(s)`], [calls.climbingCard === 1, `a click on a hand card: ${calls.climbingCard ?? 0} call(s)`]];
+    } },
+    { id: 'O10', name: 'a callback that throws is unregistered first, its error reaches the console, and the other keys still close', run: async () => {
+        const { oc, calls, close } = make();
+        let throws = 0;
+        oc.open('climbingCard', $('climbing_slot'), () => { throws++; null.click(); });
+        oc.open('portaledge', $('portaledge'), close('portaledge'));
+        await tick();
+        click('board_spot');
+        const registered = keys(oc);
+        click('board_spot');
+        await tick();
+        const errors = cur.uncaught.filter(x => /null/.test(x));
+        cur.uncaught = cur.uncaught.filter(x => !/null/.test(x));  // expected: not counted as unexpected
+        return [[throws === 1, `the throwing callback ran ${throws} time(s) over two clicks`], [calls.portaledge === 1, `the other key's callback: ${calls.portaledge ?? 0}`],
+            [registered === '', `registered after the click: "${registered}"`], [errors.length === 1, `errors in the console: ${errors.length} (${errors.join('; ')})`]];
+    } },
+    { id: 'O11', name: 'a callback that closes another key (as the Portaledge\'s closes the reference card): that key\'s callback isn\'t called', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), () => { calls.portaledge = (calls.portaledge ?? 0) + 1; oc.close('reference'); });
+        oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+        await tick();
+        click('board_spot');
+        return [[calls.portaledge === 1 && !calls.reference, `portaledge ${calls.portaledge ?? 0}, reference ${calls.reference ?? 0}`]];
+    } },
+    { id: 'O12', name: 'a callback that reopens its own key, then closes it (the scorecard\'s closePopup): nothing left registered', run: async () => {
+        const { oc, calls } = make();
+        const closePopup = () => {
+            calls.scorecard = (calls.scorecard ?? 0) + 1;
+            oc.open('scorecard', $('trifecta_box'), closePopup);
+            oc.close('scorecard');
+        };
+        oc.open('scorecard', $('trifecta_box'), closePopup);
+        await tick();
+        click('board_spot');
+        await tick();
+        click('board_spot');
+        return [[calls.scorecard === 1, `callback calls over two clicks: ${calls.scorecard ?? 0}`], [keys(oc) === '' && oc.bound === false, `registered "${keys(oc)}", bound ${oc.bound}`]];
+    } },
+    { id: 'O13', name: 'closeAll() unregisters every key and unbinds (onLeavingState)', run: async () => {
+        const { oc, calls, close } = make();
+        oc.open('portaledge', $('portaledge'), close('portaledge'));
+        oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+        await tick();
+        oc.closeAll();
+        click('board_spot');
+        return [[keys(oc) === '' && oc.bound === false, `registered "${keys(oc)}", bound ${oc.bound}`], [!calls.portaledge && !calls.reference, 'no callback called']];
+    } },
+    { id: 'O14', name: 'openRegistrations(): key, targets by id, reference, exemptions (for faSnapshot)', run: async () => {
+        const { oc, close } = make();
+        oc.open('portaledge', [$('portaledge'), $('assets_wrap')], close('portaledge'));
+        oc.open('climbingCard', $('climbing_slot'), close('climbingCard'), { exempt: ['#assets_wrap .hand_token_wrap'] });
+        oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+        const got = JSON.stringify(oc.openRegistrations());
+        const expected = JSON.stringify([
+            { key: 'portaledge', targets: ['portaledge', 'assets_wrap'], reference: false, exempt: [], armed: false },
+            { key: 'climbingCard', targets: ['climbing_slot'], reference: false, exempt: ['#assets_wrap .hand_token_wrap'], armed: false },
+            { key: 'reference', targets: ['reference_popup'], reference: true, exempt: [], armed: false },
+        ]);
+        await tick();
+        const armed = oc.openRegistrations().every(r => r.armed);
+        return [[got === expected, got], [armed, `armed one tick later: ${armed}`]];
+    } },
+    { id: 'O15', name: `(l), option C: the reference card closes on an action-bar click and, after (l), stays open on a title-text click; another popup stays open on an action-bar click and, after (l), on a title-text click [rule ${RULE}]`, run: async () => {
+        const checks = [];
+        const cases = [
+            ['reference', 'confirm_button', 1],
+            ['reference', 'pagemaintitletext', RULE === 'e' ? 1 : 0],
+            ['portaledge', 'confirm_button', 0],
+            ['portaledge', 'pagemaintitletext', RULE === 'e' ? 1 : 0],
+        ];
+        for (const [key, id, expected] of cases) {
+            const { oc, calls, close } = make();
+            if (key === 'reference') { oc.open('reference', $('reference_popup'), close('reference'), { reference: true }); }
+            else { oc.open('portaledge', $('portaledge'), close('portaledge')); }
+            await tick();
+            click(id);
+            checks.push([(calls[key] ?? 0) === expected, `${key}, click on #${id}: callback calls ${calls[key] ?? 0} (expected ${expected})`]);
+            oc.closeAll();
+        }
+        return checks;
+    } },
+    { id: 'O16', name: 'a layout with #generalactions inside the game area (P6.2 may make one): a click in it leaves another popup open (the plain #generalactions exemption) and closes the reference card', run: async () => {
+        const general_actions = $('generalactions');
+        const home = general_actions.parentElement;
+        const next = general_actions.nextSibling;
+        $('FirstAscent_table_display').append(general_actions);
+        try {
+            const { oc, calls, close } = make();
+            oc.open('portaledge', $('portaledge'), close('portaledge'));
+            oc.open('reference', $('reference_popup'), close('reference'), { reference: true });
+            await tick();
+            click('confirm_button');
+            return [[!calls.portaledge, `portaledge: callback calls ${calls.portaledge ?? 0} (expected 0)`],
+                [calls.reference === 1, `reference: callback calls ${calls.reference ?? 0} (expected 1)`],
+                [keys(oc) === 'portaledge', `registered after: ${keys(oc)}`]];
+        } finally {
+            home.insertBefore(general_actions, next);
+        }
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+const rows = document.querySelector('#results tbody');
+const failed = [];
+for (const c of CASES) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), 3000); } catch (e) { crash = e && e.message || String(e); }
+    for (const oc of instances) { oc.closeAll(); }
+    instances = [];
+    delete window.g_archive_mode; delete window.g_replayFrom;
+    await sleep(10);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    [...cur.logs.map(x => 'unexpected log: ' + x), ...cur.warns.map(x => 'unexpected warning: ' + x), ...cur.errors.map(x => 'unexpected error: ' + x), ...cur.uncaught].forEach(x => problems.push(x));
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.firstElementChild.textContent = `${c.id} ${c.name}`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+cur = null;
+const n = CASES.length;
+const line = `${failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`} (rule ${RULE})`;
+document.getElementById('summary').textContent = line;
+document.title = line;
+</script>
+</body>
+</html>
