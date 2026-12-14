@@ -16,6 +16,7 @@ import { Utils } from './Utils.js';
 import { installLogHooks } from './core/Log.js';
 import { registerNotification, setupNotificationWrapper } from './core/Notifications.js';
 import { setAnimationDevChecks } from './core/Animations.js';
+import { StatusBar } from './core/StatusBar.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -28,6 +29,7 @@ export class Game {
             // this.myGlobalValue = 0;
             installLogHooks(this);
             this.utils = new Utils(this);
+            this.statusBar = new StatusBar(this);
         }
         
         /*
@@ -1714,26 +1716,8 @@ export class Game {
                 if (gamedatas.rope_overlaps[player].length === 0) { gamedatas.rope_overlaps[player] = {}; }
             }
 
-            // change pagemaintitletext font-size based on the percentage of the titlebar's width that is taken up by elements
-            {
-                const titlebar = $('maintitlebar_content');
-                let titlebar_width;
-                const titlebar_observer = new ResizeObserver(changes => {
-                    const change = changes[0];
-                    if (change.contentRect.width != titlebar_width) {
-                        titlebar_width = change.contentRect.width;
-                        this.utils.resizeTitlebar();
-                    }
-                });
-                titlebar_observer.observe(titlebar);
-
-                const titlebar_child = titlebar.firstElementChild;
-                const titlebar_children_observer = new MutationObserver(this.utils.checkTitlebarSize);
-                titlebar_children_observer.observe(titlebar_child, { childList: true });
-
-                const general_actions = $('generalactions');
-                titlebar_children_observer.observe(general_actions, { childList: true });
-            }
+            // the title bar's size observers, once per page (core/StatusBar.js)
+            this.statusBar.install();
 
             // keep #progression_bumper the same width as #progression_wrapper
             const wrapper = $('progression_wrapper');
@@ -1745,36 +1729,6 @@ export class Game {
                 }
             });
             progression_observer.observe(wrapper);
-
-            // ensure messages always exist at end of titlebar
-            const container = document.querySelector('#generalactions');
-
-            if (container) {
-                let rafId = null;
-
-                const observer = new MutationObserver((mutations) => {
-                    const hasAddedNodes = mutations.some(mutation => 
-                        mutation.type === 'childList' && mutation.addedNodes.length > 0
-                    );
-
-                    // Schedule execution for the next render cycle if not already pending
-                    if (hasAddedNodes && !rafId) {
-                        rafId = requestAnimationFrame(() => {
-                            rafId = null;
-
-                            observer.disconnect();
-
-                            container.querySelectorAll('.msg').forEach(element => {
-                                container.appendChild(element);
-                            });
-
-                            observer.observe(container, { childList: true });
-                        });
-                    }
-                });
-
-                observer.observe(container, { childList: true });
-            }
 
 
             /*******PHP DEBUGGING*******/
@@ -1906,10 +1860,7 @@ export class Game {
                         this.cards_to_draw = args.args.x_cards;
                         
                         // put counter in the titlebar
-                        const draw_counter = document.createElement('div');
-                        draw_counter.id = 'draw_counter';
-                        draw_counter.innerHTML = `0/${this.cards_to_draw}`;
-                        $('generalactions').append(draw_counter);
+                        this.statusBar.counter('draw_counter', `0/${this.cards_to_draw}`);
                     }
                     break;
 
@@ -1947,9 +1898,7 @@ export class Game {
                                 const border_ele = $(`pitch_${last_pitch_num}_border`);
                                 border_ele.classList.add('bailing_pitch');
                             }
-                            $('generalactions').lastElementChild.insertAdjacentHTML('afterend', 
-                                `<span id="bailing_message" class="msg">${_('No available<br>Pitches')}</span>`
-                            )
+                            this.statusBar.message('bailing_message', _('No available<br>Pitches'))
                         } else {
                             for (let pitch_num of available_pitches) {
                                 if (!pitch_tracker.includes(`${pitch_num}`)) {
@@ -2010,10 +1959,7 @@ export class Game {
 
                             // put counter in the titlebar
                             const rest_num = ['2', '8'].includes(this.character_id) ? 6 : 5;
-                            const draw_counter = document.createElement('div');
-                            draw_counter.id = 'draw_counter';
-                            draw_counter.innerHTML = `0/${rest_num}`;
-                            $('generalactions').append(draw_counter);
+                            this.statusBar.counter('draw_counter', `0/${rest_num}`);
 
                             dojo.query('#rest_water_psych *').forEach(ele => { ele.style.display = 'block'; });
                             water_minus.style.display = 'none';
@@ -2057,7 +2003,7 @@ export class Game {
                         // Free Soloist & Phil
                         const player_id = this.bga.players.getActivePlayerId();
                         const active_character_id = this.gamedatas.player_names_and_colors[player_id]['character'];
-                        if (['2', '8'].includes(active_character_id)) { $('pagemaintitletext').innerHTML = $('pagemaintitletext').innerHTML.replace('five', _('six')); }
+                        if (['2', '8'].includes(active_character_id)) { this.statusBar.setTitleHtml($('pagemaintitletext').innerHTML.replace('five', _('six'))); }
 
                         if (this.utils.shouldAnimate() && portaledge.style.display != 'block') {
                             portaledge.style.display = 'block';
@@ -2110,10 +2056,7 @@ export class Game {
                     if (this.bga.players.isCurrentPlayerActive()) {
 
                         // put counter in the titlebar
-                        const discard_counter = document.createElement('div');
-                        discard_counter.id = 'discard_counter';
-                        discard_counter.innerHTML = `0/${this.discard_num}`;
-                        $('generalactions').append(discard_counter);
+                        this.statusBar.counter('discard_counter', `0/${this.discard_num}`);
 
                         this.utils.enableSummitBetaTokens();
                         dojo.query('.hand_asset_wrap > .asset').forEach(ele => {
@@ -2200,10 +2143,7 @@ export class Game {
 
                                 // put counter in the titlebar
                                 if (this.portaledge_num) {
-                                    const draw_counter = document.createElement('div');
-                                    draw_counter.id = 'draw_counter';
-                                    draw_counter.innerHTML = `0/${this.portaledge_num}`;
-                                    $('generalactions').append(draw_counter);
+                                    this.statusBar.counter('draw_counter', `0/${this.portaledge_num}`);
                                 }
 
                                 dojo.query('.portaledge').forEach(deck => {
@@ -3338,12 +3278,8 @@ export class Game {
                         const missing_skills = dojo.query('.skill_border').length;
 
                         if (requirements_met) { $('confirm_button').classList.remove('disabled'); }
-                        if (requirements_met === 1 && !$('risk_it_message')) { $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                                `<span id="risk_it_message" class="msg">${_('You may<br>risk it')}</span>`
-                        ); }
-                        if (!requirements_met && !$('requirements_message')) { $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                                `<span id="requirements_message" class="msg">${_('Can\'t fulfill<br>requirements')}</span>`
-                        ); }
+                        if (requirements_met === 1 && !$('risk_it_message')) { this.statusBar.message('risk_it_message', _('You may<br>risk it')); }
+                        if (!requirements_met && !$('requirements_message')) { this.statusBar.message('requirements_message', _('Can\'t fulfill<br>requirements')); }
 
                         if (pitch_num === '36' && requirements_met) { // The Trifecta
                             this.utils.updateTitlebar(_('You must choose Pitch exposure and type'));
@@ -3662,7 +3598,7 @@ export class Game {
             });
             this.unnecessary_requirements = 0;
             
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             this.utils.undoTrifecta();
             this.utils.updateTitlebar(_('You must choose 3 Assets of the same type'));
 
@@ -3682,10 +3618,7 @@ export class Game {
             }), null, false, 'red');
 
             // put counter in the titlebar
-            const draw_counter = document.createElement('div');
-            draw_counter.id = 'draw_counter';
-            draw_counter.innerHTML = '0/3';
-            $('generalactions').append(draw_counter);
+            this.statusBar.counter('draw_counter', '0/3');
 
             const available_types = this.utils.tradeEnabled();
             dojo.query('#assets_wrap .asset').forEach(ele => {
@@ -3795,7 +3728,7 @@ export class Game {
                 ele.parentElement.classList.remove('selectable_wrap');
             });
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             const draw_counter = $('draw_counter');
             if (draw_counter) { draw_counter.remove(); }
 
@@ -3878,10 +3811,7 @@ export class Game {
                     this.utils.clicksOn();
                 }), null, false, 'red');
                 
-                const draw_counter = document.createElement('div');
-                draw_counter.id = 'draw_counter';
-                draw_counter.innerHTML = '0/1';
-                $('generalactions').append(draw_counter);
+                this.statusBar.counter('draw_counter', '0/1');
             });
         }
 
@@ -4092,9 +4022,7 @@ export class Game {
 
             if (this.unnecessary_requirements < 0) { this.unnecessary_requirements = 0; }
             if (this.unnecessary_requirements > 0) {
-                $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                    `<span id="bad_selection_message" class="msg">${_('Unnecessary<br>Asset/s selected')}</span>`
-                );
+                this.statusBar.message('bad_selection_message', _('Unnecessary<br>Asset/s selected'));
             }
             else if (this.unnecessary_requirements === 0) {
                 document.querySelectorAll('.unnecessary_resource').forEach(ele => ele.classList.remove('unnecessary_resource'));
@@ -4370,15 +4298,11 @@ export class Game {
             this.utils.displayRequirements(...this.choices_info[choice]['display_requirements']);
 
             if (this.choices_info[choice]['no_target_message']) {
-                $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                    `<span id="requirements_message" class="msg">${_('No legal<br>targets')}</span>`
-                );
+                this.statusBar.message('requirements_message', _('No legal<br>targets'));
             }
 
             else if (!this.choices_info[choice]['requirements_met']) {
-                $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                    `<span id="requirements_message" class="msg">${_('Can\'t fulfill<br>requirements')}</span>`
-                );
+                this.statusBar.message('requirements_message', _('Can\'t fulfill<br>requirements'));
             }
 
             const confirm_button = $('confirm_button');
@@ -4797,9 +4721,7 @@ export class Game {
                     $('rest_water_minus_symbol').style.display = 'block';
                 }
                 else if (button.classList.contains('water_plus') && this.rest_resources < rest_num && (water + water_draw_num + 1) > max_num) {
-                    $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                        `<span id="requirements_message" class="msg">${_('Can\'t gain any<br>more Water')}</span>`
-                    );
+                    this.statusBar.message('requirements_message', _('Can\'t gain any<br>more Water'));
                 }
             
             } else if (button.parentElement.id == 'rest_psych') {
@@ -4821,9 +4743,7 @@ export class Game {
                     $('rest_psych_minus_symbol').style.display = 'block';
                 }
                 else if (button.classList.contains('psych_plus') && this.rest_resources < rest_num && (psych + psych_draw_num + 1) > max_num) {
-                    $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                        `<span id="requirements_message" class="msg">${_('Can\'t gain any<br>more Psych')}</span>`
-                    );
+                    this.statusBar.message('requirements_message', _('Can\'t gain any<br>more Psych'));
                 }
             }
 
@@ -4884,7 +4804,7 @@ export class Game {
             dojo.stopEvent(evt);
 
             this.asset_token_type = dojo.query('.selected_asset_type')[0].parentElement.id.slice(0, -7);
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
             this.utils.updateTitlebar(_('You must select a Pitch'));
 
@@ -5094,8 +5014,8 @@ export class Game {
                 opponent_token_name: opponent_token_name
             });
             this.gamedatas.gamestate.descriptionmyturn = description_msg;
-            this.bga.gameui.updatePageTitle();
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.setTitle(description_msg);
+            this.statusBar.clear();
             const players = Object.values(this.gamedatas.players);
             for (const player of players) {
                 const character = this.gamedatas.characters[`${player.character}`]
@@ -5156,7 +5076,7 @@ export class Game {
             dojo.stopEvent(evt);
 
             this.technique_token_type = dojo.query('.selected_technique_type')[0].parentElement.id.slice(0, -7);
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             this.utils.disableSummitBetaTokens();
 
             this.bga.actions.performAction('actConfirmChooseTechniqueToken', {
@@ -5209,9 +5129,7 @@ export class Game {
                 if ($('requirements_message')) { $('requirements_message').remove(); }
             } else if (current_tokens + currently_selected == max_tokens) {
                 if (!$('requirements_message')) {
-                    $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                        `<span id="requirements_message" class="no_slots msg">${_('No more<br>available slots')}</span>`
-                    );
+                    this.statusBar.message('requirements_message', _('No more<br>available slots'), 'no_slots');
                 }
             }
         }
@@ -5305,7 +5223,7 @@ export class Game {
         onConfirmSummitBetaRerack(evt) {
             dojo.stopEvent(evt);
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             this.utils.updateTitlebar(_('Choose 2 Asset Cards'));
 
             this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmRerack(evt), null, false, 'blue');
@@ -5410,9 +5328,7 @@ export class Game {
                 const max_num = dojo.query(`#player_${this.bga.players.getCurrentPlayerId()} .cube_wrap`).length / 2 - 1;
 
                 if (water_current === max_num && psych_current === max_num) {
-                    $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                        `<span id="maxed_out_message" class="msg">${_('Your Water and<br>Psych are full')}</span>`
-                    );
+                    this.statusBar.message('maxed_out_message', _('Your Water and<br>Psych are full'));
                     $('confirm_button').classList.add('disabled');
                 }
             }
@@ -5462,7 +5378,7 @@ export class Game {
         onConfirmSummitBetaSimulClimb(evt) {
             dojo.stopEvent(evt);
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             this.utils.updateTitlebar(_('Choose 3 Asset cards from the Deck and/or Spread'));
 
             dojo.place('<div id="minus_one" class="draw_button">-</div><div id="plus_one" class="draw_button">+</div>', 'asset_deck');
@@ -5600,7 +5516,7 @@ export class Game {
         async onConfirmSummitBetaBomberAnchor(evt) {
             dojo.stopEvent(evt);
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             this.utils.updateTitlebar(_('Choose up to 3 Assets in your hand and that many from the Portaledge'));
             const bomber_anchor_counter = document.createElement('div');
             bomber_anchor_counter.id = 'bomber_anchor_counter';
@@ -6133,9 +6049,7 @@ export class Game {
                 const selected_choice = this.gamedatas.current_state === 'climbingCard' ? dojo.query('.selected_choice')[0].classList[1]: null ;
 
                 if ($('requirements_message')) { $('requirements_message').remove(); }
-                $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-                    `<span id="jesus_piece_message" class="msg">${_('Using<br>Jesus Piece')}</span>`
-                );
+                this.statusBar.message('jesus_piece_message', _('Using<br>Jesus Piece'));
                 dojo.query('.requirement_wrap').forEach(ele => { ele.remove(); });
                 let i = 1;
 
@@ -6246,7 +6160,7 @@ export class Game {
                 }
                 this.simul_climb_handlers = [];
                 if (this.gamedatas.current_state === 'chooseSummitBetaToken') { $('summit_pile').style.zIndex = '201'; }
-                this.bga.statusBar.removeActionButtons();
+                this.statusBar.clear();
                 this.restoreActionBar();
                 const show_hide_card_button = $('show_hide_card_button');
                 if (show_hide_card_button) { show_hide_card_button.click(); }
@@ -6254,10 +6168,9 @@ export class Game {
             });
         }
 
-        // Restores the action bar (title and buttons) from the current server state.
-        // The one place that does it, so P5.1 can replace the mechanism (MIGRATION_PLAN.md, P3.4).
+        // Restores the action bar (title and buttons) from the current server state (core/StatusBar.js).
         restoreActionBar() {
-            this.bga.states.restoreServerGameState();
+            this.statusBar.restore();
         }
 
         onUndoSummitBetaPassive(token_ele, type_arg) {
@@ -6769,7 +6682,7 @@ export class Game {
                     const position = has_border ? button.classList[button.classList.length-2].slice(-2).replace(/^\D+/g, '') : button.classList[button.classList.length-1].slice(-2).replace(/^\D+/g, '');
                     this.crag_mama_icon.classList.add(`${type}_wrap`);
                     if (type === 'gear') { this.crag_mama_icon.classList.remove('cursor'); }
-                    $('generalactions').insertBefore(this.crag_mama_icon, $('generalactions').children[position]);
+                    this.statusBar.add(this.crag_mama_icon, $('generalactions').children[position]);
                 }
                 delete this.crag_mama_icon;
                 button.className = button.classList[0] || "";
@@ -7958,7 +7871,7 @@ export class Game {
 
             if (notif.args.simul_climb) { 
                 if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) { $('show_hide_card_button').click(); }
-                this.bga.statusBar.removeActionButtons();
+                this.statusBar.clear();
             }
 
             if (notif.args.deck_reshuffle) { await this.utils.deckReshuffle(); }
@@ -8968,7 +8881,7 @@ export class Game {
         async notif_drawClimbingCard(notif, release) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Card'));
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             const climbing_slot = $('climbing_slot');
             climbing_slot.style.display = 'block';
 
@@ -9066,7 +8979,7 @@ export class Game {
         async notif_crimperDrawsClimbingCards(notif, release) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Cards'));
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             const crimper_display = $('crimper_display');
             const crimper_display_1 = $('crimper_display_1');
             const crimper_display_2 = $('crimper_display_2');
@@ -10659,7 +10572,7 @@ export class Game {
         async notif_sunnyPitch(notif, release) {
 
             this.utils.updateTitlebar('');
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
             await (async () => {
@@ -11445,7 +11358,7 @@ export class Game {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             this.utils.updateTitlebar(_('Drawing Summit Beta Tokens'));
 
             dojo.place('<div id="second_summit_beta_token" class="summit_pile_back summit_back" style="position: absolute; left: 217%;"></div>', 'summit_pile');
@@ -12653,7 +12566,7 @@ export class Game {
 
             if (this.utils.shouldAnimate() && discard_box) {
 
-                this.bga.statusBar.removeActionButtons();
+                this.statusBar.clear();
                 if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) { $('show_hide_card_button').click(); }
 
                 let discard_box_to_hand = [];
@@ -12951,7 +12864,7 @@ export class Game {
 
         async notif_discardJesusPiece(notif, release) {
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
             if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { await this.utils.discardPlayedSummitBetaTokens(); }
             else { await this.utils.discardPlayedSummitBetaTokens(['10']); }
@@ -12962,7 +12875,7 @@ export class Game {
 
         async notif_retractRiskDie(notif, release) {
 
-            this.bga.statusBar.removeActionButtons();
+            this.statusBar.clear();
 
             const die_wrapper = $('die_wrapper');
             const risk_die = $('risk_die');
@@ -13002,7 +12915,7 @@ export class Game {
 
             if (this.utils.shouldAnimate()) {
 
-                this.bga.statusBar.removeActionButtons();
+                this.statusBar.clear();
                 this.utils.updateTitlebar(_('Awarding 2-Point Token/s to '));
                 const player_name_span = document.createElement('span');
                 player_name_span.id = `${player_name}_span`;

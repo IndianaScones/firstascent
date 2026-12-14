@@ -1380,33 +1380,9 @@ export class Utils {
 	        	return({rotation: rotation, mini: mini});
 	    	}
 
+	        // the title: core/StatusBar.js (P5.1 gate 2), so none of the callers changes
 	        updateTitlebar(message) {
-
-				$('page-title').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
-				$('gameaction_status').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
-				const you_regex = /You/g;
-				const you_to_replace = message.match(you_regex);
-				let you_span;
-				if (you_to_replace) {
-					const player_id = game.bga.players.getCurrentPlayerId();
-					const names_and_colors = game.gamedatas.player_names_and_colors;
-					const player_color = names_and_colors[player_id]['color'];
-					you_span = document.createElement('span');
-					you_span.innerHTML = _('You');
-					you_span.style.color = player_color;
-					message = message.replace(you_to_replace, '');
-					$('gameaction_status').innerHTML = '';
-					$('gameaction_status').append(you_span);
-					$('gameaction_status').innerHTML += message;
-					$('pagemaintitletext').innerHTML = '';
-					$('pagemaintitletext').append(you_span);
-					$('pagemaintitletext').innerHTML += message;
-				}
-				else {
-					$('gameaction_status').innerHTML = message;
-					$('pagemaintitletext').innerHTML = message;
-				}
-				this.resizeTitlebar();
+				game.statusBar.setGameTitle(message);
 	        }
 
 			updateTitlebarAddon(message, type) {
@@ -1784,8 +1760,7 @@ export class Utils {
 		                    }
 		                    requirement_wrap.append(requirement);
 		                    
-		                    const last_ele = $('generalactions').lastElementChild;
-		                    last_ele.insertAdjacentElement('afterend', requirement_wrap);
+		                    game.statusBar.add(requirement_wrap);
 		                }
 		            });
 	        	}
@@ -2560,7 +2535,7 @@ export class Utils {
 						this.updateTitlebar(_('Discarding Climbing Card'));
 		        		await this.animationPromise(climbing_card_ele, 'climbing_card_slot_to_display', 'anim', this.moveToNewParent(), false, true, ...args);
 		
-						$('pagemaintitletext').innerHTML = titlebar_backup.innerHTML;
+						game.statusBar.setTitleHtml(titlebar_backup.innerHTML);
 						dojo.query('#generalactions > .action-button').forEach(ele => { ele.style.display = ''; });
 		        	} else { destination.append(climbing_card_ele); }
 
@@ -2736,9 +2711,7 @@ export class Utils {
 				if (!game.choices_info['a']['requirements_met'] && !game.choices_info['b']['requirements_met'] && !jesus_piece) {
 					
 					game.bga.gameui.addActionButton('pass_button', _('Pass'), (evt) => game.onPassClimbingCard(evt), null, false, 'white');
-					$('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-						`<span id="pass_message" class="msg">${_('You cannot choose<br>either option')}</span>`
-					);
+					game.statusBar.message('pass_message', _('You cannot choose<br>either option'));
 				}
 			}
 
@@ -2936,7 +2909,7 @@ export class Utils {
 		                    	return new Promise(async (resolve) => {
 
 		                    		this.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
-									game.bga.statusBar.removeActionButtons();
+									game.statusBar.clear();
 
 		                    		let card_idx = 1;
 		                    		for (const [card, display_slot, hand_slot, flip_arr] of cards) {
@@ -3706,7 +3679,7 @@ export class Utils {
 
 					game.enabled_summit_beta_tokens = enabled;
 					if (enabled && game.bga.players.isCurrentPlayerActive() && dojo.query('#available_sb_message').length === 0) {
-						$('generalactions').lastElementChild.insertAdjacentHTML('afterend', `<span id="available_sb_message" class="msg">${_('You have available<br>Summit Beta Tokens')}</span`);
+						game.statusBar.message('available_sb_message', _('You have available<br>Summit Beta Tokens'));
 					}
 				}
 			}
@@ -3735,7 +3708,7 @@ export class Utils {
 				if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
 					$('show_hide_card_button').click();
 				}
-				game.bga.statusBar.removeActionButtons();
+				game.statusBar.clear();
 				dojo.query('#asset_deck > .draw_button').forEach(ele => { ele.remove(); });
 				dojo.query('#asset_deck > #draw_num').forEach(ele => { ele.remove(); });
 				dojo.query('#assets_wrap .asset').forEach(ele => { ele.classList.remove('cursor'); });
@@ -3958,9 +3931,7 @@ export class Utils {
 					button = $('risk_it_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
-					if (!$('risk_it_message')) { $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-						`<span id="risk_it_message" class="msg">${_('You may<br>risk it')}</span>`
-					); }
+					if (!$('risk_it_message')) { game.statusBar.message('risk_it_message', _('You may<br>risk it')); }
 				}
 
 				else if (button.id === 'risk_it_button' && requirements_met === true && game.character_id != '8') {
@@ -3983,9 +3954,7 @@ export class Utils {
 					else if (requirements_met === 1) {
 						button.classList.remove('disabled');
 						dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-						if (!$('risk_it_message')) { $('generalactions').lastElementChild.insertAdjacentHTML('afterend',
-							`<span id="risk_it_message" class="msg">${_('You may<br>risk it')}</span>`
-						); }
+						if (!$('risk_it_message')) { game.statusBar.message('risk_it_message', _('You may<br>risk it')); }
 						return false;
 					}					
 				}
