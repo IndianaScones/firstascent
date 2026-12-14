@@ -1603,7 +1603,7 @@ export class Utils {
 							const exposure = exposure_button.id.slice(0, -7);
 							const type_button = trifecta_box.querySelector('.tri_type.trifecta_selected');
 							const type = type_button.id.slice(0, -7);
-							const player_id = game.bga.gameui.getActivePlayerId();
+							const player_id = game.bga.players.getActivePlayerId();
 							this.trifecta_selections[player_id] = `${exposure} ${type}`;
 							document.querySelectorAll('.trifecta_selected').forEach(ele => { ele.classList.remove('trifecta_selected'); });
 							trifecta_box.style.display = '';
@@ -2936,7 +2936,7 @@ export class Utils {
 		                    	return new Promise(async (resolve) => {
 
 		                    		this.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
-									game.bga.gameui.removeActionButtons();
+									game.bga.statusBar.removeActionButtons();
 
 		                    		let card_idx = 1;
 		                    		for (const [card, display_slot, hand_slot, flip_arr] of cards) {
@@ -3713,7 +3713,7 @@ export class Utils {
 
 			disableSummitBetaTokens() {
 
-				if (game.bga.gameui.getActivePlayerId() == game.bga.players.getCurrentPlayerId()) {
+				if (game.bga.players.getActivePlayerId() == game.bga.players.getCurrentPlayerId()) {
 
 					dojo.query('.selected_token.summit_beta').forEach(ele => {
 
@@ -3735,7 +3735,7 @@ export class Utils {
 				if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
 					$('show_hide_card_button').click();
 				}
-				game.bga.gameui.removeActionButtons();
+				game.bga.statusBar.removeActionButtons();
 				dojo.query('#asset_deck > .draw_button').forEach(ele => { ele.remove(); });
 				dojo.query('#asset_deck > #draw_num').forEach(ele => { ele.remove(); });
 				dojo.query('#assets_wrap .asset').forEach(ele => { ele.classList.remove('cursor'); });
@@ -3866,7 +3866,7 @@ export class Utils {
 						let idx = 1;
 						let counter_to_display = [];
 						let display_to_discard = [];
-						const player_id = game.bga.gameui.getActivePlayerId();
+						const player_id = game.bga.players.getActivePlayerId();
 						const tokens = game.gamedatas.token_identifier;
 
 						if (!summit_beta_type_args || summit_beta_type_args.length === 0) { resolve(); }
@@ -4548,7 +4548,7 @@ export class Utils {
 
 			getPeeOffTheLedgeHexes() {
 
-				const player_id = game.bga.gameui.getActivePlayerId();
+				const player_id = game.bga.players.getActivePlayerId();
 				const player_pitches = game.gamedatas.pitch_tracker[player_id];
 				const current_hex = Number(player_pitches[player_pitches.length-1]);
 				const board = game.board;
