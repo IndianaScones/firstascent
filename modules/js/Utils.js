@@ -1380,9 +1380,9 @@ export class Utils {
 	        	return({rotation: rotation, mini: mini});
 	    	}
 
-	        // the title: core/StatusBar.js (P5.1 gate 2), so none of the callers changes
-	        updateTitlebar(message) {
-				game.statusBar.setGameTitle(message);
+	        // the title: core/StatusBar.js (P5.1 gate 2), so none of the callers changes; suffixHtml: see setGameTitle
+	        updateTitlebar(message, suffixHtml = '') {
+				game.statusBar.setGameTitle(message, suffixHtml);
 	        }
 
 			updateTitlebarAddon(message, type) {

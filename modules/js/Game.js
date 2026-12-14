@@ -9372,12 +9372,13 @@ export class Game {
 
                             if (this.utils.shouldAnimate()) {
 
-                                this.utils.updateTitlebar(_('Giving Asset/s to '));
-                                    const opponent_name_span = dojo.place(this.bga.gameui.format_block('jstpl_colored_name', {
+                                // (f): the name as the title's suffix, so both title elements get it (#pagemaintitletext, and #gameaction_status,
+                                // the one shown while a notification plays), the "You" handling leaves it as it is, and the next title write replaces it
+                                this.utils.updateTitlebar(_('Giving Asset/s to '), this.bga.gameui.format_block('jstpl_colored_name', {
                                     player_id : opponent,
                                     color : opponent_color,
                                     player_name : opponent_name,
-                                }), $('gameaction_status').parentElement);
+                                }));
 
                                 const hand_counter = $(`hand_counter_${opponent}`);
 
@@ -9485,8 +9486,6 @@ export class Game {
                                     dojo.query('.tucked_draw_box').forEach(ele => { ele.remove(); });
                                     this.utils.decrementTuckedNums(player_id, tucked_nums_for_decrement);
                                     this.utils.updatePanelAfterDiscard(player_id, opponent, notif.args.player_resources, notif.args.opponent_resources, notif.args.player_hand_count, notif.args.opponent_hand_count, all_card_ids);
-                                    const name_span = $('gameaction_status').parentElement.querySelector('.name_span');
-                                    if (name_span) { name_span.remove(); }
                                     resolve();
                                 });
 
@@ -9634,12 +9633,13 @@ export class Game {
                                 asset_anims.push(this.utils.animationPromise.bind(null, asset_ele, 'asset_tucked_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
                             }
 
-                            this.utils.updateTitlebar(_('Giving Asset/s to '));
-                            const opponent_name_span = dojo.place(this.bga.gameui.format_block('jstpl_colored_name', {
+                            // (f): the name as the title's suffix, so both title elements get it (#pagemaintitletext, and #gameaction_status,
+                            // the one shown while a notification plays), the "You" handling leaves it as it is, and the next title write replaces it
+                            this.utils.updateTitlebar(_('Giving Asset/s to '), this.bga.gameui.format_block('jstpl_colored_name', {
                                 player_id : opponent,
                                 color : opponent_color,
                                 player_name : opponent_name,
-                            }), $('gameaction_status').parentElement);
+                            }));
 
                             Promise.all(asset_anims.map((func) => { return func(); }))
                             .then(() => { return new Promise(resolve => setTimeout(resolve, 1000)) })
@@ -9665,8 +9665,6 @@ export class Game {
                                     await this.utils.updateWaterPsych(opponent, 0, 1);
                                 }
                                 this.utils.updatePanelAfterDiscard(player_id, opponent, notif.args.player_resources, notif.args.opponent_resources, notif.args.player_hand_count, notif.args.opponent_hand_count, all_card_ids);
-                                const name_span = $('gameaction_status').parentElement.querySelector('.name_span');
-                                if (name_span) { name_span.remove(); }
                                 resolve();
                             });
 
@@ -9923,12 +9921,13 @@ export class Game {
                         await (async () => {
                             if (this.utils.shouldAnimate()) {
 
-                                this.utils.updateTitlebar(_('Giving Asset/s to '));
-                                const opponent_name_span = dojo.place(this.bga.gameui.format_block('jstpl_colored_name', {
+                                // (f): the name as the title's suffix, so both title elements get it (#pagemaintitletext, and #gameaction_status,
+                                // the one shown while a notification plays), the "You" handling leaves it as it is, and the next title write replaces it
+                                this.utils.updateTitlebar(_('Giving Asset/s to '), this.bga.gameui.format_block('jstpl_colored_name', {
                                     player_id : opponent,
                                     color : opponent_color,
                                     player_name : opponent_name,
-                                }), $('gameaction_status').parentElement);
+                                }));
 
                                 const hand_counter = $(`hand_counter_${opponent}`);
 
@@ -10071,8 +10070,6 @@ export class Game {
                                             this.utils.updateWaterPsych(player_id, 0, -1)
                                             await this.utils.updateWaterPsych(opponent, 0, 1);
                                         }
-                                        const name_span = $('gameaction_status').parentElement.querySelector('.name_span');
-                                        if (name_span) { name_span.remove(); }
                                         resolve();
                                     })
                                 }
@@ -10860,12 +10857,13 @@ export class Game {
                 return new Promise(async (resolve) => {
                     if (this.utils.shouldAnimate()) {
 
-                        this.utils.updateTitlebar(_('Stealing Asset from'));
-                        const opponent_name_span = dojo.place(this.bga.gameui.format_block('jstpl_colored_name', {
+                        // (f): the name as the title's suffix, so both title elements get it (#pagemaintitletext, and #gameaction_status,
+                        // the one shown while a notification plays), the "You" handling leaves it as it is, and the next title write replaces it
+                        this.utils.updateTitlebar(_('Stealing Asset from') + ' ', this.bga.gameui.format_block('jstpl_colored_name', {
                             player_id : opponent_id,
                             color : opponent_color,
                             player_name : opponent_name,
-                        }), $('gameaction_status').parentElement);
+                        }));
 
                         if (notif.args.random_tucked_id) {
                             const asset_counter_img = $(`${opponent_character.name}_${type}_counter`).firstElementChild;
@@ -11051,12 +11049,13 @@ export class Game {
                 return new Promise(async (resolve) => {
                     if (this.utils.shouldAnimate()) {
 
-                        this.utils.updateTitlebar(_('Stealing Asset from'));
-                        const opponent_name_span = dojo.place(this.bga.gameui.format_block('jstpl_colored_name', {
+                        // (f): the name as the title's suffix, so both title elements get it (#pagemaintitletext, and #gameaction_status,
+                        // the one shown while a notification plays), the "You" handling leaves it as it is, and the next title write replaces it
+                        this.utils.updateTitlebar(_('Stealing Asset from') + ' ', this.bga.gameui.format_block('jstpl_colored_name', {
                             player_id : opponent_id,
                             color : opponent_color,
                             player_name : opponent_name,
-                        }), $('gameaction_status').parentElement);
+                        }));
 
                         if (notif.args.random_tucked_id) {
                             const asset_counter_img = $(`${opponent_character.name}_${type}_counter`).firstElementChild;

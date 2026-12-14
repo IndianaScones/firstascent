@@ -55,7 +55,9 @@ export class StatusBar {
     }
 
     // The game's title (Utils.updateTitlebar's 99 callers): exactly what updateTitlebar wrote before P5.1 gate 2.
-    setGameTitle(message) {
+    // suffixHtml (fix (f): an opponent's coloured name) is appended to both elements after the "You" handling, so a
+    // "You" in it stays as it is; the next write replaces it.
+    setGameTitle(message, suffixHtml = '') {
         this.beforeTitleWrite();
 
         $('page-title').querySelectorAll('.name_span').forEach(ele => { ele.remove(); });
@@ -81,6 +83,10 @@ export class StatusBar {
         else {
             $('gameaction_status').innerHTML = message;
             $('pagemaintitletext').innerHTML = message;
+        }
+        if (suffixHtml) {
+            $('gameaction_status').insertAdjacentHTML('beforeend', suffixHtml);
+            $('pagemaintitletext').insertAdjacentHTML('beforeend', suffixHtml);
         }
         this.game.utils.resizeTitlebar();
 
