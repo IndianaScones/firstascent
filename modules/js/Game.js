@@ -11777,6 +11777,7 @@ export class Game {
                 const player_name_span = document.createElement('span');
                 player_name_span.id = `${player_name}_span`;
                 player_name_span.innerHTML = player_name;
+                player_name_span.classList.add('title_player_name'); // dark mode's glow (firstascent.css)
                 player_name_span.style.color = player_color;
                 $('pagemaintitletext').parentElement.insertBefore(player_name_span, $('pagemaintitletext').nextElementSibling);
                 const player_name_span_copy = player_name_span.cloneNode(true);
@@ -12917,6 +12918,7 @@ export class Game {
                 const player_name_span = document.createElement('span');
                 player_name_span.id = `${player_name}_span`;
                 player_name_span.innerHTML = player_name;
+                player_name_span.classList.add('title_player_name'); // dark mode's glow (firstascent.css)
                 player_name_span.style.color = `#${player_color}`;
                 $('pagemaintitletext').parentElement.insertBefore(player_name_span, $('pagemaintitletext').nextElementSibling);
                 const player_name_span_copy = player_name_span.cloneNode(true);

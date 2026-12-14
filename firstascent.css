@@ -3785,6 +3785,20 @@ body:not(.mobile_version) .fixed-page-title {
     color: red;
 }
 
+/* dark mode (html.dark): the players' names in the title bar (P5.1 gate 2, T6): the opponent's name (.name_span), the
+   "You" span and the "Awarding 2-Point Token/s to" name (.title_player_name). The framework's glow, as
+   bga.players.getPlayerNameTextShadowStyle(color) writes it for updatePageTitle: white around a dark colour, black
+   around a light one (luminance above 0.6; of the characters' colours only the yellow, #d6a228, which a colour set
+   from script shows as rgb(214, 162, 40)). The fallbacks are for a page without the framework's variables. The dark
+   gray (#4d5760) and purple (#7c2b87) names were unreadable on the dark title bar. Light mode unchanged. */
+html.dark #page-title .name_span,
+html.dark #page-title .title_player_name {
+    text-shadow: 0 0 1px var(--game-bga-text-shadow-color-white, #fff), 0 0 2px var(--game-bga-text-shadow-color-white, #fff), 0 0 3px var(--game-bga-text-shadow-color-white, #fff);
+}
+html.dark #page-title .name_span[style*="d6a228"], html.dark #page-title .name_span[style*="214, 162, 40"],
+html.dark #page-title .title_player_name[style*="d6a228"], html.dark #page-title .title_player_name[style*="214, 162, 40"] {
+    text-shadow: 0 0 1px var(--game-bga-text-shadow-color-black, #000), 0 0 2px var(--game-bga-text-shadow-color-black, #000), 0 0 3px var(--game-bga-text-shadow-color-black, #000);
+}
 #bomber_anchor_counter {
     display: inline-block;
     position: relative;

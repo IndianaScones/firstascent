@@ -71,6 +71,7 @@ export class StatusBar {
             const player_color = names_and_colors[player_id]['color'];
             you_span = document.createElement('span');
             you_span.innerHTML = _('You');
+            you_span.classList.add('title_player_name'); // dark mode's glow (firstascent.css)
             you_span.style.color = player_color;
             message = message.replace(you_to_replace, '');
             $('gameaction_status').innerHTML = '';
