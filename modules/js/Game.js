@@ -2524,17 +2524,17 @@ export class Game {
             {            
                 switch( stateName ) {
                     case 'characterSelection':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmCharacter(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmCharacter(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
                         break;
 
                     case 'drawAssets':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmAssets(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssets(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0) {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
@@ -2547,40 +2547,40 @@ export class Game {
                             const already_climbed = args.pitch_tracker.includes(`${pitch_num}`);
 
                             if (unoccupied && !already_climbed) {
-                                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmPitch(evt), null, false, 'blue');
+                                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPitch(evt), { id: 'confirm_button', color: 'primary' });
                                 $('confirm_button').classList.add('disabled');
                                 bailing = false;
                                 break;
                             }
                         }
                         if (bailing) {
-                            this.bga.gameui.addActionButton('confirm_button', _('Bail'), (evt) => this.onConfirmBail(evt), null, false, 'blue');                            
+                            this.statusBar.button(_('Bail'), (evt) => this.onConfirmBail(evt), { id: 'confirm_button', color: 'primary' });                            
                         }
-                        this.bga.gameui.addActionButton('rest_button', _('Rest'), (evt) => this.onRest(evt), null, false, 'blue');
-                        this.bga.gameui.addActionButton('trade_button', _('Trade'), (evt) => this.onTrade(evt), null, false, 'blue');
+                        this.statusBar.button(_('Rest'), (evt) => this.onRest(evt), { id: 'rest_button', color: 'primary' });
+                        this.statusBar.button(_('Trade'), (evt) => this.onTrade(evt), { id: 'trade_button', color: 'primary' });
                         if (!this.utils.tradeEnabled()) { $('trade_button').classList.add('disabled'); }
                         break;
 
                     case 'climbingCard':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmClimbingCardChoice(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmClimbingCardChoice(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
-                        this.bga.gameui.addActionButton('show_hide_card_button', _('Hide card'), (evt) => this.onShowHideCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
 
 
                         if (this.character_id === '10') {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
                     case 'discardAssets':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmAssetsForDiscard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssetsForDiscard(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0
                          && this.gamedatas.climbing_card_info.choice_args.benefit != 'rollRiskDie') {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), (evt) => this.onUndoClimbingCard(evt), null, false, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), (evt) => this.onUndoClimbingCard(evt), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
@@ -2589,7 +2589,7 @@ export class Game {
                         for (const player of players) {
                             const character = this.gamedatas.characters[`${player.character}`]
                             if (player.id != this.bga.players.getCurrentPlayerId()) {
-                                this.bga.gameui.addActionButton(`${player.id}`, `${player.name}`, (evt) => this.onSelectOpponent(evt));
+                                this.statusBar.button(`${player.name}`, (evt) => this.onSelectOpponent(evt), { id: `${player.id}`, color: 'primary' });
                                 $(`${player.id}`).style.cssText = `
                                     color: #fff;
                                     background: #${player.color} !important;
@@ -2598,19 +2598,19 @@ export class Game {
                                 $(`${player.id}`).classList.add('opponent');
                             }
                         }
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmOpponent(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmOpponent(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0
                          && this.gamedatas.climbing_card_info.choice_args.benefit != 'rollRiskDie'
                          && this.gamedatas.climbing_card_info.type_arg != '19') {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
                     case 'selectPortaledge':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmPortaledge(evt), null, false, 'white');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPortaledge(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
@@ -2618,12 +2618,12 @@ export class Game {
                              && this.gamedatas.climbing_card_info.choice_args.benefit != 'rollRiskDie'
                              && this.gamedatas.climbing_card_info.player_id == this.bga.players.getCurrentPlayerId()
                             ) {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
                     case 'resting':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmPortaledge(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPortaledge(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
                         break;
 
@@ -2632,7 +2632,7 @@ export class Game {
                         asset_checkbox.classList.add('asset_checkbox');
                         asset_checkbox.innerHTML = '\u2610';
 
-                        this.bga.gameui.addActionButton('gear_button', '<div id="gear_wrapper" class="skills_and_techniques gear_token"></div>', (evt) => this.onSelectAssetType(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="gear_wrapper" class="skills_and_techniques gear_token"></div>', (evt) => this.onSelectAssetType(evt), { id: 'gear_button', color: 'primary' });
                         const gear_button = $('gear_button');
                         gear_button.classList.add('token_button', 'gear_button');
                         const gear_wrapper = document.getElementById('gear_wrapper');
@@ -2640,7 +2640,7 @@ export class Game {
                         gear_checkbox.id = 'gear_checkbox';
                         gear_wrapper.append(gear_checkbox);
 
-                        this.bga.gameui.addActionButton('face_button', '<div id="face_wrapper" class="skills_and_techniques face_token"></div>', (evt) => this.onSelectAssetType(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="face_wrapper" class="skills_and_techniques face_token"></div>', (evt) => this.onSelectAssetType(evt), { id: 'face_button', color: 'primary' });
                         const face_button = $('face_button');
                         face_button.classList.add('token_button', 'face_button');
                         const face_wrapper = document.getElementById('face_wrapper');
@@ -2648,7 +2648,7 @@ export class Game {
                         face_checkbox.id = 'face_checkbox';
                         face_wrapper.append(face_checkbox);
 
-                        this.bga.gameui.addActionButton('crack_button', '<div id="crack_wrapper" class="skills_and_techniques crack_token"></div>', (evt) => this.onSelectAssetType(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="crack_wrapper" class="skills_and_techniques crack_token"></div>', (evt) => this.onSelectAssetType(evt), { id: 'crack_button', color: 'primary' });
                         const crack_button = $('crack_button');
                         crack_button.classList.add('token_button', 'crack_button');
                         const crack_wrapper = document.getElementById('crack_wrapper');
@@ -2656,7 +2656,7 @@ export class Game {
                         crack_checkbox.id = 'crack_checkbox';
                         crack_wrapper.append(crack_checkbox);
 
-                        this.bga.gameui.addActionButton('slab_button', '<div id="slab_wrapper" class="skills_and_techniques slab_token"></div>', (evt) => this.onSelectAssetType(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="slab_wrapper" class="skills_and_techniques slab_token"></div>', (evt) => this.onSelectAssetType(evt), { id: 'slab_button', color: 'primary' });
                         const slab_button = $('slab_button');
                         slab_button.classList.add('token_button', 'slab_button');
                         const slab_wrapper = document.getElementById('slab_wrapper');
@@ -2664,45 +2664,45 @@ export class Game {
                         slab_checkbox.id = 'slab_checkbox';
                         slab_wrapper.append(slab_checkbox);
 
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmAssetType(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssetType(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
-                        this.bga.gameui.addActionButton('show_hide_card_button', _('Hide card'), (evt) => this.onShowHideCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0 && this.character_id === '10') {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
                     case 'addAssetToAssetBoard':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmAssetToAssetBoard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssetToAssetBoard(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0) {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
                     case 'stealFromAssetBoard':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmStealFromAssetBoard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmStealFromAssetBoard(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0) {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
                     case 'chooseSummitBetaToken':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmChooseSummitBetaToken(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmChooseSummitBetaToken(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0
                          && this.gamedatas.climbing_card_info.type_arg != '19') {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
@@ -2711,7 +2711,7 @@ export class Game {
                         technique_checkbox.classList.add('token_checkbox');
                         technique_checkbox.innerHTML = '\u2610';
 
-                        this.bga.gameui.addActionButton('precision_button', '<div id="precision_wrapper" class="skills_and_techniques precision_token"></div>', (evt) => this.onSelectTechniqueToken(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="precision_wrapper" class="skills_and_techniques precision_token"></div>', (evt) => this.onSelectTechniqueToken(evt), { id: 'precision_button', color: 'primary' });
                         const precision_button = $('precision_button');
                         precision_button.classList.add('token_button', 'precision_button');
                         const precision_wrapper = document.getElementById('precision_wrapper');
@@ -2719,7 +2719,7 @@ export class Game {
                         precision_checkbox.id = 'precision_checkbox';
                         precision_wrapper.append(precision_checkbox);
 
-                        this.bga.gameui.addActionButton('balance_button', '<div id="balance_wrapper" class="skills_and_techniques balance_token"></div>', (evt) => this.onSelectTechniqueToken(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="balance_wrapper" class="skills_and_techniques balance_token"></div>', (evt) => this.onSelectTechniqueToken(evt), { id: 'balance_button', color: 'primary' });
                         const balance_button = $('balance_button');
                         balance_button.classList.add('token_button', 'balance_button');
                         const balance_wrapper = document.getElementById('balance_wrapper');
@@ -2727,7 +2727,7 @@ export class Game {
                         balance_checkbox.id = 'balance_checkbox';
                         balance_wrapper.append(balance_checkbox);
 
-                        this.bga.gameui.addActionButton('pain_tolerance_button', '<div id="pain_tolerance_wrapper" class="skills_and_techniques pain_tolerance_token"></div>', (evt) => this.onSelectTechniqueToken(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="pain_tolerance_wrapper" class="skills_and_techniques pain_tolerance_token"></div>', (evt) => this.onSelectTechniqueToken(evt), { id: 'pain_tolerance_button', color: 'primary' });
                         const pain_tolerance_button = $('pain_tolerance_button');
                         pain_tolerance_button.classList.add('token_button', 'pain_tolerance_button');
                         const pain_tolerance_wrapper = document.getElementById('pain_tolerance_wrapper');
@@ -2735,7 +2735,7 @@ export class Game {
                         pain_tolerance_checkbox.id = 'pain_tolerance_checkbox';
                         pain_tolerance_wrapper.append(pain_tolerance_checkbox);
 
-                        this.bga.gameui.addActionButton('power_button', '<div id="power_wrapper" class="skills_and_techniques power_token"></div>', (evt) => this.onSelectTechniqueToken(evt), null, false, 'blue');
+                        this.statusBar.button('<div id="power_wrapper" class="skills_and_techniques power_token"></div>', (evt) => this.onSelectTechniqueToken(evt), { id: 'power_button', color: 'primary' });
                         const power_button = $('power_button');
                         power_button.classList.add('token_button', 'power_button');
                         const power_wrapper = document.getElementById('power_wrapper');
@@ -2743,14 +2743,14 @@ export class Game {
                         power_checkbox.id = 'power_checkbox';
                         power_wrapper.append(power_checkbox);
 
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmTechniqueToken(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTechniqueToken(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (    Object.keys(this.gamedatas.climbing_card_info).length != 0
                              && this.gamedatas.climbing_card_info.player_id == this.bga.players.getCurrentPlayerId()
                             ) {
-                            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
 
@@ -2776,7 +2776,7 @@ export class Game {
                                     for (let i=1; i<=num; i++) {
 
                                         if (!$(`${type}_button_${i}`)) { // if the button doesn't already exist
-                                            this.bga.gameui.addActionButton(`${type}_button_${i}`, `<div id='${type}_wrapper_${i}' class='button_wrap'></div>`, (evt) => this.onSelectPermanentAsset(evt), null, false, 'blue');
+                                            this.statusBar.button(`<div id='${type}_wrapper_${i}' class='button_wrap'></div>`, (evt) => this.onSelectPermanentAsset(evt), { id: `${type}_button_${i}`, color: 'primary' });
                                             const wrapper = document.getElementById(`${type}_wrapper_${i}`);
                                             const icon = document.createElement('div');
                                             icon.id = `${type}_token_${i}`;
@@ -2798,34 +2798,34 @@ export class Game {
                                         }
                                     }
                                 }
-                                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmPermanentAssets(evt), null, false, 'blue');
+                                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPermanentAssets(evt), { id: 'confirm_button', color: 'primary' });
                             }
                         }
                         break;
 
                     case 'riskSummitBeta':
-                        this.bga.gameui.addActionButton('continue_button', _('Continue'), (evt) => this.onConfirmRiskSummitBeta(evt), null, false, 'blue');
+                        this.statusBar.button(_('Continue'), (evt) => this.onConfirmRiskSummitBeta(evt), { id: 'continue_button', color: 'primary' });
                         break;
 
                     case 'crimperClimbingCards':
-                        this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmCrimperClimbingCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmCrimperClimbingCard(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
-                        this.bga.gameui.addActionButton('show_hide_card_button', _('Hide cards'), (evt) => this.onShowHideCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Hide cards'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
                         break;
                 }
             } else {
                 switch (stateName) {
                     case 'climbingCard':
-                        this.bga.gameui.addActionButton('show_hide_card_button', _('Hide card'), (evt) => this.onShowHideCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
                         break;
                     case 'addTokenToPitch':
-                        this.bga.gameui.addActionButton('show_hide_card_button', _('Hide card'), (evt) => this.onShowHideCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
                         break;
                     case 'crimperClimbingCards':
-                        this.bga.gameui.addActionButton('show_hide_card_button', _('Hide cards'), (evt) => this.onShowHideCard(evt), null, false, 'blue');
+                        this.statusBar.button(_('Hide cards'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
                         break;
                 }
@@ -3061,7 +3061,7 @@ export class Game {
 
                 // enable confirm button and add cancel button
                 if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
-                this.bga.gameui.addActionButton('cancel_character', _('Cancel'), closePopup, undefined, undefined, 'red');
+                this.statusBar.button(_('Cancel'), closePopup, { id: 'cancel_character', color: 'alert' });
             }
         }
 
@@ -3291,7 +3291,7 @@ export class Game {
                             // set popup to close if user clicks x or outside of element
                             const closePopup = () => {
                                 trifecta_box.style.display = 'none';
-                                this.bga.statusBar.addActionButton(_('Show options'), () => this.utils.chooseTrifectaOption('show_trifecta'), {
+                                this.statusBar.button(_('Show options'), () => this.utils.chooseTrifectaOption('show_trifecta'), {
                                     id: 'trifecta_show_button',
                                     tooltip: _('Show Trifecta options'),
                                 });
@@ -3351,7 +3351,7 @@ export class Game {
                 });
                 this.utils.updateTitlebar($titlebar_msg);
                 this.utils.clicksOff('hard_off');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Pitch'), (evt) => this.undoOnSelectResources(evt), null, false, 'red');
+                this.statusBar.button(_('Undo Pitch'), (evt) => this.undoOnSelectResources(evt), { id: 'my_undo_button', color: 'alert' });
                 if ($('risk_it_message')) { $('risk_it_message').remove(); }
                 this.utils.enableRequirementButtons(document.querySelectorAll('.requirement_wrap:not(.fulfilled)'), 'onSelectConversion');
             }
@@ -3360,7 +3360,7 @@ export class Game {
             else if (this.character_id === '8' && !document.querySelector('.requirement_border') && unfulfilled_icons > 0) {
                 this.utils.updateTitlebar(_('You must select an Asset to risk missing as Phil'));
                 this.utils.clicksOff('hard_off');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Pitch'), (evt) => this.undoOnSelectResources(evt), null, false, 'red');
+                this.statusBar.button(_('Undo Pitch'), (evt) => this.undoOnSelectResources(evt), { id: 'my_undo_button', color: 'alert' });
                 if ($('risk_it_message')) { $('risk_it_message').remove(); }
                 this.utils.enableRequirementButtons(document.querySelectorAll('.requirement_wrap:not(.fulfilled)'), 'addRequirementBorder');
             }
@@ -3388,7 +3388,7 @@ export class Game {
 
                 if (requirements_met === true) {
 
-                    this.bga.gameui.addActionButton('confirm_requirements_button', _('Climb'), (evt) => this.onConfirmRequirements(evt), null, false, 'blue');
+                    this.statusBar.button(_('Climb'), (evt) => this.onConfirmRequirements(evt), { id: 'confirm_requirements_button', color: 'primary' });
                     const button = $('confirm_requirements_button');
                     button.classList.add('disabled');
                     $('generalactions').insertBefore(button, $('generalactions').firstChild);
@@ -3411,7 +3411,7 @@ export class Game {
 
                 else if (requirements_met === 1) {
 
-                    this.bga.gameui.addActionButton('risk_it_button', _('Risk it'), (evt) => this.onConfirmRequirements(evt), null, false, 'blue');
+                    this.statusBar.button(_('Risk it'), (evt) => this.onConfirmRequirements(evt), { id: 'risk_it_button', color: 'primary' });
                     const button = $('risk_it_button');
                     button.classList.add('disabled');
                     $('generalactions').insertBefore(button, $('generalactions').firstChild);
@@ -3433,7 +3433,7 @@ export class Game {
                     if (non_water_psych === 0) { button.classList.remove('disabled'); }
                 }
         
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Pitch'), (evt) => this.undoOnSelectResources(evt), null, false, 'red');
+                this.statusBar.button(_('Undo Pitch'), (evt) => this.undoOnSelectResources(evt), { id: 'my_undo_button', color: 'alert' });
 
                 const pitch = dojo.query('.selected_pitch')[0].nextElementSibling;
                 const hex_num = pitch.id.slice(-2).replace(/^\D+/g, '');
@@ -3465,13 +3465,13 @@ export class Game {
 
                 // Dirtbag
                 if (this.character_id === '3') {
-                    this.bga.gameui.addActionButton('dirtbag_button', '<div class="button_text_wrap">' + _('Substitute<br>Requirement') + '</div>', (evt) => this.onSelectDirtbag(evt), null, false, 'blue');
+                    this.statusBar.button('<div class="button_text_wrap">' + _('Substitute<br>Requirement') + '</div>', (evt) => this.onSelectDirtbag(evt), { id: 'dirtbag_button', color: 'primary' });
                     this.bga.gameui.addTooltipHtml('dirtbag_button', _('Substitute a Gear card for another required Asset'), 500);
                 }
 
                 // Overstoker
                 if (this.character_id === '5') {
-                    this.bga.gameui.addActionButton('overstoker_button', '<div class="button_text_wrap">' + _('Substitute<br>Requirement') + '</div>', (evt) => this.onSelectOverstoker(evt), null, false, 'blue');
+                    this.statusBar.button('<div class="button_text_wrap">' + _('Substitute<br>Requirement') + '</div>', (evt) => this.onSelectOverstoker(evt), { id: 'overstoker_button', color: 'primary' });
                     this.bga.gameui.addTooltipHtml('overstoker_button', _('Substitute a Psych for another required Asset'), 500);
                 }
 
@@ -3479,14 +3479,14 @@ export class Game {
                 if (this.character_id === '9') {
                     const cutoff = this.board === 'desert' ? 21 : 27;
                     if (hex_num <= cutoff) {
-                        this.bga.gameui.addActionButton('crag_mama_button', _('<div class="button_text_wrap">Ignore<br>Requirement</div>'), (evt) => this.onSelectCragMama(evt), null, false, 'blue');
+                        this.statusBar.button(_('<div class="button_text_wrap">Ignore<br>Requirement</div>'), (evt) => this.onSelectCragMama(evt), { id: 'crag_mama_button', color: 'primary' });
                         this.bga.gameui.addTooltipHtml('crag_mama_button', _('Pay one fewer Asset'), 500);
                     }
                 }
 
                 // Bionic Woman
                 if (this.character_id === '11') {
-                    this.bga.gameui.addActionButton('bionic_woman_button', '<div class="button_text_wrap">' + _('Substitute<br>Requirement') + '</div>', (evt) => this.onSelectBionicWoman(evt), null, false, 'blue');
+                    this.statusBar.button('<div class="button_text_wrap">' + _('Substitute<br>Requirement') + '</div>', (evt) => this.onSelectBionicWoman(evt), { id: 'bionic_woman_button', color: 'primary' });
                     this.bga.gameui.addTooltipHtml('bionic_woman_button', _('Substitute a Skill Card for another Skill type'), 500);
                 }
 
@@ -3604,10 +3604,10 @@ export class Game {
 
             const player_id = this.bga.players.getActivePlayerId();
 
-            this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmTradeResources(evt), null, false, 'blue');
+            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTradeResources(evt), { id: 'confirm_button', color: 'primary' });
             $('confirm_button').classList.add('disabled');
 
-            this.bga.gameui.addActionButton('my_undo_button', _('Undo Trade'), dojo.hitch(this, function() {
+            this.statusBar.button(_('Undo Trade'), dojo.hitch(this, function() {
                 dojo.query('.selected_resource').forEach(ele => { ele.classList.remove('selected_resource'); });
                 dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
                 this.utils.clicksOn('pitches');
@@ -3615,7 +3615,7 @@ export class Game {
                 this.trade_handlers = [];
                 this.restoreActionBar();
                 $('trade_button').classList.remove('disabled');
-            }), null, false, 'red');
+            }), { id: 'my_undo_button', color: 'alert' });
 
             // put counter in the titlebar
             this.statusBar.counter('draw_counter', '0/3');
@@ -3786,9 +3786,9 @@ export class Game {
                 // start listener
                 this.utils.setupOutsideClickListener(portaledge, closePopup);
 
-                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmTrade(evt), null, false, 'blue');
+                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTrade(evt), { id: 'confirm_button', color: 'primary' });
                 $('confirm_button').classList.add('disabled');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Trade'), dojo.hitch(this, async function() {
+                this.statusBar.button(_('Undo Trade'), dojo.hitch(this, async function() {
                     dojo.query('.selected_resource').forEach(ele => { ele.classList.remove('selected_resource'); });
                     dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
                     dojo.query('.pitch_click').forEach(ele => { ele.style.display = 'block'; });
@@ -3809,7 +3809,7 @@ export class Game {
                     this.restoreActionBar();
                     $('trade_button').classList.remove('disabled');
                     this.utils.clicksOn();
-                }), null, false, 'red');
+                }), { id: 'my_undo_button', color: 'alert' });
                 
                 this.statusBar.counter('draw_counter', '0/1');
             });
@@ -4275,7 +4275,7 @@ export class Game {
                 portaledge.style.display = '';
                 portaledge.classList.remove('portaledge_open');
                 portaledge.style.marginRight = '0';
-                this.bga.gameui.addActionButton('show_portaledge', _('Show<br>Portaledge'), () => { this.onShowHidePortaledge(); }, undefined, undefined, 'red');
+                this.statusBar.button(_('Show<br>Portaledge'), () => { this.onShowHidePortaledge(); }, { id: 'show_portaledge', color: 'alert' });
                 this.utils.removeOutsideClickListener();
             }
         }
@@ -4841,8 +4841,8 @@ export class Game {
                 this.pitch_handlers.push(click_ele);
             }
 
-            this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmAddTokenToPitch(evt), null, false, 'blue');
-            this.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), undefined, undefined, 'red');
+            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAddTokenToPitch(evt), { id: 'confirm_button', color: 'primary' });
+            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
             $('confirm_button').classList.add('disabled');
         }
 
@@ -5020,7 +5020,7 @@ export class Game {
             for (const player of players) {
                 const character = this.gamedatas.characters[`${player.character}`]
                 if (player.id != this.bga.players.getCurrentPlayerId()) {
-                    this.bga.gameui.addActionButton(`${player.id}`, `${player.name}`, (evt) => this.onSelectOpponent(evt));
+                    this.statusBar.button(`${player.name}`, (evt) => this.onSelectOpponent(evt), { id: `${player.id}`, color: 'primary' });
                     $(`${player.id}`).style.cssText = `
                         color: #fff;
                         background: #${player.color} !important;
@@ -5029,7 +5029,7 @@ export class Game {
                     $(`${player.id}`).classList.add('opponent');
                 }
             }
-            this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmChooseSummitBetaOpponent(evt), null, false, 'blue');
+            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmChooseSummitBetaOpponent(evt), { id: 'confirm_button', color: 'primary' });
             $('confirm_button').classList.add('disabled');
         }
 
@@ -5212,8 +5212,8 @@ export class Game {
                 this.utils.undoTrifecta();
                 this.utils.updateTitlebar(_('Use Rerack?'));
 
-                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaRerack(evt), null, false, 'blue');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaRerack(evt), { id: 'confirm_button', color: 'primary' });
+                this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
             }
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
@@ -5226,9 +5226,9 @@ export class Game {
             this.statusBar.clear();
             this.utils.updateTitlebar(_('Choose 2 Asset Cards'));
 
-            this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmRerack(evt), null, false, 'blue');
+            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmRerack(evt), { id: 'confirm_button', color: 'primary' });
             $('confirm_button').classList.add('disabled');
-            this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+            this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
 
             const target_parent = $('portaledge').style.display === 'block' ? $('portaledge') : $('board');
             const discard_box = dojo.place(`<div id="discard_box"></div>`, target_parent);
@@ -5318,8 +5318,8 @@ export class Game {
                 this.utils.undoTrifecta();
                 this.utils.updateTitlebar(_('Use Energy Drink?'));
 
-                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaEnergyDrink(evt), null, false, 'blue');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaEnergyDrink(evt), { id: 'confirm_button', color: 'primary' });
+                this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
 
                 const water_cube = dojo.query(`#player_${this.bga.players.getCurrentPlayerId()} .cb_water`)[0];
                 const psych_cube = dojo.query(`#player_${this.bga.players.getCurrentPlayerId()} .cb_psych`)[0];
@@ -5367,8 +5367,8 @@ export class Game {
                 this.utils.undoTrifecta();
                 this.utils.updateTitlebar(_('Use Simul Climb?'));
 
-                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaSimulClimb(evt), null, false, 'blue');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaSimulClimb(evt), { id: 'confirm_button', color: 'primary' });
+                this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
             }
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
@@ -5400,8 +5400,8 @@ export class Game {
                 this.simul_climb_handlers.push(available_asset);
             }
 
-            this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaSimulClimbAssets(evt), null, false, 'blue');
-            this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaSimulClimbAssets(evt), { id: 'confirm_button', color: 'primary' });
+            this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
             $('confirm_button').classList.add('disabled');
         }
 
@@ -5505,8 +5505,8 @@ export class Game {
                 this.utils.undoTrifecta();
                 this.utils.updateTitlebar(_('Use Bomber Anchor?'));
 
-                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaBomberAnchor(evt), null, false, 'blue');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaBomberAnchor(evt), { id: 'confirm_button', color: 'primary' });
+                this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
             }
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;
@@ -5586,8 +5586,8 @@ export class Game {
 
             this.bomber_anchor = true;
 
-            this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaBomberAnchorAssets(evt), null, false, 'blue');
-            this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaBomberAnchorAssets(evt), { id: 'confirm_button', color: 'primary' });
+            this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
             $('confirm_button').classList.add('disabled');
         }
 
@@ -6093,8 +6093,8 @@ export class Game {
 
                 this.utils.updateTitlebar(_('Reroll Risk Die?'));
 
-                this.bga.gameui.addActionButton('confirm_button', _('Confirm'), (evt) => this.onConfirmSummitBetaLuckyChalkbag(evt), null, false, 'blue');
-                this.bga.gameui.addActionButton('my_undo_button', _('Undo Token'), (evt) => this.onUndoSummitBeta(evt), null, false, 'red');
+                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaLuckyChalkbag(evt), { id: 'confirm_button', color: 'primary' });
+                this.statusBar.button(_('Undo Token'), (evt) => this.onUndoSummitBeta(evt), { id: 'my_undo_button', color: 'alert' });
             }
 
             const new_bottom = hand_ele.children[hand_ele.children.length-1].getBoundingClientRect().bottom;

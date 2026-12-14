@@ -1230,6 +1230,22 @@ body:not(.mobile_version) .fixed-page-title {
     border: 1px solid black;
 }
 
+/* The action bar's buttons have been <button>s since P5.1 gate 2 (bga.statusBar), and were <a>s before
+   (gameui.addActionButton). These rules keep the <a>s' look, measured with BGA's common.css and gameserver.css
+   (release 261211-1246):
+   - the font: a <button> takes the browser's control font, an <a> the page's (Roboto);
+   - box-sizing: a <button> is border-box, so a height set here (the token buttons, the four Requirement buttons)
+     would include the padding and the border;
+   - the token buttons' width: BGA's button.action-button { width: unset } outranks .token_button.
+   #crack_button and #slab_button (The Trifecta's box, further up) also match two token buttons' ids; that predates
+   this and changes nothing measured. */
+#generalactions button.action-button { font-family: inherit; }
+#generalactions button.token_button,
+#generalactions #dirtbag_button, #generalactions #overstoker_button, #generalactions #crag_mama_button, #generalactions #bionic_woman_button {
+    box-sizing: content-box;
+}
+#generalactions button.token_button { width: 40px; }
+
 .button_wrap {
     display: flex;
     position: relative;

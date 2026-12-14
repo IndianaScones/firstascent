@@ -563,7 +563,7 @@ export class Utils {
 			clicksOn(type) {
 
 				if (this.button_undo) {
-					game.bga.gameui.addActionButton('button_undo', _('Undo<br>Climbing Card'), () => game.onUndoClimbingCard(), undefined, undefined, 'red');
+					game.statusBar.button(_('Undo<br>Climbing Card'), () => game.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
 					this.button_undo = false;
 				}
 
@@ -1554,7 +1554,7 @@ export class Utils {
 					// set popup to close if user clicks x or outside of element
 					const closePopup = () => {
 						trifecta_box.style.display = 'none';
-						game.bga.statusBar.addActionButton(_('Show options'), () => this.chooseTrifectaOption('show_trifecta'), {
+						game.statusBar.button(_('Show options'), () => this.chooseTrifectaOption('show_trifecta'), {
 							id: 'trifecta_show_button',
 							tooltip: _('Show Trifecta options'),
 						});
@@ -1610,7 +1610,7 @@ export class Utils {
 						// set popup to close if user clicks x or outside of element
 						const closePopup = () => {
 							trifecta_box.style.display = 'none';
-							game.bga.statusBar.addActionButton(_('Show options'), () => this.chooseTrifectaOption('show_trifecta'), {
+							game.statusBar.button(_('Show options'), () => this.chooseTrifectaOption('show_trifecta'), {
 								id: 'trifecta_show_button',
 								tooltip: _('Show Trifecta options'),
 							});
@@ -2710,7 +2710,7 @@ export class Utils {
 
 				if (!game.choices_info['a']['requirements_met'] && !game.choices_info['b']['requirements_met'] && !jesus_piece) {
 					
-					game.bga.gameui.addActionButton('pass_button', _('Pass'), (evt) => game.onPassClimbingCard(evt), null, false, 'white');
+					game.statusBar.button(_('Pass'), (evt) => game.onPassClimbingCard(evt), { id: 'pass_button', color: 'primary' });
 					game.statusBar.message('pass_message', _('You cannot choose<br>either option'));
 				}
 			}
@@ -3927,7 +3927,7 @@ export class Utils {
 				if (button.id === 'confirm_requirements_button' && requirements_met === 1) {
 
 					$('confirm_requirements_button').remove();
-					game.bga.gameui.addActionButton('risk_it_button', _('Risk it'), (evt) => game.onConfirmRequirements(evt), null, false, 'white');
+					game.statusBar.button(_('Risk it'), (evt) => game.onConfirmRequirements(evt), { id: 'risk_it_button', color: 'primary' });
 					button = $('risk_it_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
@@ -3938,7 +3938,7 @@ export class Utils {
 
 					$('risk_it_button').remove();
 					if ($('risk_it_message')) { $('risk_it_message').remove(); }
-					game.bga.gameui.addActionButton('confirm_requirements_button', _('Climb'), (evt) => game.onConfirmRequirements(evt), null, false, 'white');
+					game.statusBar.button(_('Climb'), (evt) => game.onConfirmRequirements(evt), { id: 'confirm_requirements_button', color: 'primary' });
 					const button = $('confirm_requirements_button');
 					button.classList.add('disabled');
 					$('generalactions').insertBefore(button, $('generalactions').firstChild);
