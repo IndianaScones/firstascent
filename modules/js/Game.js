@@ -1253,7 +1253,7 @@ export class Game {
                 };
 
                 // start listener
-                this.outsideClick.open('climbingCard', climbing_slot, closePopup);
+                this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
 
                 if (gamedatas.current_state === 'climbingCard' && this.bga.players.isCurrentPlayerActive()) {
                     const choice_top = $(`${climbing_card_info.id}_top`);
@@ -1938,7 +1938,7 @@ export class Game {
                     };
 
                     // start listener
-                    this.outsideClick.open('climbingCard', $('climbing_slot'), closePopup);
+                    this.outsideClick.open('climbingCard', $('climbing_slot'), closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
                     break;
                 }
 
@@ -4235,7 +4235,7 @@ export class Game {
                     };
 
                     // start listener
-                    this.outsideClick.open('climbingCard', climbing_slot, closePopup);
+                    this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
                 }
             }            
         }
@@ -13122,7 +13122,7 @@ export class Game {
                 };
 
                 // start listener
-                this.outsideClick.open('climbingCard', climbing_slot, closePopup);
+                this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
 
                 release();
             }
