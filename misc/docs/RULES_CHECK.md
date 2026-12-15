@@ -37,7 +37,7 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Rules:** p. 11: "If 4 of a kind are on The Spread, remove the last Card added and replace it with a new Card from the deck."
 - **Code:** `php:setupNewGame ~419–430` (shuffled back into the deck) vs `php:confirmAssets ~1086–1095` (goes to the discard pile).
 - **Outcome:** discrepancy between setup and play.
-- **Status:** ANSWERED. Fix in P5.2 (the setup path), with the during-play path checked in P5.3; then FIXED in `<commit>`.
+- **Status:** FIXED in `e64971a` (P5.2 gate 1, the setup path), playtested on Studio 2026-12-15 (table 1020031, T3.2: Rope on top of the discard pile). The during-play path is checked in P5.3.
 - **Answer:** the difference is unintended. The replaced card stays on the discard pile, on top unless a card was discarded more recently.
 
 ### R-10 Which card a redraw for 4 of a kind removes, at setup
@@ -46,7 +46,7 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Outcome:** discrepancy. Two questions:
   1. On a repeated redraw, does "the last Card added" mean the replacement just drawn? The code removes another starting card on each pass, never the replacement.
   2. On the first pass, which of the four starting cards counts as the last added? The code takes the last row of its query, which has no `ORDER BY`. The order is unverified, probably card id.
-- **Status:** ANSWERED. Fix proposed for P5.2, with R-6's setup path (not yet confirmed; `TODO.md`); then FIXED in `<commit>`.
+- **Status:** FIXED in `649ec47` (P5.2 gate 1, with R-6's setup path; the fix confirmed by Jonathan 2026-12-14), playtested on Studio 2026-12-15 (table 1020031, T3.2: three passes, the Spread and the discard pile as the harness's H3).
 - **Answer (2026-10-24):**
   1. On a repeated redraw, "the last Card added" means the replacement just drawn.
   2. On the first pass, the last added card is the one that goes to `#spread_slot4`.
@@ -146,7 +146,7 @@ Added in P2.1 (2026-12-02), from the rules check of states 2 (`characterSelectio
 - **Rules:** p. 15, Phil: "Start with 2 Summit Beta Tokens." Set Up (p. 5) doesn't say when.
 - **Code:** in `stNextCharacterSelect`'s last pass, after every character is chosen and before the Rack Up, each Phil who isn't a zombie gets the top 2 tokens of the Summit Beta supply (`:5622–5683`; zombies are skipped at `:5625`).
 - **Outcome:** suspected bug, confirmed by Jonathan's answer (the rules don't say when).
-- **Status:** ANSWERED. Fix in P5.2 (d), in its own `fix:` commit (`TODO.md`, "Server bugs"); then FIXED in `<commit>`.
+- **Status:** FIXED in `ea390e1` (P5.2 gate 1), playtested on Studio 2026-12-15 (table 1027321, T1.3: Phil chosen first; table 1020031, T3.5: Phil chosen last).
 - **Answer:** Phil should be dealt his two Summit Beta tokens immediately when he is chosen, after he gains his personal objectives (in `actConfirmCharacter`, where the objectives are dealt, about `Game.php:914–921`). The code mistakenly gives them when everyone has confirmed their characters.
 
 ### R-14 A player who leaves during character selection
