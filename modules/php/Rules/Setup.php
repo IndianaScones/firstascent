@@ -688,6 +688,10 @@ class Setup
 
     public function confirmCharacter(int $activePlayerId, #[IntParam(min: 0)] int $character) {
         $character = strval($character); // P1.6 type rule: action.php handed this method a string
+        // D7 (B3): only a character that available_characters offers (the state has no args); the global holds ints
+        if (!in_array(intval($character), $this->game->getGlobalVariable('available_characters'), true)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: character");
+        }
         $player_id = $this->game->getActivePlayerId();
         $character_color = $this->game->characters[$character]['color'];
 
