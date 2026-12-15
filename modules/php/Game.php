@@ -86,9 +86,6 @@ class Game extends \Bga\GameFramework\Table
         // !! We must only return informations visible by this player !!
         $current_player_id = (array_key_exists($this->getCurrentPlayerId(), $result['players'])) ? $this->getCurrentPlayerId() : null;
 
-        // Turn order
-        $this->setGlobalVariable('player_order', $this->getCollectionFromDb("SELECT player_no, player_id FROM player", true));
-
         // Add asset tokens on pitches to materials and gamedatas
         $pitch_asset_tokens = $this->getGlobalVariable('pitch_asset_tokens', true);
         foreach($pitch_asset_tokens as $pitch_type_arg => $token_types_array) {
@@ -121,6 +118,9 @@ class Game extends \Bga\GameFramework\Table
         $result['spread'] = $this->getCollectionFromDB("SELECT card_id, card_type_arg, card_location_arg FROM cards_and_tokens WHERE card_location='the_spread'");
         $asset_discard = $this->getCollectionFromDB("SELECT card_id, card_type_arg FROM cards_and_tokens WHERE card_location='discard'", true);
         $result['asset_discard'] = $asset_discard;
+        // B1: getAllDatas' one write left. The asset_discard global mirrors the discard pile and drifts (confirmAssets' Spread
+        // replacement and the deck's auto-reshuffle bypass updateAssetDiscard, and setup never sets it), so each page load
+        // re-syncs it. Owner: P5.3, which owns the discard pile (MIGRATION_PLAN.md §5.4, B1).
         $this->setGlobalVariable('asset_discard', $asset_discard);
 
         // Get cards and tokens in each players' hand and asset board
@@ -5600,7 +5600,7 @@ class Game extends \Bga\GameFramework\Table
     function stNextRound() {
 
         $starting_player = $this->getGlobalVariable('starting_player');
-        $player_order = $this->getGlobalVariable('player_order', true);
+        $player_order = $this->playersModel->order();
         $current_num = intval(array_search($starting_player, $player_order));
         $new_num = $current_num > 1 ? $current_num-1 : $this->getPlayersNumber();
         $new_starting_player = $player_order[$new_num];
