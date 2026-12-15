@@ -747,6 +747,65 @@ class Setup
             'current_personal_objectives' => $current_personal_objectives
         ));
 
+        // Phil (R-13, RULES.md p. 15): his 2 Summit Beta Tokens when he is chosen, after his personal objectives
+        $info = $player_names_and_colors[$player_id];
+        $character_id = $info['character'];
+        if ($character_id == '8') {
+            $hand_token_tracker = $this->game->getGlobalVariable('hand_token_tracker', true);
+            $summit_beta_1 = $this->game->cards_and_tokens->pickCardForLocation('summit_beta_supply', strval($player_id));
+            $sb_1_id = $summit_beta_1['id'];
+            $sb_1_type_arg = $summit_beta_1['type_arg'];
+            $hand_token_tracker[$player_id]['1'] = $sb_1_id;
+            $sb_1_name = $this->game->summit_beta_tokens[$sb_1_type_arg]['description'];
+            $formatted_sb_1_name = '+' . $sb_1_name . '(' . $sb_1_type_arg . ')+';
+            $first_token = $hand_token_tracker[$player_id];
+            $summit_beta_2 = $this->game->cards_and_tokens->pickCardForLocation('summit_beta_supply', strval($player_id));
+            $sb_2_id = $summit_beta_2['id'];
+            $sb_2_type_arg = $summit_beta_2['type_arg'];
+            $hand_token_tracker[$player_id]['2'] = $sb_2_id;
+            $sb_2_name = $this->game->summit_beta_tokens[$sb_2_type_arg]['description'];
+            $formatted_sb_2_name = '+' . $sb_2_name . '(' . $sb_2_type_arg . ')+';
+            $summit_beta_for_log = $this->game->formatLogTitles([$formatted_sb_1_name, $formatted_sb_2_name]);
+            $this->game->setGlobalVariable('hand_token_tracker', $hand_token_tracker);
+
+            $this->game->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains 2 Summit Beta Tokens'), array(
+                'player_name' => $info['name'],
+                'player_id' => $player_id,
+                'opponent_id' => false,
+                'last_token' => false,
+                'summit_beta_reshuffle' => false,
+                'preserve' => ['player_id', 'opponent_id'],
+            ));
+            $this->game->bga->notify->all("confirmSummitBetaOpponent", '', array(
+                'player_id' => $player_id,
+                'opponent_id' => false,
+                'last_token' => false,
+                'summit_beta_reshuffle' => false,
+                'preserve' => ['player_id', 'opponent_id'],
+            ));
+            
+            $this->game->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
+                'player_name' => $info['name'],
+                'player_id' => $player_id,
+                'opponent_id' => false,
+                'player_token_tracker' => $first_token,
+                'summit_beta_token' => $summit_beta_1,
+                'summit_beta_for_log' => $summit_beta_for_log,
+                'last_token' => false,
+                'summit_beta_reshuffle' => false,
+                'i18n' => ['summit_beta_for_log'],
+            ));
+            $this->game->bga->notify->player($player_id, "confirmSummitBeta", '', array(
+                'player_name' => $this->game->getPlayerNameById(intval($this->game->getActivePlayerId())),
+                'player_id' => $player_id,
+                'opponent_id' => false,
+                'player_token_tracker' => $hand_token_tracker[$player_id],
+                'summit_beta_token' => $summit_beta_2,
+                'last_token' => false,
+                'summit_beta_reshuffle' => false,
+            ));
+        }
+
         $this->game->gamestate->nextState('confirmCharacter');
     }
 
@@ -758,69 +817,6 @@ class Setup
             $this->game->giveExtraTime($player_id);
             $this->game->gamestate->nextState('nextSelection');
         } else {
-
-            // Phil
-            foreach ($this->game->getGlobalVariable('player_names_and_colors', true) as $player_id => $info) {
-
-                if (!in_array($player_id, $zombie_players)) {
-                    $character_id = $info['character'];
-                    if ($character_id == '8') {
-                        $hand_token_tracker = $this->game->getGlobalVariable('hand_token_tracker', true);
-                        $summit_beta_1 = $this->game->cards_and_tokens->pickCardForLocation('summit_beta_supply', strval($player_id));
-                        $sb_1_id = $summit_beta_1['id'];
-                        $sb_1_type_arg = $summit_beta_1['type_arg'];
-                        $hand_token_tracker[$player_id]['1'] = $sb_1_id;
-                        $sb_1_name = $this->game->summit_beta_tokens[$sb_1_type_arg]['description'];
-                        $formatted_sb_1_name = '+' . $sb_1_name . '(' . $sb_1_type_arg . ')+';
-                        $first_token = $hand_token_tracker[$player_id];
-                        $summit_beta_2 = $this->game->cards_and_tokens->pickCardForLocation('summit_beta_supply', strval($player_id));
-                        $sb_2_id = $summit_beta_2['id'];
-                        $sb_2_type_arg = $summit_beta_2['type_arg'];
-                        $hand_token_tracker[$player_id]['2'] = $sb_2_id;
-                        $sb_2_name = $this->game->summit_beta_tokens[$sb_2_type_arg]['description'];
-                        $formatted_sb_2_name = '+' . $sb_2_name . '(' . $sb_2_type_arg . ')+';
-                        $summit_beta_for_log = $this->game->formatLogTitles([$formatted_sb_1_name, $formatted_sb_2_name]);
-                        $this->game->setGlobalVariable('hand_token_tracker', $hand_token_tracker);
-
-                        $this->game->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains 2 Summit Beta Tokens'), array(
-                            'player_name' => $info['name'],
-                            'player_id' => $player_id,
-                            'opponent_id' => false,
-                            'last_token' => false,
-                            'summit_beta_reshuffle' => false,
-                            'preserve' => ['player_id', 'opponent_id'],
-                        ));
-                        $this->game->bga->notify->all("confirmSummitBetaOpponent", '', array(
-                            'player_id' => $player_id,
-                            'opponent_id' => false,
-                            'last_token' => false,
-                            'summit_beta_reshuffle' => false,
-                            'preserve' => ['player_id', 'opponent_id'],
-                        ));
-                        
-                        $this->game->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
-                            'player_name' => $info['name'],
-                            'player_id' => $player_id,
-                            'opponent_id' => false,
-                            'player_token_tracker' => $first_token,
-                            'summit_beta_token' => $summit_beta_1,
-                            'summit_beta_for_log' => $summit_beta_for_log,
-                            'last_token' => false,
-                            'summit_beta_reshuffle' => false,
-                            'i18n' => ['summit_beta_for_log'],
-                        ));
-                        $this->game->bga->notify->player($player_id, "confirmSummitBeta", '', array(
-                            'player_name' => $this->game->getPlayerNameById(intval($this->game->getActivePlayerId())),
-                            'player_id' => $player_id,
-                            'opponent_id' => false,
-                            'player_token_tracker' => $hand_token_tracker[$player_id],
-                            'summit_beta_token' => $summit_beta_2,
-                            'last_token' => false,
-                            'summit_beta_reshuffle' => false,
-                        ));
-                    }
-                }
-            }
             $player_names_and_colors = $this->game->getGlobalVariable('player_names_and_colors', true);
             $this->game->bga->notify->all('updatePlayerNamesAndColors', '', ['player_names_and_colors' => $player_names_and_colors]);
             $active_player_id = $this->game->getActivePlayerId();
