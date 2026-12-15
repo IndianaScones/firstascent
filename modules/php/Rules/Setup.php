@@ -668,25 +668,21 @@ class Setup
         $this->game->setGlobalVariable('shared_objectives_tracker', $shared_objectives_tracker);
     }
 
+    // R-10 (RULES.md p. 11): the four cards are drawn one at a time into slots 1-4, so slot 4's is the last added.
+    // While the Spread is 4 of a kind, the last added goes to the top of the discard pile (R-6) and its replacement,
+    // now the last added, is drawn into the same slot. No list is read before the loop, so it can't run out.
     function drawStartingSpread(): void {
-        $this->game->cards_and_tokens->pickCardsForLocation(4, 'asset_deck', 'the_spread');
-        $spread_assets = $this->game->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='the_spread'");
+        $last_added = null;
+        $last_slot = null;
+        for ($slot = 1; $slot <= 4; $slot++) {
+            $last_added = $this->game->cards_and_tokens->pickCardForLocation('asset_deck', 'the_spread', $slot);
+            $last_slot = $slot;
+        }
         $polychrome = $this->game->checkSpread();
         while ($polychrome === false) {
-
-            $discard_id = array_pop($spread_assets)['card_id'];
-            // R-6 (RULES.md p. 11): the removed card goes to the top of the discard pile
-            $this->game->cards_and_tokens->insertCardOnExtremePosition($discard_id, 'discard', true);
-            $new_card = $this->game->cards_and_tokens->getCardOnTop('asset_deck');
-            $this->game->cards_and_tokens->moveCard($new_card['id'], 'the_spread');
+            $this->game->cards_and_tokens->insertCardOnExtremePosition($last_added['id'], 'discard', true);
+            $last_added = $this->game->cards_and_tokens->pickCardForLocation('asset_deck', 'the_spread', $last_slot);
             $polychrome = $this->game->checkSpread();
-        }
-        $spread_assets = $this->game->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='the_spread'");
-        $spread_slot = 1;
-        foreach (array_values($spread_assets) as $asset) {
-            $card_id = $asset['card_id'];
-            $this->game->DbQuery("UPDATE cards_and_tokens SET card_location_arg='$spread_slot' WHERE card_id='$card_id'");
-            $spread_slot++;
         }
     }
 
