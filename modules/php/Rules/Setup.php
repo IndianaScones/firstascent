@@ -702,12 +702,7 @@ class Setup
         }
         $this->game->setGlobalVariable('available_characters', array_values($remaining_characters));
 
-        $this->game->DbQuery("UPDATE player SET `character`='$character', player_color='$character_color' WHERE player_id='$player_id'");
-        $this->game->reloadPlayersBasicInfos();
-        $player_names_and_colors = $this->game->getGlobalVariable('player_names_and_colors', true);
-        $player_names_and_colors[$player_id]['color'] = '#' . $character_color;
-        $player_names_and_colors[$player_id]['character'] = $character;
-        $this->game->setGlobalVariable('player_names_and_colors', $player_names_and_colors);
+        $player_names_and_colors = $this->game->playersModel->setCharacter($player_id, $character, $character_color);
 
 
         // deal 2 personal objectives
@@ -761,7 +756,7 @@ class Setup
 
     function nextCharacterSelect() {
 
-        $zombie_players = $this->game->getGlobalVariable('zombie_players', true);
+        $zombie_players = $this->game->playersModel->zombies();
         if (count($this->game->getGlobalVariable('available_characters')) > 1 + count($zombie_players)) {
             $player_id = $this->game->activePrevPlayer();
             $this->game->giveExtraTime($player_id);

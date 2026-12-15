@@ -24,6 +24,7 @@ class Game extends \Bga\GameFramework\Table
     use UtilTrait;
 
     // the services and models (MIGRATION_PLAN.md §3.1, from P5.2), built at the end of the constructor
+    public Model\Players $playersModel;
     public Rules\Setup $setupRules;
 
 	function __construct( )
@@ -48,6 +49,7 @@ class Game extends \Bga\GameFramework\Table
         $this->cards_and_tokens->autoreshuffle_custom = array('asset_deck' => 'discard');
         $this->cards_and_tokens->autoreshuffle_trigger = array('obj' => $this, 'method' => 'deckAutoReshuffle');
 
+        $this->playersModel = new Model\Players($this);
         $this->setupRules = new Rules\Setup($this);
 	}
 
@@ -5741,12 +5743,7 @@ class Game extends \Bga\GameFramework\Table
 
     // Records a player as a zombie: called by the State classes' zombie() (P2.1)
     public function addZombiePlayer(int $playerId): void {
-        $zombie_players = $this->getGlobalVariable('zombie_players', true);
-        if (!in_array(strval($playerId), $zombie_players)) {
-            $zombie_players[] = strval($playerId);
-            $this->bga->notify->all('addZombie', '', ['zombies' => $zombie_players]);
-        }
-        $this->setGlobalVariable('zombie_players', $zombie_players);
+        $this->playersModel->addZombie($playerId);
     }
     
 ///////////////////////////////////////////////////////////////////////////////////:
