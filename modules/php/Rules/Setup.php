@@ -675,8 +675,8 @@ class Setup
         while ($polychrome === false) {
 
             $discard_id = array_pop($spread_assets)['card_id'];
-            $this->game->cards_and_tokens->insertCardOnExtremePosition($discard_id, 'asset_deck', false);
-            $this->game->cards_and_tokens->shuffle('asset_deck');
+            // R-6 (RULES.md p. 11): the removed card goes to the top of the discard pile
+            $this->game->cards_and_tokens->insertCardOnExtremePosition($discard_id, 'discard', true);
             $new_card = $this->game->cards_and_tokens->getCardOnTop('asset_deck');
             $this->game->cards_and_tokens->moveCard($new_card['id'], 'the_spread');
             $polychrome = $this->game->checkSpread();
