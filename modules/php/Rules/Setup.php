@@ -2,6 +2,7 @@
 
 namespace Bga\Games\FirstAscent\Rules;
 
+use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\Games\FirstAscent\Game;
 
 // The Setup service (P5.2; MIGRATION_PLAN.md §3.1, Rules\Setup). The code moved out of Game.php keeps its text:
@@ -686,6 +687,155 @@ class Setup
             $card_id = $asset['card_id'];
             $this->game->DbQuery("UPDATE cards_and_tokens SET card_location_arg='$spread_slot' WHERE card_id='$card_id'");
             $spread_slot++;
+        }
+    }
+
+    public function confirmCharacter(int $activePlayerId, #[IntParam(min: 0)] int $character) {
+        $character = strval($character); // P1.6 type rule: action.php handed this method a string
+        $player_id = $this->game->getActivePlayerId();
+        $character_color = $this->game->characters[$character]['color'];
+
+        // remove the chosen character from available_characters
+        $remaining_characters = $this->game->getGlobalVariable('available_characters');
+        if (($key = array_search($character, $remaining_characters)) !== false) {
+            unset($remaining_characters[$key]);
+        }
+        $this->game->setGlobalVariable('available_characters', array_values($remaining_characters));
+
+        $this->game->DbQuery("UPDATE player SET `character`='$character', player_color='$character_color' WHERE player_id='$player_id'");
+        $this->game->reloadPlayersBasicInfos();
+        $player_names_and_colors = $this->game->getGlobalVariable('player_names_and_colors', true);
+        $player_names_and_colors[$player_id]['color'] = '#' . $character_color;
+        $player_names_and_colors[$player_id]['character'] = $character;
+        $this->game->setGlobalVariable('player_names_and_colors', $player_names_and_colors);
+
+
+        // deal 2 personal objectives
+        $personal_objective_deck = $this->game->getGlobalVariable('personal_objective_deck');
+        $current_personal_objectives = [
+                                            array_pop($personal_objective_deck),
+                                            array_pop($personal_objective_deck),
+                                       ];
+        $personal_objectives = $this->game->getGlobalVariable('personal_objectives', true);
+        $personal_objectives[$player_id] = $current_personal_objectives;
+        $personal_objectives_tracker = $this->game->getGlobalVariable('personal_objectives_tracker', true);
+        foreach ($current_personal_objectives as $id) { $personal_objectives_tracker[$player_id][$id] = []; }
+        $this->game->setGlobalVariable('personal_objective_deck', $personal_objective_deck);
+        $this->game->setGlobalVariable('personal_objectives', $personal_objectives);
+        $this->game->setGlobalVariable('personal_objectives_tracker', $personal_objectives_tracker);
+
+        // initialize water and psych
+        $starting_value = $this->game->characters[$character]['water_psych'];
+        $this->game->updateResourceTracker($player_id, 'add', $starting_value, $starting_value);
+
+        // Young Prodigy
+        if ($character == '6') {
+            $board_assets = $this->game->getGlobalVariable('board_assets', true);
+            $board_assets[$player_id]['gear']['5'] = [];
+            $board_assets[$player_id]['gear']['flipped']['5'] = null;
+            foreach(['face', 'crack', 'slab'] as $type) {
+                unset($board_assets[$player_id][$type]['4']);
+                unset($board_assets[$player_id][$type]['flipped']['4']);
+            }
+            $this->game->setGlobalVariable('board_assets', $board_assets);
+        }        
+
+        $this->game->bga->notify->all("confirmCharacter", clienttranslate('${player_name} chooses ${character}'), array(
+            'player_name' => $this->game->getPlayerNameById($activePlayerId),
+            'player_id' => $player_id,
+            'character' => $this->game->characters[$character]['description'],
+            'character_div' => "character_{$character}",
+            'character_num' => $character,
+            'player_names_and_colors' => $player_names_and_colors,
+            'i18n' => ['character'],
+        ));
+        $this->game->bga->notify->all("dealOpponentObjectives", "", array(
+            'player_id' => $player_id,
+        ));
+        $this->game->bga->notify->player($player_id, "dealPersonalObjectives", "", array(
+            'current_personal_objectives' => $current_personal_objectives
+        ));
+
+        $this->game->gamestate->nextState('confirmCharacter');
+    }
+
+    function nextCharacterSelect() {
+
+        $zombie_players = $this->game->getGlobalVariable('zombie_players', true);
+        if (count($this->game->getGlobalVariable('available_characters')) > 1 + count($zombie_players)) {
+            $player_id = $this->game->activePrevPlayer();
+            $this->game->giveExtraTime($player_id);
+            $this->game->gamestate->nextState('nextSelection');
+        } else {
+
+            // Phil
+            foreach ($this->game->getGlobalVariable('player_names_and_colors', true) as $player_id => $info) {
+
+                if (!in_array($player_id, $zombie_players)) {
+                    $character_id = $info['character'];
+                    if ($character_id == '8') {
+                        $hand_token_tracker = $this->game->getGlobalVariable('hand_token_tracker', true);
+                        $summit_beta_1 = $this->game->cards_and_tokens->pickCardForLocation('summit_beta_supply', strval($player_id));
+                        $sb_1_id = $summit_beta_1['id'];
+                        $sb_1_type_arg = $summit_beta_1['type_arg'];
+                        $hand_token_tracker[$player_id]['1'] = $sb_1_id;
+                        $sb_1_name = $this->game->summit_beta_tokens[$sb_1_type_arg]['description'];
+                        $formatted_sb_1_name = '+' . $sb_1_name . '(' . $sb_1_type_arg . ')+';
+                        $first_token = $hand_token_tracker[$player_id];
+                        $summit_beta_2 = $this->game->cards_and_tokens->pickCardForLocation('summit_beta_supply', strval($player_id));
+                        $sb_2_id = $summit_beta_2['id'];
+                        $sb_2_type_arg = $summit_beta_2['type_arg'];
+                        $hand_token_tracker[$player_id]['2'] = $sb_2_id;
+                        $sb_2_name = $this->game->summit_beta_tokens[$sb_2_type_arg]['description'];
+                        $formatted_sb_2_name = '+' . $sb_2_name . '(' . $sb_2_type_arg . ')+';
+                        $summit_beta_for_log = $this->game->formatLogTitles([$formatted_sb_1_name, $formatted_sb_2_name]);
+                        $this->game->setGlobalVariable('hand_token_tracker', $hand_token_tracker);
+
+                        $this->game->bga->notify->all("confirmSummitBetaOpponent", clienttranslate('${player_name} gains 2 Summit Beta Tokens'), array(
+                            'player_name' => $info['name'],
+                            'player_id' => $player_id,
+                            'opponent_id' => false,
+                            'last_token' => false,
+                            'summit_beta_reshuffle' => false,
+                            'preserve' => ['player_id', 'opponent_id'],
+                        ));
+                        $this->game->bga->notify->all("confirmSummitBetaOpponent", '', array(
+                            'player_id' => $player_id,
+                            'opponent_id' => false,
+                            'last_token' => false,
+                            'summit_beta_reshuffle' => false,
+                            'preserve' => ['player_id', 'opponent_id'],
+                        ));
+                        
+                        $this->game->bga->notify->player($player_id, "confirmSummitBeta", clienttranslate('${player_name} gains ${summit_beta_for_log}'), array(
+                            'player_name' => $info['name'],
+                            'player_id' => $player_id,
+                            'opponent_id' => false,
+                            'player_token_tracker' => $first_token,
+                            'summit_beta_token' => $summit_beta_1,
+                            'summit_beta_for_log' => $summit_beta_for_log,
+                            'last_token' => false,
+                            'summit_beta_reshuffle' => false,
+                            'i18n' => ['summit_beta_for_log'],
+                        ));
+                        $this->game->bga->notify->player($player_id, "confirmSummitBeta", '', array(
+                            'player_name' => $this->game->getPlayerNameById(intval($this->game->getActivePlayerId())),
+                            'player_id' => $player_id,
+                            'opponent_id' => false,
+                            'player_token_tracker' => $hand_token_tracker[$player_id],
+                            'summit_beta_token' => $summit_beta_2,
+                            'last_token' => false,
+                            'summit_beta_reshuffle' => false,
+                        ));
+                    }
+                }
+            }
+            $player_names_and_colors = $this->game->getGlobalVariable('player_names_and_colors', true);
+            $this->game->bga->notify->all('updatePlayerNamesAndColors', '', ['player_names_and_colors' => $player_names_and_colors]);
+            $active_player_id = $this->game->getActivePlayerId();
+            $this->game->giveExtraTime($active_player_id);
+            $this->game->setGlobalVariable('phase', clienttranslate('Rack Up!'));
+            $this->game->gamestate->nextState('drawAssets');
         }
     }
 }

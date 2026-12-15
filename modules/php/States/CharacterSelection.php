@@ -9,7 +9,7 @@ use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\FirstAscent\Game;
 
-// State 2 (P2.1): thin; the work stays in Game.php, whose bodies keep their nextState calls
+// State 2 (P2.1): thin; the work is in the Setup service (P5.2), whose bodies keep their nextState calls
 class CharacterSelection extends GameState
 {
     function __construct(
@@ -31,7 +31,7 @@ class CharacterSelection extends GameState
     #[PossibleAction]
     public function actConfirmCharacter(#[IntParam(min: 0)] int $character, int $activePlayerId): void
     {
-        $this->game->actConfirmCharacter($activePlayerId, $character);
+        $this->game->setupRules->confirmCharacter($activePlayerId, $character);
     }
 
     public function zombie(int $playerId): string
