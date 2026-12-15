@@ -1123,7 +1123,7 @@ trait UtilTrait {
         foreach (array_keys($players) as $player_id) { $stat_player_ids[] = "'$player_id'"; }
         $this->DbQuery("DELETE FROM stats WHERE stats_type IN (" . implode(',', $stat_types) . ") AND stats_player_id IN (" . implode(',', $stat_player_ids) . ")");
 
-        $this->initSharedObjectives($ids, $players);
+        $this->setupRules->initSharedObjectives($ids, $players);
 
         foreach ($ids as $id) {
             $other = $this->otherSideOf($id);
@@ -1301,7 +1301,7 @@ trait UtilTrait {
             if ($card['location'] === 'discard') { $this->updateAssetDiscard($card['id'], $card['type_arg'], 'remove'); }
             $this->cards_and_tokens->insertCardOnExtremePosition($card['id'], 'asset_deck', true);
         }
-        $this->drawStartingSpread();
+        $this->setupRules->drawStartingSpread();
     }
 
     #[\Bga\GameFramework\Actions\Debug(reload: true)]
