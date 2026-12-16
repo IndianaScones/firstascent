@@ -22,6 +22,7 @@ import { PlayerPanels } from './components/PlayerPanels.js';
 import { Characters } from './components/Characters.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
+import { CharacterSelection } from './states/CharacterSelection.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -40,6 +41,9 @@ export class Game {
             this.characters = new Characters(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
+
+            // the JS state classes (BGA_PITFALLS.md, "Client", facts (d), (i)-(m)): registered here, once per page
+            this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
         }
         
         /*
@@ -90,7 +94,6 @@ export class Game {
 
             // click handlers
             this.climbing_card_choice_handlers = [];
-            this.character_handlers = [];
             this.asset_handlers = [];
             this.pitch_handlers = [];
             this.resting_selection_handlers = [];
@@ -1478,21 +1481,6 @@ export class Game {
             const zombie_players = this.gamedatas.zombie_players;
 
             switch( stateName ) {
-                case 'characterSelection':
-                    const available_characters = dojo.query('#character selection .character').length;
-                    // check # of available characters so as not to double event connection for starting player
-                    if (this.bga.players.isCurrentPlayerActive() && available_characters < this.player_count+1) {
-                        dojo.query('#character_selection > .character').forEach(ele => {
-                            ele.classList.add('popout', 'cursor');
-                        });
-                        const bound_handler = this.onSelectCharacter.bind(this);
-                        dojo.query('#character_selection > .character').forEach(ele => {
-                            ele.onclick = bound_handler;
-                            this.character_handlers.push(ele);
-                        });
-                    }
-                    break;
-
                 case 'drawAssets':
 
                     document.getElementById('sprite_preloader')?.remove();
@@ -2040,22 +2028,6 @@ export class Game {
             this.outsideClick.closeAll();
             
             switch( stateName ) {
-                case 'characterSelection':
-                    for (const ele of this.character_handlers) { ele.onclick = null; }
-                    this.character_handlers = [];
-
-                    // remove the leftover character
-                    if (dojo.query('#character_selection > *').length == 1 + this.gamedatas.zombie_players.length) { 
-                        $('character_selection_ratio').remove();
-                    }
-
-                    // remove selectable effects and event listeners for the player who just chose their character
-                    if (this.bga.players.isCurrentPlayerActive()) { 
-                        dojo.query('#character_selection > *').forEach((ele) => { ele.classList.remove('cursor'); });
-                        this.bga.gameui.disconnect($('confirm_button'), 'onclick');
-                    }
-                    break;
-
                 case 'drawAssets':
                     for (const ele of this.asset_handlers) { ele.onclick = null; }
                     this.asset_handlers = [];
@@ -2193,11 +2165,6 @@ export class Game {
             if( this.bga.players.isCurrentPlayerActive() )
             {            
                 switch( stateName ) {
-                    case 'characterSelection':
-                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmCharacter(evt), { id: 'confirm_button', color: 'primary' });
-                        $('confirm_button').classList.add('disabled');
-                        break;
-
                     case 'drawAssets':
                         this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssets(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
@@ -2644,104 +2611,6 @@ export class Game {
 
             // start listener
             this.outsideClick.open('reference', reference_popup, closePopup, { reference: true });
-        }
-
-        onSelectCharacter(evt) {
-            dojo.stopEvent(evt);
-
-            if (this.bga.actions.checkAction('actConfirmCharacter')) {
-
-                const player_id = this.bga.players.getActivePlayerId();
-                const character_ele = evt.currentTarget;
-                const character_num = evt.currentTarget.id.slice(-2).replace(/^\D+/g, '');
-                const character = this.gamedatas.characters[character_num];
-                const character_name = character.name;
-                const ab_pos = character['ab_x_y'];
-                const character_display = $('selected_character');
-
-                [...$('character_selection').children].forEach(ele => {
-                    ele.style.pointerEvents = 'none';
-                });
-                character_ele.style.zIndex = '1';
-                let asset_board = null;
-
-                // add asset board
-                if (character_name === 'free_soloist') {
-                    asset_board = dojo.place(this.bga.gameui.format_block('jstpl_fs_asset_board', {
-                        player : player_id,
-                        character : character_name,
-                        abX : ab_pos[0],
-                        abY : ab_pos[1],
-                    }), `character_${character_num}`);
-                    delete this.gamedatas.board_assets[player_id]['gear'];
-                }
-                else if (character_name === 'young_prodigy') {
-                    asset_board = dojo.place(this.bga.gameui.format_block('jstpl_yp_asset_board', {
-                        player : player_id,
-                        character : character_name,
-                        abX : ab_pos[0],
-                        abY : ab_pos[1],
-                    }), `character_${character_num}`);
-                    this.gamedatas.board_assets[player_id]['gear'][5] = {};
-                    delete this.gamedatas.board_assets[player_id]['face'][4];
-                    delete this.gamedatas.board_assets[player_id]['crack'][4];
-                    delete this.gamedatas.board_assets[player_id]['slab'][4];
-                }
-                else {
-                    asset_board = dojo.place(this.bga.gameui.format_block('jstpl_asset_board', {
-                        player : player_id,
-                        character : character_name,
-                        abX : ab_pos[0],
-                        abY : ab_pos[1],
-                    }), character_ele);
-                }
-
-                // move character to display
-                const placeholder = document.createElement('div');
-                placeholder.className = 'character_placeholder';
-                placeholder.id = `placeholder_${character_num}`;
-                character_ele.before(placeholder);
-                character_display.style.zIndex = '201';
-                character_ele.classList.remove('popout');
-                character_display.append(character_ele);
-                const selection_dimmer = $('selection_dimmer');
-                selection_dimmer.classList.add('dim_bg');
-
-                // set popup to close if user clicks cancel or outside of element
-                const closePopup = () => {
-                    const placeholder = document.getElementById(`placeholder_${character_num}`);
-                    if (placeholder) {
-                        placeholder.replaceWith(character_ele);
-                    }
-                    asset_board.remove();
-                    character_ele.classList.add('popout');
-                    character_display.style.zIndex = '';
-                    selection_dimmer.classList.remove('dim_bg');
-                    $('cancel_character').remove();
-                    if (!$('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.add('disabled'); }
-                    [...$('character_selection').children].forEach(ele => {
-                        ele.style.pointerEvents = '';
-                    });
-
-                    this.outsideClick.close('character');
-                };
-
-                // start listener
-                this.outsideClick.open('character', character_display, closePopup);
-
-                // enable confirm button and add cancel button
-                if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
-                this.statusBar.button(_('Cancel'), closePopup, { id: 'cancel_character', color: 'alert' });
-            }
-        }
-
-        onConfirmCharacter(evt) {
-            dojo.stopEvent(evt);
-
-            this.outsideClick.close('character');
-            const character = $('selected_character').firstElementChild.id.slice(-2).replace(/^\D+/g, '');
-
-            this.bga.actions.performAction('actConfirmCharacter', { character : character });
         }
 
         onSelectAsset(evt) {
