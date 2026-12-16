@@ -5,8 +5,9 @@
  * Drives Rules\Setup::drawStartingSpread (R-6, R-10) and Rules\Setup::confirmCharacter (D7's input check, R-13's
  * tokens) through stubs: a fake Deck with ordered locations, and a fake Game whose methods are limited to the real
  * Game's method set (modules/php/Game.php, its UtilTrait and the framework's Table in _ide_helper.php), so a call the
- * real Game couldn't answer fails here too. checkSpread, getAssetType, getGlobalVariable, setGlobalVariable and
- * formatLogTitles are the real UtilTrait's; Model\Players is the real one. Any PHP warning or notice fails the case.
+ * real Game couldn't answer fails here too. getAssetType, getGlobalVariable, setGlobalVariable and formatLogTitles are
+ * the real UtilTrait's; Model\Players and Model\Cards (checkSpread, since P5.3) are the real ones. Any PHP warning or
+ * notice fails the case.
  *
  * Usage (CLI only, from the repo root):
  *   php misc/tests/starting_spread.php [path/to/Setup.php]
@@ -111,7 +112,7 @@ namespace {
     set_error_handler(function (int $no, string $str, string $file, int $line) { throw new ErrorException("$str ($file:$line)", 0, $no, $file, $line); });
 
     $setupPath = $argv[1] ?? 'modules/php/Rules/Setup.php';
-    foreach (['modules/php/Game.php', 'modules/php/UtilTrait.php', 'modules/php/Model/Players.php', '_ide_helper.php', 'material.inc.php', $setupPath] as $f) {
+    foreach (['modules/php/Game.php', 'modules/php/UtilTrait.php', 'modules/php/Model/Players.php', 'modules/php/Model/Cards.php', '_ide_helper.php', 'material.inc.php', $setupPath] as $f) {
         if (!is_file($f)) { fwrite(STDERR, "missing $f (run from the repo root)\n"); exit(2); }
     }
 
@@ -164,17 +165,18 @@ PHP,
     $code = "namespace Bga\\Games\\FirstAscent;\nclass Game extends \\Bga\\GameFramework\\Table {\n    use UtilTrait;\n"
         . "    public \$cards_and_tokens; public \$bga; public \$gamestate; public \$pitches; public \$summit_beta_tokens; public \$shared_objectives;\n"
         . "    public \$asset_cards; public \$climbing_cards; public \$personal_objectives; public \$characters;\n"
-        . "    public Model\\Players \$playersModel; public string \$activePlayer = ''; public array \$writes = [];\n"
+        . "    public Model\\Players \$playersModel; public Model\\Cards \$cardsModel; public string \$activePlayer = ''; public array \$writes = [];\n"
         . "    public function __construct() {\n        require 'material.inc.php';\n        \$this->characters = new \\Bga\\Games\\FirstAscent\\Harness\\ReadLog(\$this->characters);\n"
         . "        \$w = fn(string \$what, array \$args) => \$this->write(\$what, \$args);\n"
         . "        \$this->cards_and_tokens = new \\Bga\\Games\\FirstAscent\\Harness\\FakeDeck(\$w);\n"
         . "        \$this->bga = new \\Bga\\Games\\FirstAscent\\Harness\\FakeBga(new \\Bga\\Games\\FirstAscent\\Harness\\FakeGlobals(\$w), new \\Bga\\Games\\FirstAscent\\Harness\\FakeNotify(\$w));\n"
         . "        \$this->gamestate = new \\Bga\\Games\\FirstAscent\\Harness\\FakeGamestate(\$w);\n"
-        . "        \$this->playersModel = new Model\\Players(\$this);\n    }\n"
+        . "        \$this->playersModel = new Model\\Players(\$this);\n        \$this->cardsModel = new Model\\Cards(\$this);\n    }\n"
         . "    public function write(string \$what, array \$args): void { \$this->writes[] = [\$what, \$args]; }\n";
     foreach ($stubs as $name => $body) { if (isset($REAL[strtolower($name)])) $code .= $body . "\n"; }
     $code .= "}\n";
     require 'modules/php/Model/Players.php';
+    require 'modules/php/Model/Cards.php';
     eval($code);
     require $setupPath;
 
@@ -214,7 +216,7 @@ PHP,
             $disc = $g->cards_and_tokens->order('discard');
             $wd = array_map(fn($k) => $ids[$k], $wantDiscard);
             check($case, $disc === $wd, 'the discard pile, bottom to top: ' . json_encode($disc) . ', expected ' . json_encode($wd));
-            check($case, $g->checkSpread() === true, 'the Spread is not 4 of a kind');
+            check($case, $g->cardsModel->checkSpread() === true, 'the Spread is not 4 of a kind');
             check($case, count($g->cards_and_tokens->order('the_spread')) === 4, 'four cards on the Spread');
         });
     }

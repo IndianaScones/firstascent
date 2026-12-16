@@ -103,7 +103,7 @@ class Drawing
             }
         }
         $monochrome = 0; // the number of cards that have to be replaced to achieve polychromy
-        $polychrome = $this->game->checkSpread();
+        $polychrome = $this->game->cardsModel->checkSpread();
         $replacement_card = null;
         while ($polychrome != true) {
             $monochrome++;
@@ -113,9 +113,9 @@ class Drawing
             }
             $replacement_card = $this->game->cards_and_tokens->pickCardForLocation('asset_deck', 'the_spread', $last_drawn_slot);
             $spread_assets_arr[] = $replacement_card;
-            $polychrome = $this->game->checkSpread();
+            $polychrome = $this->game->cardsModel->checkSpread();
         }
-        $new_spread = $this->game->getCollectionFromDB("SELECT card_id, card_type_arg, card_location_arg FROM cards_and_tokens WHERE card_location='the_spread'");
+        $new_spread = $this->game->cardsModel->spread();
 
         // For resizeHand()
         $new_cards = array_merge($deck_card_ids, $spread_assets);

@@ -640,20 +640,6 @@ trait UtilTrait {
         else { return $this->cards_and_tokens->pickCardForLocation($deck, $player_id); }
     }
 
-    function checkSpread() {
-
-        $spread_assets = array_keys($this->getCollectionFromDb("SELECT card_id FROM cards_and_tokens WHERE card_location='the_spread'"));
-        $first_type = '';
-        foreach($spread_assets as $id) {
-
-            $type_arg = $this->getGlobalVariable('asset_identifier', true)[$id];
-            $type = $this->getAssetType($type_arg);
-            if ($first_type === '') { $first_type = $type; }
-            else if ($type != $first_type) { return true; }
-        }
-        return false;
-    }
-
     function updateAssetDiscard($id, $type_arg, $operation) {
 
         $asset_discard = $this->getGlobalVariable('asset_discard', true);

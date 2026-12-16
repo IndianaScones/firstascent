@@ -678,11 +678,11 @@ class Setup
             $last_added = $this->game->cards_and_tokens->pickCardForLocation('asset_deck', 'the_spread', $slot);
             $last_slot = $slot;
         }
-        $polychrome = $this->game->checkSpread();
+        $polychrome = $this->game->cardsModel->checkSpread();
         while ($polychrome === false) {
             $this->game->cards_and_tokens->insertCardOnExtremePosition($last_added['id'], 'discard', true);
             $last_added = $this->game->cards_and_tokens->pickCardForLocation('asset_deck', 'the_spread', $last_slot);
-            $polychrome = $this->game->checkSpread();
+            $polychrome = $this->game->cardsModel->checkSpread();
         }
     }
 

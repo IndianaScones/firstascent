@@ -23,8 +23,9 @@ class Game extends \Bga\GameFramework\Table
 {
     use UtilTrait;
 
-    // the services and models (MIGRATION_PLAN.md §3.1, from P5.2), built at the end of the constructor
+    // the services and models (MIGRATION_PLAN.md §3.1, from P5.2), built at the end of the constructor: the models, then the services
     public Model\Players $playersModel;
+    public Model\Cards $cardsModel;
     public Rules\Setup $setupRules;
     public Rules\Drawing $drawingRules;
 
@@ -51,6 +52,7 @@ class Game extends \Bga\GameFramework\Table
         $this->cards_and_tokens->autoreshuffle_trigger = array('obj' => $this, 'method' => 'deckAutoReshuffle');
 
         $this->playersModel = new Model\Players($this);
+        $this->cardsModel = new Model\Cards($this);
         $this->setupRules = new Rules\Setup($this);
         $this->drawingRules = new Rules\Drawing($this);
 	}
@@ -117,8 +119,8 @@ class Game extends \Bga\GameFramework\Table
         $result['empty_summit_beta_pile'] = $this->cards_and_tokens->getCardsInLocation('summit_beta_supply') ? false : true;
 
         // Get starting Spread and discard pile
-        $result['spread'] = $this->getCollectionFromDB("SELECT card_id, card_type_arg, card_location_arg FROM cards_and_tokens WHERE card_location='the_spread'");
-        $asset_discard = $this->getCollectionFromDB("SELECT card_id, card_type_arg FROM cards_and_tokens WHERE card_location='discard'", true);
+        $result['spread'] = $this->cardsModel->spread();
+        $asset_discard = $this->cardsModel->discard();
         $result['asset_discard'] = $asset_discard;
         // B1: getAllDatas' one write left. The asset_discard global mirrors the discard pile and drifts (confirmAssets' Spread
         // replacement and the deck's auto-reshuffle bypass updateAssetDiscard, and setup never sets it), so each page load
