@@ -94,6 +94,14 @@ export class PlayerPanels {
         this.bga.gameui.addTooltipHtml(`${starting_player_token.id}`, starting_player_tooltip, 1000);
     }
 
+    // the player's name in the panel, in the character's colour (setup's colour loop and a character's Confirm)
+    setNameColor(player_id, character_color) {
+        const name_ref = dojo.query(`#player_name_${player_id}`)[0].firstElementChild;
+        name_ref.style.cssText +=
+            `color: #${character_color};`;
+            // -webkit-text-stroke: .5px black;`;
+    }
+
     // setup: each panel's .player_table_status moved to the bottom of the panel
     moveTableStatus() {
         document.querySelectorAll('.player_table_status').forEach(ele => {
