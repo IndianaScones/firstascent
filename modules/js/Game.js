@@ -6857,7 +6857,8 @@ export class Game {
 
         async notif_dealOpponentObjectives(notif, release) {
 
-            if (this.utils.shouldAnimate()) {
+            // a spectator has no objective area (setup removes #hand_ratio for spectators): no deal animation, as after F5
+            if (this.utils.shouldAnimate() && !this.bga.players.isCurrentPlayerSpectator()) {
 
                 // place card backs in hand and get dimensions
                 const objective_1_ele = dojo.place(this.bga.gameui.format_block('jstpl_personal_objective', {
