@@ -32,13 +32,15 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Status:** FIXED in `bb780d7` (P0.2), playtested on Studio 2026-10-22.
 - **Answer:** the bug is confirmed on Studio. With 2 players, when the first in Rerack order bails and the second climbed, the first draws nothing (with a log note that they bailed), the second is skipped, and the next round's Climb Phase starts, with no errors or warnings. The repro is in `TODO.md`.
 - **Note (2026-12-02, P2.2):** the ported code still behaves as fixed (table 1013314). From P2.2, states 10, 11 and 12 are classes calling the same `stNextDraw` and `stNextRound`. With 2 players, Z, first in Rerack order, bailed and W climbed: Z drew nothing, with the log line "… bailed out and does not gain any Assets during Rerack" naming Z; W drew 3; round 4's Climb Phase began, with W as first player.
+- **Note (2026-12-16, P5.3 gate 1):** the moved code (`Rules\Drawing::nextDraw`, from `stNextDraw`) still behaves as fixed (table 1023181, B9): with 2 players, W bailed in round 3 and was not asked to draw, with the log line saying W bailed out and does not gain any Assets during Rerack; Z drew 3.
 
 ### R-6 (Q-R6) The Spread card replaced for 4 of a kind
 - **Rules:** p. 11: "If 4 of a kind are on The Spread, remove the last Card added and replace it with a new Card from the deck."
 - **Code:** `php:setupNewGame ~419–430` (shuffled back into the deck) vs `php:confirmAssets ~1086–1095` (goes to the discard pile).
 - **Outcome:** discrepancy between setup and play.
-- **Status:** FIXED in `e64971a` (P5.2 gate 1, the setup path), playtested on Studio 2026-12-15 (table 1020031, T3.2: Rope on top of the discard pile). The during-play path is checked in P5.3.
+- **Status:** FIXED in `e64971a` (P5.2 gate 1, the setup path), playtested on Studio 2026-12-15 (table 1020031, T3.2: Rope on top of the discard pile). The during-play path was checked in P5.3 gate 1: no fix (below).
 - **Answer:** the difference is unintended. The replaced card stays on the discard pile, on top unless a card was discarded more recently.
+- **Note (2026-12-16, P5.3 gate 1, the during-play path; Q-R6 decided by Jonathan, 2026-12-15):** the code agrees with the answer: the card removed last ends on top of the discard pile (`Rules\Drawing::confirmAssets`, from `actConfirmAssets`). Its loop re-inserts the last removed card on every pass, which reorders only the cards below the top after three or more passes; nothing reads the discard pile by order. No rules question, no fix. Seen on Studio (table 1026971, A4): three passes, the last removed card (Edge) on top in every reloaded tab.
 
 ### R-10 Which card a redraw for 4 of a kind removes, at setup
 - **Rules:** p. 11: "If 4 of a kind are on The Spread, remove the last Card added and replace it with a new Card from the deck."

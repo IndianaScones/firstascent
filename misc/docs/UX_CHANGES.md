@@ -151,6 +151,16 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
+### UX-12 The depth of the deck and the discard piles
+- **Date:** 2026-12-16.
+- **Source:** Jonathan, in P5.3 gate 1's playtest (table 1023181, B7: the Asset deck thinned to one card before a reshuffle).
+- **Observation and proposal:** in his words: "The 'deck' visual effect needs to be adjusted when there are very few cards in the pile, so it doesn't (for example) appear that there are at least 3 cards in the deck when there is only one. Also, some sort of deck effect should be added when there are more than 1 card in the discard pile, but since those are face up I'm not sure yet how that should look. The same for the Climbing card discard pile."
+- **Decision:** none (Jonathan's and Garrett's). Placed in P8. Jonathan will ask for a suggestion in that step, not before.
+- **Status:** proposed.
+- **Affected component or slice:** the Asset deck and discard pile (P5.3 gate 2's `Spread`) and the Climbing Card discard pile.
+- **Before and after:** to be written when decided.
+- **Playtest check:** to be written when decided.
+
 ## Source: the BGA review message
 
 The message that `TODO.md` quoted under "BGA review feedback", copied unchanged. Its closing list of Studio Guidelines names A.1 (layout arrangement), A.2, B.1, C.2, C.4 (sizing and responsiveness), E.1 (design for all) and F.2. Nothing in it has been turned into an entry beyond UX-1 to UX-4.
