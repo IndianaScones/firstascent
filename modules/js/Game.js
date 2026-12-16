@@ -7066,7 +7066,7 @@ export class Game {
             // this.notifqueue.setSynchronous( 'cardPlayed', 3000 );
             // 
 
-            registerNotification('confirmCharacter', (notif, release) => this.notif_confirmCharacter(notif, release), 'release');
+            registerNotification('confirmCharacter', (args, notif) => this.notif_confirmCharacter(notif), 'promise');
             registerNotification('dealPersonalObjectives', (notif, release) => this.notif_dealPersonalObjectives(notif, release), 'release');
             registerNotification('dealOpponentObjectives', (notif, release) => this.notif_dealOpponentObjectives(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('dealOpponentObjectives', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
@@ -7200,13 +7200,8 @@ export class Game {
             
         }
 
-        notif_confirmCharacter(notif, release) {
+        async notif_confirmCharacter(notif) {
             this.utils.clicksOff();
-
-            // close character popup and reset character selection area
-            if (typeof this.closeCharacterPopup === 'function') {
-                this.closeCharacterPopup();
-            }
 
             const player_id = notif.args.player_id;
             const active_player = this.gamedatas.players[player_id];
@@ -7362,10 +7357,6 @@ export class Game {
                 [...$('character_selection').children].forEach(ele => {
                     ele.classList.remove('popout');
                 });
-                if (this.handleOutsideClick) {
-                    window.removeEventListener('click', this.handleOutsideClick);
-                    this.handleOutsideClick = null;
-                }
                 // F13 (replay fix): the click (onSelectCharacter) made this player's asset board; a client that didn't click makes it here
                 if (!$(`asset_board_${player_id}`)) {
                     this.utils.warnMissingElement('notif_confirmCharacter', `#asset_board_${player_id}`, 'board created');
@@ -7384,14 +7375,12 @@ export class Game {
                     await this.utils.animationPromise(character_div, 'select_character', 'anim', this.utils.moveToNewParent(), false, true, ...args);
 
                     this.utils.clicksOn();
-                    release();
                 }
-                animateCharacter();
+                await animateCharacter();
             } else { 
                 character_area.append(character_div);
 
                 this.utils.clicksOn();
-                release();
             }
         }
 
