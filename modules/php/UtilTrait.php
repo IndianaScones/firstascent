@@ -618,7 +618,7 @@ trait UtilTrait {
             $discard_top_id = $this->cards_and_tokens->getCardOnTop('discard')['id'] ?? null;
             $discard_refill_ids = array_column($discard_to_ledge, 'card_id');
             if (in_array($discard_top_id, $discard_refill_ids)) {
-                $asset_discard = $this->getGlobalVariable('asset_discard', true);
+                $asset_discard = $this->cardsModel->discard();
                 foreach ($asset_discard as $id => $type_arg) {
                     if (!in_array($id, $discard_refill_ids)) {
                         $this->cards_and_tokens->playCard($id);
@@ -630,24 +630,10 @@ trait UtilTrait {
             for ($i=0; $i<=6; $i++) {
                 $id = $type_to_ledge[$i]['card_id'];
                 $refill = $this->cards_and_tokens->moveCard($id, $deck, $i);
-                if ($i+1 <= $discard_num) {
-                    $type_arg = $type_to_ledge[$i]['card_type_arg'];
-                    $this->updateAssetDiscard($id, $type_arg, 'remove');
-                }
             }
             return $this->cards_and_tokens->pickCardForLocation($deck, $player_id);
         }
         else { return $this->cards_and_tokens->pickCardForLocation($deck, $player_id); }
-    }
-
-    function updateAssetDiscard($id, $type_arg, $operation) {
-
-        $asset_discard = $this->getGlobalVariable('asset_discard', true);
-
-        if ($operation === 'add') { $asset_discard[$id] = $type_arg; }
-        else if ($operation === 'remove') { unset($asset_discard[$id]); }
-
-        $this->setGlobalVariable('asset_discard', $asset_discard);
     }
 
     function getCurrentPitch($player_id) {
@@ -1172,7 +1158,6 @@ trait UtilTrait {
 
         // inserted in reverse, so the first listed ends on top
         foreach (array_reverse($cards) as $card) {
-            if ($card['location'] === 'discard') { $this->updateAssetDiscard($card['id'], $card['type_arg'], 'remove'); }
             $this->cards_and_tokens->insertCardOnExtremePosition($card['id'], 'asset_deck', true);
         }
     }
@@ -1193,7 +1178,6 @@ trait UtilTrait {
         $cards = $this->findDebugAssets($this->parseDebugIds($typeArgs, 1, 37, 'Asset card', true), ['asset_deck']);
 
         foreach ($cards as $card) {
-            if ($card['location'] === 'discard') { $this->updateAssetDiscard($card['id'], $card['type_arg'], 'remove'); }
             $this->cards_and_tokens->moveCard($card['id'], strval($playerId));
         }
         $this->updateResourceTracker($playerId, 'add', null, null, array_column($cards, 'type_arg'));
@@ -1268,7 +1252,6 @@ trait UtilTrait {
         $this->cards_and_tokens->shuffle('asset_deck');
         // inserted in reverse, so the first listed ends on top
         foreach (array_reverse($cards) as $card) {
-            if ($card['location'] === 'discard') { $this->updateAssetDiscard($card['id'], $card['type_arg'], 'remove'); }
             $this->cards_and_tokens->insertCardOnExtremePosition($card['id'], 'asset_deck', true);
         }
         $this->setupRules->drawStartingSpread();

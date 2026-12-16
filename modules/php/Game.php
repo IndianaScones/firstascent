@@ -122,10 +122,6 @@ class Game extends \Bga\GameFramework\Table
         $result['spread'] = $this->cardsModel->spread();
         $asset_discard = $this->cardsModel->discard();
         $result['asset_discard'] = $asset_discard;
-        // B1: getAllDatas' one write left. The asset_discard global mirrors the discard pile and drifts (confirmAssets' Spread
-        // replacement and the deck's auto-reshuffle bypass updateAssetDiscard, and setup never sets it), so each page load
-        // re-syncs it. Owner: P5.3, which owns the discard pile (MIGRATION_PLAN.md §5.4, B1).
-        $this->setGlobalVariable('asset_discard', $asset_discard);
 
         // Get cards and tokens in each players' hand and asset board
         if ($current_player_id) {
@@ -1122,7 +1118,6 @@ class Game extends \Bga\GameFramework\Table
             array_push($type_arg_arr, $type_arg);
             array_push($discard_arr, [$id, $type_arg]);
             $this->cards_and_tokens->playCard($id);
-            $this->updateAssetDiscard($id, $type_arg, 'add');
         }
         $discard_type = $this->getAssetType($type_arg_arr[0]);
 
@@ -1163,7 +1158,7 @@ class Game extends \Bga\GameFramework\Table
             'hand_count' => $hand_count,
             'last_card' => $last_card,
             'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+            'asset_discard' => $this->cardsModel->discard(),
             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
             'preserve' => ['player_id'],
             'i18n' => ['discard_for_log', 'drawn_for_log'],
@@ -1181,7 +1176,7 @@ class Game extends \Bga\GameFramework\Table
             'hand_assets' => $this->getHandAssets($player_id),
             'last_card' => $last_card,
             'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+            'asset_discard' => $this->cardsModel->discard(),
             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
             'i18n' => ['discard_for_log', 'drawn_private'],
         ]);
@@ -1772,7 +1767,7 @@ class Game extends \Bga\GameFramework\Table
                         }
 
                         $this->bga->notify->player($player_id, "climbingCards15And24Public", "", array(
-                            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                            'asset_discard' => $this->cardsModel->discard(),
                         ));
 
                         $players_info = $this->getGlobalVariable('player_names');
@@ -1815,7 +1810,7 @@ class Game extends \Bga\GameFramework\Table
                                     'other_opponents' => $other_opponents,
                                     'new_asset_id' => $drawn_gear_cards[$id]['id'],
                                     'new_asset_type_arg' => $drawn_gear_cards[$id]['type_arg'],
-                                    'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                                    'asset_discard' => $this->cardsModel->discard(),
                                     'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
                                     'i18n' => ['log_message'],
                                 ));
@@ -1880,7 +1875,7 @@ class Game extends \Bga\GameFramework\Table
                     'gain_summit_beta_token' => $gain_summit_beta_token,
                     'last_card' => $last_card,
                     'refill_portaledge' => $refill_portaledge,
-                    'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                    'asset_discard' => $this->cardsModel->discard(),
                     'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                     'preserve' => ['player_id'],
                     'i18n' => ['climbing_log_all'],
@@ -1900,7 +1895,7 @@ class Game extends \Bga\GameFramework\Table
                     'gain_summit_beta_token' => $gain_summit_beta_token,
                     'last_card' => $last_card,
                     'refill_portaledge' => $refill_portaledge,
-                    'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                    'asset_discard' => $this->cardsModel->discard(),
                     'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                 ));
                 $this->bga->notify->player($player_id, "confirmClimbingChoiceLog", '${climbing_log}', array(
@@ -2105,9 +2100,6 @@ class Game extends \Bga\GameFramework\Table
         foreach($hand_card_arr as $id) {
             $card_type_arg = $this->getGlobalVariable('asset_identifier', true)[$id];
             array_push($hand_card_type_arr, $card_type_arg);
-            if ( !($climbing_card_info && $climbing_card_info['give_opponent'] === true) && !$risk_it_info ) {
-                $this->updateAssetDiscard($id, $card_type_arg, 'add');
-            }
         }
 
         $board_card_type_arr = [];
@@ -2147,9 +2139,6 @@ class Game extends \Bga\GameFramework\Table
                 }
             }
             $board_assets[$player_id][$card_type]["count"]--;
-            if ( !($climbing_card_info && $climbing_card_info['give_opponent'] === true) && !$risk_it_info ) {
-                $this->updateAssetDiscard($id, $card_type_arg, 'add');
-            }
         }
 
         $tucked_card_ids = [];
@@ -2166,9 +2155,6 @@ class Game extends \Bga\GameFramework\Table
                 $card_id_arr[] = $random_tucked_id;
                 unset($board_assets[$player_id][$type]['tucked'][$random_tucked_id]);
                 $board_assets[$player_id][$type]['count']--;
-                if ( !($climbing_card_info && $climbing_card_info['give_opponent'] === true) && !$risk_it_info ) {
-                    $this->updateAssetDiscard($random_tucked_id, $card_type_arg, 'add');
-                }
             }
         }
 
@@ -2332,7 +2318,7 @@ class Game extends \Bga\GameFramework\Table
             'opponent_water_psych' => $opponent_water_psych,
             'opponent_hand_count' => $opponent_hand_count,
             'give_psych' => $give_psych,
-            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+            'asset_discard' => $this->cardsModel->discard(),
             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
             'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
             'preserve' => ['player_id', 'opponent'],
@@ -2359,7 +2345,7 @@ class Game extends \Bga\GameFramework\Table
             'opponent_water_psych' => $opponent_water_psych,
             'opponent_hand_count' => $opponent_hand_count,
             'give_psych' => $give_psych,
-            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+            'asset_discard' => $this->cardsModel->discard(),
             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
             'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
             'i18n' => ['log_message_private'],
@@ -2386,7 +2372,7 @@ class Game extends \Bga\GameFramework\Table
                 'player_hand_count' => $hand_count,
                 'opponent_hand_count' => $opponent_hand_count,
                 'give_psych' => $give_psych,
-                'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                'asset_discard' => $this->cardsModel->discard(),
                 'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
                 'i18n' => ['log_message_private'],
             ));
@@ -2575,7 +2561,7 @@ class Game extends \Bga\GameFramework\Table
                                 'hand_count' => $hand_count,
                                 'last_card' => $last_card,
                                 'refill_portaledge' => $refill_portaledge,
-                                'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                                'asset_discard' => $this->cardsModel->discard(),
                                 'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                                 'preserve' => ['player_id'],
                                 'i18n' => ['portaledge_type_for_log'],
@@ -2591,7 +2577,7 @@ class Game extends \Bga\GameFramework\Table
                                 'hand_count' => $hand_count,
                                 'last_card' => $last_card,
                                 'refill_portaledge' => $refill_portaledge,
-                                'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                                'asset_discard' => $this->cardsModel->discard(),
                                 'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                                 'i18n' => ['portaledge_draw_for_log'],
                         ));
@@ -2644,7 +2630,7 @@ class Game extends \Bga\GameFramework\Table
                                 'hand_count' => $hand_count,
                                 'last_card' => $last_card,
                                 'refill_portaledge' => $refill_portaledge,
-                                'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                                'asset_discard' => $this->cardsModel->discard(),
                                 'preserve' => ['player_id'],
                         ));
                         $this->bga->notify->player($player_id, "automaticPortaledge", clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
@@ -2658,7 +2644,7 @@ class Game extends \Bga\GameFramework\Table
                                 'hand_count' => $hand_count,
                                 'last_card' => $last_card,
                                 'refill_portaledge' => $refill_portaledge,
-                                'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                                'asset_discard' => $this->cardsModel->discard(),
                                 'i18n' => ['portaledge_draw_for_log'],
                         ));
                         $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
@@ -2969,7 +2955,7 @@ class Game extends \Bga\GameFramework\Table
                             'climbing_card_info' => $climbing_card_info,
                             'last_card' => $last_card,
                             'refill_portaledge' => $refill_portaledge,
-                            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                            'asset_discard' => $this->cardsModel->discard(),
                             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                             'jesus_party' => $jesus_party,
                             'preserve' => ['player_id', 'opponent_id'],
@@ -2993,7 +2979,7 @@ class Game extends \Bga\GameFramework\Table
                             'climbing_card_info' => $climbing_card_info,
                             'last_card' => $last_card,
                             'refill_portaledge' => $refill_portaledge,
-                            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                            'asset_discard' => $this->cardsModel->discard(),
                             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                             'jesus_party' => $jesus_party,
                             'i18n' => ['party_log_me'],
@@ -3015,7 +3001,7 @@ class Game extends \Bga\GameFramework\Table
                             'climbing_card_info' => $climbing_card_info,
                             'last_card' => $last_card,
                             'refill_portaledge' => $refill_portaledge,
-                            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                            'asset_discard' => $this->cardsModel->discard(),
                             'jesus_party' => $jesus_party,
                             'i18n' => ['party_log_opponent'],
                     ));
@@ -3259,7 +3245,7 @@ class Game extends \Bga\GameFramework\Table
             'hand_count' => $hand_count,
             'last_card' => $last_card,
             'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+            'asset_discard' => $this->cardsModel->discard(),
             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
             'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
             'preserve' => ['player_id'],
@@ -3282,7 +3268,7 @@ class Game extends \Bga\GameFramework\Table
             'hand_count' => $hand_count,
             'last_card' => $last_card,
             'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+            'asset_discard' => $this->cardsModel->discard(),
             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
             'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
             'i18n' => ['operation', 'cards_for_log_private', 'resting_water_psych'],
@@ -5093,7 +5079,6 @@ class Game extends \Bga\GameFramework\Table
                         $asset_id = array_keys($board_assets[$player_id][$type]['tucked'])[0];
                         $type_arg = $this->getGlobalVariable('asset_identifier', true)[$asset_id];
                         $this->cards_and_tokens->playCard($asset_id);
-                        $this->updateAssetDiscard($asset_id, $type_arg, 'add');
                         unset($board_assets[$player_id][$type]['tucked'][$asset_id]);
                         $board_assets[$player_id][$type]['count']--;
                         $resource_tracker[$player_id]['asset_board']['skills'][$type]--;
@@ -5109,7 +5094,6 @@ class Game extends \Bga\GameFramework\Table
                             $type_arg = $this->getGlobalVariable('asset_identifier', true)[$asset_id];
                             $technique = $this->getTechniqueType($type_arg, $player_id);
                             $this->cards_and_tokens->playCard($asset_id);
-                            $this->updateAssetDiscard($asset_id, $type_arg, 'add');
                             unset($board_assets[$player_id][$type][$j][$asset_id]);
                             $board_assets[$player_id][$type]['count']--;
                             $resource_tracker[$player_id]['asset_board']['skills'][$type]--;
@@ -5219,7 +5203,7 @@ class Game extends \Bga\GameFramework\Table
                 'board_assets' => $board_assets,
                 'shared_objective_points' => $shared_objective_points,
                 'shared_objectives_tracker' => $shared_objectives_tracker,
-                'asset_discard' => $this->getGlobalVariable('asset_discard', true),
+                'asset_discard' => $this->cardsModel->discard(),
                 'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                 'log_message' => $log_message,
                 'i18n' => ['log_message'],
