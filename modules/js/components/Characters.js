@@ -275,6 +275,83 @@ export class Characters {
         }
     }
 
+    // a character's Confirm: the chooser's character area, at the top of #character_zone
+    placeMyCharacterArea(player_id, active_player) {
+        dojo.place(this.bga.gameui.format_block('jstpl_character_area', {
+                player : player_id,
+                color : active_player.color,
+                player_name : active_player.name,
+            }), 'character_zone', 'first');
+        if ($('character_zone').children.length > 1) {
+            $(`character_area_${active_player.name}`).style.marginBottom = '8px';
+            $(`player_${this.bga.players.getCurrentPlayerId()}`).style.marginBottom = '35px';
+        }
+    }
+
+    // a character's Confirm: an opponent's character area, at the end of #character_zone
+    placeOpponentCharacterArea(player_id, active_player) {
+        dojo.place(this.bga.gameui.format_block('jstpl_character_area', {
+                player : player_id,
+                color : active_player.color,
+                player_name : active_player.name,
+            }), 'character_zone');
+        if ($('character_zone').children.length > 1) {
+            $(`character_area_${active_player.name}`).style.marginTop = '8px';
+        }
+    }
+
+    // a character's Confirm: the character area's colour
+    setAreaColor(active_player, character_color) {
+        $(`character_area_${active_player.name}`).style.cssText += 
+                    `color: #${character_color};`;
+    }
+
+    // the Asset Board of a character card, in the card (#character_<character_num>): the selection's preview and a
+    // character's Confirm in a tab that didn't click. It writes nothing to gamedatas: the board's shape is the handler's.
+    buildAssetBoard(player_id, character_num) {
+        const character = this.game.gamedatas.characters[character_num];
+        const character_name = character.name;
+        const ab_pos = character['ab_x_y'];
+        let asset_board;
+        if (character_name === 'free_soloist') {
+            asset_board = dojo.place(this.bga.gameui.format_block('jstpl_fs_asset_board', {
+                player : player_id,
+                character : character_name,
+                abX : ab_pos[0],
+                abY : ab_pos[1],
+            }), `character_${character_num}`);
+        }
+        else if (character_name === 'young_prodigy') {
+            asset_board = dojo.place(this.bga.gameui.format_block('jstpl_yp_asset_board', {
+                player : player_id,
+                character : character_name,
+                abX : ab_pos[0],
+                abY : ab_pos[1],
+            }), `character_${character_num}`);
+        }
+        else {
+            asset_board = dojo.place(this.bga.gameui.format_block('jstpl_asset_board', {
+                player : player_id,
+                character : character_name,
+                abX : ab_pos[0],
+                abY : ab_pos[1],
+            }), `character_${character_num}`);
+        }
+        return asset_board;
+    }
+
+    // a character's Confirm: the card slides from the selection to its area (animationPromise and its shouldAnimate()
+    // guard, C-7) ...
+    async slide(character_div, character_area) {
+        const args = [character_div, character_area, null, false, true];
+        await this.game.utils.animationPromise(character_div, 'select_character', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
+    }
+
+    // ... or, in a tab that doesn't animate, moves there at once
+    placeInArea(character_div, character_area) {
+        character_area.append(character_div);
+    }
+
     // setup: each character area's colour, and the player's name in the panel, in the character's colour
     setupColors(gamedatas) {
         for (const player_id in gamedatas.players) {

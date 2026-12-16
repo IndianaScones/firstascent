@@ -20,6 +20,8 @@ import { StatusBar } from './core/StatusBar.js';
 import { OutsideClick } from './core/OutsideClick.js';
 import { PlayerPanels } from './components/PlayerPanels.js';
 import { Characters } from './components/Characters.js';
+import { CharacterNotifications } from './notifications/Characters.js';
+import { PlayerNotifications } from './notifications/Players.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -36,6 +38,8 @@ export class Game {
             this.outsideClick = new OutsideClick(this);
             this.playerPanels = new PlayerPanels(this);
             this.characters = new Characters(this);
+            this.characterNotifications = new CharacterNotifications(this);
+            this.playerNotifications = new PlayerNotifications(this);
         }
         
         /*
@@ -6730,7 +6734,7 @@ export class Game {
             // this.notifqueue.setSynchronous( 'cardPlayed', 3000 );
             // 
 
-            registerNotification('confirmCharacter', (args, notif) => this.notif_confirmCharacter(notif), 'promise');
+            registerNotification('confirmCharacter', (args, notif) => this.characterNotifications.confirmCharacter(notif), 'promise');
             registerNotification('dealPersonalObjectives', (notif, release) => this.notif_dealPersonalObjectives(notif, release), 'release');
             registerNotification('dealOpponentObjectives', (notif, release) => this.notif_dealOpponentObjectives(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('dealOpponentObjectives', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
@@ -6848,7 +6852,7 @@ export class Game {
             registerNotification('updatePlayerTokenTracker', (args, notif) => this.notif_updatePlayerTokenTracker(notif), 'promise');
 
             registerNotification('addZombie', (args, notif) => this.notif_addZombie(notif), 'promise');
-            registerNotification('updatePlayerNamesAndColors', (args, notif) => this.notif_updatePlayerNamesAndColors(notif), 'promise');
+            registerNotification('updatePlayerNamesAndColors', (args, notif) => this.playerNotifications.updatePlayerNamesAndColors(notif), 'promise');
 
             registerNotification('cleanUpClimbOrRest', (notif, release) => this.notif_cleanUpClimbOrRest(notif, release), 'release');
             
@@ -6862,190 +6866,6 @@ export class Game {
 
         notif_debug(notif) {
             
-        }
-
-        async notif_confirmCharacter(notif) {
-            this.utils.clicksOff();
-
-            const player_id = notif.args.player_id;
-            const active_player = this.gamedatas.players[player_id];
-            const character_num = notif.args.character_num;
-            const character_div = dojo.query(`#${notif.args.character_div}`)[0];
-            const character = this.gamedatas.characters[character_num];
-            const character_name = character.name;
-            if (this.bga.players.isCurrentPlayerActive()) { this.character_id = character_num; }
-
-            // place character wrappers
-
-            // current player chose character
-            if (player_id == this.bga.players.getCurrentPlayerId()) {
-                dojo.place(this.bga.gameui.format_block('jstpl_character_area', {
-                        player : player_id,
-                        color : active_player.color,
-                        player_name : active_player.name,
-                    }), 'character_zone', 'first');
-                if ($('character_zone').children.length > 1) {
-                    $(`character_area_${active_player.name}`).style.marginBottom = '8px';
-                    $(`player_${this.bga.players.getCurrentPlayerId()}`).style.marginBottom = '35px';
-                }
-
-                const asset_board_button = document.querySelector('.asset_board_button');
-                if (asset_board_button) { asset_board_button.remove(); }
-
-                this.gamedatas.resource_tracker['water'] = character['water_psych'];
-                this.gamedatas.resource_tracker['psych'] = character['water_psych'];
-
-            // opponent chose character
-            } else { 
-                dojo.place(this.bga.gameui.format_block('jstpl_character_area', {
-                        player : player_id,
-                        color : active_player.color,
-                        player_name : active_player.name,
-                    }), 'character_zone');
-                if ($('character_zone').children.length > 1) {
-                    $(`character_area_${active_player.name}`).style.marginTop = '8px';
-                }
-            }
-
-            // change player color to character color
-            const character_color = this.gamedatas.characters[character_num]['color'];
-            $(`character_area_${active_player.name}`).style.cssText += 
-                        `color: #${character_color};`;
-            const name_ref = dojo.query(`#player_name_${player_id}`)[0].firstElementChild;
-            name_ref.style.cssText +=
-                        `color: #${character_color};`;
-            this.gamedatas.players[player_id].color = character_color;
-            dojo.query('.playername').forEach(ele => {
-                if (ele.innerHTML === active_player.name) {
-                    ele.style.color = `#${character_color}`;
-                }
-            });
-            dojo.query('.name_span').forEach(ele => {
-                if (ele.innerHTML === active_player.name) {
-                    ele.style.color = `#${character_color}`;
-                }
-            });
-
-            // populate player_names_and_colors
-            this.gamedatas.players[player_id]['character'] = character_num;
-            this.gamedatas.player_names_and_colors = notif.args.player_names_and_colors;
-
-            // initialize water and psych
-            $(`water_num_${player_id}`).innerHTML = character['water_psych'];
-            $(`psych_num_${player_id}`).innerHTML = character['water_psych'];
-            this.gamedatas.water_psych_tracker[player_id]['water'] = character['water_psych'];
-            this.gamedatas.water_psych_tracker[player_id]['psych'] = character['water_psych'];
-
-            // initialize rope
-            const rope_color = character['rx_y']['panel'];
-            dojo.place(this.bga.gameui.format_block('jstpl_pp_rope', {
-                player_id : player_id,
-                rX : rope_color[0],
-                rY : rope_color[1]
-            }), `${player_id}_water_and_psych`);
-            this.bga.gameui.addTooltipHtml(`${player_id}_rope_counter`, _('Rope'), 500);
-
-            // place meeple in player panel
-            const mx_y = character['mx_y'];
-            const meeple_destination = `${player_id}_water_and_psych`;
-            dojo.place(this.bga.gameui.format_block('jstpl_meeple', {
-                player_id : player_id,
-                mX : mx_y[0],
-                mY : mx_y[1]
-            }), meeple_destination);
-            const meeple_id = `meeple_${player_id}`;
-            this.bga.gameui.addTooltipHtml(meeple_id, _('Climber'), 500);
-
-            // remove styling, move div, animate slide
-            
-            const character_area = dojo.query(`#player_${player_id} .character_ratio_child`)[0];
-
-            if (character_name === 'cool-headed_crimper') {
-                $('climbing_deck').insertAdjacentHTML('beforeend',
-                    `<span id="crimper_draw">
-                        <span id="crimper_draw_1"></span>
-                        <span id="crimper_draw_2"></span>
-                    </span>`
-                )
-                $('climbing_slot').insertAdjacentHTML('afterend',
-                    `<span id="crimper_display" data-fa-hideable>
-                        <span id="crimper_display_1"></span>
-                        <span id="crimper_display_2"></span>
-                    </span>`
-                );
-            }
-
-            const addAssetBoard = () => {
-                const player_id = notif.args.player_id;
-                const character_num = notif.args.character_num;
-                const character = this.gamedatas.characters[character_num];
-                const character_name = character.name;
-                const ab_pos = character['ab_x_y'];
-                let asset_board;
-                if (character_name === 'free_soloist') {
-                    asset_board = dojo.place(this.bga.gameui.format_block('jstpl_fs_asset_board', {
-                        player : player_id,
-                        character : character_name,
-                        abX : ab_pos[0],
-                        abY : ab_pos[1],
-                    }), `character_${character_num}`);
-                    delete this.gamedatas.board_assets[player_id]['gear'];
-                }
-                else if (character_name === 'young_prodigy') {
-                    asset_board = dojo.place(this.bga.gameui.format_block('jstpl_yp_asset_board', {
-                        player : player_id,
-                        character : character_name,
-                        abX : ab_pos[0],
-                        abY : ab_pos[1],
-                    }), `character_${character_num}`);
-                    this.gamedatas.board_assets[player_id]['gear'][5] = {};
-                    delete this.gamedatas.board_assets[player_id]['face'][4];
-                    delete this.gamedatas.board_assets[player_id]['crack'][4];
-                    delete this.gamedatas.board_assets[player_id]['slab'][4];
-                }
-                else {
-                    asset_board = dojo.place(this.bga.gameui.format_block('jstpl_asset_board', {
-                        player : player_id,
-                        character : character_name,
-                        abX : ab_pos[0],
-                        abY : ab_pos[1],
-                    }), `character_${character_num}`);
-                }
-            }
-            
-            // reset character selection
-            if (this.bga.players.isCurrentPlayerActive()) {
-                character_div.classList.remove('cursor');
-                $('selection_dimmer').classList.remove('dim_bg');
-                this.utils.queryOrWarn('.character_placeholder', 'notif_confirmCharacter')?.remove();
-                [...$('character_selection').children].forEach(ele => {
-                    ele.classList.remove('popout');
-                });
-                // F13 (replay fix): the click (onSelectCharacter) made this player's asset board; a client that didn't click makes it here
-                if (!$(`asset_board_${player_id}`)) {
-                    this.utils.warnMissingElement('notif_confirmCharacter', `#asset_board_${player_id}`, 'board created');
-                    addAssetBoard();
-                }
-            }
-            else {
-                addAssetBoard();
-            }
-
-            if (this.utils.shouldAnimate()) {
-
-                const animateCharacter = async () => {
-                    this.utils.updateTitlebar(_('Placing Character and dealing Personal Objectives'));
-                    const args = [character_div, character_area, null, false, true];
-                    await this.utils.animationPromise(character_div, 'select_character', 'anim', this.utils.moveToNewParent(), false, true, ...args);
-
-                    this.utils.clicksOn();
-                }
-                await animateCharacter();
-            } else { 
-                character_area.append(character_div);
-
-                this.utils.clicksOn();
-            }
         }
 
         async notif_dealPersonalObjectives(notif, release) {
@@ -12825,10 +12645,6 @@ export class Game {
 
         notif_addZombie(notif) {
             this.gamedatas.zombie_players = notif.args.zombies;
-        }
-
-        notif_updatePlayerNamesAndColors(notif) {
-            this.gamedatas.player_names_and_colors = notif.args.player_names_and_colors;
         }
 
         async notif_cleanUpClimbOrRest(notif, release) {

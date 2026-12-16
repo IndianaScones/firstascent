@@ -102,6 +102,23 @@ export class PlayerPanels {
             // -webkit-text-stroke: .5px black;`;
     }
 
+    // a character's Confirm: the first Water and Psych values
+    setFirstWaterPsych(player_id, character) {
+        $(`water_num_${player_id}`).innerHTML = character['water_psych'];
+        $(`psych_num_${player_id}`).innerHTML = character['water_psych'];
+    }
+
+    // a character's Confirm: the rope counter
+    addRopeCounter(player_id, character) {
+        const rope_color = character['rx_y']['panel'];
+        dojo.place(this.bga.gameui.format_block('jstpl_pp_rope', {
+            player_id : player_id,
+            rX : rope_color[0],
+            rY : rope_color[1]
+        }), `${player_id}_water_and_psych`);
+        this.bga.gameui.addTooltipHtml(`${player_id}_rope_counter`, _('Rope'), 500);
+    }
+
     // setup: each panel's .player_table_status moved to the bottom of the panel
     moveTableStatus() {
         document.querySelectorAll('.player_table_status').forEach(ele => {
