@@ -1162,6 +1162,30 @@ trait UtilTrait {
         }
     }
 
+    // Studio only (P5.3): keeps the top $left cards of asset_deck and puts every other one on top of the discard pile, so the
+    // next draw of more than $left cards from the deck triggers its auto-reshuffle (nothing else can force one). It sends
+    // no notification and changes the discard pile's top card, which the page shows: the caller's page reloads, and the
+    // other tabs need F5.
+    #[\Bga\GameFramework\Actions\Debug(reload: true)]
+    public function debug_thinAssetDeck(int $left) {
+        if ($this->getBgaEnvironment() !== 'studio') {
+            throw new \Bga\GameFramework\SystemException('Studio only');
+        }
+        if ($this->gamestate->getCurrentMainState()->name === 'gameEnd') {
+            throw new \Bga\GameFramework\VisibleSystemException('The game has ended');
+        }
+        $deck = $this->cards_and_tokens->getCardsInLocation('asset_deck');
+        if ($left < 0 || $left >= count($deck)) {
+            throw new \Bga\GameFramework\VisibleSystemException("Cannot leave $left cards: the asset deck holds " . count($deck));
+        }
+        $kept = $left > 0 ? array_column($this->cards_and_tokens->getCardsOnTop($left, 'asset_deck'), 'id') : [];
+        foreach ($deck as $card) {
+            if (!in_array($card['id'], $kept)) {
+                $this->cards_and_tokens->insertCardOnExtremePosition($card['id'], 'discard', true);
+            }
+        }
+    }
+
     #[\Bga\GameFramework\Actions\Debug(reload: true)]
     public function debug_giveAssets(int $playerId, string $typeArgs) {
         if ($this->getBgaEnvironment() !== 'studio') {
