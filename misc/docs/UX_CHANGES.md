@@ -51,7 +51,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** the game can become stuck in situations where the interface does not refresh properly. The reviewer calls this blocking. The freeze work (`DECISIONS.md`, "The freezes are the top priority") addresses the freezes themselves; what else, if anything, belongs here is open.
 - **Decision:** none.
 - **Status:** proposed.
-- **Affected component:** notifications and animations infrastructure (P4), JS state classes (P5) **[inferred]**.
+- **Affected component:** notifications and animations infrastructure (P4), JS state classes (P5) **[inferred]**. P5.2 gate 2 (2026-12-15, C-8): nothing in `Characters`, `PlayerPanels` or the JS state class `CharacterSelection` blocks it (the class closes what it opened when it leaves, design rule 2).
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -61,7 +61,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** make card/deck interactions obvious. If clicking cards and/or the deck is the intended action, use clear highlights, selectable states, contextual hints, or other visual feedback. Players should not have to discover valid interactions by trial and error.
 - **Decision:** none.
 - **Status:** proposed.
-- **Affected component:** several (hand, Spread and deck, Asset Board, Portaledge, status bar) **[inferred]**.
+- **Affected component:** several (hand, Spread and deck, Asset Board, Portaledge, status bar) **[inferred]**. P5.2 gate 2 (2026-12-15, C-8): nothing in `Characters`, `PlayerPanels` or `CharacterSelection` blocks it (the selectable cards' look is the `popout` and `cursor` classes, set in one place, the class's enter).
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -130,6 +130,26 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Affected component or slice:** `notif_confirmBail` (`firstascent.js:8942`; the climber's animation from `:8962`, back to the previous Pitch or off the board when `bailed_pitch` is `'0'`, `:8956`) sets no title of its own today. Other animations set one with `this.utils.updateTitlebar(…)`, for example "Placing Rope and Climber" (`modules/utils.js:2443`). After the migration, such titles belong to P5.1's `StatusBar` (titles with an owner) **[inferred]**.
 - **Before and after:** before, no title is set for the climber's move **[inferred]**; after, "Moving Climber" while the climber moves.
 - **Playtest check:** a bail back to the previous Pitch and a bail off the board, watching the title bar in the bailing player's tab, then in another tab on a second bail.
+
+### UX-10 Spectators see an opponent's objectives dealt
+- **Date:** 2026-12-15.
+- **Source:** Jonathan, after P5.2 gate 2's playtest (table 1026041, A4).
+- **Observation and proposal:** since P5.2 gate 2's fix (C-8, `TODO.md`), a spectator's tab skips the deal animation of `notif_dealOpponentObjectives`, as after F5: a spectator's page has no objective area (`#hand_ratio` is removed for spectators), which the animation used to measure the card backs, and the throw is gone. In A4 the spectator saw the Young Prodigy slide, then no objective cards and no title about them. Jonathan asked whether spectators should see the deal as players do. Showing it would be a visible addition, not the fix.
+- **Decision:** none (Jonathan's and Garrett's).
+- **Status:** proposed.
+- **Affected component or slice:** `notif_dealOpponentObjectives` (`modules/js/Game.js`, P5.12, Objectives): its animated branch places the card backs into `personal_objective_1_wrap` to measure them. A spectator's version needs another reference size or its own placement **[inferred]**.
+- **Before and after:** to be written when decided.
+- **Playtest check:** to be written when decided.
+
+### UX-11 No outline around the player panels' names
+- **Date:** 2026-12-15.
+- **Source:** Jonathan, in P5.2 gate 2's playtest (table 1026041, A8).
+- **Observation and proposal:** the framework draws an outline ("glow") around some players' names in the panels, from their colour. In his words, "Generally the glow effect looks bad and should be removed." The outline also follows the player's BGA colour until F5 after a character choice (`TODO.md`, base code).
+- **Decision:** none (Jonathan's and Garrett's). Jonathan suggests P8, with the look items.
+- **Status:** proposed.
+- **Affected component or slice:** `PlayerPanels` (P5.2; `setNameColor` writes the name's colour, the outline is the framework's) **[inferred]**.
+- **Before and after:** to be written when decided.
+- **Playtest check:** to be written when decided.
 
 ## Source: the BGA review message
 
