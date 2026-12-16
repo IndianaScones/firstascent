@@ -32,6 +32,35 @@ class Drawing
         $player_id = $this->game->getActivePlayerId();
         $player_name = $this->game->getPlayerNameById($activePlayerId);
         $deck_assets = intval($deck_assets);
+        // D7 (B3): a draw the state doesn't offer is refused before the cards are read or moved, and before any write.
+        // The ids and slots are strings here (the strval above), as the database's card_location_arg is.
+        $draw_args = $this->game->argDrawAssets();
+        if (!$simul_climb && $this->game->gamestate->state()['name'] !== 'drawAssets') {
+            throw new \Bga\GameFramework\SystemException("Bad value for: simul_climb");
+        }
+        if ($deck_assets + count($spread_assets) !== ($simul_climb ? 3 : $draw_args['x_cards'])) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: deck_assets");
+        }
+        // a Climbing Card's Spread draw (card 57) takes no deck card, but Simul Climb during it may (Jonathan, 2026-12-15)
+        if (!$simul_climb && $draw_args['spread_draw'] && $deck_assets !== 0) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: deck_assets");
+        }
+        $the_spread = $this->game->cardsModel->spread();
+        if (count(array_unique($spread_assets)) !== count($spread_assets)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: spread_assets");
+        }
+        foreach ($spread_assets as $spread_id) {
+            if (!isset($the_spread[$spread_id])) { throw new \Bga\GameFramework\SystemException("Bad value for: spread_assets"); }
+        }
+        if (count($spread_slots) !== count($spread_assets)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: spread_slots");
+        }
+        foreach ($spread_assets as $i => $spread_id) {
+            if ($spread_slots[$i] !== strval($the_spread[$spread_id]['card_location_arg'])) { throw new \Bga\GameFramework\SystemException("Bad value for: spread_slots"); }
+        }
+        if ($simul_climb && !in_array('7', $this->game->getHandSummitBetaTokens($player_id), true)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: simul_climb");
+        }
         $rerack_1 = $this->game->getGlobalVariable('rerack_1', true);
         // B8 (MIGRATION_PLAN.md §5.4): the Rerack bookkeeping is the drawAssets draw's, never Simul Climb's
         if (!$simul_climb && in_array($player_id, $rerack_1) && !$this->game->getGlobalVariable('climbing_card_info', true)) {
