@@ -33,14 +33,15 @@ class Drawing
         $player_name = $this->game->getPlayerNameById($activePlayerId);
         $deck_assets = intval($deck_assets);
         $rerack_1 = $this->game->getGlobalVariable('rerack_1', true);
-        if (in_array($player_id, $rerack_1) && !$this->game->getGlobalVariable('climbing_card_info', true)) {
+        // B8 (MIGRATION_PLAN.md §5.4): the Rerack bookkeeping is the drawAssets draw's, never Simul Climb's
+        if (!$simul_climb && in_array($player_id, $rerack_1) && !$this->game->getGlobalVariable('climbing_card_info', true)) {
             $key = array_search($player_id, $rerack_1); 
             unset($rerack_1[$key]);
             $rerack_1 = array_values($rerack_1);
             $this->game->setGlobalVariable('rerack_1', $rerack_1);
 
         }
-        if ($this->game->getGlobalVariable('x_cards') === 1) { $this->game->setGlobalVariable('x_cards', 3); }
+        if (!$simul_climb && $this->game->getGlobalVariable('x_cards') === 1) { $this->game->setGlobalVariable('x_cards', 3); }
 
         if ($spread_assets) {
             $spread_assets_db = $this->game->getCollectionFromDB("SELECT card_id, card_type_arg FROM cards_and_tokens WHERE card_id IN (".implode(',', array_map('intval', $spread_assets)).")");
