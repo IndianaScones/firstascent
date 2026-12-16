@@ -6608,9 +6608,7 @@ export class Game {
             registerNotification('dealOpponentObjectives', (notif, release) => this.notif_dealOpponentObjectives(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('dealOpponentObjectives', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            registerNotification('confirmOpponentAssets', (notif, release) => this.notif_confirmOpponentAssets(notif, release), 'release');
-            registerNotification('confirmYourAssets', (notif, release) => this.notif_confirmYourAssets(notif, release), 'release');
-            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmOpponentAssets', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
+            registerNotification('confirmAssets', (notif, release) => this.notif_confirmAssets(notif, release), 'release');
 
             registerNotification('riskShowAssets', (notif, release) => this.notif_riskShowAssets(notif, release), 'release');
             registerNotification('riskReturnAssets', (notif, release) => this.notif_riskReturnAssets(notif, release), 'release');
@@ -6912,6 +6910,12 @@ export class Game {
 
                 release();
             } else { release(); }
+        }
+
+        // P5.3: one draw notification; the drawer's tab gets its private copy, with confirmYourAssets' args merged into args
+        notif_confirmAssets(notif, release) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourAssets(notif, release); }
+            return this.notif_confirmOpponentAssets(notif, release);
         }
 
         async notif_confirmOpponentAssets(notif, release) {

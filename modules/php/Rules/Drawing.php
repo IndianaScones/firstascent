@@ -4,6 +4,7 @@ namespace Bga\Games\FirstAscent\Rules;
 
 use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
+use Bga\GameFramework\NotificationMessage;
 use Bga\Games\FirstAscent\Game;
 
 // The Drawing service (P5.3; MIGRATION_PLAN.md §3.1, Rules\Drawing): the draw (the Rack Up, the Rerack, a Climbing Card's
@@ -167,7 +168,11 @@ class Drawing
             $this->game->bga->playerStats->inc("played_summit_beta_tokens", 1, $player_id);
         }
 
-        $this->game->bga->notify->all("confirmOpponentAssets", '${opponent_log_msg}', array(
+        // P5.3: one draw notification for every tab, in place of confirmOpponentAssets and confirmYourAssets. The drawer gets
+        // the private copy, with confirmYourAssets' log and args; _merge_private puts those args in args. Post-state: the
+        // drawer's hand (private) and the discard pile's top card, after the refill and any 4-of-a-kind replacement.
+        $asset_discard_top_card = $this->game->cards_and_tokens->getCardOnTop('discard');
+        $this->game->bga->notify->all("confirmAssets", '${opponent_log_msg}', array(
                 'opponent_log_msg' => $opponent_log_msg,
                 'player_name' => $player_name,
                 'spread_assets' => $spread_card_types,
@@ -184,34 +189,39 @@ class Drawing
                 'climbing_card' => $climbing_card,
                 'simul_climb' => $simul_climb,
                 'deck_reshuffle' => $this->game->getGlobalVariable('deck_reshuffle'),
+                'asset_discard_top_card' => $asset_discard_top_card,
                 'preserve' => ['player_id'],
                 'i18n' => ['opponent_log_msg'],
-        ));
-
-        $this->game->bga->notify->player($player_id, "confirmYourAssets", '${player_log_msg}', array(
-                'player_log_msg' => $player_log_msg,
-                'player_name' => $player_name,
-                'spread_assets' => $spread_card_types,
-                'spread_card_ids' => $spread_assets,
-                'deck_assets' => $deck_card_types,
-                'deck_num' => $deck_assets,
-                'player_id' => $player_id,
-                'hand_count' => count($this->game->getHandAssets($player_id)),
-                'new_spread' => $new_spread,
-                'spread_assets_arr' => $spread_assets_arr,
-                'monochrome' => $monochrome,
-                'last_drawn_asset' => $last_drawn_asset,
-                'deck_assets_arr' => $deck_assets_arr,
-                'spread_titles_for_log' => $spread_titles_for_log ?? [],
-                'deck_titles_for_log' => $deck_titles_for_log,
-                'player_resources' => $player_resources,
-                'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
-                'new_cards' => $new_cards,
-                'deck_card_ids' => $deck_card_ids,
-                'climbing_card' => $climbing_card,
-                'simul_climb' => $simul_climb,
-                'deck_reshuffle' => $this->game->getGlobalVariable('deck_reshuffle'),
-                'i18n' => ['player_log_msg'],
+                '_private' => [
+                    $player_id => new NotificationMessage('${player_log_msg}', array(
+                        'player_log_msg' => $player_log_msg,
+                        'player_name' => $player_name,
+                        'spread_assets' => $spread_card_types,
+                        'spread_card_ids' => $spread_assets,
+                        'deck_assets' => $deck_card_types,
+                        'deck_num' => $deck_assets,
+                        'player_id' => $player_id,
+                        'hand_count' => count($this->game->getHandAssets($player_id)),
+                        'new_spread' => $new_spread,
+                        'spread_assets_arr' => $spread_assets_arr,
+                        'monochrome' => $monochrome,
+                        'last_drawn_asset' => $last_drawn_asset,
+                        'deck_assets_arr' => $deck_assets_arr,
+                        'spread_titles_for_log' => $spread_titles_for_log ?? [],
+                        'deck_titles_for_log' => $deck_titles_for_log,
+                        'player_resources' => $player_resources,
+                        'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                        'new_cards' => $new_cards,
+                        'deck_card_ids' => $deck_card_ids,
+                        'climbing_card' => $climbing_card,
+                        'simul_climb' => $simul_climb,
+                        'deck_reshuffle' => $this->game->getGlobalVariable('deck_reshuffle'),
+                        'hand_assets' => $this->game->getHandAssets($player_id),
+                        'asset_discard_top_card' => $asset_discard_top_card,
+                        'i18n' => ['player_log_msg'],
+                    )),
+                ],
+                '_merge_private' => true,
         ));
 
         $this->game->setGlobalVariable('deck_reshuffle', false);
