@@ -18,6 +18,7 @@ import { registerNotification, setupNotificationWrapper } from './core/Notificat
 import { setAnimationDevChecks } from './core/Animations.js';
 import { StatusBar } from './core/StatusBar.js';
 import { OutsideClick } from './core/OutsideClick.js';
+import { PlayerPanels } from './components/PlayerPanels.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -32,6 +33,7 @@ export class Game {
             this.utils = new Utils(this);
             this.statusBar = new StatusBar(this);
             this.outsideClick = new OutsideClick(this);
+            this.playerPanels = new PlayerPanels(this);
         }
         
         /*
@@ -206,67 +208,11 @@ export class Game {
                 $('hand_title').remove();
             }
 
-            // Setting up player panels and board state
+            // Setting up player panels (components/PlayerPanels.js), then the meeples and ropes (the Board's, P5.5)
+            this.playerPanels.setup(gamedatas);
             for( const player_id in gamedatas.players )
             {
                 const player = gamedatas.players[player_id];
-                const player_panel_div = $(`player_board_${player_id}`);
-
-                // place in my panel only
-                if (this.bga.players.getCurrentPlayerId() === Number(player_id)) {
-
-                    // starting skills
-                    const skills_title = _('Skills');
-                    dojo.place(`<div id="cp_skills_title" style="font-size: 10px; margin-bottom: 5px;">${skills_title}</div>`, 
-                        player_panel_div);
-                    dojo.place(this.bga.gameui.format_block('jstpl_skills', {
-                        player_id : player_id,
-                    }), player_panel_div);
-
-                    // starting techniques
-                    const techniques_title = _('Techniques');
-                    dojo.place(`<div id="cp_techniques_title" style="font-size: 10px; margin-bottom: 5px;">${techniques_title}</div>`, 
-                        player_panel_div);
-                    dojo.place(this.bga.gameui.format_block('jstpl_techniques', {
-                        player_id : player_id,
-                    }), player_panel_div);
-
-                    // tracked resources
-                    this.utils.updatePlayerResources(player_id, gamedatas.resource_tracker);
-                }
-
-                // starting water and psych
-                const water_and_psych = dojo.place(this.bga.gameui.format_block('jstpl_water_and_psych', {
-                    player_id : player_id
-                }), player_panel_div, 8);
-                if (this.bga.players.getCurrentPlayerId() !== Number(player_id)) {
-                    water_and_psych.classList.add('opponent_w_and_p');
-                }
-
-                // current water and psych
-                const current_water = gamedatas.water_psych_tracker[player_id]['water'];
-                const current_psych = gamedatas.water_psych_tracker[player_id]['psych'];
-                $(`water_num_${player_id}`).innerHTML = current_water;
-                $(`psych_num_${player_id}`).innerHTML = current_psych;
-
-                // rope
-                if (player.character) {
-                    const current_rope = 9 - gamedatas.pitch_tracker[player_id].length;
-                    const rope_color = gamedatas.characters[player.character]['rx_y']['panel'];
-                    dojo.place(this.bga.gameui.format_block('jstpl_pp_rope', {
-                        player_id : player_id,
-                        rX : rope_color[0],
-                        rY : rope_color[1]
-                    }), `${player_id}_water_and_psych`);
-                    this.bga.gameui.addTooltipHtml(`${player_id}_rope_counter`, _('Rope'), 500);
-                    $(`rope_num_${player_id}`).innerHTML = current_rope;
-                }
-
-                // initialize hand counter
-                const hand_size = gamedatas['hand_count'][player_id];
-                dojo.place(`<div id="hand_counter_${player_id}" class="hand_counter">
-                    </div><span id="hand_num_${player_id}" class="panel_num hand_num">${hand_size}</span>`, 
-                    `${player_id}_water_and_psych`, 8);
 
                 // meeple and ropes in panel and/or on board
                 const pitch_tracker = gamedatas.pitch_tracker[player_id];
@@ -415,23 +361,10 @@ export class Game {
             }
 
             // Starting player token
-            const starting_player = gamedatas.starting_player;
-            const token_destination = $(`${starting_player}_water_and_psych`);
-            const starting_player_token = dojo.place(this.bga.gameui.format_block('jstpl_starting_player', {}), token_destination);
-            const title = _('First player');
-            const text1 = _('Take turns <strong>clockwise</strong>');
-            const text2 = _('End of Rerack Phase:');
-            const text3 = _('pass this token <strong>right</strong>');
-            const starting_player_tooltip = `<div style="margin-bottom: 5px;"><strong>${title}</strong></div>
-                                             <div class="pitch pitch_tt" style="background-position: -1200% -0%; margin-bottom: 5px;"></div>
-                                             <div>${text1}<br><br>${text2}<br>${text3}</div>`;
-            this.bga.gameui.addTooltipHtml(`${starting_player_token.id}`, starting_player_tooltip, 1000);
+            this.playerPanels.setupStartingPlayer(gamedatas);
 
             // Place player_table_status at bottom of panel
-            document.querySelectorAll('.player_table_status').forEach(ele => {
-                const pts_parent = ele.parentElement;
-                pts_parent.append(ele);
-            });
+            this.playerPanels.moveTableStatus();
 
         // Add asset tokens to pitches
 
