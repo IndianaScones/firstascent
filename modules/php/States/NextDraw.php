@@ -7,7 +7,7 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\FirstAscent\Game;
 
-// State 11 (P2.2): thin; the work stays in Game.php, whose body keeps its nextState calls
+// State 11 (P2.2): thin; the work is in the Drawing service (P5.3), whose nextDraw keeps its nextState calls
 class NextDraw extends GameState
 {
     function __construct(
@@ -31,6 +31,6 @@ class NextDraw extends GameState
 
     public function onEnteringState(): void
     {
-        $this->game->stNextDraw();
+        $this->game->drawingRules->nextDraw();
     }
 }

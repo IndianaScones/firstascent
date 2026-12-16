@@ -248,22 +248,6 @@ trait UtilTrait {
         return $this->getCollectionFromDb($sql, true);
     }
 
-    function nextRound() {
-        $draw_step = $this->getGlobalVariable('draw_step');
-        $this->setGlobalVariable('draw_step', 10);
-        $this->setGlobalVariable('x_cards', 3);
-        $this->setGlobalVariable('finished_drawing', []);
-        $this->bga->tableStats->inc("rounds", 1);
-        if ($draw_step < 10) {
-            $this->setGlobalVariable('round', 1);
-            $this->setGlobalVariable('phase', clienttranslate('Climb'));
-            $this->gamestate->nextState('climbOrRest');
-        }
-        else if ($draw_step >= 10) {
-            $this->gamestate->nextState('nextRound');
-        }
-    }
-
     function getBoardAssets($player_id) {
         $played_gear = "{$player_id}_played_gear";
         $played_face = "{$player_id}_played_face";

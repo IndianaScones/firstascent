@@ -8,7 +8,8 @@ use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\GameFramework\States\PossibleAction;
 
 // The any-time Summit Beta actions (P2.2), for the State classes whose states allow them (the class holds $game).
-// Each delegates to its Game.php method, whose body keeps its nextState calls. actConfirmAssets is also state 10's draw.
+// Each delegates to its Game.php method, whose body keeps its nextState calls; actConfirmAssets, also state 10's draw, to the
+// Drawing service (P5.3).
 trait AnyTimeSummitBetaActions
 {
     #[PossibleAction]
@@ -19,7 +20,7 @@ trait AnyTimeSummitBetaActions
         #[IntArrayParam] ?array $spread_slots = null,
         bool $simul_climb = false
     ): void {
-        $this->game->actConfirmAssets($activePlayerId, $deck_assets, $spread_assets, $spread_slots, $simul_climb);
+        $this->game->drawingRules->confirmAssets($activePlayerId, $deck_assets, $spread_assets, $spread_slots, $simul_climb);
     }
 
     #[PossibleAction]
