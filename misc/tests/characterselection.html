@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>characterselection harness: running</title>
+<!--
+  Browser harness for the character selection (P5.2 gate 2, C-1): the JS state class modules/js/states/CharacterSelection.js,
+  with the real components/Characters.js, components/PlayerPanels.js, notifications/Characters.js, core/StatusBar.js,
+  core/OutsideClick.js, and the real Game.prototype.onEnteringState, onLeavingState and onUpdateActionButtons (Game.js is
+  imported; its constructor and setup don't run). Serve the repo root (browsers block module imports from file://), then
+  open misc/tests/characterselection.html:
+      py -m http.server 8000        (in the repo root)
+      http://localhost:8000/misc/tests/characterselection.html
+  The cases run one after another (under 2 s). The summary line ("PASS n/n" or "FAIL k/n: <ids>") goes into the page
+  title and into <pre id="summary">; the table gives each case's checks and captured console lines. Not deployed to Studio.
+   - The stub bga.states is the framework's own register, getStateClass, onEnteringState and onLeavingState, copied from
+     its source (front-end release of 2026-12-14; work folder p5-2-framework-source.txt), driven in the framework's
+     order (BGA_PITFALLS.md, "Client", facts (d), (i), (n)): on a page load, updatePageTitle (empties #generalactions, then
+     the game's onUpdateActionButtons), the game's onEnteringState, the class's; on a state change (debug_goToState 2
+     re-enters state 2), the game's onLeavingState, the class's, then as on a page load. The class is registered as
+     Game's constructor registers it. bga.statusBar.addActionButton and removeActionButtons are the framework's
+     (release 261211-1246, as in statusbar.html).
+   - The jstpl_* templates are fetched from the served firstascent_firstascent.tpl and extracted, not copied. The
+     characters are material.inc.php's (ids 2, 3, 6, 8, 9: Table A's set), printed by PHP at 0f251fc. The DOM
+     fixture is hand-built: the tpl's selection area, the dimmer, #character_zone, the title bar with #generalactions,
+     and a panel per player with its Water/Psych block. The utils are a stub (no animation: the slide is the playtest's).
+   - The DOM summary compares parents, classes, onclick present, inline pointer-events, placeholders, Asset Boards, the
+     dimmer, the display's z-index, the bar's buttons and the open outside-click registrations, not raw HTML.
+   - Parity, not fixed (C4 checks it stays): after a Cancel the card keeps style.zIndex '1', and #selected_character keeps
+     an empty style attribute (its z-index set to '' again).
+-->
+<style>
+    body { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    td, th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    td.pass { color: #060; } td.fail { color: #a00; font-weight: bold; }
+    td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+    #game_area { display: none; }
+</style>
+<script>
+    // Globals the modules read, as the framework's page has them: $, _ and dojo (a shim of the calls they make), and the
+    // two loaders Game.js and core/Log.js await at module level.
+    window._ = (text) => text;
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+    window.importEsmLib = async () => ({});
+    window.importDojoLibs = async () => [{ after() {}, before() {} }];
+    (() => {
+        const toDom = (html) => {
+            const t = document.createElement('template');
+            t.innerHTML = html;
+            return t.content.childNodes.length === 1 ? t.content.firstChild : t.content;
+        };
+        // dojo.string.substitute: a missing key throws, as the real one does (undefined.toString())
+        const substitute = (template, map) => template.replace(/\$\{([^\s\:\}]+)(?:\:([^\s\:\}]+))?\}/g, (m, key) => {
+            const value = map[key];
+            if (value === undefined) { throw new TypeError(`substitute: no ${key}`); }
+            return value.toString();
+        });
+        window.dojo = {
+            query: (selector) => Array.from(document.querySelectorAll(selector)),
+            // dojo.place: a number counts childNodes, as dojo's does
+            place(node, ref, position) {
+                ref = typeof ref === 'string' ? document.getElementById(ref) : ref;
+                node = typeof node === 'string' ? (/^\s*</.test(node) ? toDom(node) : document.getElementById(node)) : node;
+                if (typeof position === 'number') {
+                    const cn = ref.childNodes;
+                    if (!cn.length || cn.length <= position) { ref.appendChild(node); } else { ref.insertBefore(node, cn[position < 0 ? 0 : position]); }
+                }
+                else if (position === 'first') { ref.prepend(node); }
+                else if (position === 'before') { ref.before(node); }
+                else if (position === 'after') { ref.after(node); }
+                else if (position === 'replace') { ref.replaceWith(node); }
+                else if (position === 'only') { ref.textContent = ''; ref.appendChild(node); }
+                else { ref.appendChild(node); }
+                return node;
+            },
+            style: (node, prop, value) => { $(node).style[prop.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = value; },
+            stopEvent: (evt) => { evt.preventDefault(); evt.stopPropagation(); },
+            string: { substitute },
+        };
+    })();
+</script>
+</head>
+<body>
+<div id="page-title">
+    <div id="maintitlebar_content"><div id="pagemaintitle_wrap"><span id="pagemaintitletext">Stub title</span></div><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div><div id="generalactions"></div></div>
+</div>
+<div id="player_boards"></div>
+<div id="game_area"></div>
+<pre id="summary">running…</pre>
+<table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+<script type="module">
+import { Game } from '../../modules/js/Game.js';
+import { StatusBar } from '../../modules/js/core/StatusBar.js';
+import { OutsideClick } from '../../modules/js/core/OutsideClick.js';
+import { PlayerPanels } from '../../modules/js/components/PlayerPanels.js';
+import { Characters } from '../../modules/js/components/Characters.js';
+import { CharacterNotifications } from '../../modules/js/notifications/Characters.js';
+import { CharacterSelection } from '../../modules/js/states/CharacterSelection.js';
+
+const A = 2369492, B = 2369493, C = 2369494, SPECTATOR = 84473321;
+const OFFERED = ['2', '6', '8', '3', '9'];  // Table A's set: Free Soloist, Young Prodigy, Phil, The Dirtbag, Crag Mama
+
+// material.inc.php's characters 2, 3, 6, 8 and 9, as getAllDatas sends them (printed by PHP at 0f251fc)
+const CHARACTERS = {"2":{"name":"free_soloist","description":"Free Soloist","flavor":"You don't climb with gear","ability":"for each Gear Card that is required for a Pitch, substitute with any Skill Card. Gain 1 extra Asset every time you rest.","water_psych":6,"home_crag":"Yosemite","native_lands":"Me-Wuk, Numu (Northern Paiute), and Western Mono/Monache Ancestral Land","x_y":[100,299.9],"ab_x_y":[300,100],"mx_y":[200,0],"rx_y":{"board":[0,0],"panel":[100,0]},"color":"1d7dad","color_name":"blue","permanent_asset_slots":6},"3":{"name":"the_dirtbag","description":"The Dirtbag","flavor":"You've picked up a lot of booty gear","ability":"on each Pitch, you may substitute 1 Gear Card for 1 of the other required Assets","water_psych":4,"home_crag":"Joshua Tree","native_lands":"Cahuilla, Newe (Western Shoshone), and Yuhaviatam/Maarenga'yam (Serrano) Ancestral Land","x_y":[200,300],"ab_x_y":[0,100],"mx_y":[400,0],"rx_y":{"board":[0,100],"panel":[200,100]},"color":"be3d27","color_name":"red","permanent_asset_slots":6},"6":{"name":"young_prodigy","description":"Young Prodigy","flavor":"You pick up new skills quickly but are still getting used to placing gear","ability":"you need only 3 Cards to earn a Permanent Skill Token, but 5 Cards to earn a Permanent Gear Token","water_psych":4,"home_crag":"Local climbing gym","native_lands":"","x_y":[500,300],"ab_x_y":[300,0],"mx_y":[100,0],"rx_y":{"board":[0,200],"panel":[0,0]},"color":"d6a228","color_name":"yellow","permanent_asset_slots":4},"8":{"name":"phil","description":"Phil","flavor":"You love to push yourself","ability":"you must roll the Risk Die on every Pitch you climb. Start with 2 Summit Beta Tokens, and gain 1 extra Asset every time you rest.","water_psych":7,"home_crag":"El Dorado Canyon","native_lands":"Arapaho, Cheyenne, and Ute Ancestral Land","x_y":[700,300],"ab_x_y":[100,0],"mx_y":[500,0],"rx_y":{"board":[0,500],"panel":[200,0]},"color":"4d5760","color_name":"black","permanent_asset_slots":6},"9":{"name":"crag_mama","description":"Crag Mama","flavor":"You have a mother's intuition","ability":"You may use 1 fewer Skill Card on all Pitches below The Ledge.","water_psych":4,"home_crag":"New River Gorge","native_lands":"Moneton, S'atsoyaha (Yuchi), and Tutelo Ancestral Land","x_y":[0,400],"ab_x_y":[200,200],"mx_y":[0,0],"rx_y":{"board":[0,300],"panel":[0,100]},"color":"517f3e","color_name":"green","permanent_asset_slots":6}};
+
+// ---- the jstpl_* templates, from the served tpl ----
+const TEMPLATES = {};
+{
+    const tpl = await (await fetch('../../firstascent_firstascent.tpl', { cache: 'no-store' })).text();
+    for (const m of tpl.matchAll(/^let (jstpl_\w+)\s*=\s*('(?:[^'\\]|\\[\s\S])*')/gm)) {
+        TEMPLATES[m[1]] = new Function(`return ${m[2]};`)();
+    }
+}
+
+// ---- console capture, per case ----
+let cur = null;
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+// the game's state methods log their entry: expected
+const EXPECTED_LOG = /^(Entering state|Leaving state|onUpdateActionButtons): /;
+console.log = (...a) => { const s = fmt(a); if (cur && !EXPECTED_LOG.test(s)) { cur.logs.push(s); } orig.log(...a); };
+console.warn = (...a) => { if (cur) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tick = () => new Promise(r => setTimeout(r, 0));
+const bar = () => document.getElementById('generalactions');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const show = x => JSON.stringify(x);
+
+function emptySlots() {
+    return { count: 0, 1: [], 2: [], 3: [], 4: [], flipped: { 1: null, 2: null, 3: null, 4: null }, tucked: [], permanent: 0 };
+}
+
+// The page: the tpl's selection area and #character_zone, and each player's panel with its name and Water/Psych block.
+function buildDom(game, zombies) {
+    $('game_area').innerHTML = `<div id="FirstAscent_table_display">
+    <div id="character_selection_ratio" class="character_selection_ratio">
+        <div class="character_selection_ratio_child">
+            <div id="character_selection"></div>
+            <div id="selection_dimmer"></div>
+            <div id="selected_character"></div>
+        </div>
+    </div>
+    <div id="character_zone" style="position: relative;"></div>
+</div>`;
+    $('player_boards').innerHTML = '';
+    for (const id of Object.keys(game.gamedatas.players)) {
+        const p = game.gamedatas.players[id];
+        $('player_boards').insertAdjacentHTML('beforeend', `<div id="overall_player_board_${id}"><div id="player_board_${id}" class="player_board_content"><div id="player_name_${id}" class="player-name"><a href="#">${p.name}</a></div></div></div>`);
+        dojo.place(game.bga.gameui.format_block('jstpl_water_and_psych', { player_id: id }), `player_board_${id}`);
+    }
+}
+
+// The stub game: Game.prototype's methods, the members Game's constructor builds for this slice, a stub bga and utils.
+// role: 'active' (A's tab, A to choose), 'inactive' (B's tab), 'spectator'.
+function makeGame({ role = 'active', zombies = [], offered = OFFERED } = {}) {
+    const counts = { selects: 0, performAction: [], disconnect: 0, clicksOff: 0, clicksOn: 0, boardShape: 0 };
+    const current = role === 'active' ? A : role === 'inactive' ? B : SPECTATOR;
+    const game = Object.create(Game.prototype);
+    const players = {};
+    for (const [id, name, color] of [[A, 'IndianaScones0', 'ff0000'], [B, 'IndianaScones1', '008000'], [C, 'IndianaScones2', '0000ff']]) {
+        players[id] = { id: String(id), name, color, character: '' };
+    }
+    const board_assets = {}, water_psych_tracker = {};
+    for (const id of Object.keys(players)) {
+        board_assets[id] = { gear: emptySlots(), face: emptySlots(), crack: emptySlots(), slab: emptySlots() };
+        water_psych_tracker[id] = { water: 0, psych: 0 };
+    }
+    game.gamedatas = {
+        players, characters: structuredClone(CHARACTERS), available_characters: [...offered], zombie_players: [...zombies],
+        board_assets, water_psych_tracker, resource_tracker: { water: 0, psych: 0 },
+        player_names_and_colors: Object.fromEntries(Object.entries(players).map(([id, p]) => [id, { name: p.name, color: '#' + p.color }])),
+        gamestate: { id: 2, name: 'characterSelection', type: 'activeplayer', active_player: String(A), args: null },
+    };
+    game.player_count = Object.keys(players).length;
+    const statusBar = {
+        game,
+        // bga.statusBar.addActionButton, release 261211-1246 (the autoclick branch's pause button cut where the print was cut; not used)
+        addActionButton(e,t,i=void 0){(i={color:"primary",classes:"",...i}).destination&&i.destination.insertAdjacentElement||(i.destination=document.getElementById("generalactions"));const n=["action-button","bgabutton",...Array.isArray(i.classes)?i.classes:i.classes.split(/\s+/).filter(e=>""!==e)];["blue","primary","gray","secondary","red","alert"].includes(i.color)||(i.color="primary");["blue","primary"].includes(i.color)&&n.push("bgabutton_blue");["gray","secondary"].includes(i.color)&&n.push("bgabutton_gray");["red","alert"].includes(i.color)&&n.push("bgabutton_red");const o=document.createElement("button");o.type="button";i.id&&(o.id=i.id);i.title&&(o.title=i.title);i.disabled&&(o.disabled="disabled");o.classList.add(...n);o.innerHTML=e;i.destination.insertAdjacentElement("beforeend",o);let a=t;i.confirm&&("string"==typeof i.confirm&&""!==i.confirm.trim()?a=()=>this.game.confirmationDialog(i.confirm,t):"function"==typeof i.confirm&&(a=()=>{const e=i.confirm();"string"==typeof e&&""!==e.trim()?this.game.confirmationDialog(e,t):t()}));if(i.tooltip&&""!==i.tooltip.trim()){o.id||(o.id=`status-bar-button-${Math.random()}`);this.game.addTooltipHtml(o.id,i.tooltip)}let s=null;if(i.autoclick){throw new Error('autoclick: not in the stub')}o.addEventListener("click",e=>{s&&s();a(e)});return o},
+        // bga.statusBar.removeActionButtons, release 261211-1246
+        removeActionButtons(){document.getElementById("generalactions").textContent=""},
+    };
+    const bga = {
+        statusBar,
+        players: {
+            isCurrentPlayerActive: () => role === 'active',
+            isCurrentPlayerSpectator: () => role === 'spectator',
+            getActivePlayerId: () => A,
+            getCurrentPlayerId: () => current,
+        },
+        actions: {
+            checkAction: () => role === 'active',
+            performAction: (action, args) => { counts.performAction.push([action, args]); return Promise.resolve(); },
+        },
+        gameui: {
+            format_block: (name, args) => { if (!(name in TEMPLATES)) { throw new Error(`no template ${name}`); } return dojo.string.substitute(TEMPLATES[name], args); },
+            addTooltipHtml: () => {},
+            disconnect: () => { counts.disconnect++; },
+        },
+    };
+    bga.states = new FrameworkStates(game);
+    game.bga = bga;
+    game.utils = {
+        clicksOff: () => { counts.clicksOff++; },
+        clicksOn: () => { counts.clicksOn++; },
+        shouldAnimate: () => false,
+        updateTitlebar: () => {},
+        resizeTitlebar: () => {},
+        checkTitlebarSize: () => {},
+        // Utils.warnMissingElement and queryOrWarn, as in Utils.js (F13)
+        warnMissingElement(where, what, outcome) { console.warn(`[FA missing element] ${where} | no ${what} | ${outcome}`); },
+        queryOrWarn(selector, where) { const ele = document.querySelector(selector); if (!ele) { this.warnMissingElement(where, selector, 'step skipped'); } return ele; },
+    };
+    // as Game's constructor builds them
+    game.statusBar = new StatusBar(game);
+    game.outsideClick = new OutsideClick(game);
+    game.playerPanels = new PlayerPanels(game);
+    game.characters = new Characters(game);
+    game.characterNotifications = new CharacterNotifications(game);
+    game.bga.states.register('characterSelection', new CharacterSelection(game, game.bga));
+    const cls = game.bga.states.getStateClass('characterSelection');
+    // the spies: card clicks reaching the class, and the handler's board-shape writes
+    const select = cls.onSelectCharacter;
+    cls.onSelectCharacter = function (evt) { counts.selects++; return select.call(this, evt); };
+    const shape = game.characterNotifications.setBoardShape;
+    game.characterNotifications.setBoardShape = function (...a) { counts.boardShape++; return shape.apply(this, a); };
+
+    buildDom(game, zombies);
+    game.characters.setup(game.gamedatas);
+    const g = { game, bga, cls, counts, role };
+    games.push(g);
+    return g;
+}
+
+// bga.states: the framework's register, getStateNameById, getStateClass, onEnteringState and onLeavingState, verbatim
+// (front-end release of 2026-12-14, p5-2-framework-source.txt)
+class FrameworkStates{stateClasses={};currentStateName=null;logger=null;constructor(e){this.game=e}getStateNameById(e){const t=this.game.gamedatas.gamestates[e];if(!t)throw new Error(`The game doesn't declare a state with id ${e}, impossible to register associated JS state class.`);return t.name}register(e,t){const i="number"==typeof e?this.getStateNameById(e):e;if(this.stateClasses[i])throw new Error(`There is a state class already declared for state ${i}.`);this.stateClasses[i]=t}getStateClass(e){return this.stateClasses[e]}onEnteringState(e,t){this.currentStateName=e;const i=this.getStateClass(e);if(i){i.args=t;"function"==typeof this.logger&&this.logger("onEnteringState",e,t);"function"==typeof i.onEnteringState&&i.onEnteringState(t,this.game.bga.players.isCurrentPlayerActive())}}onLeavingState(e){"gameSetup"===e&&this.game.bgaInternal.lockScreen.removeLockScreen();const t=this.getStateClass(e);if(t){"function"==typeof this.logger&&this.logger("onLeavingState",e,t.args);"function"==typeof t.onLeavingState&&t.onLeavingState(t.args,this.game.bga.players.isCurrentPlayerActive())}}}
+
+// ---- the framework's order (facts (d), (i), (n)) ----
+// updatePageTitle: empties #generalactions, then the game's onUpdateActionButtons (fact (n))
+function updatePageTitle(g) {
+    g.bga.statusBar.removeActionButtons();
+    g.game.onUpdateActionButtons(g.game.gamedatas.gamestate.name, g.game.gamedatas.gamestate.args);
+}
+// realCompleteSetup (a page load, F5): updatePageTitle, the game's enter, the class's
+function enter(g) {
+    const s = g.game.gamedatas.gamestate;
+    updatePageTitle(g);
+    g.game.onEnteringState(s.name, s);
+    g.bga.states.onEnteringState(s.name, s.args);
+}
+// ntf_gameStateChange's leave: the game's, then the class's
+function leave(g) {
+    const name = g.game.gamedatas.gamestate.name;
+    g.game.onLeavingState(name);
+    g.bga.states.onLeavingState(name);
+}
+// ntf_gameStateChange into the same state (debug_goToState 2)
+function reenter(g) { leave(g); enter(g); }
+
+// ---- the DOM summary ----
+function summary(g) {
+    const parentName = e => e.parentElement ? (e.parentElement.id || '.' + e.parentElement.className.split(' ')[0]) : null;
+    return {
+        cards: [...document.querySelectorAll('.character')].sort((a, b) => a.id.localeCompare(b.id)).map(c => ({
+            id: c.id, parent: parentName(c), classes: [...c.classList].sort().join(' '), onclick: c.onclick !== null, pe: c.style.pointerEvents,
+        })),
+        order: $('character_selection') ? [...$('character_selection').children].map(e => e.id) : null,
+        placeholders: [...document.querySelectorAll('.character_placeholder')].map(p => `${p.id}<${parentName(p)}`),
+        boards: [...document.querySelectorAll('.asset_board')].map(b => `${b.id}<${parentName(b)}`),
+        dimmer: $('selection_dimmer') ? $('selection_dimmer').classList.contains('dim_bg') : null,
+        displayZ: $('selected_character') ? $('selected_character').style.zIndex : null,
+        bar: [...bar().children].map(b => b.id + (b.classList.contains('disabled') ? '(disabled)' : '')),
+        registrations: [...g.game.outsideClick.registrations.keys()],
+        ratio: !!$('character_selection_ratio'),
+    };
+}
+const card = num => $(`character_${num}`);
+const gd = g => JSON.stringify(g.game.gamedatas);
+
+// one selection open: the card in the display, its placeholder, its preview board, the dimmer, Confirm enabled, Cancel,
+// 'character' registered
+function selectionOpen(g, num, checks, when) {
+    const s = summary(g);
+    checks.push([card(num).parentElement === $('selected_character'), `${when}: the card in #selected_character (${card(num).parentElement.id})`]);
+    checks.push([same(s.placeholders, [`placeholder_${num}<character_selection`]), `${when}: one placeholder ${show(s.placeholders)}`]);
+    checks.push([same(s.boards, [`asset_board_${A}<character_${num}`]), `${when}: one preview board ${show(s.boards)}`]);
+    checks.push([s.dimmer === true && s.displayZ === '201', `${when}: dimmer on (${s.dimmer}), display z-index ${s.displayZ}`]);
+    checks.push([same(s.bar, ['confirm_button', 'cancel_character']), `${when}: bar ${show(s.bar)}`]);
+    checks.push([same(s.registrations, ['character']), `${when}: registrations ${show(s.registrations)}`]);
+    checks.push([[...$('character_selection').querySelectorAll(':scope > .character')].every(e => e.style.pointerEvents === 'none'), `${when}: every card left in the selection has pointer-events none`]);
+}
+
+// the summary after the first enter as the active player: every card selectable, one Confirm, disabled
+function selectableSummary(g, checks, when) {
+    const s = summary(g);
+    checks.push([s.cards.length === OFFERED.length && s.cards.every(c => c.parent === 'character_selection' && c.classes === 'character cursor popout' && c.onclick && c.pe === ''),
+        `${when}: every card selectable ${show(s.cards.map(c => [c.id, c.parent, c.classes, c.onclick, c.pe]))}`]);
+    checks.push([same(s.bar, ['confirm_button(disabled)']), `${when}: bar ${show(s.bar)}`]);
+    checks.push([s.placeholders.length === 0 && s.boards.length === 0 && s.dimmer === false && s.registrations.length === 0,
+        `${when}: nothing open ${show([s.placeholders, s.boards, s.dimmer, s.registrations])}`]);
+    return s;
+}
+
+let games = [];
+
+const CASES = [
+    { id: 'C1', name: 'enter as the active player: every card selectable (cursor, onclick), one Confirm, disabled', run: async () => {
+        const g = makeGame();
+        const checks = [];
+        enter(g);
+        const s = selectableSummary(g, checks, 'after enter');
+        checks.push([same(s.order, OFFERED.map(n => `character_${n}`)), `the selection's order ${show(s.order)}`]);
+        checks.push([document.querySelectorAll('#confirm_button').length === 1, `one #confirm_button (${document.querySelectorAll('#confirm_button').length})`]);
+        return checks;
+    } },
+    { id: 'C2', name: 'enter inactive, and as a spectator: no handler, no cursor, no Confirm; a click does nothing', run: async () => {
+        const checks = [];
+        for (const role of ['inactive', 'spectator']) {
+            const g = makeGame({ role });
+            enter(g);
+            const s = summary(g);
+            checks.push([s.cards.length === OFFERED.length && s.cards.every(c => c.parent === 'character_selection' && c.classes === 'character' && !c.onclick),
+                `${role}: no handler, no cursor ${show(s.cards.map(c => [c.id, c.classes, c.onclick]))}`]);
+            checks.push([s.bar.length === 0, `${role}: bar ${show(s.bar)}`]);
+            const before = show(summary(g));
+            card('2').click();
+            await tick();
+            checks.push([g.counts.selects === 0 && show(summary(g)) === before, `${role}: a click: ${g.counts.selects} selection(s), the summary unchanged`]);
+            g.game.outsideClick.closeAll();
+        }
+        return checks;
+    } },
+    { id: 'C3', name: 'select: the card in #selected_character, a placeholder, the preview board, the dimmer, Confirm enabled, Cancel, registered; gamedatas unchanged', run: async () => {
+        const checks = [];
+        for (const num of ['2', '6', '8']) {
+            const g = makeGame();
+            enter(g);
+            const before = gd(g);
+            card(num).click();
+            await tick();
+            selectionOpen(g, num, checks, `character ${num}`);
+            checks.push([g.counts.selects === 1, `character ${num}: one selection call (${g.counts.selects})`]);
+            checks.push([gd(g) === before, `character ${num}: gamedatas deep-equal to before the click`]);
+            g.game.outsideClick.closeAll();
+        }
+        return checks;
+    } },
+    { id: 'C4', name: 'Cancel: the summary equals C1\'s, gamedatas unchanged (and the parity residue stays)', run: async () => {
+        const checks = [];
+        for (const num of ['2', '6']) {
+            const g = makeGame();
+            enter(g);
+            const c1 = summary(g);
+            const before = gd(g);
+            card(num).click();
+            await tick();
+            $('cancel_character').click();
+            await tick();
+            const s = summary(g);
+            checks.push([same(s, c1), `character ${num}: the summary after Cancel equals the one after enter${same(s, c1) ? '' : ': ' + show(s)}`]);
+            checks.push([gd(g) === before, `character ${num}: gamedatas unchanged`]);
+            checks.push([card(num).style.zIndex === '1' && $('selected_character').getAttribute('style') === '', `character ${num}: parity: the card keeps z-index '${card(num).style.zIndex}', #selected_character style="${$('selected_character').getAttribute('style')}"`]);
+            // an outside click closes it the same way
+            card(num).click();
+            await tick();
+            $('character_zone').click();
+            await tick();
+            checks.push([same(summary(g), c1), `character ${num}: the summary after an outside click equals the one after enter`]);
+        }
+        return checks;
+    } },
+    { id: 'C5', name: 'leave with a selection open, in the framework\'s order (the game\'s closeAll() first): the selection closed, the handlers and cursors gone', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        const order = summary(g).order;
+        card('6').click();
+        await tick();
+        leave(g);
+        const s = summary(g);
+        checks.push([card('6').parentElement === $('character_selection') && same(s.order, order), `the card back in its place: ${show(s.order)}`]);
+        checks.push([s.placeholders.length === 0 && s.boards.length === 0 && s.dimmer === false && s.displayZ === '', `nothing open ${show([s.placeholders, s.boards, s.dimmer, s.displayZ])}`]);
+        checks.push([s.registrations.length === 0 && !g.game.outsideClick.bound, `no registration (${show(s.registrations)}), the listener unbound (${g.game.outsideClick.bound})`]);
+        checks.push([!$('cancel_character') && same(s.bar, ['confirm_button(disabled)']), `no Cancel; bar ${show(s.bar)}`]);
+        checks.push([s.cards.every(c => !c.onclick && !c.classes.includes('cursor') && c.pe === ''), `no handler, no cursor, pointer-events cleared ${show(s.cards.map(c => [c.id, c.classes, c.onclick, c.pe]))}`]);
+        checks.push([g.cls.open_selection === null && g.cls.character_handlers.length === 0, 'the class holds nothing']);
+        card('2').click();
+        await tick();
+        checks.push([g.counts.selects === 1, `a click after the leave reaches nothing (${g.counts.selects - 1} more)`]);
+        return checks;
+    } },
+    { id: 'C6', name: 're-enter after C5: the summary equals C1\'s; one card click opens one selection; one Confirm', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        const c1 = summary(g);
+        card('6').click();
+        await tick();
+        reenter(g);
+        const s = summary(g);
+        checks.push([same(s, c1), `after re-enter the summary equals the one after the first enter${same(s, c1) ? '' : ': ' + show(s)}`]);
+        const n0 = g.counts.selects;
+        card('8').click();
+        await tick();
+        checks.push([g.counts.selects - n0 === 1, `one click: ${g.counts.selects - n0} selection call(s)`]);
+        selectionOpen(g, '8', checks, 'after the click');
+        checks.push([document.querySelectorAll('#confirm_button').length === 1, `one Confirm (${document.querySelectorAll('#confirm_button').length})`]);
+        g.game.outsideClick.closeAll();
+        return checks;
+    } },
+    { id: 'C7', name: 'leave and enter twice, with and without a selection: no duplicates', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        const c1 = summary(g);
+        for (const [round, open] of [[1, true], [2, false], [3, true], [4, false]]) {
+            if (open) { card('2').click(); await tick(); }
+            reenter(g);
+            checks.push([same(summary(g), c1), `round ${round} (${open ? 'selection open' : 'nothing open'}): the summary equals the first enter's`]);
+        }
+        const n0 = g.counts.selects;
+        card('3').click();
+        await tick();
+        checks.push([g.counts.selects - n0 === 1, `then one click: ${g.counts.selects - n0} selection call(s)`]);
+        selectionOpen(g, '3', checks, 'after four re-entries');
+        g.game.outsideClick.closeAll();
+        return checks;
+    } },
+    { id: 'C8', name: 'the leftover card: removed when 1 + zombies remain, kept otherwise, in every tab', run: async () => {
+        const checks = [];
+        for (const role of ['active', 'inactive', 'spectator']) {
+            for (const [remain, zombies, removed] of [[1, [], true], [2, [], false], [2, [String(C)], true], [3, [String(C)], false]]) {
+                const g = makeGame({ role, zombies });
+                enter(g);
+                [...$('character_selection').children].slice(remain).forEach(e => e.remove());
+                leave(g);
+                checks.push([!$('character_selection_ratio') === removed, `${role}, ${remain} left, ${zombies.length} zombie(s): ${$('character_selection_ratio') ? 'kept' : 'removed'}`]);
+            }
+        }
+        return checks;
+    } },
+    { id: 'C9', name: 'Confirm calls performAction(\'actConfirmCharacter\', …) once with the selected id, and closes the registration', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        card('9').click();
+        await tick();
+        $('confirm_button').click();
+        await tick();
+        checks.push([same(g.counts.performAction, [['actConfirmCharacter', { character: '9' }]]), `performAction calls ${show(g.counts.performAction)}`]);
+        checks.push([g.game.outsideClick.registrations.size === 0 && !g.game.outsideClick.bound, 'the registration closed, the listener unbound']);
+        return checks;
+    } },
+    { id: 'C10', name: 'Free Soloist, Cancel, Young Prodigy: no throw, a selection open, gamedatas unchanged', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        const before = gd(g);
+        card('2').click();
+        await tick();
+        $('cancel_character').click();
+        await tick();
+        card('6').click();
+        await tick();
+        selectionOpen(g, '6', checks, 'after the second click');
+        checks.push([gd(g) === before, 'gamedatas unchanged']);
+        g.game.outsideClick.closeAll();
+        return checks;
+    } },
+    { id: 'C11', name: 'CharacterNotifications\' board-shape writes run once in each branch, giving the same board_assets', run: async () => {
+        const checks = [];
+        for (const num of ['2', '6', '8']) {
+            const results = [];
+            for (const branch of ['the chooser with a board', 'the chooser without one', 'another player']) {
+                const g = makeGame({ role: branch === 'another player' ? 'inactive' : 'active' });
+                enter(g);
+                if (branch === 'the chooser with a board') { card(num).click(); await tick(); $('confirm_button').click(); await tick(); }
+                const others = JSON.stringify(Object.fromEntries(Object.entries(g.game.gamedatas.board_assets).filter(([id]) => id != A)));
+                const notif = { type: 'confirmCharacter', args: { player_id: A, character_num: num, character_div: `character_${num}`, player_names_and_colors: g.game.gamedatas.player_names_and_colors } };
+                cur.warns.length = 0;
+                await g.game.characterNotifications.confirmCharacter(notif);
+                const warns = cur.warns.splice(0);
+                const want_warns = branch === 'the chooser without one'
+                    ? [`[FA missing element] notif_confirmCharacter | no .character_placeholder | step skipped`, `[FA missing element] notif_confirmCharacter | no #asset_board_${A} | board created`] : [];
+                checks.push([same(warns, want_warns), `${num}, ${branch}: warnings ${show(warns)}`]);
+                checks.push([g.counts.boardShape === 1, `${num}, ${branch}: setBoardShape ran ${g.counts.boardShape} time(s)`]);
+                const area = document.querySelector(`#player_${A} .character_ratio_child`);
+                checks.push([card(num).parentElement === area && document.querySelectorAll(`#asset_board_${A}`).length === 1 && $(`asset_board_${A}`).parentElement === card(num),
+                    `${num}, ${branch}: the card in its area with one board in it`]);
+                checks.push([JSON.stringify(Object.fromEntries(Object.entries(g.game.gamedatas.board_assets).filter(([id]) => id != A))) === others, `${num}, ${branch}: the other players' boards unchanged`]);
+                results.push(g.game.gamedatas.board_assets[A]);
+                g.game.outsideClick.closeAll();
+            }
+            const keys = r => Object.fromEntries(Object.entries(r).map(([type, slots]) => [type, Object.keys(slots).filter(k => /^\d+$/.test(k)).join('')]));
+            checks.push([results.every(r => same(r, results[0])), `${num}: the same board_assets in all three ${show(results.map(keys))}`]);
+            const want = num === '2' ? { face: '1234', crack: '1234', slab: '1234' }
+                : num === '6' ? { gear: '12345', face: '123', crack: '123', slab: '123' }
+                : { gear: '1234', face: '1234', crack: '1234', slab: '1234' };
+            checks.push([same(keys(results[0]), want), `${num}: the shape ${show(keys(results[0]))}, want ${show(want)}`]);
+        }
+        return checks;
+    } },
+    { id: 'C12', name: 'select, Confirm, the confirmCharacter notification in the chooser\'s tab, then the leave: the card stays in its area with its board', run: async () => {
+        const checks = [];
+        for (const num of ['2', '6']) {
+            const g = makeGame();
+            enter(g);
+            card(num).click();
+            await tick();
+            $('confirm_button').click();
+            await tick();
+            const notif = { type: 'confirmCharacter', args: { player_id: A, character_num: num, character_div: `character_${num}`, player_names_and_colors: g.game.gamedatas.player_names_and_colors } };
+            await g.game.characterNotifications.confirmCharacter(notif);
+            const cancels = document.querySelectorAll('#cancel_character').length;
+            // the leave in the framework's order (the game's, then the class's); the next state's updatePageTitle empties the bar after it (fact (n))
+            leave(g);
+            const area = document.querySelector(`#player_${A} .character_ratio_child`);
+            const s = summary(g);
+            checks.push([card(num).parentElement === area, `${num}: the card in its character area (${card(num).parentElement.className || card(num).parentElement.id})`]);
+            checks.push([same(s.boards, [`asset_board_${A}<character_${num}`]), `${num}: its Asset Board still in it ${show(s.boards)}`]);
+            checks.push([s.placeholders.length === 0 && s.dimmer === false, `${num}: no placeholder ${show(s.placeholders)}, dimmer off (${s.dimmer})`]);
+            checks.push([document.querySelectorAll('#cancel_character').length === cancels, `${num}: the leave adds and removes no Cancel (${cancels} before it, ${document.querySelectorAll('#cancel_character').length} after)`]);
+            checks.push([g.cls.open_selection === null && s.registrations.length === 0, `${num}: open_selection cleared, no registration ${show(s.registrations)}`]);
+        }
+        return checks;
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+const rows = document.querySelector('#results tbody');
+const failed = [];
+const started = performance.now();
+for (const c of CASES) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), 3000); } catch (e) { crash = e && e.message || String(e); }
+    for (const g of games) { g.game.outsideClick.closeAll(); }
+    games = [];
+    await sleep(20);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    [...cur.logs.map(x => 'unexpected log: ' + x), ...cur.warns.map(x => 'unexpected warning: ' + x), ...cur.errors.map(x => 'unexpected error: ' + x), ...cur.uncaught].forEach(x => problems.push(x));
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.firstElementChild.textContent = `${c.id} ${c.name}`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+cur = null;
+const n = CASES.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = `${line} (${Math.round(performance.now() - started)} ms)`;
+document.title = line;
+</script>
+</body>
+</html>
