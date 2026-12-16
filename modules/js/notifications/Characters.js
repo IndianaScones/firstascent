@@ -103,18 +103,7 @@ export class CharacterNotifications {
         const addAssetBoard = () => {
             const player_id = notif.args.player_id;
             const character_num = notif.args.character_num;
-            const character = this.game.gamedatas.characters[character_num];
-            const character_name = character.name;
             this.game.characters.buildAssetBoard(player_id, character_num);
-            if (character_name === 'free_soloist') {
-                delete this.game.gamedatas.board_assets[player_id]['gear'];
-            }
-            else if (character_name === 'young_prodigy') {
-                this.game.gamedatas.board_assets[player_id]['gear'][5] = {};
-                delete this.game.gamedatas.board_assets[player_id]['face'][4];
-                delete this.game.gamedatas.board_assets[player_id]['crack'][4];
-                delete this.game.gamedatas.board_assets[player_id]['slab'][4];
-            }
         }
         
         // reset character selection
@@ -135,6 +124,9 @@ export class CharacterNotifications {
             addAssetBoard();
         }
 
+        // the board's shape in gamedatas: once in every tab, whether this tab built the board now or at the click (C-9)
+        this.setBoardShape(player_id, character_name);
+
         if (this.game.utils.shouldAnimate()) {
 
             const animateCharacter = async () => {
@@ -148,6 +140,21 @@ export class CharacterNotifications {
             this.game.characters.placeInArea(character_div, character_area);
 
             this.game.utils.clicksOn();
+        }
+    }
+
+    // A character's Confirm: the board's shape in gamedatas.board_assets, as the board built for that character has it:
+    // the Free Soloist's gear goes, the Young Prodigy's gear gets a fifth slot and the other types lose their fourth.
+    // The selection's click writes nothing to gamedatas (C-9). The server keeps the Free Soloist's gear (TODO.md, P5.11).
+    setBoardShape(player_id, character_name) {
+        if (character_name === 'free_soloist') {
+            delete this.game.gamedatas.board_assets[player_id]['gear'];
+        }
+        else if (character_name === 'young_prodigy') {
+            this.game.gamedatas.board_assets[player_id]['gear'][5] = {};
+            delete this.game.gamedatas.board_assets[player_id]['face'][4];
+            delete this.game.gamedatas.board_assets[player_id]['crack'][4];
+            delete this.game.gamedatas.board_assets[player_id]['slab'][4];
         }
     }
 }

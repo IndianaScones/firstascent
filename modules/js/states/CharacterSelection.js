@@ -65,8 +65,6 @@ export class CharacterSelection {
             const player_id = this.bga.players.getActivePlayerId();
             const character_ele = evt.currentTarget;
             const character_num = evt.currentTarget.id.slice(-2).replace(/^\D+/g, '');
-            const character = this.game.gamedatas.characters[character_num];
-            const character_name = character.name;
             const character_display = $('selected_character');
 
             [...$('character_selection').children].forEach(ele => {
@@ -75,17 +73,8 @@ export class CharacterSelection {
             character_ele.style.zIndex = '1';
             let asset_board = null;
 
-            // add asset board
+            // add asset board (a preview: the board's shape in gamedatas is written at the Confirm, C-9)
             asset_board = this.game.characters.buildAssetBoard(player_id, character_num);
-            if (character_name === 'free_soloist') {
-                delete this.game.gamedatas.board_assets[player_id]['gear'];
-            }
-            else if (character_name === 'young_prodigy') {
-                this.game.gamedatas.board_assets[player_id]['gear'][5] = {};
-                delete this.game.gamedatas.board_assets[player_id]['face'][4];
-                delete this.game.gamedatas.board_assets[player_id]['crack'][4];
-                delete this.game.gamedatas.board_assets[player_id]['slab'][4];
-            }
 
             // move character to display
             const placeholder = document.createElement('div');
