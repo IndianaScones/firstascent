@@ -3461,6 +3461,12 @@ export class Utils {
 				game.statusBar.clear();
 				dojo.query('#asset_deck > .draw_button').forEach(ele => { ele.remove(); });
 				dojo.query('#asset_deck > #draw_num').forEach(ele => { ele.remove(); });
+				// the deck's draw count (the draw and number classes onSelectAsset adds), as DrawAssets' leave removes it
+				const deck_classes = $('asset_deck').classList;
+				if (deck_classes.contains('draw')) {
+					deck_classes.remove(deck_classes[deck_classes.length-1]); // Number
+					deck_classes.remove('draw'); // 'draw'
+				}
 				dojo.query('#assets_wrap .asset').forEach(ele => { ele.classList.remove('cursor'); });
 
 				let sb_token = null;
