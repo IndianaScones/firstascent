@@ -32,7 +32,7 @@ export class DrawingNotifications {
         const spread_ids = notif.args.spread_card_ids;
         const new_deck_assets = notif.args.deck_num;
         const new_spread_assets = spread_ids.length;
-        this.game.gamedatas.spread = notif.args.new_spread;
+        this.game.model.setSpread(notif.args.new_spread);
 
         const drawCards = async () => {
 
@@ -165,7 +165,7 @@ export class DrawingNotifications {
         const token_num = dojo.query('#assets_wrap .summit_beta').length;
         const new_deck_assets = notif.args.deck_num;
         const spread_ids = notif.args.spread_card_ids;
-        this.game.gamedatas.spread = notif.args.new_spread;
+        this.game.model.setSpread(notif.args.new_spread);
         const new_spread_assets = spread_ids.length;
         const new_cards = new_deck_assets + new_spread_assets;
         const new_card_slots = this.game.utils.resizeHand('asset', notif.args.new_cards);
@@ -186,6 +186,9 @@ export class DrawingNotifications {
 
         const drawCards = async () => {
 
+            // the drawer's hand, from the payload's post-state
+            this.game.gamedatas.hand_assets = notif.args.hand_assets;
+
             // draw cards from deck
             let cards_for_hand = [];
             for (let i=1; i<=new_deck_assets; i++) {
@@ -199,15 +202,12 @@ export class DrawingNotifications {
                                             acX : asset.x_y[0],
                                             acY : asset.x_y[1],
                                         }), hand_slot]);
-                this.game.gamedatas.hand_assets[id] = type;
             }
             let i = 1;
             spread_ids.forEach((id) => {
                 const spread_div = $(`asset_card_${id}`);
                 const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
                 cards_for_hand.push([spread_div, hand_slot]);
-                const type = this.game.gamedatas.asset_identifier[id];
-                this.game.gamedatas.hand_assets[id] = type;
                 i++;
             });
 

@@ -13,6 +13,7 @@
  */
 
 import { Utils } from './Utils.js';
+import { ClientModel } from './model/ClientModel.js';
 import { installLogHooks } from './core/Log.js';
 import { registerNotification, setupNotificationWrapper } from './core/Notifications.js';
 import { setAnimationDevChecks } from './core/Animations.js';
@@ -38,6 +39,7 @@ export class Game {
             // this.myGlobalValue = 0;
             installLogHooks(this);
             this.utils = new Utils(this);
+            this.model = new ClientModel(this);
             this.statusBar = new StatusBar(this);
             this.outsideClick = new OutsideClick(this);
             this.playerPanels = new PlayerPanels(this);
@@ -73,6 +75,9 @@ export class Game {
             if (gamedatas.dev === true) { setAnimationDevChecks(true); }
 
             console.log( "Starting game setup" );
+
+            // the client model (model/ClientModel.js), before the components' setup
+            this.model.load(gamedatas);
 
             // setup globals
             this.player_count = Object.keys(gamedatas.players).length;

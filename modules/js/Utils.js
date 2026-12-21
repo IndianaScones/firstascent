@@ -424,7 +424,7 @@ export class Utils {
 
 	        handCount(player_id, hand_count) {
 	            $(`hand_num_${player_id}`).innerHTML = hand_count;
-				game.gamedatas.hand_count[player_id] = hand_count;
+				game.model.setHandCount(player_id, hand_count);
 	        }
 
 	        // Tooltips
