@@ -153,7 +153,7 @@ export class DrawAssets {
                 asset_card.classList.remove('selected_asset');
                 spread_draw_num--;
                 if (deck_draw_num + spread_draw_num <= this.cards_to_draw) {
-                    $('plus_one').style.display = '';
+                    if ($('plus_one')) { $('plus_one').style.display = ''; }
                     spread.querySelectorAll('.asset').forEach(ele => {
                         if (!ele.classList.contains('selectable')) {
                             ele.classList.add('cursor', 'selectable');
