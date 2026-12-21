@@ -220,6 +220,7 @@ class Drawing
                 'simul_climb' => $simul_climb,
                 'deck_reshuffle' => $this->game->getGlobalVariable('deck_reshuffle'),
                 'asset_discard_top_card' => $asset_discard_top_card,
+                'asset_discard' => $this->game->cardsModel->discard(),
                 'preserve' => ['player_id'],
                 'i18n' => ['opponent_log_msg'],
                 '_private' => [
@@ -248,6 +249,7 @@ class Drawing
                         'deck_reshuffle' => $this->game->getGlobalVariable('deck_reshuffle'),
                         'hand_assets' => $this->game->getHandAssets($player_id),
                         'asset_discard_top_card' => $asset_discard_top_card,
+                        'asset_discard' => $this->game->cardsModel->discard(),
                         'i18n' => ['player_log_msg'],
                     )),
                 ],

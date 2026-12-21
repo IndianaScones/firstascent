@@ -319,6 +319,17 @@ export class Spread {
                     const last_slot = last_asset_ele.parentElement;
                     const discard_pile = $('asset_discard');
                     discard_pile.append(last_asset_ele);
+                    // the replacements the animated branch moves to the discard pile, in its order: all but the last
+                    for (let i=empty_slots+1; i<spread_assets_arr.length; i++) {
+                        const removed = spread_assets_arr[i-1];
+                        const removed_asset = this.game.gamedatas.asset_cards[removed.type_arg];
+                        dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                            CARD_ID : removed.id,
+                            EXTRA_CLASSES : 'spread_asset',
+                            acX : removed_asset.x_y[0],
+                            acY : removed_asset.x_y[1],
+                        }), discard_pile);
+                    }
                     const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
                     const last_type_arg = this.game.gamedatas.asset_identifier[last_replacement.id];
                     const last_asset = this.game.gamedatas.asset_cards[last_type_arg];

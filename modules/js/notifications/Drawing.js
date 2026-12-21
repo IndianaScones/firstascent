@@ -33,6 +33,8 @@ export class DrawingNotifications {
         const new_deck_assets = notif.args.deck_num;
         const new_spread_assets = spread_ids.length;
         this.game.model.setSpread(notif.args.new_spread);
+        this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
+        this.game.asset_discard = notif.args.asset_discard;
 
         const drawCards = async () => {
 
@@ -166,6 +168,8 @@ export class DrawingNotifications {
         const new_deck_assets = notif.args.deck_num;
         const spread_ids = notif.args.spread_card_ids;
         this.game.model.setSpread(notif.args.new_spread);
+        this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
+        this.game.asset_discard = notif.args.asset_discard;
         const new_spread_assets = spread_ids.length;
         const new_cards = new_deck_assets + new_spread_assets;
         const new_card_slots = this.game.utils.resizeHand('asset', notif.args.new_cards);
