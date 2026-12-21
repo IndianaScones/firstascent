@@ -26,8 +26,9 @@
      and a panel per player with its Water/Psych block. The utils are a stub (no animation: the slide is the playtest's).
    - The DOM summary compares parents, classes, onclick present, inline pointer-events, placeholders, Asset Boards, the
      dimmer, the display's z-index, the bar's buttons and the open outside-click registrations, not raw HTML.
-   - Parity, not fixed (C4 checks it stays): after a Cancel the card keeps style.zIndex '1', and #selected_character keeps
-     an empty style attribute (its z-index set to '' again).
+   - Parity, not fixed (C4 checks it stays): after a Cancel #selected_character keeps an empty style attribute (its
+     z-index set to '' again). The card's own inline z-index is '' after a Cancel and after the Confirm (P5.3 gate 2, T5;
+     C4 and C12 check it).
 -->
 <style>
     body { font: 13px/1.4 sans-serif; margin: 12px; }
@@ -353,7 +354,7 @@ const CASES = [
         }
         return checks;
     } },
-    { id: 'C4', name: 'Cancel: the summary equals C1\'s, gamedatas unchanged (and the parity residue stays)', run: async () => {
+    { id: 'C4', name: 'Cancel: the summary equals C1\'s, gamedatas unchanged, the card\'s z-index cleared (and the parity residue stays)', run: async () => {
         const checks = [];
         for (const num of ['2', '6']) {
             const g = makeGame();
@@ -367,7 +368,8 @@ const CASES = [
             const s = summary(g);
             checks.push([same(s, c1), `character ${num}: the summary after Cancel equals the one after enter${same(s, c1) ? '' : ': ' + show(s)}`]);
             checks.push([gd(g) === before, `character ${num}: gamedatas unchanged`]);
-            checks.push([card(num).style.zIndex === '1' && $('selected_character').getAttribute('style') === '', `character ${num}: parity: the card keeps z-index '${card(num).style.zIndex}', #selected_character style="${$('selected_character').getAttribute('style')}"`]);
+            checks.push([card(num).style.zIndex === '', `character ${num}: the card's z-index cleared ('${card(num).style.zIndex}')`]);
+            checks.push([$('selected_character').getAttribute('style') === '', `character ${num}: parity: #selected_character style="${$('selected_character').getAttribute('style')}"`]);
             // an outside click closes it the same way
             card(num).click();
             await tick();
@@ -508,7 +510,7 @@ const CASES = [
         }
         return checks;
     } },
-    { id: 'C12', name: 'select, Confirm, the confirmCharacter notification in the chooser\'s tab, then the leave: the card stays in its area with its board', run: async () => {
+    { id: 'C12', name: 'select, Confirm, the confirmCharacter notification in the chooser\'s tab, then the leave: the card stays in its area with its board, its z-index cleared', run: async () => {
         const checks = [];
         for (const num of ['2', '6']) {
             const g = makeGame();
@@ -528,6 +530,7 @@ const CASES = [
             checks.push([same(s.boards, [`asset_board_${A}<character_${num}`]), `${num}: its Asset Board still in it ${show(s.boards)}`]);
             checks.push([s.placeholders.length === 0 && s.dimmer === false, `${num}: no placeholder ${show(s.placeholders)}, dimmer off (${s.dimmer})`]);
             checks.push([document.querySelectorAll('#cancel_character').length === cancels, `${num}: the leave adds and removes no Cancel (${cancels} before it, ${document.querySelectorAll('#cancel_character').length} after)`]);
+            checks.push([card(num).style.zIndex === '', `${num}: the card's z-index cleared ('${card(num).style.zIndex}'; T5)`]);
             checks.push([g.cls.open_selection === null && s.registrations.length === 0, `${num}: open_selection cleared, no registration ${show(s.registrations)}`]);
         }
         return checks;

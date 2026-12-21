@@ -109,6 +109,7 @@ export class CharacterSelection {
         }
         asset_board.remove();
         character_ele.classList.add('popout');
+        character_ele.style.zIndex = '';
         character_display.style.zIndex = '';
         selection_dimmer.classList.remove('dim_bg');
         $('cancel_character').remove();

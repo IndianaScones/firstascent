@@ -141,6 +141,10 @@ export class CharacterNotifications {
 
             this.game.utils.clicksOn();
         }
+
+        // the card's inline z-index from the selection's click (CharacterSelection) goes once the card is in its area (T5:
+        // it made the card a stacking context over its Asset Board); a no-op in the tabs that never set it
+        character_div.style.zIndex = '';
     }
 
     // A character's Confirm: the board's shape in gamedatas.board_assets, as the board built for that character has it:
