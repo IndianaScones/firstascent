@@ -27,6 +27,7 @@ import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { DrawingNotifications } from './notifications/Drawing.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
+import { DrawAssets } from './states/DrawAssets.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -52,6 +53,7 @@ export class Game {
 
             // the JS state classes (BGA_PITFALLS.md, "Client", facts (d), (i)-(m)): registered here, once per page
             this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
+            this.bga.states.register('drawAssets', new DrawAssets(this, this.bga));
         }
         
         /*
@@ -81,7 +83,6 @@ export class Game {
 
             // setup globals
             this.player_count = Object.keys(gamedatas.players).length;
-            this.cards_to_draw = 0;
             this.board_slots = {
                 'gear' : 0,
                 'face' : 0,
@@ -751,15 +752,6 @@ export class Game {
 
             // state specific refresh
 
-                // style and connect asset deck and spread during draw asset action
-            if (this.bga.actions.checkAction('drawAsset', true)) {
-                $('asset_deck').classList.add('selectable');
-                for (let slot=0; slot<=3; slot++) {
-                    const available_asset = dojo.query(`#spread_slot${slot+1}`)[0].firstChild;
-                    available_asset.classList.add('selectable');
-                }
-            }
-
                 // portaledge
             if (gamedatas.current_state === 'selectPortaledge' || gamedatas.current_state === 'resting') {
                 $('portaledge').style.display = 'block';
@@ -1360,47 +1352,6 @@ export class Game {
             const zombie_players = this.gamedatas.zombie_players;
 
             switch( stateName ) {
-                case 'drawAssets':
-
-                    document.getElementById('sprite_preloader')?.remove();
-
-                    if (args.args.phase) {
-                        const current_phase = $('phase_tracker').innerHTML.slice(7);
-                        if (args.args.phase != current_phase) { this.utils.updateTitlebarAddon(args.args.phase, 'phase'); }
-                    }
-                    if (this.bga.players.isCurrentPlayerActive()) {
-
-                        this.utils.enableSummitBetaTokens();
-
-                        if (!args.args.spread_draw) {
-                            dojo.place('<div id="minus_one" class="draw_button">-</div><div id="plus_one" class="draw_button">+</div>', 'asset_deck');
-                            const minus_one = $('minus_one');
-                            minus_one.style.display = 'none';
-                            const plus_one = $('plus_one');
-                            minus_one.classList.add('cursor');
-                            plus_one.classList.add('cursor');
-                            const bound_handler = this.onSelectAsset.bind(this);
-                            minus_one.onclick = bound_handler;
-                            plus_one.onclick = bound_handler;
-                            $('asset_deck').classList.add('selectable');
-                        }
-
-                        for (let slot=0; slot<=3; slot++) {
-                            const available_asset = dojo.query(`#spread_slot${slot+1}`)[0].firstChild;
-                            available_asset.classList.add('selectable', 'cursor');
-                            const bound_handler = this.onSelectAsset.bind(this);
-                            available_asset.onclick = bound_handler;
-                            this.asset_handlers.push(available_asset);
-                        }
-
-                        // number of cards to be drawn
-                        this.cards_to_draw = args.args.x_cards;
-                        
-                        // put counter in the titlebar
-                        this.statusBar.counter('draw_counter', `0/${this.cards_to_draw}`);
-                    }
-                    break;
-
                 case 'climbOrRest':
 
                     if (args.args.round) {
@@ -1907,18 +1858,6 @@ export class Game {
             this.outsideClick.closeAll();
             
             switch( stateName ) {
-                case 'drawAssets':
-                    for (const ele of this.asset_handlers) { ele.onclick = null; }
-                    this.asset_handlers = [];
-                    dojo.query('.cursor').forEach(ele => { if (!ele.classList.contains('summit_beta_click')) { ele.classList.remove('cursor'); }});
-
-                    const deck_classes = $('asset_deck').classList;
-                    if (deck_classes.contains('draw')) {
-                        deck_classes.remove(deck_classes[deck_classes.length-1]); // Number
-                        deck_classes.remove('draw'); // 'draw'
-                    }
-                    break;
-
                 case 'climbOrRest':
                     for (const ele of this.resource_handlers) { ele.onclick = null; }
                     this.resource_handlers = [];
@@ -2044,16 +1983,6 @@ export class Game {
             if( this.bga.players.isCurrentPlayerActive() )
             {            
                 switch( stateName ) {
-                    case 'drawAssets':
-                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssets(evt), { id: 'confirm_button', color: 'primary' });
-                        $('confirm_button').classList.add('disabled');
-
-                        this.gamedatas.climbing_card_info = args.climbing_card_info;
-                        if (Object.keys(this.gamedatas.climbing_card_info).length != 0) {
-                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
-                        }
-                        break;
-
                     case 'climbOrRest':
                         const available_pitches = args.available_pitches;
                         let bailing = true;
@@ -2490,128 +2419,6 @@ export class Game {
 
             // start listener
             this.outsideClick.open('reference', reference_popup, closePopup, { reference: true });
-        }
-
-        onSelectAsset(evt) {
-            dojo.stopEvent(evt);
-
-            const selection = evt.currentTarget;
-            if (selection.classList.contains('asset') && !selection.classList.contains('selectable')) { return; }
-
-            const deck_classes = $('asset_deck').classList;
-            const deck_draw_str = deck_classes.item(deck_classes.length - 1);
-            let deck_draw_num = Number(deck_draw_str) || 0;
-            let spread_draw_num = dojo.query('.selected_asset').length;
-            const spread = $('the_spread');
-
-            if (selection.id == 'plus_one') {
-                if (deck_draw_num + spread_draw_num + 1 === this.cards_to_draw) {
-                    $('plus_one').style.display = 'none';
-                    spread.querySelectorAll('.asset').forEach(ele => {
-                        if (!ele.classList.contains('selected_asset')) {
-                            ele.classList.remove('cursor', 'selectable');
-                        }
-                    });
-                }
-                if ($('minus_one').style.display === 'none') {
-                    $('minus_one').style.display = '';
-                }
-                if (!deck_classes.contains('draw')) {
-                    deck_classes.add('draw', '1');
-                    dojo.place('<span id="draw_num">1</span>', 'asset_deck');
-                } else {
-                    deck_classes.remove(deck_draw_str);
-                    deck_classes.add(`${deck_draw_num+1}`);
-                    $('draw_num').innerHTML = `${deck_draw_num+1}`;
-                }
-                deck_draw_num++;
-
-            } else if (selection.id == 'minus_one') {
-                if (deck_draw_num + spread_draw_num - 1 <= this.cards_to_draw) {
-                    $('plus_one').style.display = '';
-                    spread.querySelectorAll('.asset').forEach(ele => {
-                        if (!ele.classList.contains('selectable')) {
-                            ele.classList.add('cursor', 'selectable');
-                        }
-                    });
-                }
-                if (deck_draw_num - 1 === 0) {
-                    $('minus_one').style.display = 'none';
-                }
-                if (deck_classes.contains('1')) {
-                    deck_classes.remove('draw', '1');
-                    dojo.destroy('draw_num');
-                } else if (deck_classes.contains('draw')) {
-                    deck_classes.remove(deck_draw_str);
-                    deck_classes.add(`${deck_draw_num-1}`);
-                    $('draw_num').innerHTML = `${deck_draw_num-1}`;
-                }
-                deck_draw_num--;
-
-            } else {
-                const asset_card = evt.currentTarget;
-                if (asset_card.classList.contains('selected_asset')) { 
-                    asset_card.classList.remove('selected_asset');
-                    spread_draw_num--;
-                    if (deck_draw_num + spread_draw_num <= this.cards_to_draw) {
-                        $('plus_one').style.display = '';
-                        spread.querySelectorAll('.asset').forEach(ele => {
-                            if (!ele.classList.contains('selectable')) {
-                                ele.classList.add('cursor', 'selectable');
-                            }
-                        });
-                    }
-                }
-                else { 
-                    asset_card.classList.add('selected_asset');
-                    spread_draw_num++;
-                    if (deck_draw_num + spread_draw_num === this.cards_to_draw) {
-                        if ($('plus_one')) { $('plus_one').style.display = 'none'; }
-                        spread.querySelectorAll('.asset').forEach(ele => {
-                            if (!ele.classList.contains('selected_asset')) {
-                                ele.classList.remove('cursor', 'selectable');
-                            }
-                        });
-                    }
-                }
-            }
-
-            const draw_counter = $('draw_counter');
-            draw_counter.innerHTML = `${deck_draw_num + spread_draw_num}/${this.cards_to_draw}`;
-
-            if ((deck_draw_num + spread_draw_num === this.cards_to_draw) && $('confirm_button').classList.contains('disabled')) { 
-                $('confirm_button').classList.remove('disabled');
-                draw_counter.style.color = 'blue';
-            } else if ((deck_draw_num + spread_draw_num != this.cards_to_draw) && !$('confirm_button').classList.contains('disabled')) {
-                $('confirm_button').classList.add('disabled');
-                draw_counter.style.color = '';
-            }
-        }
-
-        onConfirmAssets(evt) {
-            dojo.stopEvent(evt);
-
-            const spread_to_draw = [];
-            const spread_slots = [];
-            dojo.query('.selected_asset').forEach(ele => {
-                const asset_id = ele.id.slice(-3).replace(/^\D+/g, '');
-                spread_to_draw.push(asset_id);
-                const slot = ele.parentElement.id.slice(-1);
-                spread_slots.push(slot);
-            });
-
-            const draw_counter = $('draw_counter');
-            if (draw_counter) { draw_counter.remove(); }
-
-            const deck_classes = $('asset_deck').classList;
-            const deck_to_draw = Number(deck_classes[deck_classes.length - 1]) || 0;
-
-            this.bga.actions.performAction('actConfirmAssets', {
-                spread_assets : spread_to_draw,
-                spread_slots : spread_slots,
-                deck_assets : deck_to_draw,
-                simul_climb : false
-            });
         }
 
         onSelectPitch(evt) {
