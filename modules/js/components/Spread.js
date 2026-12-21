@@ -190,4 +190,152 @@ export class Spread {
             discard.innerHTML = '';
         }
     }
+
+    // the refill after a draw: The Spread's empty slots from the deck, and a 4 of a kind replaced (monochrome)
+    async refill(notif) {
+
+        if (dojo.query('#the_spread .asset').length < 4) {
+            let i = 0;
+            const spread = dojo.query('#the_spread .spread');
+            let flip_and_move = [];
+            let cards_to_place = [];
+            const monochrome = notif.args.monochrome;
+            const empty_slots = 4 - dojo.query('#the_spread .asset').length;
+            const spread_assets_arr = notif.args.spread_assets_arr;
+
+            spread.forEach(ele => {
+                if (ele.childElementCount === 0) {
+
+                    const new_card = spread_assets_arr[i];
+                    i++;
+                    const id = new_card.id;
+                    const type = new_card.type_arg;
+                    const asset = this.game.gamedatas.asset_cards[type];
+
+                    let deck_asset_div = null;
+                    if (this.game.utils.shouldAnimate()) {
+                        deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                            card_id : id,
+                            extra_classes : '',
+                            back_type : 'asset asset_back_for_flip',
+                            front_type : 'asset',
+                            cX : asset.x_y[0],
+                            cY : asset.x_y[1],
+                        }), 'asset_deck');
+                    }
+
+                    cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
+                                            CARD_ID : id,
+                                            EXTRA_CLASSES : 'spread_asset',
+                                            acX : asset.x_y[0],
+                                            acY : asset.x_y[1],
+                                        }), ele]);
+
+                    if (this.game.utils.shouldAnimate()) {
+                        const args = [deck_asset_div, ele, 1];
+                        flip_and_move.push(this.game.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
+                        flip_and_move.push(this.game.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_spread', 'anim', this.game.utils.moveToNewParent(), true, false, ...args));
+                    }
+                }
+            });
+
+            if (this.game.utils.shouldAnimate()) {
+
+                this.game.utils.updateTitlebar(_('Refilling Spread'));
+
+                await Promise.all(flip_and_move.map((func) => { return func(); }));
+
+                    cards_to_place.map((card) => {
+                        const card_ele = dojo.place(card[0], card[1]);
+                        const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
+                        const card_type = this.game.gamedatas.asset_identifier[card_id];
+                        this.game.utils.assetTooltip(card_ele.id, card_type);
+                    });
+
+                    const climbing_discard_straightened = $('climbing_discard_straightened');
+                    if (notif.args.climbing_card && climbing_discard_straightened.firstElementChild) {
+                        await this.game.utils.discardClimbingCard();
+                    }
+
+                    if (monochrome) { // if all 4 spread cards are of same type
+
+                        const last_drawn_asset = notif.args.last_drawn_asset;
+                        const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
+                        const last_slot = last_asset_ele.parentElement;
+                        const discard_pile = $('asset_discard');
+                        let args = [last_asset_ele, discard_pile, 5];
+                        await this.game.utils.animationPromise(last_asset_ele, 'asset_spread_to_discard', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
+
+                        for (let i=empty_slots+1; i<=spread_assets_arr.length; i++) {
+
+                            const new_card = spread_assets_arr[i-1];
+                            const id = new_card.id;
+                            const type = new_card.type_arg;
+                            const asset = this.game.gamedatas.asset_cards[type];
+
+                            let deck_asset_div = null;
+                            if (this.game.utils.shouldAnimate()) {
+                                deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                                    card_id : id,
+                                    extra_classes : '',
+                                    back_type : 'asset asset_back_for_flip',
+                                    front_type : 'asset',
+                                    cX : asset.x_y[0],
+                                    cY : asset.x_y[1],
+                                }), 'asset_deck');
+                            }
+
+                            args = [deck_asset_div, last_slot, 1];
+                            this.game.utils.animationPromise(deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true);
+                            await this.game.utils.animationPromise(deck_asset_div, 'asset_deck_to_spread', 'anim', this.game.utils.moveToNewParent(), true, false, ...args);
+                            const flipped_asset = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                                CARD_ID : id,
+                                EXTRA_CLASSES : 'spread_asset',
+                                acX : asset.x_y[0],
+                                acY : asset.x_y[1],
+                            }), last_slot);
+
+                            if (i < spread_assets_arr.length) {
+                                args = [flipped_asset, discard_pile, 5];
+                                await this.game.utils.animationPromise(flipped_asset, 'asset_spread_to_discard', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
+                            }
+                        }
+                    }
+
+            } else { // shouldn't animate
+
+                cards_to_place.map(card => {
+                    const card_ele = dojo.place(card[0], card[1]);
+                    const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
+                    const card_type = this.game.gamedatas.asset_identifier[card_id];
+                    this.game.utils.assetTooltip(card_ele.id, card_type);
+                });
+
+                if (monochrome) {
+                    const last_drawn_asset = notif.args.last_drawn_asset;
+                    const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
+                    const last_slot = last_asset_ele.parentElement;
+                    const discard_pile = $('asset_discard');
+                    discard_pile.append(last_asset_ele);
+                    const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
+                    const last_type_arg = this.game.gamedatas.asset_identifier[last_replacement.id];
+                    const last_asset = this.game.gamedatas.asset_cards[last_type_arg];
+                    dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                        CARD_ID : last_replacement.id,
+                        EXTRA_CLASSES : 'spread_asset',
+                        acX : last_asset.x_y[0],
+                        acY : last_asset.x_y[1],
+                    }), last_slot);
+                }
+
+                if (notif.args.climbing_card) {
+                    const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
+                    const destination = $('climbing_discard_90');
+                    destination.append(climbing_div);
+                    climbing_div.classList.remove('drawn_climbing');
+                    this.game.utils.cleanClimbingDiscardPile();
+                }
+            }
+        }
+    }
 }
