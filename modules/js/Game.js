@@ -20,6 +20,7 @@ import { StatusBar } from './core/StatusBar.js';
 import { OutsideClick } from './core/OutsideClick.js';
 import { PlayerPanels } from './components/PlayerPanels.js';
 import { Characters } from './components/Characters.js';
+import { Spread } from './components/Spread.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
@@ -39,6 +40,7 @@ export class Game {
             this.outsideClick = new OutsideClick(this);
             this.playerPanels = new PlayerPanels(this);
             this.characters = new Characters(this);
+            this.spread = new Spread(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
 
@@ -604,74 +606,9 @@ export class Game {
 
         // Set up the asset deck and spread
 
-            // place asset deck and discard
-
-            let asset_deck_coords;
-            if (this.player_count <= 3) { asset_deck_coords = [-0.3, 90.6]; } // Desert board
-            else { asset_deck_coords = [0.5, 89.85]; }                       // Forest board
-            const asset_deck = dojo.place(this.bga.gameui.format_block('jstpl_asset_deck', {
-                asset_deckX : asset_deck_coords[0],
-                asset_deckY : asset_deck_coords[1]
-            }), 'board', 5);
-            this.bga.gameui.addTooltipHtml(asset_deck.id, _('Asset deck'), 500);
-
-            let asset_discard_coords;
-            if (this.player_count <= 3) { asset_discard_coords = [0, 80.1]; } // Desert board
-            else { asset_discard_coords = [0.5, 79.6]; }                      // Forest board
-            dojo.place(`<div id="asset_discard" style="top: ${asset_discard_coords[0]}%; left: ${asset_discard_coords[1]}%;"></div>`, 'board', 6);
-
-            if (gamedatas.asset_discard_top_card) {
-                const asset_card_type_arg = gamedatas.asset_discard_top_card.type_arg;
-                const asset_card = gamedatas.asset_cards[asset_card_type_arg];
-                const discard_top_card = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                    CARD_ID : gamedatas.asset_discard_top_card.id,
-                    EXTRA_CLASSES : '',
-                    acX : asset_card.x_y[0],
-                    acY : asset_card.x_y[1],
-                }), 'asset_discard');
-                this.utils.assetTooltip(discard_top_card.id, asset_card_type_arg);
-            }
+            // place the asset deck, the discard pile and its top card, The Spread's slots and cards (components/Spread.js)
+            this.spread.setup(gamedatas);
             this.asset_discard = gamedatas.asset_discard;
-
-            // place spread slots
-
-            let spread_coords;
-            if (this.player_count <= 3) {
-                spread_coords = [ [10.8, 90.43], [21.5, 90.43], [32.2, 90.43], [42.9, 90.43] ]; // Desert board
-            } else {spread_coords = [ [11.1, 89.86], [21.71, 89.86], [32.3, 89.86], [42.93, 89.86] ];}    // Forest board
-            for (let i=0; i<=3; i++) {
-                dojo.place(this.bga.gameui.format_block('jstpl_spread_slot', {
-                    SLOT_NUM : i+1,
-                    spreadX : spread_coords[i][0],
-                    spreadY : spread_coords[i][1]
-                }), 'the_spread');
-            }
-
-            // place spread cards on slots
-
-            const spread_cards = Object.values(gamedatas.spread);
-
-            for (let i=0; i<=3; i++) {
-
-                const card_info = Object.values(spread_cards)[i];
-                const card_id = card_info['card_id'];
-                const card_type_arg = card_info['card_type_arg'];
-                const card = gamedatas.asset_cards[card_type_arg];
-                const slot_num = card_info['card_location_arg'];
-                const spread_slot = `spread_slot${slot_num}`;
-
-                if (card_id) {
-                    const x = card['x_y'][0];
-                    const y = card['x_y'][1];
-                    const card_ele = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                        CARD_ID : card_id,
-                        EXTRA_CLASSES : 'spread_asset',
-                        acX : x,
-                        acY : y,
-                    }), spread_slot);
-                    this.utils.assetTooltip(card_ele.id, card_type_arg);
-                }
-            }
 
         // Hand
 
@@ -6924,7 +6861,7 @@ export class Game {
                 $('show_hide_card_button').click();
             }
 
-            if (notif.args.deck_reshuffle) { await this.utils.deckReshuffle(); }
+            if (notif.args.deck_reshuffle) { await this.spread.deckReshuffle(); }
 
             const player_id = notif.args.player_id;
             const spread_ids = notif.args.spread_card_ids;
@@ -7202,7 +7139,7 @@ export class Game {
                 this.statusBar.clear();
             }
 
-            if (notif.args.deck_reshuffle) { await this.utils.deckReshuffle(); }
+            if (notif.args.deck_reshuffle) { await this.spread.deckReshuffle(); }
 
             const card_num = dojo.query('#assets_wrap .asset').length;
             const token_num = dojo.query('#assets_wrap .summit_beta').length;
