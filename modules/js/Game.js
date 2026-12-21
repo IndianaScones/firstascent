@@ -6608,7 +6608,7 @@ export class Game {
             registerNotification('dealOpponentObjectives', (notif, release) => this.notif_dealOpponentObjectives(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('dealOpponentObjectives', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            registerNotification('confirmAssets', (notif, release) => this.notif_confirmAssets(notif, release), 'release');
+            registerNotification('confirmAssets', (args, notif) => this.notif_confirmAssets(notif), 'promise');
 
             registerNotification('riskShowAssets', (notif, release) => this.notif_riskShowAssets(notif, release), 'release');
             registerNotification('riskReturnAssets', (notif, release) => this.notif_riskReturnAssets(notif, release), 'release');
@@ -6913,12 +6913,12 @@ export class Game {
         }
 
         // P5.3: one draw notification; the drawer's tab gets its private copy, with confirmYourAssets' args merged into args
-        notif_confirmAssets(notif, release) {
-            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourAssets(notif, release); }
-            return this.notif_confirmOpponentAssets(notif, release);
+        async notif_confirmAssets(notif) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return await this.notif_confirmYourAssets(notif); }
+            return await this.notif_confirmOpponentAssets(notif);
         }
 
-        async notif_confirmOpponentAssets(notif, release) {
+        async notif_confirmOpponentAssets(notif) {
 
             if (notif.args.simul_climb && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
                 $('show_hide_card_button').click();
@@ -6933,238 +6933,223 @@ export class Game {
             this.gamedatas.spread = notif.args.new_spread;
 
             const drawCards = async () => {
-                return new Promise(async (resolve) => {
 
-                    // draw cards from deck
-                    if (this.utils.shouldAnimate()) {
+                // draw cards from deck
+                if (this.utils.shouldAnimate()) {
 
-                        let asset_deck_to_display = [];
-                        let asset_display_to_counter = [];
-                        const counter_div = $(`hand_counter_${player_id}`);
-                        $('asset_deck_draw').style.display = 'flex';
-                        $('spread_draw').style.display = 'flex';
+                    let asset_deck_to_display = [];
+                    let asset_display_to_counter = [];
+                    const counter_div = $(`hand_counter_${player_id}`);
+                    $('asset_deck_draw').style.display = 'flex';
+                    $('spread_draw').style.display = 'flex';
 
-                        if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = '1053'; }
+                    if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = '1053'; }
 
-                        for (let i=1; i<=new_deck_assets; i++) {
+                    for (let i=1; i<=new_deck_assets; i++) {
 
-                            dojo.place(`<div id="deck_temp_${i}" class="asset deck_temp"></div>`, 'asset_deck');
-                            const deck_asset_div = $(`deck_temp_${i}`);
-                            const deck_row = $(`deck_draw_${i}`);
+                        dojo.place(`<div id="deck_temp_${i}" class="asset deck_temp"></div>`, 'asset_deck');
+                        const deck_asset_div = $(`deck_temp_${i}`);
+                        const deck_row = $(`deck_draw_${i}`);
 
-                            let args = [deck_asset_div, deck_row, 2, 'straighten'];
-                            asset_deck_to_display.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
+                        let args = [deck_asset_div, deck_row, 2, 'straighten'];
+                        asset_deck_to_display.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
 
-                            counter_div.append(deck_asset_div);
-                            let new_width = deck_asset_div.getBoundingClientRect().width;
-                            let new_height = deck_asset_div.getBoundingClientRect().height;
-                            $('asset_deck').append(deck_asset_div);
-                            deck_asset_div.style.setProperty('--dw', new_width);
-                            deck_asset_div.style.setProperty('--dh', new_height);
-                            args = [deck_asset_div, counter_div, null, false, true];
-                            asset_display_to_counter.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_display_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args));
-                        }
-
-                        // draw cards from spread
-                        let i = 1;
-                        spread_ids.forEach((ele) => {
-
-                            const spread_div = $(`asset_card_${ele}`);
-                            const spread_slot = spread_div.parentElement;
-                            const draw_slot = $(`spread_draw_${i}`);
-                            i++;
-
-                            let args = [spread_div, draw_slot, 2, 'straighten'];
-                            asset_deck_to_display.push(this.utils.animationPromise.bind(null, spread_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
-
-                            counter_div.append(spread_div);
-                            const new_width = spread_div.getBoundingClientRect().width;
-                            const new_height = spread_div.getBoundingClientRect().height;
-                            spread_slot.append(spread_div);
-                            spread_div.style.setProperty('--dw', new_width);
-                            spread_div.style.setProperty('--dh', new_height);
-                            args = [spread_div, counter_div, null, false, true];
-                            asset_display_to_counter.push(this.utils.animationPromise.bind(null, spread_div, 'asset_display_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args));
-                        });
-
-                        this.utils.updateTitlebar(_('Revealing chosen Assets'));
-                        Promise.all(asset_deck_to_display.map(func => { return func(); }))
-                        .then(() => { return new Promise(resolve => setTimeout(resolve, 1000)) })
-                        .then(() => Promise.all(asset_display_to_counter.map(func => { return func(); })))
-                        .then(() => {
-                            if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
-                            this.utils.handCount(player_id, notif.args.hand_count);
-                            $('asset_deck_draw').style.display = '';
-                            if (!this.risk_it) { $('spread_draw').style.display = ''; }
-                            resolve();
-                        });
-                            
-                    } else { // shouldn't animate
-                        spread_ids.map((id) => {
-                            const spread_div = $(`asset_card_${id}`);
-                            spread_div.remove();
-                        });
-                        this.utils.handCount(player_id, notif.args.hand_count);
-                        resolve();
+                        counter_div.append(deck_asset_div);
+                        let new_width = deck_asset_div.getBoundingClientRect().width;
+                        let new_height = deck_asset_div.getBoundingClientRect().height;
+                        $('asset_deck').append(deck_asset_div);
+                        deck_asset_div.style.setProperty('--dw', new_width);
+                        deck_asset_div.style.setProperty('--dh', new_height);
+                        args = [deck_asset_div, counter_div, null, false, true];
+                        asset_display_to_counter.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_display_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args));
                     }
-                });
+
+                    // draw cards from spread
+                    let i = 1;
+                    spread_ids.forEach((ele) => {
+
+                        const spread_div = $(`asset_card_${ele}`);
+                        const spread_slot = spread_div.parentElement;
+                        const draw_slot = $(`spread_draw_${i}`);
+                        i++;
+
+                        let args = [spread_div, draw_slot, 2, 'straighten'];
+                        asset_deck_to_display.push(this.utils.animationPromise.bind(null, spread_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
+
+                        counter_div.append(spread_div);
+                        const new_width = spread_div.getBoundingClientRect().width;
+                        const new_height = spread_div.getBoundingClientRect().height;
+                        spread_slot.append(spread_div);
+                        spread_div.style.setProperty('--dw', new_width);
+                        spread_div.style.setProperty('--dh', new_height);
+                        args = [spread_div, counter_div, null, false, true];
+                        asset_display_to_counter.push(this.utils.animationPromise.bind(null, spread_div, 'asset_display_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args));
+                    });
+
+                    this.utils.updateTitlebar(_('Revealing chosen Assets'));
+                    await Promise.all(asset_deck_to_display.map(func => { return func(); }));
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    await Promise.all(asset_display_to_counter.map(func => { return func(); }));
+                    if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
+                    this.utils.handCount(player_id, notif.args.hand_count);
+                    $('asset_deck_draw').style.display = '';
+                    if (!this.risk_it) { $('spread_draw').style.display = ''; }
+                        
+                } else { // shouldn't animate
+                    spread_ids.map((id) => {
+                        const spread_div = $(`asset_card_${id}`);
+                        spread_div.remove();
+                    });
+                    this.utils.handCount(player_id, notif.args.hand_count);
+                }
             }
             await drawCards();
 
             const refillSpread = async () => {
-                return new Promise(async (resolve) => {
 
-                    if (dojo.query('#the_spread .asset').length < 4) {
-                        let i = 0;
-                        const spread = dojo.query('#the_spread .spread');
-                        let flip_and_move = [];
-                        let cards_to_place = [];
-                        const monochrome = notif.args.monochrome;
-                        const empty_slots = 4 - dojo.query('#the_spread .asset').length;
-                        const spread_assets_arr = notif.args.spread_assets_arr;
+                if (dojo.query('#the_spread .asset').length < 4) {
+                    let i = 0;
+                    const spread = dojo.query('#the_spread .spread');
+                    let flip_and_move = [];
+                    let cards_to_place = [];
+                    const monochrome = notif.args.monochrome;
+                    const empty_slots = 4 - dojo.query('#the_spread .asset').length;
+                    const spread_assets_arr = notif.args.spread_assets_arr;
 
-                        spread.forEach(ele => {
-                            if (ele.childElementCount === 0) {
+                    spread.forEach(ele => {
+                        if (ele.childElementCount === 0) {
 
-                                const new_card = spread_assets_arr[i];
-                                i++;
-                                const id = new_card.id;
-                                const type = new_card.type_arg;
-                                const asset = this.gamedatas.asset_cards[type];
+                            const new_card = spread_assets_arr[i];
+                            i++;
+                            const id = new_card.id;
+                            const type = new_card.type_arg;
+                            const asset = this.gamedatas.asset_cards[type];
 
-                                let deck_asset_div = null;
-                                if (this.utils.shouldAnimate()) {
-                                    deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                                        card_id : id,
-                                        extra_classes : '',
-                                        back_type : 'asset asset_back_for_flip',
-                                        front_type : 'asset',
-                                        cX : asset.x_y[0],
-                                        cY : asset.x_y[1],
-                                    }), 'asset_deck');
-                                }
-
-                                cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
-                                                        CARD_ID : id,
-                                                        EXTRA_CLASSES : 'spread_asset',
-                                                        acX : asset.x_y[0],
-                                                        acY : asset.x_y[1],
-                                                    }), ele]);
-
-                                if (this.utils.shouldAnimate()) {
-                                    const args = [deck_asset_div, ele, 1];
-                                    flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
-                                    flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args));
-                                }
+                            let deck_asset_div = null;
+                            if (this.utils.shouldAnimate()) {
+                                deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                                    card_id : id,
+                                    extra_classes : '',
+                                    back_type : 'asset asset_back_for_flip',
+                                    front_type : 'asset',
+                                    cX : asset.x_y[0],
+                                    cY : asset.x_y[1],
+                                }), 'asset_deck');
                             }
-                        });
 
-                        if (this.utils.shouldAnimate()) {
+                            cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
+                                                    CARD_ID : id,
+                                                    EXTRA_CLASSES : 'spread_asset',
+                                                    acX : asset.x_y[0],
+                                                    acY : asset.x_y[1],
+                                                }), ele]);
 
-                            this.utils.updateTitlebar(_('Refilling Spread'));
+                            if (this.utils.shouldAnimate()) {
+                                const args = [deck_asset_div, ele, 1];
+                                flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
+                                flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args));
+                            }
+                        }
+                    });
 
-                            Promise.all(flip_and_move.map((func) => { return func(); }))
+                    if (this.utils.shouldAnimate()) {
 
-                            .then(async () => {
-                                cards_to_place.map((card) => {
-                                    const card_ele = dojo.place(card[0], card[1]);
-                                    const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
-                                    const card_type = this.gamedatas.asset_identifier[card_id];
-                                    this.utils.assetTooltip(card_ele.id, card_type);
-                                });
+                        this.utils.updateTitlebar(_('Refilling Spread'));
 
-                                const climbing_discard_straightened = $('climbing_discard_straightened');
-                                if (notif.args.climbing_card && climbing_discard_straightened.firstElementChild) {
-                                    await this.utils.discardClimbingCard();
-                                } })
+                        await Promise.all(flip_and_move.map((func) => { return func(); }));
 
-                            .then( async () => {
-                                if (monochrome) { // if all 4 spread cards are of same type
-
-                                    const last_drawn_asset = notif.args.last_drawn_asset;
-                                    const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
-                                    const last_slot = last_asset_ele.parentElement;
-                                    const discard_pile = $('asset_discard');
-                                    let args = [last_asset_ele, discard_pile, 5];
-                                    await this.utils.animationPromise(last_asset_ele, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
-
-                                    for (let i=empty_slots+1; i<=spread_assets_arr.length; i++) {
-
-                                        const new_card = spread_assets_arr[i-1];
-                                        const id = new_card.id;
-                                        const type = new_card.type_arg;
-                                        const asset = this.gamedatas.asset_cards[type];
-
-                                        let deck_asset_div = null;
-                                        if (this.utils.shouldAnimate()) {
-                                            deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                                                card_id : id,
-                                                extra_classes : '',
-                                                back_type : 'asset asset_back_for_flip',
-                                                front_type : 'asset',
-                                                cX : asset.x_y[0],
-                                                cY : asset.x_y[1],
-                                            }), 'asset_deck');
-                                        }
-
-                                        args = [deck_asset_div, last_slot, 1];
-                                        this.utils.animationPromise(deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true);
-                                        await this.utils.animationPromise(deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args);
-                                        const flipped_asset = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                                            CARD_ID : id,
-                                            EXTRA_CLASSES : 'spread_asset',
-                                            acX : asset.x_y[0],
-                                            acY : asset.x_y[1],
-                                        }), last_slot);
-
-                                        if (i < spread_assets_arr.length) {
-                                            args = [flipped_asset, discard_pile, 5];
-                                            await this.utils.animationPromise(flipped_asset, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
-                                        }
-                                    }
-                                }
-                            } )
-                            .then(() => { resolve(); });
-
-                        } else { // shouldn't animate
-
-                            cards_to_place.map(card => {
+                            cards_to_place.map((card) => {
                                 const card_ele = dojo.place(card[0], card[1]);
                                 const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
                                 const card_type = this.gamedatas.asset_identifier[card_id];
                                 this.utils.assetTooltip(card_ele.id, card_type);
                             });
 
-                            if (monochrome) {
+                            const climbing_discard_straightened = $('climbing_discard_straightened');
+                            if (notif.args.climbing_card && climbing_discard_straightened.firstElementChild) {
+                                await this.utils.discardClimbingCard();
+                            }
+
+                            if (monochrome) { // if all 4 spread cards are of same type
+
                                 const last_drawn_asset = notif.args.last_drawn_asset;
                                 const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
                                 const last_slot = last_asset_ele.parentElement;
                                 const discard_pile = $('asset_discard');
-                                discard_pile.append(last_asset_ele);
-                                const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
-                                const last_type_arg = this.gamedatas.asset_identifier[last_replacement.id];
-                                const last_asset = this.gamedatas.asset_cards[last_type_arg];
-                                dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                                    CARD_ID : last_replacement.id,
-                                    EXTRA_CLASSES : 'spread_asset',
-                                    acX : last_asset.x_y[0],
-                                    acY : last_asset.x_y[1],
-                                }), last_slot);
+                                let args = [last_asset_ele, discard_pile, 5];
+                                await this.utils.animationPromise(last_asset_ele, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
+
+                                for (let i=empty_slots+1; i<=spread_assets_arr.length; i++) {
+
+                                    const new_card = spread_assets_arr[i-1];
+                                    const id = new_card.id;
+                                    const type = new_card.type_arg;
+                                    const asset = this.gamedatas.asset_cards[type];
+
+                                    let deck_asset_div = null;
+                                    if (this.utils.shouldAnimate()) {
+                                        deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                                            card_id : id,
+                                            extra_classes : '',
+                                            back_type : 'asset asset_back_for_flip',
+                                            front_type : 'asset',
+                                            cX : asset.x_y[0],
+                                            cY : asset.x_y[1],
+                                        }), 'asset_deck');
+                                    }
+
+                                    args = [deck_asset_div, last_slot, 1];
+                                    this.utils.animationPromise(deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true);
+                                    await this.utils.animationPromise(deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args);
+                                    const flipped_asset = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                                        CARD_ID : id,
+                                        EXTRA_CLASSES : 'spread_asset',
+                                        acX : asset.x_y[0],
+                                        acY : asset.x_y[1],
+                                    }), last_slot);
+
+                                    if (i < spread_assets_arr.length) {
+                                        args = [flipped_asset, discard_pile, 5];
+                                        await this.utils.animationPromise(flipped_asset, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
+                                    }
+                                }
                             }
 
-                            if (notif.args.climbing_card) {
-                                const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
-                                const destination = $('climbing_discard_90');
-                                destination.append(climbing_div);
-                                climbing_div.classList.remove('drawn_climbing');
-                                this.utils.cleanClimbingDiscardPile();
-                            }
+                    } else { // shouldn't animate
 
-                            resolve();
+                        cards_to_place.map(card => {
+                            const card_ele = dojo.place(card[0], card[1]);
+                            const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
+                            const card_type = this.gamedatas.asset_identifier[card_id];
+                            this.utils.assetTooltip(card_ele.id, card_type);
+                        });
+
+                        if (monochrome) {
+                            const last_drawn_asset = notif.args.last_drawn_asset;
+                            const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
+                            const last_slot = last_asset_ele.parentElement;
+                            const discard_pile = $('asset_discard');
+                            discard_pile.append(last_asset_ele);
+                            const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
+                            const last_type_arg = this.gamedatas.asset_identifier[last_replacement.id];
+                            const last_asset = this.gamedatas.asset_cards[last_type_arg];
+                            dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                                CARD_ID : last_replacement.id,
+                                EXTRA_CLASSES : 'spread_asset',
+                                acX : last_asset.x_y[0],
+                                acY : last_asset.x_y[1],
+                            }), last_slot);
                         }
 
-                    } else { resolve(); }                 
-                });
+                        if (notif.args.climbing_card) {
+                            const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
+                            const destination = $('climbing_discard_90');
+                            destination.append(climbing_div);
+                            climbing_div.classList.remove('drawn_climbing');
+                            this.utils.cleanClimbingDiscardPile();
+                        }
+                    }
+                }
             }
             await refillSpread();
 
@@ -7206,11 +7191,9 @@ export class Game {
                 while ($('summit_discard').childElementCount > 1) { $('summit_discard').firstElementChild.remove(); }
                 this.restoreActionBar();
             }
-
-            release();
         }
 
-        async notif_confirmYourAssets(notif, release) {
+        async notif_confirmYourAssets(notif) {
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
 
@@ -7245,123 +7228,115 @@ export class Game {
             });
 
             const drawCards = async () => {
-                return new Promise(async (resolve) => {
 
-                    // draw cards from deck
-                    let cards_for_hand = [];
+                // draw cards from deck
+                let cards_for_hand = [];
+                for (let i=1; i<=new_deck_assets; i++) {
+                    const id = deck_assets[i-1].id;
+                    const type = deck_assets[i-1].type_arg;
+                    const asset = this.gamedatas.asset_cards[type];
+                    const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
+                    cards_for_hand.push([this.bga.gameui.format_block('jstpl_asset_card', {
+                                                CARD_ID : id,
+                                                EXTRA_CLASSES : '',
+                                                acX : asset.x_y[0],
+                                                acY : asset.x_y[1],
+                                            }), hand_slot]);
+                    this.gamedatas.hand_assets[id] = type;
+                }
+                let i = 1;
+                spread_ids.forEach((id) => {
+                    const spread_div = $(`asset_card_${id}`);
+                    const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
+                    cards_for_hand.push([spread_div, hand_slot]);
+                    const type = this.gamedatas.asset_identifier[id];
+                    this.gamedatas.hand_assets[id] = type;
+                    i++;
+                });
+
+                if (this.utils.shouldAnimate()) {
+
+                    let asset_deck_to_display = [];
+                    let cards_to_place = [];
+                    let asset_display_to_hand = [];
+                    $('asset_deck_draw').style.display = 'flex';
+                    $('spread_draw').style.display = 'flex';
+
                     for (let i=1; i<=new_deck_assets; i++) {
                         const id = deck_assets[i-1].id;
                         const type = deck_assets[i-1].type_arg;
                         const asset = this.gamedatas.asset_cards[type];
-                        const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
-                        cards_for_hand.push([this.bga.gameui.format_block('jstpl_asset_card', {
-                                                    CARD_ID : id,
-                                                    EXTRA_CLASSES : '',
-                                                    acX : asset.x_y[0],
-                                                    acY : asset.x_y[1],
-                                                }), hand_slot]);
-                        this.gamedatas.hand_assets[id] = type;
+                        const deck_row = $(`deck_draw_${i}`);
+                        const deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                            card_id : id,
+                            extra_classes : '',
+                            back_type : 'asset asset_back_for_flip',
+                            front_type : 'asset',
+                            cX : asset.x_y[0],
+                            cY : asset.x_y[1],
+                        }), 'asset_deck');
+
+                        let args = [deck_asset_div, deck_row, 2, 'straighten'];
+                        asset_deck_to_display.push(this.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
+                        asset_deck_to_display.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), true, false, ...args));
+
+                        cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
+                                                CARD_ID : id,
+                                                EXTRA_CLASSES : '',
+                                                acX : asset.x_y[0],
+                                                acY : asset.x_y[1],
+                                            }), deck_row]);
                     }
+
+
+                    // draw cards from spread
                     let i = 1;
                     spread_ids.forEach((id) => {
+
                         const spread_div = $(`asset_card_${id}`);
+                        const spread_slot = spread_div.parentElement;
+                        const draw_slot = $(`spread_draw_${spread_ids.length-i+1}`);
                         const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
-                        cards_for_hand.push([spread_div, hand_slot]);
-                        const type = this.gamedatas.asset_identifier[id];
-                        this.gamedatas.hand_assets[id] = type;
                         i++;
+
+                        let args = [spread_div, draw_slot, 2, 'straighten'];
+                        asset_deck_to_display.push(this.utils.animationPromise.bind(null, spread_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
+
+                        args = [spread_div, hand_slot];
+                        this.utils.assetDisplayToHandCalc(spread_div, hand_slot);
+                        asset_display_to_hand.push(this.utils.animationPromise.bind(null, spread_div, 'asset_display_to_hand', 'anim', this.utils.moveToNewParent(), false, true, ...args));
                     });
 
-                    if (this.utils.shouldAnimate()) {
+                    this.utils.updateTitlebar(_('Revealing chosen Assets'));
+                    await Promise.all(asset_deck_to_display.map(func => { return func(); }));
+                    cards_to_place.map((card) => {
+                        const card_ele = dojo.place(card[0], card[1]);
+                        const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
+                        const card_type = this.gamedatas.asset_identifier[card_id];
+                        this.utils.assetTooltip(card_ele.id, card_type);
+                    });
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    for (let arr of deck_assets) {
+                        const id = arr.id;
+                        const card = $(`asset_card_${id}`);
+                        const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
 
-                        let asset_deck_to_display = [];
-                        let cards_to_place = [];
-                        let asset_display_to_hand = [];
-                        $('asset_deck_draw').style.display = 'flex';
-                        $('spread_draw').style.display = 'flex';
-
-                        for (let i=1; i<=new_deck_assets; i++) {
-                            const id = deck_assets[i-1].id;
-                            const type = deck_assets[i-1].type_arg;
-                            const asset = this.gamedatas.asset_cards[type];
-                            const deck_row = $(`deck_draw_${i}`);
-                            const deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                                card_id : id,
-                                extra_classes : '',
-                                back_type : 'asset asset_back_for_flip',
-                                front_type : 'asset',
-                                cX : asset.x_y[0],
-                                cY : asset.x_y[1],
-                            }), 'asset_deck');
-
-                            let args = [deck_asset_div, deck_row, 2, 'straighten'];
-                            asset_deck_to_display.push(this.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
-                            asset_deck_to_display.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), true, false, ...args));
-
-                            cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
-                                                    CARD_ID : id,
-                                                    EXTRA_CLASSES : '',
-                                                    acX : asset.x_y[0],
-                                                    acY : asset.x_y[1],
-                                                }), deck_row]);
-                        }
-
-
-                        // draw cards from spread
-                        let i = 1;
-                        spread_ids.forEach((id) => {
-
-                            const spread_div = $(`asset_card_${id}`);
-                            const spread_slot = spread_div.parentElement;
-                            const draw_slot = $(`spread_draw_${spread_ids.length-i+1}`);
-                            const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
-                            i++;
-
-                            let args = [spread_div, draw_slot, 2, 'straighten'];
-                            asset_deck_to_display.push(this.utils.animationPromise.bind(null, spread_div, 'asset_deck_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
-
-                            args = [spread_div, hand_slot];
-                            this.utils.assetDisplayToHandCalc(spread_div, hand_slot);
-                            asset_display_to_hand.push(this.utils.animationPromise.bind(null, spread_div, 'asset_display_to_hand', 'anim', this.utils.moveToNewParent(), false, true, ...args));
-                        });
-
-                        this.utils.updateTitlebar(_('Revealing chosen Assets'));
-                        Promise.all(asset_deck_to_display.map(func => { return func(); }))
-                        .then(() => cards_to_place.map((card) => {
-                                        const card_ele = dojo.place(card[0], card[1]);
-                                        const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
-                                        const card_type = this.gamedatas.asset_identifier[card_id];
-                                        this.utils.assetTooltip(card_ele.id, card_type);
-                                    }))
-                        .then(() => { return new Promise(resolve => setTimeout(resolve, 1000)) })
-                        .then(() => {
-                            for (let arr of deck_assets) {
-                                const id = arr.id;
-                                const card = $(`asset_card_${id}`);
-                                const hand_slot = $(`hand_asset_${new_card_slots[id]}`);
-
-                                const args = [card, hand_slot];
-                                this.utils.assetDisplayToHandCalc(card, hand_slot);
-                                asset_display_to_hand.push(this.utils.animationPromise.bind(null, card, 'asset_display_to_hand', 'anim', this.utils.moveToNewParent(), false, true, ...args));
-                            }
-                            return Promise.all(asset_display_to_hand.map(func => { return func(); }));
-                        })
-                        .then(() => {
-                            $('asset_deck_draw').style.display = '';
-                            if (!this.risk_it) { $('spread_draw').style.display = ''; }
-                            dojo.query('.hand_asset_wrap .asset').forEach(ele => { ele.classList.remove('spread_asset', 'cursor'); })
-                            resolve();
-                        });
-                    } else { // shouldn't animate
-                        cards_for_hand.map((card) => {
-                            const card_ele = dojo.place(card[0], card[1]);
-                            const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
-                            const card_type = this.gamedatas.asset_identifier[card_id];
-                            this.utils.assetTooltip(card_ele.id, card_type);
-                        });
-                        resolve();
+                        const args = [card, hand_slot];
+                        this.utils.assetDisplayToHandCalc(card, hand_slot);
+                        asset_display_to_hand.push(this.utils.animationPromise.bind(null, card, 'asset_display_to_hand', 'anim', this.utils.moveToNewParent(), false, true, ...args));
                     }
-                });
+                    await Promise.all(asset_display_to_hand.map(func => { return func(); }));
+                    $('asset_deck_draw').style.display = '';
+                    if (!this.risk_it) { $('spread_draw').style.display = ''; }
+                    dojo.query('.hand_asset_wrap .asset').forEach(ele => { ele.classList.remove('spread_asset', 'cursor'); })
+                } else { // shouldn't animate
+                    cards_for_hand.map((card) => {
+                        const card_ele = dojo.place(card[0], card[1]);
+                        const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
+                        const card_type = this.gamedatas.asset_identifier[card_id];
+                        this.utils.assetTooltip(card_ele.id, card_type);
+                    });
+                }
             }
             await drawCards();
 
@@ -7375,123 +7350,58 @@ export class Game {
             this.utils.handCount(player_id, notif.args.hand_count);
 
             const refillSpread = async () => {
-                return new Promise(async (resolve) => {
 
-                    if (dojo.query('#the_spread .asset').length < 4) {
-                        let i = 0;
-                        const spread = dojo.query('#the_spread .spread');
-                        let flip_and_move = [];
-                        let cards_to_place = [];
-                        const monochrome = notif.args.monochrome;
-                        const empty_slots = 4 - dojo.query('#the_spread .asset').length;
-                        const spread_assets_arr = notif.args.spread_assets_arr;
-                        this.gamedatas.spread = notif.args.new_spread;
+                if (dojo.query('#the_spread .asset').length < 4) {
+                    let i = 0;
+                    const spread = dojo.query('#the_spread .spread');
+                    let flip_and_move = [];
+                    let cards_to_place = [];
+                    const monochrome = notif.args.monochrome;
+                    const empty_slots = 4 - dojo.query('#the_spread .asset').length;
+                    const spread_assets_arr = notif.args.spread_assets_arr;
+                    this.gamedatas.spread = notif.args.new_spread;
 
-                        spread.forEach(ele => {
-                            if (ele.childElementCount === 0) {
+                    spread.forEach(ele => {
+                        if (ele.childElementCount === 0) {
 
-                                const new_card = spread_assets_arr[i];
-                                i++;
-                                const id = new_card.id;
-                                const type = new_card.type_arg;
-                                const asset = this.gamedatas.asset_cards[type];
+                            const new_card = spread_assets_arr[i];
+                            i++;
+                            const id = new_card.id;
+                            const type = new_card.type_arg;
+                            const asset = this.gamedatas.asset_cards[type];
 
-                                let deck_asset_div = null;
-                                if (this.utils.shouldAnimate()) {
-                                    deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                                        card_id : id,
-                                        extra_classes : '',
-                                        back_type : 'asset asset_back_for_flip',
-                                        front_type : 'asset',
-                                        cX : asset.x_y[0],
-                                        cY : asset.x_y[1],
-                                    }), 'asset_deck');
-                                }
-
-                                cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
-                                                        CARD_ID : id,
-                                                        EXTRA_CLASSES : 'spread_asset',
-                                                        acX : asset.x_y[0],
-                                                        acY : asset.x_y[1],
-                                                    }), ele]);
-
-                                if (this.utils.shouldAnimate()) {
-                                    const args = [deck_asset_div, ele, 1];
-                                    flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
-                                    flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args));
-                                }
+                            let deck_asset_div = null;
+                            if (this.utils.shouldAnimate()) {
+                                deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                                    card_id : id,
+                                    extra_classes : '',
+                                    back_type : 'asset asset_back_for_flip',
+                                    front_type : 'asset',
+                                    cX : asset.x_y[0],
+                                    cY : asset.x_y[1],
+                                }), 'asset_deck');
                             }
-                        });
 
-                        if (this.utils.shouldAnimate()) {
+                            cards_to_place.push([this.bga.gameui.format_block('jstpl_asset_card', {
+                                                    CARD_ID : id,
+                                                    EXTRA_CLASSES : 'spread_asset',
+                                                    acX : asset.x_y[0],
+                                                    acY : asset.x_y[1],
+                                                }), ele]);
 
-                            this.utils.updateTitlebar(_('Refilling Spread'));
+                            if (this.utils.shouldAnimate()) {
+                                const args = [deck_asset_div, ele, 1];
+                                flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true));
+                                flip_and_move.push(this.utils.animationPromise.bind(null, deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args));
+                            }
+                        }
+                    });
 
-                            Promise.all(flip_and_move.map((func) => { return func(); }))
+                    if (this.utils.shouldAnimate()) {
 
-                            .then(async () => {
-                                cards_to_place.map((card) => {
-                                    const card_ele = dojo.place(card[0], card[1]);
-                                    const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
-                                    const card_type = this.gamedatas.asset_identifier[card_id];
-                                    this.utils.assetTooltip(card_ele.id, card_type);
-                                });
+                        this.utils.updateTitlebar(_('Refilling Spread'));
 
-                                const climbing_discard_straightened = $('climbing_discard_straightened');
-                                if (notif.args.climbing_card && climbing_discard_straightened.firstElementChild) {
-                                    await this.utils.discardClimbingCard();
-                                } })
-
-                            .then(async () => {
-                                if (monochrome) { // if all 4 spread cards are of the same type
-
-                                    const last_drawn_asset = notif.args.last_drawn_asset;
-                                    const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
-                                    const last_slot = last_asset_ele.parentElement;
-                                    const discard_pile = $('asset_discard');
-                                    let args = [last_asset_ele, discard_pile, 5];
-                                    await this.utils.animationPromise(last_asset_ele, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
-
-                                    for (let i=empty_slots+1; i<=spread_assets_arr.length; i++) {
-
-                                        const new_card = spread_assets_arr[i-1];
-                                        const id = new_card.id;
-                                        const type = new_card.type_arg;
-                                        const asset = this.gamedatas.asset_cards[type];
-
-                                        let deck_asset_div = null;
-                                        if (this.utils.shouldAnimate()) {
-                                            deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                                                card_id : id,
-                                                extra_classes : '',
-                                                back_type : 'asset asset_back_for_flip',
-                                                front_type : 'asset',
-                                                cX : asset.x_y[0],
-                                                cY : asset.x_y[1],
-                                            }), 'asset_deck');
-                                        }
-
-                                        args = [deck_asset_div, last_slot, 1];
-                                        this.utils.animationPromise(deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true);
-                                        await this.utils.animationPromise(deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args);
-                                        const flipped_asset = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                                            CARD_ID : id,
-                                            EXTRA_CLASSES : 'spread_asset',
-                                            acX : asset.x_y[0],
-                                            acY : asset.x_y[1],
-                                        }), last_slot);
-
-                                        if (i < spread_assets_arr.length) {
-                                            args = [flipped_asset, discard_pile, 5];
-                                            await this.utils.animationPromise(flipped_asset, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
-                                        }
-                                    }
-                                }
-                            })
-
-                            .then(() => { resolve(); });
-
-                        } else { // shouldn't animate
+                        await Promise.all(flip_and_move.map((func) => { return func(); }));
 
                             cards_to_place.map((card) => {
                                 const card_ele = dojo.place(card[0], card[1]);
@@ -7500,36 +7410,91 @@ export class Game {
                                 this.utils.assetTooltip(card_ele.id, card_type);
                             });
 
-                            if (monochrome) {
+                            const climbing_discard_straightened = $('climbing_discard_straightened');
+                            if (notif.args.climbing_card && climbing_discard_straightened.firstElementChild) {
+                                await this.utils.discardClimbingCard();
+                            }
+
+                            if (monochrome) { // if all 4 spread cards are of the same type
+
                                 const last_drawn_asset = notif.args.last_drawn_asset;
                                 const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
                                 const last_slot = last_asset_ele.parentElement;
                                 const discard_pile = $('asset_discard');
-                                discard_pile.append(last_asset_ele);
-                                const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
-                                const last_type_arg = this.gamedatas.asset_identifier[last_replacement.id];
-                                const last_asset = this.gamedatas.asset_cards[last_type_arg];
-                                dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                                    CARD_ID : last_replacement.id,
-                                    EXTRA_CLASSES : 'spread_asset',
-                                    acX : last_asset.x_y[0],
-                                    acY : last_asset.x_y[1],
-                                }), last_slot);
+                                let args = [last_asset_ele, discard_pile, 5];
+                                await this.utils.animationPromise(last_asset_ele, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
+
+                                for (let i=empty_slots+1; i<=spread_assets_arr.length; i++) {
+
+                                    const new_card = spread_assets_arr[i-1];
+                                    const id = new_card.id;
+                                    const type = new_card.type_arg;
+                                    const asset = this.gamedatas.asset_cards[type];
+
+                                    let deck_asset_div = null;
+                                    if (this.utils.shouldAnimate()) {
+                                        deck_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                                            card_id : id,
+                                            extra_classes : '',
+                                            back_type : 'asset asset_back_for_flip',
+                                            front_type : 'asset',
+                                            cX : asset.x_y[0],
+                                            cY : asset.x_y[1],
+                                        }), 'asset_deck');
+                                    }
+
+                                    args = [deck_asset_div, last_slot, 1];
+                                    this.utils.animationPromise(deck_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true);
+                                    await this.utils.animationPromise(deck_asset_div, 'asset_deck_to_spread', 'anim', this.utils.moveToNewParent(), true, false, ...args);
+                                    const flipped_asset = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                                        CARD_ID : id,
+                                        EXTRA_CLASSES : 'spread_asset',
+                                        acX : asset.x_y[0],
+                                        acY : asset.x_y[1],
+                                    }), last_slot);
+
+                                    if (i < spread_assets_arr.length) {
+                                        args = [flipped_asset, discard_pile, 5];
+                                        await this.utils.animationPromise(flipped_asset, 'asset_spread_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args);
+                                    }
+                                }
                             }
 
-                            if (notif.args.climbing_card) {
-                                const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
-                                const destination = $('climbing_discard_90');
-                                destination.append(climbing_div);
-                                climbing_div.classList.remove('drawn_climbing');
-                                this.utils.cleanClimbingDiscardPile();
-                            }
+                    } else { // shouldn't animate
 
-                            resolve();
+                        cards_to_place.map((card) => {
+                            const card_ele = dojo.place(card[0], card[1]);
+                            const card_id = card_ele.id.slice(-3).replace(/^\D+/g, '');
+                            const card_type = this.gamedatas.asset_identifier[card_id];
+                            this.utils.assetTooltip(card_ele.id, card_type);
+                        });
+
+                        if (monochrome) {
+                            const last_drawn_asset = notif.args.last_drawn_asset;
+                            const last_asset_ele = $(`asset_card_${last_drawn_asset.id}`);
+                            const last_slot = last_asset_ele.parentElement;
+                            const discard_pile = $('asset_discard');
+                            discard_pile.append(last_asset_ele);
+                            const last_replacement = spread_assets_arr[spread_assets_arr.length-1];
+                            const last_type_arg = this.gamedatas.asset_identifier[last_replacement.id];
+                            const last_asset = this.gamedatas.asset_cards[last_type_arg];
+                            dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                                CARD_ID : last_replacement.id,
+                                EXTRA_CLASSES : 'spread_asset',
+                                acX : last_asset.x_y[0],
+                                acY : last_asset.x_y[1],
+                            }), last_slot);
                         }
 
-                    } else { resolve(); }                 
-                });
+                        if (notif.args.climbing_card) {
+                            const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
+                            const destination = $('climbing_discard_90');
+                            destination.append(climbing_div);
+                            climbing_div.classList.remove('drawn_climbing');
+                            this.utils.cleanClimbingDiscardPile();
+                        }
+                    }
+                }
             }
             await refillSpread();
 
@@ -7570,7 +7535,6 @@ export class Game {
             }
 
             this.utils.clicksOn();
-            release();
         }
 
         async notif_riskShowAssets(notif, release) {

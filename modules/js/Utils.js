@@ -4214,116 +4214,112 @@ export class Utils {
 			}
 
 			async deckReshuffle() {
-				return new Promise(async (resolve) => {
 
-					this.updateTitlebar(_('Shuffling the Asset Deck'));
-					
-					const deck = $('asset_deck');
-					const discard = $('asset_discard');
-					const discard_top = discard.firstElementChild;
+				this.updateTitlebar(_('Shuffling the Asset Deck'));
+				
+				const deck = $('asset_deck');
+				const discard = $('asset_discard');
+				const discard_top = discard.firstElementChild;
 
-					if (this.shouldAnimate()) {
+				if (this.shouldAnimate()) {
 
-						const discard_top_id = discard_top.id.slice(-3).replace(/^\D+/g, '');
-						const discard_top_type_arg = game.gamedatas.asset_identifier[discard_top_id];
-						const discard_top_asset = game.gamedatas.asset_cards[discard_top_type_arg];
+					const discard_top_id = discard_top.id.slice(-3).replace(/^\D+/g, '');
+					const discard_top_type_arg = game.gamedatas.asset_identifier[discard_top_id];
+					const discard_top_asset = game.gamedatas.asset_cards[discard_top_type_arg];
 
-						discard_top.remove();
-						const flip_card = dojo.place(game.bga.gameui.format_block('jstpl_flip_card', {
-							card_id : discard_top_id,
-							extra_classes : '',
-							back_type : 'asset asset_back_for_flip',
-							front_type : 'asset',
-							cX : discard_top_asset.x_y[0],
-							cY : discard_top_asset.x_y[1],
-						}), discard);
-						flip_card.firstElementChild.style.transform = 'rotateY(180deg)';
+					discard_top.remove();
+					const flip_card = dojo.place(game.bga.gameui.format_block('jstpl_flip_card', {
+						card_id : discard_top_id,
+						extra_classes : '',
+						back_type : 'asset asset_back_for_flip',
+						front_type : 'asset',
+						cX : discard_top_asset.x_y[0],
+						cY : discard_top_asset.x_y[1],
+					}), discard);
+					flip_card.firstElementChild.style.transform = 'rotateY(180deg)';
 
-						await this.animationPromise(flip_card.firstElementChild, 'unflip_transform', 'anim', null, false, true);
-						flip_card.remove();
+					await this.animationPromise(flip_card.firstElementChild, 'unflip_transform', 'anim', null, false, true);
+					flip_card.remove();
 
-						for (let i=1; i<=7; i++) {
+					for (let i=1; i<=7; i++) {
 
-							const card_back_block = game.bga.gameui.format_block('jstpl_asset_card', {
-								CARD_ID : `temp_${i}`,
-								EXTRA_CLASSES : 'shuffle_back',
+						const card_back_block = game.bga.gameui.format_block('jstpl_asset_card', {
+							CARD_ID : `temp_${i}`,
+							EXTRA_CLASSES : 'shuffle_back',
+							acX : 0,
+							acY : 0,
+						});
+
+						const card_back = dojo.place(card_back_block, discard);
+						card_back.style.visibility = 'visible';
+						card_back.style.position = 'absolute';
+					}
+
+					const shuffle_backs = dojo.query('.shuffle_back');
+					let a_pair = Math.random() < 0.5;
+					let b_pair = Math.random() < 0.5;
+					let c_pair = Math.random() < 0.5;
+					if (!a_pair && !b_pair && !c_pair) {
+						const num = Math.floor(Math.random() * 3)
+						switch (num) {
+							case 0: a_pair = true; break;
+							case 1: b_pair = true; break;
+							case 2: c_pair = true; break;
+						}
+					}
+
+					discard.style.zIndex = '7';
+					for (let i=0; i<=shuffle_backs.length-1; i++) {
+
+						const card_back = shuffle_backs[i];
+						const card_rect = card_back.getBoundingClientRect();
+						let yTarget = card_rect.width / 2 + card_rect.width / 2 * Math.random();
+						if (i === 5 || i === 6) {
+							yTarget = card_rect.width * 0.8;
+						}
+						if ([0, 2, 4, 6].includes(i)) { yTarget *= -1; }
+
+						card_back.style.zIndex = `${i+1}`;
+						card_back.style.setProperty('--yTarget', `${-yTarget}px`);
+						card_back.style.setProperty('--z', `${i+1}`)
+
+						switch (true) {
+
+							case i === 1 && a_pair: card_back.style.setProperty('--z', 2); break;
+							case i === 2 && a_pair: card_back.style.setProperty('--z', 1); break;
+							case i === 3 && b_pair: card_back.style.setProperty('--z', 4); break;
+							case i === 4 && b_pair: card_back.style.setProperty('--z', 3); break;
+							case i === 5: 			card_back.style.setProperty('--z', 6); break;
+							case i === 6: 			card_back.style.setProperty('--z', 5); break;
+						}
+
+						if ([0, 2, 4, 6].includes(i)) { this.animationPromise(card_back, 'deck_reshuffle_L', 'anim', null, false, true); }
+						else { this.animationPromise(card_back, 'deck_reshuffle_R', 'anim', null, false, true); }
+						
+						await (async function() { return new Promise(resolve => setTimeout(resolve, 30)) })();
+
+						if (i === 6) {
+							await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
+							discard.innerHTML = '';
+							deck.style.zIndex = '1070';
+							const card_back = dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
+								CARD_ID : `temp_back`,
+								EXTRA_CLASSES : '',
 								acX : 0,
 								acY : 0,
-							});
-
-							const card_back = dojo.place(card_back_block, discard);
-							card_back.style.visibility = 'visible';
-							card_back.style.position = 'absolute';
-						}
-
-						const shuffle_backs = dojo.query('.shuffle_back');
-						let a_pair = Math.random() < 0.5;
-						let b_pair = Math.random() < 0.5;
-						let c_pair = Math.random() < 0.5;
-						if (!a_pair && !b_pair && !c_pair) {
-							const num = Math.floor(Math.random() * 3)
-							switch (num) {
-								case 0: a_pair = true; break;
-								case 1: b_pair = true; break;
-								case 2: c_pair = true; break;
-							}
-						}
-
-						discard.style.zIndex = '7';
-						for (let i=0; i<=shuffle_backs.length-1; i++) {
-
-							const card_back = shuffle_backs[i];
-							const card_rect = card_back.getBoundingClientRect();
-							let yTarget = card_rect.width / 2 + card_rect.width / 2 * Math.random();
-							if (i === 5 || i === 6) {
-								yTarget = card_rect.width * 0.8;
-							}
-							if ([0, 2, 4, 6].includes(i)) { yTarget *= -1; }
-
-							card_back.style.zIndex = `${i+1}`;
-							card_back.style.setProperty('--yTarget', `${-yTarget}px`);
-							card_back.style.setProperty('--z', `${i+1}`)
-
-							switch (true) {
-
-								case i === 1 && a_pair: card_back.style.setProperty('--z', 2); break;
-								case i === 2 && a_pair: card_back.style.setProperty('--z', 1); break;
-								case i === 3 && b_pair: card_back.style.setProperty('--z', 4); break;
-								case i === 4 && b_pair: card_back.style.setProperty('--z', 3); break;
-								case i === 5: 			card_back.style.setProperty('--z', 6); break;
-								case i === 6: 			card_back.style.setProperty('--z', 5); break;
-							}
-
-							if ([0, 2, 4, 6].includes(i)) { this.animationPromise(card_back, 'deck_reshuffle_L', 'anim', null, false, true); }
-							else { this.animationPromise(card_back, 'deck_reshuffle_R', 'anim', null, false, true); }
-							
-							await (async function() { return new Promise(resolve => setTimeout(resolve, 30)) })();
-
-							if (i === 6) {
-								await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
-								discard.innerHTML = '';
-								deck.style.zIndex = '1070';
-								const card_back = dojo.place(game.bga.gameui.format_block('jstpl_asset_card', {
-									CARD_ID : `temp_back`,
-									EXTRA_CLASSES : '',
-									acX : 0,
-									acY : 0,
-								}), discard);
-								const args = [card_back, deck, 2];
-								await this.animationPromise(card_back, 'asset_discard_to_deck', 'anim', this.moveToNewParent(), false, true, ...args);
-								await (async function() { return new Promise(resolve => setTimeout(resolve, 500)) })();
-								discard.style.zIndex = '';
-								deck.style.zIndex = '';
-								resolve();
-							}
+							}), discard);
+							const args = [card_back, deck, 2];
+							await this.animationPromise(card_back, 'asset_discard_to_deck', 'anim', this.moveToNewParent(), false, true, ...args);
+							await (async function() { return new Promise(resolve => setTimeout(resolve, 500)) })();
+							discard.style.zIndex = '';
+							deck.style.zIndex = '';
 						}
 					}
+				}
 
-					else { // shouldn't animate
-						discard.innerHTML = '';
-						resolve();
-					}
-				});
+				else { // shouldn't animate
+					discard.innerHTML = '';
+				}
 			}
 
 			async sbReshuffle() {
