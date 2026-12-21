@@ -21,6 +21,7 @@ import { OutsideClick } from './core/OutsideClick.js';
 import { PlayerPanels } from './components/PlayerPanels.js';
 import { Characters } from './components/Characters.js';
 import { Spread } from './components/Spread.js';
+import { Hand } from './components/Hand.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
@@ -41,6 +42,7 @@ export class Game {
             this.playerPanels = new PlayerPanels(this);
             this.characters = new Characters(this);
             this.spread = new Spread(this);
+            this.hand = new Hand(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
 
@@ -612,75 +614,8 @@ export class Game {
 
         // Hand
 
-            if (!this.bga.players.isCurrentPlayerSpectator()) {
-                const player_assets = gamedatas['hand_assets'];
-                const card_ids = Object.keys(player_assets);
-                const asset_num = card_ids.length;
-
-                const player_summit_beta_tokens = gamedatas.player_token_tracker;
-                const player_symbol_tokens = gamedatas['hand_symbol_tokens'];
-                
-                let slot = 1;
-                card_ids.forEach(card_id => {
-                    const asset = gamedatas.asset_cards[player_assets[card_id]];
-                    dojo.place(`<div id="hand_asset_${slot}" class="hand_asset_wrap"></div>`, 'assets_wrap');
-                    dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                        CARD_ID : card_id,
-                        EXTRA_CLASSES : '',
-                        acX : asset.x_y[0],
-                        acY : asset.x_y[1],
-                    }), `hand_asset_${slot}`);
-                    slot++;
-                });
-
-                // 1. Reset/Initialize a continuous counter for ALL tokens
-                let token_slot_idx = 1; 
-
-                // 2. Process Summit Beta Tokens
-                // Use Object.values to get the IDs and ignore the keys/indices
-                Object.values(player_summit_beta_tokens).forEach(id => {
-                    const type_arg = gamedatas.token_identifier[id];
-                    const token = gamedatas.summit_beta_tokens[type_arg];
-                    const wrapper_id = `hand_token_${token_slot_idx}`;
-
-                    dojo.place(`<div id="${wrapper_id}" class="hand_token_wrap"></div>`, 'assets_wrap');
-                    const token_div = dojo.place(this.bga.gameui.format_block('jstpl_summit_beta', {
-                        TOKEN_ID : id,
-                        sbX : token.x_y[0],
-                        sbY : token.x_y[1],
-                    }), wrapper_id);
-
-                    this.utils.initSummitBetaToken(token_div, type_arg);
-                    
-                    // Move to the next slot for the next token
-                    token_slot_idx++; 
-                });
-
-                // 3. Process Symbol Tokens
-                for (const [symbol, num] of Object.entries(player_symbol_tokens)) {
-                    for (let i = 1; i <= num; i++) {
-                        const wrapper_id = `hand_token_${token_slot_idx}`;
-                        const new_token_dom_id = dojo.query('#assets_wrap .symbol_token').length + 1;
-
-                        dojo.place(`<div id="${wrapper_id}" class="hand_token_wrap"></div>`, 'assets_wrap');
-                        dojo.place(`<div id="${symbol}_token_${new_token_dom_id}" class="${symbol}_token symbol_token"></div>`, wrapper_id);
-                        
-                        // Continue incrementing the SAME counter
-                        token_slot_idx++; 
-                    }
-                }
-
-                // 4. Finalize Layout
-                // Run resizeHand immediately at the end of setup rather than window.onload
-                this.utils.resizeHand();
-
-                window.onload = (evt) => {
-                    this.utils.resizeHand();
-                }
-
-            } else {
-                $('hand_ratio').remove();
-            }
+            // place the hand's cards, Summit Beta tokens and symbol tokens, and size the hand; a spectator has no hand (components/Hand.js)
+            this.hand.setup(gamedatas);
  
         // Characters and Asset Boards
 
