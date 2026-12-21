@@ -90,7 +90,9 @@ export class Spread {
         const discard = $('asset_discard');
         const discard_top = discard.firstElementChild;
 
-        if (this.game.utils.shouldAnimate()) {
+        // the animated branch starts from the page's top card: with none (a debug change without a notification, a
+        // replay), the pile is emptied as in a tab that doesn't animate
+        if (this.game.utils.shouldAnimate() && discard_top) {
 
             const discard_top_id = discard_top.id.slice(-3).replace(/^\D+/g, '');
             const discard_top_type_arg = this.game.gamedatas.asset_identifier[discard_top_id];
