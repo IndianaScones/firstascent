@@ -206,7 +206,7 @@ export function moveToNewParent(ele, destination, adjust=null, orientation=false
 
             if (adjust === 1) {
                 ele.style.setProperty('--dx', (y1 - y0) + 'px');
-                ele.style.setProperty('--dy', `calc(${x1 - x0}px + .27vw)`);
+                ele.style.setProperty('--dy', (x0 - x1) + 'px');
             } else if (adjust === 2) {
                 ele.style.setProperty('--dx', (y1 - y0) + 'px');
                 ele.style.setProperty('--dy', (x0 - x1) + 'px');
