@@ -175,6 +175,15 @@ function actionBar() {
     };
 }
 
+// The Spread as { slot: card id } (getAllDatas' shape, the model's and the draw's new_spread: one entry per slot)
+function spreadBySlot(spread) {
+    const slots = {};
+    for (const card of Object.values(spread || {})) {
+        if (card && card.card_id) { slots[card.card_location_arg] = String(card.card_id); }
+    }
+    return slots;
+}
+
 function faSnapshot() {
     const now = performance.now();
     const gamestate = game.gamedatas && game.gamedatas.gamestate;
@@ -199,7 +208,7 @@ function faSnapshot() {
             id: container.id, display: getComputedStyle(container).display, classes: [...container.classList] })),
         titleOwner: read(() => game.statusBar.titleOwner()),
         popups: read(() => game.outsideClick.openRegistrations()),
-        deferred: { modelSummary: 'P5' },
+        model: read(() => ({ spread: spreadBySlot(game.model.getSpread()), handCount: { ...game.model.getHandCounts() } })),
     };
     console.log('[FA dev] faSnapshot\n' + JSON.stringify(snapshot, null, 2));
     return snapshot;
@@ -244,6 +253,25 @@ function check(snapshot) {
     const round = text('round_tracker');
     const round_number = round === null ? null : (round.match(/(\d+)\s*$/) || [null, `"${round}"`])[1];
     compare('round', round_number, snapshot.round);
+
+    // the client model (P5.3 gate 2): The Spread, card id per slot, against the server and the page; the hand counts
+    const model_spread = read(() => spreadBySlot(game.model.getSpread())) || {};
+    const server_spread = spreadBySlot(snapshot.spread);
+    for (let slot = 1; slot <= 4; slot++) {
+        const card = read(() => document.getElementById(`spread_slot${slot}`).querySelector('.asset'));
+        const match = card ? card.id.match(/^asset_card_(\d+)$/) : null;
+        const page = match ? match[1] : null;
+        const model = model_spread[slot] ?? null, server = server_spread[slot] ?? null;
+        if (model !== server || page !== server) {
+            differences.push(`[FA check] Spread slot ${slot}: model ${model} | page ${page} | server ${server}`);
+        }
+    }
+    for (const [id, player] of Object.entries(snapshot.players)) {
+        const model = read(() => game.model.getHandCount(id));
+        if (Number(model) !== Number(snapshot.hand_count[id])) {
+            differences.push(`[FA check] model hand count, ${player.name} (${id}): model ${model} | server ${snapshot.hand_count[id]}`);
+        }
+    }
 
     const lines = differences.length > 0 ? differences : ['[FA check] no differences'];
     last_check = { at: performance.now(), lines };
