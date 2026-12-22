@@ -2539,7 +2539,6 @@ class Game extends \Bga\GameFramework\Table
                                 'i18n' => ['portaledge_name']
                             ]
                         ];
-                        $portaledge_type = COMMON_TRANSLATIONS['GEAR'];
 
                         $auto_portaledge = $portaledge_type_arg ?? [];
                         $this->updateResourceTracker($player_id, 'add', null, null, $auto_portaledge);
@@ -2556,6 +2555,7 @@ class Game extends \Bga\GameFramework\Table
                                 'last_card' => $last_card,
                                 'refill_portaledge' => $refill_portaledge,
                                 'asset_discard' => $this->cardsModel->discard(),
+                                'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                                 'portaledge_counts' => $portaledge_counts,
                                 'preserve' => ['player_id'],
                                 '_private' => [
@@ -2571,6 +2571,7 @@ class Game extends \Bga\GameFramework\Table
                                         'last_card' => $last_card,
                                         'refill_portaledge' => $refill_portaledge,
                                         'asset_discard' => $this->cardsModel->discard(),
+                                        'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                                         'portaledge_counts' => $portaledge_counts,
                                         'hand_assets' => $this->getHandAssets($player_id),
                                         'i18n' => ['portaledge_draw_for_log'],
