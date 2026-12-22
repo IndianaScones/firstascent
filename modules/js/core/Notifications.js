@@ -5,9 +5,10 @@
 // to setupPromiseNotifications (on Studio it finds the two test handlers below).
 import { setAnimationOrigin, pendingAnimationWaits } from './Animations.js';
 
-// A wrapped call still pending after this long resolves anyway, with one warning. A starting value (§4.3: about 20 s
-// [inferred]); P4.4–P4.6 measure the longest legitimate handler from the durations kept below.
-export const HANDLER_BACKSTOP_MS = 20000;
+// A wrapped call still pending after this long resolves anyway, with one warning (§4.3). Well above the longest
+// handlers, measured in P5.4 gate 2 at real speed with misc/tests/portaledge.html's page: a rest with two refills,
+// 15.4 s; with three, 19.3 s (both Phil's, with The Portaledge hidden); card 49 with a refill, 12.7 s.
+export const HANDLER_BACKSTOP_MS = 30000;
 const FINISHED_KEPT = 20;
 
 let game = null;
