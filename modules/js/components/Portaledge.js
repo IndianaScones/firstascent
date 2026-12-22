@@ -16,7 +16,7 @@ export class Portaledge {
         this.resting_selection_handlers = [];     // a rest's Water and Psych buttons whose clicks are held
     }
 
-    // setup: the x; on a page loaded in a state that shows The Portaledge, the popup too
+    // setup: the x and the stacks; on a page loaded in a state that shows The Portaledge, the popup too
     setup(gamedatas) {
         this.rest_resources = 0;
         this.portaledge_selection_handlers = [];
@@ -24,12 +24,11 @@ export class Portaledge {
 
         const hide_portaledge = $('hide_portaledge');
         hide_portaledge.onclick = () => { this.showHide(); };
+        this.renderStacks();
 
         if (gamedatas.current_state === 'selectPortaledge' || gamedatas.current_state === 'resting') {
             $('portaledge').style.display = 'block';
             $('portaledge').style.marginRight = 0;
-
-            for (let type of gamedatas.empty_portaledge) { $(`porta${type}`).style.visibility = 'hidden'; }
 
             this.listenOutside();
         }
@@ -75,6 +74,16 @@ export class Portaledge {
             portaledge.style.marginRight = '0';
             this.game.statusBar.button(_('Show<br>Portaledge'), () => { this.showHide(); }, { id: 'show_portaledge', color: 'alert' });
             this.game.outsideClick.close('portaledge');
+        }
+    }
+
+    // ---- the stacks ----
+
+    // a stack is shown if it holds cards (the model's counts). Runs in setup and at the end of each draw, not when the
+    // counts are written: a payload can carry them before its draw has been shown (confirmClimbingChoice, card 49)
+    renderStacks() {
+        for (const [type, count] of Object.entries(this.game.model.getPortaledgeCounts())) {
+            $(`porta${type}`).style.visibility = count > 0 ? '' : 'hidden';
         }
     }
 
@@ -550,6 +559,8 @@ export class Portaledge {
             this.game.utils.handCount(player_id, hand_count);
             this.game.utils.clicksOn();
         }
+
+        this.renderStacks();
     }
 
     // another player's draw
@@ -605,7 +616,6 @@ export class Portaledge {
                             await this.refill($(`porta${type}`), refill_portaledge);
                             this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                         }
-                        deck_ele.style.visibility = '';
 
                         await (async function() { return new Promise(resolve => setTimeout(resolve, 200)) })();
 
@@ -653,8 +663,9 @@ export class Portaledge {
                 $('portaledge').style.display = '';
             }
             this.game.utils.handCount(player_id, hand_count);
-
         }
+
+        this.renderStacks();
     }
 
     // a stack's refill

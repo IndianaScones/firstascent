@@ -6914,6 +6914,7 @@ export class Game {
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
             this.asset_discard = notif.args.asset_discard;
+            this.model.setPortaledgeCounts(notif.args.portaledge_counts);
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
 
             await this.utils.parseClimbingEffect('cost', notif);
@@ -6939,6 +6940,7 @@ export class Game {
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
             this.asset_discard = notif.args.asset_discard;
+            this.model.setPortaledgeCounts(notif.args.portaledge_counts);
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
             this.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
@@ -8765,6 +8767,7 @@ export class Game {
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
 
             this.asset_discard = notif.args.asset_discard;
+            this.model.setPortaledgeCounts(notif.args.portaledge_counts);
             
             if (this.utils.shouldAnimate()) {
                 this.utils.updateTitlebar(_('Dealing Gear cards from the Portaledge'));
@@ -8824,6 +8827,8 @@ export class Game {
             }
             this.utils.cleanClimbingDiscardPile();
 
+            this.portaledge.renderStacks();
+
             release();
         }
 
@@ -8835,6 +8840,7 @@ export class Game {
             const new_asset_type_arg = notif.args.new_asset_type_arg;
             this.gamedatas.hand_assets[new_asset_id] = new_asset_type_arg;
             this.asset_discard = notif.args.asset_discard;
+            this.model.setPortaledgeCounts(notif.args.portaledge_counts);
             this.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
             const asset = this.gamedatas.asset_cards[new_asset_type_arg];
@@ -8953,6 +8959,8 @@ export class Game {
                 climbing_div.classList.remove('drawn_climbing');
             }
             this.utils.cleanClimbingDiscardPile();
+
+            this.portaledge.renderStacks();
 
             release();
         }

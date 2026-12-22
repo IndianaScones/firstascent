@@ -28,6 +28,7 @@ export class PortaledgeNotifications {
         const refill_portaledge = notif.args.refill_portaledge;
 
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
 
         let display_anims = [];
@@ -93,6 +94,7 @@ export class PortaledgeNotifications {
                 acX : asset.x_y[0],
                 acY : asset.x_y[1],
             }), $('asset_discard'));
+            this.game.portaledge.renderStacks();
 
             this.game.utils.handCount(player_id, hand_count);
             this.game.restoreActionBar();
@@ -111,6 +113,7 @@ export class PortaledgeNotifications {
         const refill_portaledge = notif.args.refill_portaledge;
 
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
 
         dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
@@ -134,6 +137,7 @@ export class PortaledgeNotifications {
     async automaticPortaledgeOpponent(notif) {
 
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.asset_discard_top_card = notif.args.asset_discard_top_card;
 
         const player_id = notif.args.player_id;
@@ -150,6 +154,7 @@ export class PortaledgeNotifications {
     async yourAutomaticPortaledge(notif) {
 
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.asset_discard_top_card = notif.args.asset_discard_top_card;
         this.game.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
@@ -184,6 +189,7 @@ export class PortaledgeNotifications {
         const last_card = notif.args.last_card;
         const refill_portaledge = notif.args.refill_portaledge;
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
         const bomber_anchor = notif.args.bomber_anchor;
 
@@ -222,6 +228,7 @@ export class PortaledgeNotifications {
         const last_card = notif.args.last_card;
         const refill_portaledge = notif.args.refill_portaledge;
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
         const player_resources = notif.args.player_resources;
         this.game.gamedatas.player_token_tracker = notif.args.player_token_tracker;
@@ -259,6 +266,7 @@ export class PortaledgeNotifications {
         const player_id = notif.args.player_id;
         const opponent_id = notif.args.opponent_id;
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
         this.game.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
@@ -303,6 +311,7 @@ export class PortaledgeNotifications {
         const player_id = notif.args.player_id;
         const opponent_id = notif.args.opponent_id;
         this.game.asset_discard = notif.args.asset_discard;
+        this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
 
         if (notif.args.climbing_card_type_arg == '49') {
