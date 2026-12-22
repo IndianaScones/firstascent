@@ -428,12 +428,9 @@ export class Portaledge {
 
     // ---- the draws ----
 
-    // the current player's draw
-    async draw(player_id, type_args, ids, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
-        this.game.utils.clicksOff();
-
-        const rest = this.game.gamedatas.gamestate.name === 'resting' ? true : false;
-
+    // the current player's drawn cards: [card, display slot, hand slot, [flip card, stack]] each, and [card, hand slot] for
+    // a tab that doesn't animate; it makes room for them in the hand
+    cardsToDraw(type_args, ids) {
         const asset_cards_arr = ids.map((ele, index) => {
             return [ele, type_args[index]];
         });
@@ -442,7 +439,6 @@ export class Portaledge {
         let cards_for_hand = [];
         let card_asset_types = [];
         let card_technique_types = [];
-        let asset_portaledge_to_display = [];
 
         let i = ids.length;
         for (const card_arr of asset_cards_arr) {
@@ -477,6 +473,40 @@ export class Portaledge {
 
             cards.push([card, display_slot, hand_slot, flip_arr]);
         }
+        return { cards, cards_for_hand, card_asset_types, card_technique_types };
+    }
+
+    // one of the current player's cards leaves its stack for the display; hide_stack: it was the stack's last one
+    dealToDisplay([flip_card_block, deck_ele], display_slot, hide_stack) {
+        const flip_card = dojo.place(flip_card_block, deck_ele);
+        const args = [flip_card, display_slot];
+        this.game.utils.animationPromise(flip_card.firstElementChild, 'flip_transform', 'anim', null, false, true);
+        const card_anim = this.game.utils.animationPromise(flip_card, 'asset_portaledge_to_display', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
+
+        if (hide_stack) {
+            dojo.query('.flip_card').forEach(ele => { ele.style.visibility = 'visible'; });
+            deck_ele.style.visibility = 'hidden';
+        }
+        return card_anim;
+    }
+
+    // the cards themselves in the display, in place of their flip cards; returns the functions that send them to the hand
+    placeInDisplay(cards) {
+        return cards.map(([card, display_slot, hand_slot]) => {
+            const card_ele = dojo.place(card, display_slot);
+            const args = [card_ele, hand_slot];
+            this.game.utils.assetDisplayToHandCalc(card_ele, hand_slot);
+            return this.game.utils.animationPromise.bind(null, card_ele, 'asset_display_to_hand', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
+        });
+    }
+
+    // the current player's draw
+    async draw(player_id, type_args, ids, hand_count, climbing_card_info=null, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
+        this.game.utils.clicksOff();
+
+        const rest = this.game.gamedatas.gamestate.name === 'resting' ? true : false;
+
+        const { cards, cards_for_hand, card_asset_types, card_technique_types } = this.cardsToDraw(type_args, ids);
 
         if (this.game.utils.shouldAnimate()) {
 
@@ -487,7 +517,6 @@ export class Portaledge {
                 this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                 await this.openForDraw();
 
-                let asset_display_to_hand = [];
                 $('asset_deck_draw').style.display = 'flex';
                 this.removeControls();
 
@@ -506,19 +535,7 @@ export class Portaledge {
                         this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                     }
 
-                    // Animating Card
-
-                    const flip_card = dojo.place(flip_arr[0], flip_arr[1]);
-                    const args = [flip_card, display_slot];
-                    this.game.utils.animationPromise(flip_card.firstElementChild, 'flip_transform', 'anim', null, false, true);
-                    const card_anim = this.game.utils.animationPromise(flip_card, 'asset_portaledge_to_display', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
-
-                    if (last_card[type] === card_idx) {
-                        dojo.query('.flip_card').forEach(ele => { ele.style.visibility = 'visible'; });
-                        const portaledge_deck = flip_card.parentElement;
-                        portaledge_deck.style.visibility = 'hidden';
-                    }
-
+                    const card_anim = this.dealToDisplay(flip_arr, display_slot, last_card[type] === card_idx);
                     await (async function() { return new Promise(resolve => setTimeout(resolve, 200)) })();
 
                     // Refill Portaledge deck
@@ -538,15 +555,8 @@ export class Portaledge {
                 }
 
                 dojo.query('#asset_deck_draw .flip_card').forEach(ele => { ele.remove(); })
-                for (const [card, display_slot, hand_slot, flip_arr] of cards) {
+                const asset_display_to_hand = this.placeInDisplay(cards);
 
-                    const card_ele = dojo.place(card, display_slot);
-                    const args = [card_ele, hand_slot];
-                    this.game.utils.assetDisplayToHandCalc(card_ele, hand_slot);
-                    asset_display_to_hand.push(this.game.utils.animationPromise.bind(null, card_ele, 'asset_display_to_hand', 'anim', this.game.utils.moveToNewParent(), false, true, ...args));
-                }
-
-                if (share) { await (async function() { return new Promise(resolve => setTimeout(resolve, 500)) })(); }
                 await this.close();
 
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
@@ -593,8 +603,28 @@ export class Portaledge {
         this.renderStacks();
     }
 
+    // one card back leaves its stack for a player's hand counter; hide_stack: it was the stack's last card
+    dealToCounter(deck_ele, hand_counter, i, zIndex, hide_stack) {
+        const asset_back = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                           CARD_ID : `00${i}`,
+                           EXTRA_CLASSES : 'opponent_draw',
+                           acX : 0,
+                           acY : 0,
+        }), deck_ele);
+        asset_back.style.zIndex = `${zIndex}`;
+
+        hand_counter.style.zIndex = '1';
+        const args = [asset_back, hand_counter, null, false, true];
+        this.game.utils.animationPromise(asset_back, 'asset_portaledge_to_counter', 'anim', this.game.utils.moveToNewParent(), true, false, ...args);
+
+        if (hide_stack) {
+            dojo.query('.opponent_draw').forEach(ele => { ele.style.visibility = 'visible'; });
+            deck_ele.style.visibility = 'hidden';
+        }
+    }
+
     // another player's draw
-    async drawOpponent(player_id, asset_types, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge) {
+    async drawOpponent(player_id, asset_types, hand_count, climbing_card_info=null, water=0, psych=0, last_card, refill_portaledge) {
 
         if (this.game.utils.shouldAnimate()) {
 
@@ -621,23 +651,8 @@ export class Portaledge {
                             this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                         }
 
-                        const asset_back = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                                           CARD_ID : `00${i}`,
-                                           EXTRA_CLASSES : 'opponent_draw',
-                                           acX : 0,
-                                           acY : 0,
-                        }), deck_ele);
-                        asset_back.style.zIndex = `${zIndex}`;
+                        this.dealToCounter(deck_ele, hand_counter, i, zIndex, last_card[type] === current_draw);
                         zIndex--;
-
-                        hand_counter.style.zIndex = '1';
-                        const args = [asset_back, hand_counter, null, false, true];
-                        this.game.utils.animationPromise(asset_back, 'asset_portaledge_to_counter', 'anim', this.game.utils.moveToNewParent(), true, false, ...args);
-
-                        if (last_card[type] === current_draw) {
-                            dojo.query('.opponent_draw').forEach(ele => { ele.style.visibility = 'visible'; });
-                            deck_ele.style.visibility = 'hidden';
-                        }
 
                         if (this.refillsAfter(type, current_draw, last_card, refill_portaledge)) {
                             await this.refill(deck_ele, refill_portaledge);
@@ -656,7 +671,6 @@ export class Portaledge {
                 }
 
                 await (async () => { return new Promise(resolve => setTimeout(resolve, 300)) })();
-                if (share) { await (async function() { return new Promise(resolve => setTimeout(resolve, 500)) })(); }
 
                 if (climbing_card_info && climbing_card_info.portaledge_all
                     && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
@@ -682,6 +696,73 @@ export class Portaledge {
             this.game.utils.handCount(player_id, hand_count);
         }
 
+        this.renderStacks();
+    }
+
+    // Card 49, in every tab: the climber's Gear card, then the chosen opponent's, in one opening. draws: the two, in that
+    // order, { player_id, hand_count, card }, card being { id, type_arg, player_resources } for the current player's own.
+    // Both have the draw's number 1 in the refill's record, so refill_draw says whose draw refilled the stack; last_card is
+    // the second draw's (the first one's stack had one card left if that draw refilled it)
+    async drawBoth(draws, last_card, refill_portaledge, refill_draw) {
+        const type = 'gear';
+        const deck_ele = $(`porta${type}`);
+        const own = draws.find(draw => draw.card);
+        const own_cards = own ? this.cardsToDraw([own.card.type_arg], [own.card.id]) : null;
+
+        if (this.game.utils.shouldAnimate()) {
+
+            this.game.utils.clicksOff();
+            const drawingTitle = () => { this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge')); };
+            const refill = async () => { await this.refill(deck_ele, refill_portaledge); drawingTitle(); };
+            drawingTitle();
+            this.game.statusBar.clear();
+            await this.openForDraw();
+
+            for (const [i, draw] of draws.entries()) {
+                const refills = refill_draw === i + 1;
+                const last = i === 0 ? refills : last_card[type] === 1;
+                if (refills && !last) { await refill(); } // already empty
+
+                if (draw.card) {
+                    $('asset_deck_draw').style.display = 'flex';
+                    $('asset_deck_draw').style.zIndex = '299';
+                    const [, display_slot, , flip_arr] = own_cards.cards[0];
+                    await this.dealToDisplay(flip_arr, display_slot, last);
+                } else {
+                    const hand_counter = $(`hand_counter_${draw.player_id}`);
+                    this.dealToCounter(deck_ele, hand_counter, i + 1, 10, last);
+                    await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
+                    this.game.utils.handCount(draw.player_id, draw.hand_count);
+                    hand_counter.style.zIndex = '';
+                }
+
+                if (refills && last) { await refill(); }
+            }
+
+            await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })();
+            let to_hand = [];
+            if (own) {
+                dojo.query('#asset_deck_draw .flip_card').forEach(ele => { ele.remove(); });
+                to_hand = this.placeInDisplay(own_cards.cards);
+            }
+            await this.close();
+
+            if (own) {
+                await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
+                await Promise.all(to_hand.map(func => func()));
+                $('asset_deck_draw').style.zIndex = '';
+                $('asset_deck_draw').style.display = '';
+            }
+
+        } else { // shouldn't animate
+            if (own) { own_cards.cards_for_hand.forEach(card => { dojo.place(card[0], card[1]); }); }
+            this.game.utils.updateDiscardTopCard();
+            await this.close();
+        }
+
+        for (const draw of draws) { this.game.utils.handCount(draw.player_id, draw.hand_count); }
+        if (own) { this.game.utils.updatePlayerResources(own.player_id, own.card.player_resources); }
+        this.game.utils.clicksOn();
         this.renderStacks();
     }
 
