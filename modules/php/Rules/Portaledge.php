@@ -91,6 +91,23 @@ class Portaledge
         $traded_resources = array_map('strval', $traded_resources); // P1.6 type rule: action.php handed this method a list of strings
 
         $player_id = $this->game->getActivePlayerId();
+
+        // P5.4 (B3, D7): refuse a trade the state doesn't offer, before any write
+        $hand_assets = $this->game->getHandAssets($player_id);
+        $traded_types = [];
+        foreach ($traded_resources as $id) {
+            if (!isset($hand_assets[$id])) { throw new \Bga\GameFramework\SystemException("Bad value for: traded_resources"); }
+            $traded_types[] = $this->game->getAssetType($hand_assets[$id]);
+        }
+        if (count($traded_resources) !== 3 || count(array_unique($traded_resources)) !== 3 || count(array_unique($traded_types)) !== 1) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: traded_resources");
+        }
+        $remaining = $this->remainingCards()[$portaledge_to_draw] ?? null; // null: not a type
+        // the traded cards go to the discard pile first, so they count when they are of the type drawn
+        if ($remaining === null || ($remaining === 0 && $traded_types[0] !== $portaledge_to_draw)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: portaledge_to_draw");
+        }
+
         $type_arg_arr = [];
         $discard_arr = [];
         foreach ($traded_resources as $id) {
@@ -190,7 +207,40 @@ class Portaledge
 
     // P1.8: the player's entry, in front of the body takeFromPortaledge (Game's actConfirmBomberAnchor also calls the body).
     public function confirmPortaledge(#[IntArrayParam] array $portaledge_to_draw) {
-        $this->takeFromPortaledge(...$this->portaledgeEntryArgs($portaledge_to_draw));
+        [$portaledge_to_draw] = $this->portaledgeEntryArgs($portaledge_to_draw);
+        $this->checkPortaledgeDraw($portaledge_to_draw);
+        $this->takeFromPortaledge($portaledge_to_draw);
+    }
+
+    // P5.4 (B3, D7): refuses, before any write, a list the state doesn't offer: Gear, Face, Crack and Slab cards, and in
+    // resting then Water and Psych. Bomber Anchor's own list doesn't come through here (P5.10).
+    private function checkPortaledgeDraw(array $portaledge_to_draw): void {
+        $bad = fn() => new \Bga\GameFramework\SystemException("Bad value for: portaledge_to_draw");
+        $resting = $this->game->gamestate->state()['name'] === 'resting';
+
+        if (count($portaledge_to_draw) !== ($resting ? 6 : 4) || min($portaledge_to_draw) < 0) { throw $bad(); }
+        $asked = array_combine(['gear', 'face', 'crack', 'slab'], array_slice($portaledge_to_draw, 0, 4));
+        foreach ($this->remainingCards() as $type => $remaining) {
+            if ($asked[$type] > $remaining) { throw $bad(); }
+        }
+
+        if ($resting) {
+            if (array_sum($portaledge_to_draw) !== intval($this->restingArgs()['rest_num'])) { throw $bad(); }
+            // R-16: no Water or Psych above the player's maximum (the same maximum as updateResourceTracker's)
+            $player_id = $this->game->getActivePlayerId();
+            $character_id = $this->game->getGlobalVariable('player_names_and_colors', true)[$player_id]['character'];
+            $max_water_psych = ($this->game->characters[$character_id]['name'] != 'phil') ? 6 : 7;
+            $resources = $this->game->getGlobalVariable('resource_tracker', true)[$player_id];
+            foreach (['water' => $portaledge_to_draw[4], 'psych' => $portaledge_to_draw[5]] as $resource => $num) {
+                if ($num > 0 && $resources[$resource] + $num > $max_water_psych) { throw $bad(); }
+            }
+        } else {
+            $args = $this->selectPortaledgeArgs();
+            if (array_sum($portaledge_to_draw) !== intval($args['portaledge_num'])) { throw $bad(); }
+            foreach ($asked as $type => $num) {
+                if ($num > 0 && $args['portaledge_types'] && !in_array($type, $args['portaledge_types'], true)) { throw $bad(); }
+            }
+        }
     }
 
     // The type rule (P1.6): the body received the trimmed and exploded list, a list of strings.
@@ -393,8 +443,8 @@ class Portaledge
         } else if ($this->game->gamestate->state()['name'] === 'resting') { $this->game->gamestate->nextState('nextDraw'); }
     }
 
-    function selectPortaledgeArgs() {
-        // ensure there are enough cards between the portaledge deck, asset deck, and asset discard
+    // how many cards of each type are left between the Portaledge stack, the Asset deck and the discard pile
+    private function remainingCards(): array {
         $remaining_cards = ['gear' => 0, 'face' => 0, 'crack' => 0, 'slab' => 0];
         $remaining_deck = $this->game->getObjectListFromDb("SELECT card_location, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='asset_deck'");
         $remaining_discard = $this->game->getObjectListFromDb("SELECT card_location, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='discard'");
@@ -421,6 +471,12 @@ class Portaledge
             $available_type = count($remaining_portaledge) + count($rem_deck_type) + count($rem_discard_type);
             $remaining_cards[$type] = $available_type;
         }
+        return $remaining_cards;
+    }
+
+    function selectPortaledgeArgs() {
+        // ensure there are enough cards between the portaledge deck, asset deck, and asset discard
+        $remaining_cards = $this->remainingCards();
 
         $climbing_card_info = $this->game->getGlobalVariable('climbing_card_info', true);
         if ($climbing_card_info) {
