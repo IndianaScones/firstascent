@@ -6299,9 +6299,7 @@ export class Game {
             registerNotification('riskShowAssets', (notif, release) => this.notif_riskShowAssets(notif, release), 'release');
             registerNotification('riskReturnAssets', (notif, release) => this.notif_riskReturnAssets(notif, release), 'release');
 
-            registerNotification('confirmTradePublic', (notif, release) => this.notif_confirmTradePublic(notif, release), 'release');
-            registerNotification('confirmTradePrivate', (notif, release) => this.notif_confirmTradePrivate(notif, release), 'release');
-            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmTradePublic', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
+            registerNotification('confirmTrade', (notif, release) => this.notif_confirmTrade(notif, release), 'release');
 
             registerNotification('confirmOpponentRequirements', (notif, release) => this.notif_confirmOpponentRequirements(notif, release), 'release');
             registerNotification('confirmYourRequirements', (notif, release) => this.notif_confirmYourRequirements(notif, release), 'release');
@@ -6331,13 +6329,9 @@ export class Game {
             registerNotification('confirmSymbolTokenOpponent', (notif, release) => this.notif_confirmSymbolTokenOpponent(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmSymbolTokenOpponent', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            registerNotification('automaticPortaledgeOpponent', (notif, release) => this.notif_automaticPortaledgeOpponent(notif, release), 'release');
             registerNotification('automaticPortaledge', (notif, release) => this.notif_automaticPortaledge(notif, release), 'release');
-            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('automaticPortaledgeOpponent', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            registerNotification('confirmPortaledgeOpponent', (notif, release) => this.notif_confirmPortaledgeOpponent(notif, release), 'release');
             registerNotification('confirmPortaledge', (notif, release) => this.notif_confirmPortaledge(notif, release), 'release');
-            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmPortaledgeOpponent', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
             registerNotification('updateWaterPsych', (notif, release) => this.notif_updateWaterPsych(notif, release), 'release');
 
@@ -6347,9 +6341,7 @@ export class Game {
 
             registerNotification('sunnyPitch', (notif, release) => this.notif_sunnyPitch(notif, release), 'release');
 
-            registerNotification('shareEffectPrivate', (notif, release) => this.notif_shareEffectPrivate(notif, release), 'release');
-            registerNotification('shareEffectPublic', (notif, release) => this.notif_shareEffectPublic(notif, release), 'release');
-            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('shareEffectPublic', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId() || notif.args.opponent_id == this.bga.players.getCurrentPlayerId()));
+            registerNotification('shareEffect', (notif, release) => this.notif_shareEffect(notif, release), 'release');
 
             registerNotification('confirmAssetToAssetBoard', (notif, release) => this.notif_confirmAssetToAssetBoard(notif, release), 'release');
             registerNotification('confirmAssetToAssetBoardOpponent', (notif, release) => this.notif_confirmAssetToAssetBoardOpponent(notif, release), 'release');
@@ -6805,6 +6797,12 @@ export class Game {
                 this.utils.clicksOn();
                 release();
             }
+        }
+
+        // confirmTrade (P5.4): the trader's body in the trader's tab, the other players' body elsewhere
+        notif_confirmTrade(notif, release) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmTradePrivate(notif, release); }
+            return this.notif_confirmTradePublic(notif, release);
         }
 
         async notif_confirmTradePublic(notif, release) {
@@ -8678,6 +8676,12 @@ export class Game {
             release();
         }
 
+        // automaticPortaledge (P5.4): the drawer's body in the drawer's tab, the other players' body elsewhere
+        notif_automaticPortaledge(notif, release) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_yourAutomaticPortaledge(notif, release); }
+            return this.notif_automaticPortaledgeOpponent(notif, release);
+        }
+
         async notif_automaticPortaledgeOpponent(notif, release) {
 
             this.asset_discard = notif.args.asset_discard;
@@ -8690,7 +8694,7 @@ export class Game {
             release();
         }
         
-        async notif_automaticPortaledge(notif, release) {
+        async notif_yourAutomaticPortaledge(notif, release) {
 
             this.asset_discard = notif.args.asset_discard;
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
@@ -8701,6 +8705,12 @@ export class Game {
                 await this.utils.discardClimbingCard();
             }
             release();
+        }
+
+        // confirmPortaledge (P5.4): the drawer's body in the drawer's tab, the other players' body elsewhere
+        notif_confirmPortaledge(notif, release) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourPortaledge(notif, release); }
+            return this.notif_confirmPortaledgeOpponent(notif, release);
         }
 
         async notif_confirmPortaledgeOpponent(notif, release) {
@@ -8742,7 +8752,7 @@ export class Game {
             release();
         }
 
-        async notif_confirmPortaledge(notif, release) {
+        async notif_confirmYourPortaledge(notif, release) {
 
             const player_id = notif.args.player_id;
             const asset_ids = notif.args.new_asset_ids;
@@ -8975,6 +8985,12 @@ export class Game {
             
 
             release();
+        }
+
+        // shareEffect (P5.4, card 49): the private body in the climber's and the chosen opponent's tabs, the public body elsewhere
+        notif_shareEffect(notif, release) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId() || notif.args.opponent_id == this.bga.players.getCurrentPlayerId()) { return this.notif_shareEffectPrivate(notif, release); }
+            return this.notif_shareEffectPublic(notif, release);
         }
 
         async notif_shareEffectPrivate(notif, release) {

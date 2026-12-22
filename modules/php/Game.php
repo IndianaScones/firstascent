@@ -17,6 +17,7 @@ namespace Bga\Games\FirstAscent;
 use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\GameFramework\Actions\Types\StringParam;
+use Bga\GameFramework\NotificationMessage;
 
 
 class Game extends \Bga\GameFramework\Table
@@ -1676,6 +1677,7 @@ class Game extends \Bga\GameFramework\Table
 
                         $this->bga->notify->player($player_id, "climbingCards15And24Public", "", array(
                             'asset_discard' => $this->cardsModel->discard(),
+                            'portaledge_counts' => $this->cardsModel->portaledgeCounts(),
                         ));
 
                         $players_info = $this->getGlobalVariable('player_names');
@@ -1719,6 +1721,7 @@ class Game extends \Bga\GameFramework\Table
                                     'new_asset_id' => $drawn_gear_cards[$id]['id'],
                                     'new_asset_type_arg' => $drawn_gear_cards[$id]['type_arg'],
                                     'asset_discard' => $this->cardsModel->discard(),
+                                    'portaledge_counts' => $this->cardsModel->portaledgeCounts(),
                                     'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
                                     'i18n' => ['log_message'],
                                 ));
@@ -1785,6 +1788,7 @@ class Game extends \Bga\GameFramework\Table
                     'refill_portaledge' => $refill_portaledge,
                     'asset_discard' => $this->cardsModel->discard(),
                     'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
+                    'portaledge_counts' => $this->cardsModel->portaledgeCounts(),
                     'preserve' => ['player_id'],
                     'i18n' => ['climbing_log_all'],
                 ));
@@ -1805,6 +1809,7 @@ class Game extends \Bga\GameFramework\Table
                     'refill_portaledge' => $refill_portaledge,
                     'asset_discard' => $this->cardsModel->discard(),
                     'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
+                    'portaledge_counts' => $this->cardsModel->portaledgeCounts(),
                 ));
                 $this->bga->notify->player($player_id, "confirmClimbingChoiceLog", '${climbing_log}', array(
                     'player_name' => $this->getPlayerNameById(intval($player_id)),
@@ -2460,8 +2465,11 @@ class Game extends \Bga\GameFramework\Table
                         $this->updateResourceTracker($player_id, 'add', null, null, $auto_portaledge);
                         $player_resources = $this->getGlobalVariable('resource_tracker')->$player_id;
                         $hand_count = count($this->getHandAssets($player_id));
+                        $portaledge_counts = $this->cardsModel->portaledgeCounts();
 
-                        $this->bga->notify->all("automaticPortaledgeOpponent", clienttranslate('${player_name} draws a ${portaledge_type_for_log} card from the Portaledge'), array(
+                        // P5.4: one notification for every tab, in place of automaticPortaledgeOpponent and the drawer's own
+                        // automaticPortaledge; the drawer's private copy names the card. Post-state: the stack counts, the hand.
+                        $this->bga->notify->all("automaticPortaledge", clienttranslate('${player_name} draws a ${portaledge_type_for_log} card from the Portaledge'), array(
                                 'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'portaledge_type_for_log' => $portaledge_type_for_log,
@@ -2471,23 +2479,29 @@ class Game extends \Bga\GameFramework\Table
                                 'refill_portaledge' => $refill_portaledge,
                                 'asset_discard' => $this->cardsModel->discard(),
                                 'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
+                                'portaledge_counts' => $portaledge_counts,
                                 'preserve' => ['player_id'],
                                 'i18n' => ['portaledge_type_for_log'],
-                        ));
-                        $this->bga->notify->player($player_id, "automaticPortaledge", clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
-                                'player_name' => $this->getPlayerNameById(intval($player_id)),
-                                'player_id' => $player_id,
-                                'portaledge_draw' => $portaledge_draw,
-                                'portaledge_draw_for_log' => $portaledge_draw_for_log,
-                                'portaledge_type_arg' => $portaledge_type_arg,
-                                'player_resources' => $player_resources,
-                                'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
-                                'hand_count' => $hand_count,
-                                'last_card' => $last_card,
-                                'refill_portaledge' => $refill_portaledge,
-                                'asset_discard' => $this->cardsModel->discard(),
-                                'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
-                                'i18n' => ['portaledge_draw_for_log'],
+                                '_private' => [
+                                    $player_id => new NotificationMessage(clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
+                                        'player_name' => $this->getPlayerNameById(intval($player_id)),
+                                        'player_id' => $player_id,
+                                        'portaledge_draw' => $portaledge_draw,
+                                        'portaledge_draw_for_log' => $portaledge_draw_for_log,
+                                        'portaledge_type_arg' => $portaledge_type_arg,
+                                        'player_resources' => $player_resources,
+                                        'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                                        'hand_count' => $hand_count,
+                                        'last_card' => $last_card,
+                                        'refill_portaledge' => $refill_portaledge,
+                                        'asset_discard' => $this->cardsModel->discard(),
+                                        'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
+                                        'portaledge_counts' => $portaledge_counts,
+                                        'hand_assets' => $this->getHandAssets($player_id),
+                                        'i18n' => ['portaledge_draw_for_log'],
+                                    )),
+                                ],
+                                '_merge_private' => true,
                         ));
                         $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
                         $this->setGlobalVariable('climbing_card_info', array());
@@ -2530,8 +2544,10 @@ class Game extends \Bga\GameFramework\Table
                         $this->updateResourceTracker($player_id, 'add', null, null, $auto_portaledge);
                         $player_resources = $this->getGlobalVariable('resource_tracker')->$player_id;
                         $hand_count = count($this->getHandAssets($player_id));
+                        $portaledge_counts = $this->cardsModel->portaledgeCounts();
 
-                        $this->bga->notify->all("automaticPortaledgeOpponent", clienttranslate('${player_name} draws a Gear card from the Portaledge'), array(
+                        // P5.4: one notification for every tab, as for cards 7, 31, 46 and 48
+                        $this->bga->notify->all("automaticPortaledge", clienttranslate('${player_name} draws a Gear card from the Portaledge'), array(
                                 'player_name' => $this->getPlayerNameById(intval($player_id)),
                                 'player_id' => $player_id,
                                 'portaledge_type' => $portaledge_type,
@@ -2539,21 +2555,27 @@ class Game extends \Bga\GameFramework\Table
                                 'last_card' => $last_card,
                                 'refill_portaledge' => $refill_portaledge,
                                 'asset_discard' => $this->cardsModel->discard(),
+                                'portaledge_counts' => $portaledge_counts,
                                 'preserve' => ['player_id'],
-                        ));
-                        $this->bga->notify->player($player_id, "automaticPortaledge", clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
-                                'player_name' => $this->getPlayerNameById(intval($player_id)),
-                                'player_id' => $player_id,
-                                'portaledge_draw' => $portaledge_draw,
-                                'portaledge_draw_for_log' => $portaledge_draw_for_log,
-                                'portaledge_type_arg' => $portaledge_type_arg,
-                                'player_resources' => $player_resources,
-                                'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
-                                'hand_count' => $hand_count,
-                                'last_card' => $last_card,
-                                'refill_portaledge' => $refill_portaledge,
-                                'asset_discard' => $this->cardsModel->discard(),
-                                'i18n' => ['portaledge_draw_for_log'],
+                                '_private' => [
+                                    $player_id => new NotificationMessage(clienttranslate('${player_name} draws ${portaledge_draw_for_log} from the Portaledge'), array(
+                                        'player_name' => $this->getPlayerNameById(intval($player_id)),
+                                        'player_id' => $player_id,
+                                        'portaledge_draw' => $portaledge_draw,
+                                        'portaledge_draw_for_log' => $portaledge_draw_for_log,
+                                        'portaledge_type_arg' => $portaledge_type_arg,
+                                        'player_resources' => $player_resources,
+                                        'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                                        'hand_count' => $hand_count,
+                                        'last_card' => $last_card,
+                                        'refill_portaledge' => $refill_portaledge,
+                                        'asset_discard' => $this->cardsModel->discard(),
+                                        'portaledge_counts' => $portaledge_counts,
+                                        'hand_assets' => $this->getHandAssets($player_id),
+                                        'i18n' => ['portaledge_draw_for_log'],
+                                    )),
+                                ],
+                                '_merge_private' => true,
                         ));
                         $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
                         $this->setGlobalVariable('climbing_card_info', array());
@@ -2760,8 +2782,12 @@ class Game extends \Bga\GameFramework\Table
                     $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_loc'");
                     if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
+                    $refill_before = $this->getGlobalVariable('refill_portaledge', true); // the climber's draw, in actConfirmClimbingCardChoice
                     $portaledge_draw_opponent = $this->portaledgeRules->draw($opponent_id, $portaledge_type, 1, $remaining_cards);
                     $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
+                    // which of the two draws refilled the stack: 1 the climber's, 2 the opponent's (one refill puts in seven cards,
+                    // so it can't be both unless the game is nearly out of that type)
+                    $refill_draw = isset($refill_before[$portaledge_deck]) ? 1 : (isset($refill_portaledge[$portaledge_deck]) ? 2 : null);
 
                     $portaledge_type_arg_opponent = [$portaledge_draw_opponent['type_arg']];
                     $portaledge_id_opponent = $portaledge_draw_opponent['id'];
@@ -2850,8 +2876,14 @@ class Game extends \Bga\GameFramework\Table
                     }
                     $player_resources = $this->getGlobalVariable('resource_tracker', true)[$player_id];
                     $opponent_resources = $this->getGlobalVariable('resource_tracker', true)[$opponent_id];
+                    $player_water_psych = $this->getGlobalVariable('water_psych_tracker')->$player_id;
+                    $opponent_water_psych = $this->getGlobalVariable('water_psych_tracker')->$opponent_id;
+                    $portaledge_counts = $this->cardsModel->portaledgeCounts();
 
-                    $this->bga->notify->all("shareEffectPublic", '${party_log_private}', array(
+                    // P5.4: one notification for every tab, in place of shareEffectPublic and the two shareEffectPrivate; the climber
+                    // and the chosen opponent each get a private copy naming their own card. Post-state: the stack counts, both
+                    // players' Water and Psych, each recipient's hand; refill_draw is for the client's order of the two draws.
+                    $this->bga->notify->all("shareEffect", '${party_log_private}', array(
                             'player_name' => $this->getPlayerNameById(intval($player_id)),
                             'player_name1' => $climbing_card_info['opponent_name'],
                             'party_log_private' => $party_log_private,
@@ -2866,52 +2898,67 @@ class Game extends \Bga\GameFramework\Table
                             'asset_discard' => $this->cardsModel->discard(),
                             'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                             'jesus_party' => $jesus_party,
+                            'refill_draw' => $refill_draw,
+                            'portaledge_counts' => $portaledge_counts,
+                            'player_water_psych' => $player_water_psych,
+                            'opponent_water_psych' => $opponent_water_psych,
                             'preserve' => ['player_id', 'opponent_id'],
                             'i18n' => ['party_log_private'],
-                    ));
-
-                    $this->bga->notify->player($player_id, "shareEffectPrivate", '${party_log_me}', array(
-                            'player_name' => $this->getPlayerNameById(intval($player_id)),
-                            'player_name1' => $climbing_card_info['opponent_name'],
-                            'card_for_log_player' => $card_for_log_player,
-                            'party_log_me' => $party_log_me,
-                            'player_id' => $player_id,
-                            'opponent_id' => $opponent_id,
-                            'player_resources' => $player_resources,
-                            'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
-                            'climbing_card_type_arg' => $climbing_card_info['type_arg'],
-                            'hand_count_player' => $hand_count,
-                            'hand_count_opponent' => $hand_count_opponent,
-                            'portaledge_type_arg' => $portaledge_type_arg,
-                            'portaledge_id' => $portaledge_id,
-                            'climbing_card_info' => $climbing_card_info,
-                            'last_card' => $last_card,
-                            'refill_portaledge' => $refill_portaledge,
-                            'asset_discard' => $this->cardsModel->discard(),
-                            'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
-                            'jesus_party' => $jesus_party,
-                            'i18n' => ['party_log_me'],
-                    ));
-
-                    $this->bga->notify->player($opponent_id, "shareEffectPrivate", '${party_log_opponent}', array(
-                            'player_name' => $this->getPlayerNameById(intval($player_id)),
-                            'player_name1' => $climbing_card_info['opponent_name'],
-                            'card_for_log_opponent' => $card_for_log_opponent,
-                            'party_log_opponent' => $party_log_opponent,
-                            'player_id' => $player_id,
-                            'opponent_id' => $opponent_id,
-                            'player_resources' => $opponent_resources,
-                            'climbing_card_type_arg' => $climbing_card_info['type_arg'],
-                            'hand_count_player' => $hand_count,
-                            'hand_count_opponent' => $hand_count_opponent,
-                            'portaledge_type_arg' => $portaledge_type_arg_opponent,
-                            'portaledge_id' => $portaledge_id_opponent,
-                            'climbing_card_info' => $climbing_card_info,
-                            'last_card' => $last_card,
-                            'refill_portaledge' => $refill_portaledge,
-                            'asset_discard' => $this->cardsModel->discard(),
-                            'jesus_party' => $jesus_party,
-                            'i18n' => ['party_log_opponent'],
+                            '_private' => [
+                                $player_id => new NotificationMessage('${party_log_me}', array(
+                                    'player_name' => $this->getPlayerNameById(intval($player_id)),
+                                    'player_name1' => $climbing_card_info['opponent_name'],
+                                    'card_for_log_player' => $card_for_log_player,
+                                    'party_log_me' => $party_log_me,
+                                    'player_id' => $player_id,
+                                    'opponent_id' => $opponent_id,
+                                    'player_resources' => $player_resources,
+                                    'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                                    'climbing_card_type_arg' => $climbing_card_info['type_arg'],
+                                    'hand_count_player' => $hand_count,
+                                    'hand_count_opponent' => $hand_count_opponent,
+                                    'portaledge_type_arg' => $portaledge_type_arg,
+                                    'portaledge_id' => $portaledge_id,
+                                    'climbing_card_info' => $climbing_card_info,
+                                    'last_card' => $last_card,
+                                    'refill_portaledge' => $refill_portaledge,
+                                    'asset_discard' => $this->cardsModel->discard(),
+                                    'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
+                                    'jesus_party' => $jesus_party,
+                                    'refill_draw' => $refill_draw,
+                                    'portaledge_counts' => $portaledge_counts,
+                                    'player_water_psych' => $player_water_psych,
+                                    'opponent_water_psych' => $opponent_water_psych,
+                                    'hand_assets' => $this->getHandAssets($player_id),
+                                    'i18n' => ['party_log_me'],
+                                )),
+                                $opponent_id => new NotificationMessage('${party_log_opponent}', array(
+                                    'player_name' => $this->getPlayerNameById(intval($player_id)),
+                                    'player_name1' => $climbing_card_info['opponent_name'],
+                                    'card_for_log_opponent' => $card_for_log_opponent,
+                                    'party_log_opponent' => $party_log_opponent,
+                                    'player_id' => $player_id,
+                                    'opponent_id' => $opponent_id,
+                                    'player_resources' => $opponent_resources,
+                                    'climbing_card_type_arg' => $climbing_card_info['type_arg'],
+                                    'hand_count_player' => $hand_count,
+                                    'hand_count_opponent' => $hand_count_opponent,
+                                    'portaledge_type_arg' => $portaledge_type_arg_opponent,
+                                    'portaledge_id' => $portaledge_id_opponent,
+                                    'climbing_card_info' => $climbing_card_info,
+                                    'last_card' => $last_card,
+                                    'refill_portaledge' => $refill_portaledge,
+                                    'asset_discard' => $this->cardsModel->discard(),
+                                    'jesus_party' => $jesus_party,
+                                    'refill_draw' => $refill_draw,
+                                    'portaledge_counts' => $portaledge_counts,
+                                    'player_water_psych' => $player_water_psych,
+                                    'opponent_water_psych' => $opponent_water_psych,
+                                    'hand_assets' => $this->getHandAssets($opponent_id),
+                                    'i18n' => ['party_log_opponent'],
+                                )),
+                            ],
+                            '_merge_private' => true,
                     ));
                     $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
                     $this->setGlobalVariable('climbing_card_info', array());

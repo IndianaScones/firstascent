@@ -4,6 +4,7 @@ namespace Bga\Games\FirstAscent\Rules;
 
 use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\StringParam;
+use Bga\GameFramework\NotificationMessage;
 use Bga\Games\FirstAscent\Game;
 
 // The Portaledge service (P5.4; MIGRATION_PLAN.md §3.1, Rules\Portaledge): the draw from a stack and its refill, the trade,
@@ -128,7 +129,11 @@ class Portaledge
             ]
         ];
 
-        $this->game->bga->notify->all('confirmTradePublic', clienttranslate('${player_name} trades 3 ${discard_for_log} Assets and draws 1 ${drawn_for_log} Asset from the Portaledge'), [
+        $portaledge_counts = $this->game->cardsModel->portaledgeCounts();
+
+        // P5.4: one notification for every tab, in place of confirmTradePublic and confirmTradePrivate; the trader's private copy
+        // names the drawn card. Post-state: the stack counts.
+        $this->game->bga->notify->all('confirmTrade', clienttranslate('${player_name} trades 3 ${discard_for_log} Assets and draws 1 ${drawn_for_log} Asset from the Portaledge'), [
             'player_name' => $this->game->getPlayerNameById($activePlayerId),
             'discard_for_log' => $discard_for_log,
             'drawn_for_log' => $drawn_for_log,
@@ -140,25 +145,30 @@ class Portaledge
             'refill_portaledge' => $refill_portaledge,
             'asset_discard' => $this->game->cardsModel->discard(),
             'asset_discard_top_card' => $this->game->cards_and_tokens->getCardOnTop('discard'),
+            'portaledge_counts' => $portaledge_counts,
             'preserve' => ['player_id'],
             'i18n' => ['discard_for_log', 'drawn_for_log'],
-        ]);
-
-        $this->game->bga->notify->player($player_id, 'confirmTradePrivate', clienttranslate('${player_name} trades 3 ${discard_for_log} Assets and draws ${drawn_private} from the Portaledge'), [
-            'player_name' => $this->game->getPlayerNameById($activePlayerId),
-            'discard_for_log' => $discard_for_log,
-            'drawn_private' => $drawn_private,
-            'player_resources' => $player_resources,
-            'discard_arr' => $discard_arr,
-            'drawn_id' => $drawn_id,
-            'drawn_type_arg' => $drawn_type_arg,
-            'hand_count' => $hand_count,
-            'hand_assets' => $this->game->getHandAssets($player_id),
-            'last_card' => $last_card,
-            'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->game->cardsModel->discard(),
-            'asset_discard_top_card' => $this->game->cards_and_tokens->getCardOnTop('discard'),
-            'i18n' => ['discard_for_log', 'drawn_private'],
+            '_private' => [
+                $player_id => new NotificationMessage(clienttranslate('${player_name} trades 3 ${discard_for_log} Assets and draws ${drawn_private} from the Portaledge'), [
+                    'player_name' => $this->game->getPlayerNameById($activePlayerId),
+                    'discard_for_log' => $discard_for_log,
+                    'drawn_private' => $drawn_private,
+                    'player_resources' => $player_resources,
+                    'discard_arr' => $discard_arr,
+                    'drawn_id' => $drawn_id,
+                    'drawn_type_arg' => $drawn_type_arg,
+                    'hand_count' => $hand_count,
+                    'hand_assets' => $this->game->getHandAssets($player_id),
+                    'last_card' => $last_card,
+                    'refill_portaledge' => $refill_portaledge,
+                    'asset_discard' => $this->game->cardsModel->discard(),
+                    'asset_discard_top_card' => $this->game->cards_and_tokens->getCardOnTop('discard'),
+                    'player_id' => $player_id,
+                    'portaledge_counts' => $portaledge_counts,
+                    'i18n' => ['discard_for_log', 'drawn_private'],
+                ]),
+            ],
+            '_merge_private' => true,
         ]);
     }
 
@@ -294,8 +304,11 @@ class Portaledge
         $player_water_psych = $this->game->getGlobalVariable('water_psych_tracker')->$player_id;
         $hand_count = count($this->game->getHandAssets($player_id));
         $refill_portaledge = $this->game->getGlobalVariable('refill_portaledge', true);
+        $portaledge_counts = $this->game->cardsModel->portaledgeCounts();
 
-        $this->game->bga->notify->all("confirmPortaledgeOpponent", clienttranslate('${player_name} ${operation} ${cards_for_log_public}${resting_water_psych}'), array(
+        // P5.4: one notification for every tab, in place of confirmPortaledgeOpponent and the drawer's own confirmPortaledge; the
+        // drawer's private copy names the cards. Post-state: the stack counts and, for the drawer, the hand.
+        $this->game->bga->notify->all("confirmPortaledge", clienttranslate('${player_name} ${operation} ${cards_for_log_public}${resting_water_psych}'), array(
             'player_name' => $this->game->getPlayerNameById(intval($player_id)),
             'operation' => $operation,
             'cards_for_log_public' => $cards_for_log_public,
@@ -312,30 +325,35 @@ class Portaledge
             'asset_discard' => $this->game->cardsModel->discard(),
             'asset_discard_top_card' => $this->game->cards_and_tokens->getCardOnTop('discard'),
             'bomber_anchor' => $this->game->getGlobalVariable('bomber_anchor'),
+            'portaledge_counts' => $portaledge_counts,
             'preserve' => ['player_id'],
             'i18n' => ['operation', 'cards_for_log_public', 'resting_water_psych'],
-        ));
-
-        $this->game->bga->notify->player($player_id, "confirmPortaledge", clienttranslate('${player_name} ${operation} ${cards_for_log_private}${resting_water_psych}'), array(
-            'player_name' => $this->game->getPlayerNameById(intval($player_id)),
-            'operation' => $operation,
-            'cards_for_log_private' => $cards_for_log_private,
-            'resting_water_psych' => $resting_water_psych,
-            'climbing_card_info' => $this->game->getGlobalVariable('climbing_card_info', true),
-            'player_id' => $player_id,
-            'new_asset_ids' => $id_arr,
-            'new_asset_type_args' => $type_arg_arr,
-            'player_resources' => $player_resources,
-            'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
-            'water' => $water,
-            'psych' => $psych,
-            'hand_count' => $hand_count,
-            'last_card' => $last_card,
-            'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->game->cardsModel->discard(),
-            'asset_discard_top_card' => $this->game->cards_and_tokens->getCardOnTop('discard'),
-            'bomber_anchor' => $this->game->getGlobalVariable('bomber_anchor'),
-            'i18n' => ['operation', 'cards_for_log_private', 'resting_water_psych'],
+            '_private' => [
+                $player_id => new NotificationMessage(clienttranslate('${player_name} ${operation} ${cards_for_log_private}${resting_water_psych}'), array(
+                    'player_name' => $this->game->getPlayerNameById(intval($player_id)),
+                    'operation' => $operation,
+                    'cards_for_log_private' => $cards_for_log_private,
+                    'resting_water_psych' => $resting_water_psych,
+                    'climbing_card_info' => $this->game->getGlobalVariable('climbing_card_info', true),
+                    'player_id' => $player_id,
+                    'new_asset_ids' => $id_arr,
+                    'new_asset_type_args' => $type_arg_arr,
+                    'player_resources' => $player_resources,
+                    'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                    'water' => $water,
+                    'psych' => $psych,
+                    'hand_count' => $hand_count,
+                    'last_card' => $last_card,
+                    'refill_portaledge' => $refill_portaledge,
+                    'asset_discard' => $this->game->cardsModel->discard(),
+                    'asset_discard_top_card' => $this->game->cards_and_tokens->getCardOnTop('discard'),
+                    'bomber_anchor' => $this->game->getGlobalVariable('bomber_anchor'),
+                    'portaledge_counts' => $portaledge_counts,
+                    'hand_assets' => $this->game->getHandAssets($player_id),
+                    'i18n' => ['operation', 'cards_for_log_private', 'resting_water_psych'],
+                )),
+            ],
+            '_merge_private' => true,
         ));
 
         $this->game->setGlobalVariable('refill_portaledge', []);
