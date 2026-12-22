@@ -51,7 +51,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** the game can become stuck in situations where the interface does not refresh properly. The reviewer calls this blocking. The freeze work (`DECISIONS.md`, "The freezes are the top priority") addresses the freezes themselves; what else, if anything, belongs here is open.
 - **Decision:** none.
 - **Status:** proposed.
-- **Affected component:** notifications and animations infrastructure (P4), JS state classes (P5) **[inferred]**. P5.2 gate 2 (2026-12-15, C-8): nothing in `Characters`, `PlayerPanels` or the JS state class `CharacterSelection` blocks it (the class closes what it opened when it leaves, design rule 2). P5.3 gate 2 (2026-12-21): nor does anything in `Spread`, `Hand`, `DrawingNotifications` or `DrawAssets` (the draw's leave removes what its enter placed, and `ClientModel` holds the Spread and the hand counts to render from).
+- **Affected component:** notifications and animations infrastructure (P4), JS state classes (P5) **[inferred]**. P5.2 gate 2 (2026-12-15, C-8): nothing in `Characters`, `PlayerPanels` or the JS state class `CharacterSelection` blocks it (the class closes what it opened when it leaves, design rule 2). P5.3 gate 2 (2026-12-21): nor does anything in `Spread`, `Hand`, `DrawingNotifications` or `DrawAssets` (the draw's leave removes what its enter placed, and `ClientModel` holds the Spread and the hand counts to render from). P5.4 gate 2 (2026-12-22): nor does anything in `Portaledge`, `PortaledgeNotifications`, `Resting` or `SelectPortaledge` (the two leaves remove what their enters placed, and `ClientModel` holds the stack counts too).
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -61,7 +61,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** make card/deck interactions obvious. If clicking cards and/or the deck is the intended action, use clear highlights, selectable states, contextual hints, or other visual feedback. Players should not have to discover valid interactions by trial and error.
 - **Decision:** none.
 - **Status:** proposed.
-- **Affected component:** several (hand, Spread and deck, Asset Board, Portaledge, status bar) **[inferred]**. P5.2 gate 2 (2026-12-15, C-8): nothing in `Characters`, `PlayerPanels` or `CharacterSelection` blocks it (the selectable cards' look is the `popout` and `cursor` classes, set in one place, the class's enter). P5.3 gate 2 (2026-12-21): nor does anything in `Spread`, `Hand`, `DrawingNotifications` or `DrawAssets` (in the draw, the deck's and the Spread cards' `selectable` and `cursor` classes are set in the class's enter and removed in its leave).
+- **Affected component:** several (hand, Spread and deck, Asset Board, Portaledge, status bar) **[inferred]**. P5.2 gate 2 (2026-12-15, C-8): nothing in `Characters`, `PlayerPanels` or `CharacterSelection` blocks it (the selectable cards' look is the `popout` and `cursor` classes, set in one place, the class's enter). P5.3 gate 2 (2026-12-21): nor does anything in `Spread`, `Hand`, `DrawingNotifications` or `DrawAssets` (in the draw, the deck's and the Spread cards' `selectable` and `cursor` classes are set in the class's enter and removed in its leave). P5.4 gate 2 (2026-12-22): nor does anything in `Portaledge`, `PortaledgeNotifications`, `Resting` or `SelectPortaledge` (the stacks' + and − are placed in one method, `placeControls`, for a rest, a card's draw, the trade and Bomber Anchor).
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -167,7 +167,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** each Portaledge stack shows a single card back, whatever it holds. Show the stacks as decks, sized by how many cards are left.
 - **Decision:** none (Jonathan's and Garrett's). Placed in P8, next to UX-12.
 - **Status:** proposed.
-- **Affected component or slice:** the `Portaledge` component (P5.4 gate 2). The counts it needs are in the payloads since P5.4 gate 1 (`portaledge_counts`).
+- **Affected component or slice:** the `Portaledge` component (P5.4 gate 2). The counts it needs are in the payloads since P5.4 gate 1 (`portaledge_counts`). P5.4 gate 2 (2026-12-22): nothing in the component blocks it: the counts are in `ClientModel`, and `renderStacks()` is the one place that shows a stack, today by whether its count is above 0. It runs at setup and at the end of each draw.
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -177,7 +177,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** in his words, "Extra Water can be selected, but there is no confirmation that the Water is no longer being asked for. This is an issue with the existing UI and must be ironed out during the UX changes after the migration." The token worked: the climb went through and A's Water didn't change. Show, once the token is selected, that the Pitch's Water is covered.
 - **Decision:** none (Jonathan's and Garrett's). Placed in P8.
 - **Status:** proposed.
-- **Affected component or slice:** `onSummitBetaExtraWater` (`Game.js`; the token flows are P5.9's), which removes the red border from the title bar's Water icons and gives them the class `fulfilled`. Why neither showed as a sign in A5 isn't traced.
+- **Affected component or slice:** `onSummitBetaExtraWater` (`Game.js`; the token flows are P5.9's), which removes the red border from the title bar's Water icons and gives them the class `fulfilled`. Why neither showed as a sign in A5 isn't traced. P5.4 gate 2 (2026-12-22): nothing it built touches or blocks this.
 - **Related, not the same:** `TODO.md`'s item on Phil also names Extra Water. That one is about using the token after the Pitch's Confirm, when it should turn a risk into a safe climb.
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.

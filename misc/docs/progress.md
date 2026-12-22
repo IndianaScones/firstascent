@@ -4,6 +4,46 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-22 (P5.4 gate 2, the Portaledge's client: the component, its notification class, the JS state classes Resting and SelectPortaledge, and the client fixes: done; P5.4 done)
+
+**Step:** P5.4 gate 2 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a browser harness with mutants), one session (continued from context summaries). **Date:** 2026-12-22. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-4-gate-2.md`](../prompts/p5-4-gate-2.md), saved as sent. Later messages, one line each: (1) his review, before the playtest: a regression to fix (n5), the backstop at 30 s (n6, one more file in the gate), two surviving mutants to cover, list v2; (2) the results: pass, what to record, both ownerless findings to P5.8, and file sizes only in future lists.
+
+**The change** (22 code commits on `c01dc5d`, each staged by path from its reviewed diff and checked with `cmp`; then this `docs:` commit)
+- `8eee433` `struct:` the draws, the trade and cards 15 b and 24 b awaited directly; four types in the promise form.
+- `ccf6c5f` `struct:` `components/Portaledge.js` (`this.portaledge`); `Utils`' three draws go. `23241ba` `struct:` `notifications/Portaledge.js` (`this.portaledgeNotifications`); each recipient's `hand_assets` from the payload.
+- `4cf56fe` `struct:` the stack counts in `ClientModel`; `renderStacks()`.
+- `31fb5d6` `struct:` `states/Resting.js`; `b566eb1` `struct:` `states/SelectPortaledge.js`; the two states' cases leave `Game.js`.
+- `fix:` `329fe8f` one open and one close (T21's Portaledge half, `portaledge_open`, a second window's picks); `755cb6d` the refill's size, place, number and moment (T19); `afa6b6f` card 49 in order (T20); `0869842` the duplicate card in the display; `f018119` a hidden tab's Water and Psych; `492eb83` cards 66 a and 29 b discarded after the last draw; `b965243` the trade in the trader's replay.
+- `fix:` `61c9804` hand counts after cards 15 b and 24 b; `45667d0` tooltips; `1795d34` `gamedatas.asset_discard_top_card`; `e711891` the resting numbers in dark mode (T6); `e6380e3` Undo Token clears the Asset deck's pick; `cba7729` the backstop at 30 s; `8b07054` `player_resources` out of `confirmAssets`' public args.
+- `tool:` `76ca2c3` the stack counts in `faSnapshot()` and `faCheck()`; `c1b37d1` `misc/tests/portaledge.html`.
+- `Game.js`: 11,735 → 10,814 editor lines (650 → 598 KB); `Utils.js`: 4,238 → 3,802 (195 → 175 KB); `components/Portaledge.js`: 870.
+
+**Checks** (scripts and outputs in `p5-4-g2-harness\`, work folder)
+- **Each commit's files,** as planned; `node --check` on a `.mjs` copy of every changed or new JS file at each commit, and `php -l` on `Drawing.php`: ok.
+- **Reverse maps** (`revmap.txt`; normalized), residuals, all declared: (b) `showHide` −8 +3, `onSelect` −6 +1, `onRestWaterPsych` 0, `onConfirm` −8 +1, `draw` −10 +4, `drawOpponent` −1 +1, `refill` 0 (the shared helpers and the new names); (c) the four dispatches −2 +2 each, `automaticPortaledge`'s bodies −1 +6 and −1 +9 (`parseClimbingEffect`'s case inlined), two private bodies +1 (`hand_assets`), the others 0; (e) enter −2 +4, leave −6 +4; (f) enter −5 +12, leave −6 +3.
+- **Site counts,** code only, base → end: none of the moved methods, fields or cases left in `Game.js` and `Utils.js`, except four uses of `portaledge_num`, on the component's field, in the trade and Bomber Anchor code; `new Promise(async` in the moved code 6 → 0; `registerNotification(` 61 → 61, promise 8 → 12, release 53 → 49; `setIgnoreNotificationCheck(` 10 → 10; `gamedatas.portaledge_counts` written only by `ClientModel`.
+- **Names:** every `this.game.X` in the new files resolves. **T29:** no player-id length assumption. **The production path,** by reading: nothing new runs outside the moved flows.
+- **The harness** (headless Edge): `PASS 36/36` (32.3 s). At (f), before the fixes: 26 of 36 red; passing there: R1–R4, S1–S3, U1, C1, C2.
+- **Mutants,** not committed: 36 of 36 red (`mutants-out.txt`, with each one's case). One survived a first run (the last card compared per type; H2 made stronger), and two of Jonathan's did (C2 and C3 added).
+- **The other harnesses** at the end: `drawassets.html` 15/15, `characterselection.html` 12/12, `notifications.html` 15/15, `animations.html` 29/29, `statusbar.html` 12/12, `outsideclick.html` 16/16; `drawing.php` 27/27, `portaledge.php` 38/38, `starting_spread.php` 12/12, `technique_matching.php` all passed.
+- **The longest notifications,** at real speed in the harness's page: decision 9 in `DECISIONS.md`.
+
+**The lists:** `p5-4-g2-playtest-v1.md` (not played) and `p5-4-g2-playtest-v2.md`, with the coverage table `p5-4-g2-coverage.md`.
+
+**The playtest** (2026-12-22, list v2; results in `p5-4-g2-playtest-v2-results\`: `p5-4-g2-playtest-v2-results.txt` and eleven consoles, the two replays included). **Pass, with no code change.**
+- **Table A** (1021235, 4 players and a spectator; A IndianaScones2, B IndianaScones0, C IndianaScones3, D IndianaScones1). Card 49 a twice, each refill after the draw that caused it (A3 in the climber's tab, A4 in the other player's). Card 66 a's Climbing Card discarded after the last draw (A5). Card 15 b: each of the three hand counts up by one (A6). The hidden Portaledge and the refill in the second type (A8). Dark mode and tooltips (A9). Simul Climb, + and Undo Token in `resting`: `'asset asset_deck_back'`, 0/5; the tab hidden in mid-draw kept no card in the display (A10), nor did the next deck draw (A11). `[FA check] no differences` in B's and C's tabs. The longest visible calls, D's tab: `shareEffect` 12.8 s, `confirmPortaledge` 9.3 s.
+- **Table B** (1022445, 2 players; W IndianaScones1, Z IndianaScones0): all as expected; B6, W's Water and Psych 6/5 in both tabs.
+- **Table C** (1026545, 2 players; W IndianaScones1, Z IndianaScones0), played to the end, then the replay from each seat to `gameEnd`. The traded cards leave the trader's hand in both, without a discard animation, as declared (C4). The interface-lock message eight times in each, at the same points (`BGA_PITFALLS.md`, "Replays"). Seen again: the trade's discard snap (C3), owner P5.6.
+- **Expected everywhere and seen:** no `[FA notif error]`, no `[FA animation fallback]`, no backstop, no D6 message, no red banner. The replays' `[FA missing element]` lines are the known ones (a replay never clicks), in handlers this gate didn't change.
+- **Deviations and gaps:** in B6 the first `setTimeout` ran in the top frame by mistake and clicked nothing (the only red errors); repeated in the game frame, it passed. The `faDurations()` lines of B6 and C3 weren't saved; no rerun. Table A seemed to show no clocks although it was created as real-time.
+- **Coverage:** every prompt item mapped to a step and passed. Shown by the harness only: Bomber Anchor's own replay (it didn't come up in Table C), an empty stack's controls in a trade, a stack already empty, fewer than seven cards in a refill, leaving `selectPortaledge` during the retract, (n3), and (n5) outside `resting`.
+
+**Rules check** (§5): pp. 5, 7, 8, 9 and 11: no rules finding.
+
+**Findings,** all in `TODO.md`: a click outside The Portaledge, or on its x, during a draw (Jonathan's and Garrett's to decide); a quit during a rest, a stack emptied twice in one draw, and two about cards 15 b and 24 b, owner P5.8. Still open from before: the cards from The Portaledge to a player panel fly behind it (seen again in A8; P8).
+
+**Next:** P5.5 (the board: `MIGRATION_PLAN.md`, Phase P5), in a new session with its own prompt. The next playtest with a replay counts the interface-lock message again.
+
 ## 2026-12-21 (P5.4 gate 1, the Portaledge service, the stack counts, four merged notifications, the refill, the token trackers and D7: done)
 
 **Step:** P5.4 gate 1 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a PHP harness with mutants, decision 13), one session (continued from context summaries). **Date:** 2026-12-21. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-4-gate-1.md`](../prompts/p5-4-gate-1.md), saved as sent. Later messages, one line each: (1) at a stop before any code, two answers: fix Undo Trade's leftover pick in this gate, in its own commit before (c5), and clear the refill record in `stNextClimb` too; (2) with the results: two more fixes for G2-4 and a replay in gate 2's playtest, the filings below, and the check of the other ways out of a Portaledge pick.
