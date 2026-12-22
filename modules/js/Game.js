@@ -3025,6 +3025,7 @@ export class Game {
                     await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
                     dojo.query('.portaledge > .cursor').forEach(ele => { ele.remove(); });
                     dojo.query('.portaledge > .draw_num').forEach(ele => { ele.remove(); });
+                    dojo.query('.portaledge.draw').forEach(deck => { deck.classList.remove('draw', '1'); }); // the picked stack: a later rest would send it
                     portaledge.style.marginRight = '';
                     portaledge.style.display = '';
                     this.restoreActionBar();
