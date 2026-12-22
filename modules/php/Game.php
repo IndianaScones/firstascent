@@ -28,6 +28,7 @@ class Game extends \Bga\GameFramework\Table
     public Model\Cards $cardsModel;
     public Rules\Setup $setupRules;
     public Rules\Drawing $drawingRules;
+    public Rules\Portaledge $portaledgeRules;
 
 	function __construct( )
 	{
@@ -55,6 +56,7 @@ class Game extends \Bga\GameFramework\Table
         $this->cardsModel = new Model\Cards($this);
         $this->setupRules = new Rules\Setup($this);
         $this->drawingRules = new Rules\Drawing($this);
+        $this->portaledgeRules = new Rules\Portaledge($this);
 	}
 
     /*
@@ -1107,96 +1109,6 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->nextState('nextClimb');
     }
 
-    public function actConfirmTrade(int $activePlayerId, #[IntArrayParam] array $traded_resources, #[StringParam(alphanum: true)] string $portaledge_to_draw) {
-        $traded_resources = array_map('strval', $traded_resources); // P1.6 type rule: action.php handed this method a list of strings
-
-        $player_id = $this->getActivePlayerId();
-        $type_arg_arr = [];
-        $discard_arr = [];
-        foreach ($traded_resources as $id) {
-            $type_arg = $this->getGlobalVariable('asset_identifier', true)[$id];
-            array_push($type_arg_arr, $type_arg);
-            array_push($discard_arr, [$id, $type_arg]);
-            $this->cards_and_tokens->playCard($id);
-        }
-        $discard_type = $this->getAssetType($type_arg_arr[0]);
-
-        $this->updateResourceTracker($player_id, 'subtract', null, null, $type_arg_arr);
-
-        $deck_location = 'porta' . $portaledge_to_draw;
-        $last_card = [];
-        $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_location'");
-        if (count($remaining_cards) === 1) { $last_card[$portaledge_to_draw] = 1; }
-        $drawn_card = $this->drawFromPortaledge($player_id, $portaledge_to_draw, 1, $remaining_cards);
-        $drawn_id = $drawn_card['id'];
-        $drawn_type_arg = $drawn_card['type_arg'];
-
-        $this->updateResourceTracker($player_id, 'add', null, null, [$drawn_card['type_arg']]);
-
-        $player_resources = $this->getGlobalVariable('resource_tracker', true)[$player_id];
-        $hand_count = count($this->getHandAssets($player_id));
-        $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
-        $drawn_for_log = COMMON_TRANSLATIONS[strtoupper($portaledge_to_draw)];
-        $discard_for_log = COMMON_TRANSLATIONS[strtoupper($discard_type)];
-        $drawn_name = $this->asset_cards[$drawn_type_arg]['description'];
-        $drawn_private = [
-            'log' => "[{$drawn_name}({$drawn_type_arg})]",
-            'args' => [
-                'drawn_name' => $drawn_name,
-                'drawn_type_arg' => $drawn_type_arg,
-                'i18n' => ['drawn_name'],
-            ]
-        ];
-
-        $this->bga->notify->all('confirmTradePublic', clienttranslate('${player_name} trades 3 ${discard_for_log} Assets and draws 1 ${drawn_for_log} Asset from the Portaledge'), [
-            'player_name' => $this->getPlayerNameById($activePlayerId),
-            'discard_for_log' => $discard_for_log,
-            'drawn_for_log' => $drawn_for_log,
-            'player_id' => $player_id,
-            'discard_arr' => $discard_arr,
-            'drawn_type' => $portaledge_to_draw,
-            'hand_count' => $hand_count,
-            'last_card' => $last_card,
-            'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->cardsModel->discard(),
-            'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
-            'preserve' => ['player_id'],
-            'i18n' => ['discard_for_log', 'drawn_for_log'],
-        ]);
-
-        $this->bga->notify->player($player_id, 'confirmTradePrivate', clienttranslate('${player_name} trades 3 ${discard_for_log} Assets and draws ${drawn_private} from the Portaledge'), [
-            'player_name' => $this->getPlayerNameById($activePlayerId),
-            'discard_for_log' => $discard_for_log,
-            'drawn_private' => $drawn_private,
-            'player_resources' => $player_resources,
-            'discard_arr' => $discard_arr,
-            'drawn_id' => $drawn_id,
-            'drawn_type_arg' => $drawn_type_arg,
-            'hand_count' => $hand_count,
-            'hand_assets' => $this->getHandAssets($player_id),
-            'last_card' => $last_card,
-            'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->cardsModel->discard(),
-            'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
-            'i18n' => ['discard_for_log', 'drawn_private'],
-        ]);
-    }
-
-    public function actRest(int $activePlayerId) {
-        $player_id = strval($activePlayerId); // P1.6 type rule: the client used to send this id, as a string
-
-        $rested = $this->getGlobalVariable('rested', true);
-        $rested[] = $player_id;
-        $this->setGlobalVariable('rested', $rested);
-        $this->bga->playerStats->inc('times_rested', 1, $player_id);
-
-        $this->bga->notify->all('log_only', clienttranslate('${player_name} rested'), array(
-            'player_name' => $this->getPlayerNameById($activePlayerId),
-        ));
-
-        $this->gamestate->nextState('nextClimb');
-    }
-
     public function actConfirmClimbingCardChoice(
         #[StringParam(alphanum: true)] string $choice,
         #[IntParam(min: 0)] int $card_id,
@@ -1280,7 +1192,7 @@ class Game extends \Bga\GameFramework\Table
             $remaining_cards = $this->getCollectionFromDb("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_loc'");
             if (count($remaining_cards) === 1) { $last_card[$type] = 1; }
 
-            $portaledge_draw = $this->drawFromPortaledge($player_id, $type, 1, $remaining_cards);
+            $portaledge_draw = $this->portaledgeRules->draw($player_id, $type, 1, $remaining_cards);
             $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
             $portaledge_type_arg = [$portaledge_draw['type_arg']];
@@ -1719,7 +1631,7 @@ class Game extends \Bga\GameFramework\Table
                                 $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='portaGear'");
                                 if (count($remaining_cards) ===1) { $last_card['gear'] = 1; }
 
-                                $new_asset = $this->drawFromPortaledge($id, 'gear', 1, $remaining_cards);
+                                $new_asset = $this->portaledgeRules->draw($id, 'gear', 1, $remaining_cards);
                                 $new_asset_id = $new_asset['id'];
                                 $new_asset_type_arg = [$new_asset['type_arg']];
                                 $new_asset_name = $this->asset_cards[$new_asset_type_arg[0]]['description'];
@@ -2533,7 +2445,7 @@ class Game extends \Bga\GameFramework\Table
                         $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$portaledge_deck'");
                         if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
-                        $portaledge_draw = $this->drawFromPortaledge($player_id, $portaledge_type, 1, $remaining_cards);
+                        $portaledge_draw = $this->portaledgeRules->draw($player_id, $portaledge_type, 1, $remaining_cards);
                         $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
                         $portaledge_type_arg = [$portaledge_draw['type_arg']];
@@ -2603,7 +2515,7 @@ class Game extends \Bga\GameFramework\Table
                         $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$portaledge_deck'");
                         if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
-                        $portaledge_draw = $this->drawFromPortaledge($player_id, $portaledge_type, 1, $remaining_cards);
+                        $portaledge_draw = $this->portaledgeRules->draw($player_id, $portaledge_type, 1, $remaining_cards);
                         $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
                         $portaledge_type_arg = [$portaledge_draw['type_arg']];
@@ -2852,7 +2764,7 @@ class Game extends \Bga\GameFramework\Table
                     $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_loc'");
                     if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
-                    $portaledge_draw_opponent = $this->drawFromPortaledge($opponent_id, $portaledge_type, 1, $remaining_cards);
+                    $portaledge_draw_opponent = $this->portaledgeRules->draw($opponent_id, $portaledge_type, 1, $remaining_cards);
                     $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
                     $portaledge_type_arg_opponent = [$portaledge_draw_opponent['type_arg']];
@@ -3111,203 +3023,6 @@ class Game extends \Bga\GameFramework\Table
             $this->setGlobalVariable('risk_it_info', $risk_it_info);
             $this->gamestate->nextState('discardAssets');
         }
-    }
-
-    // P1.8: thin autowired entry in front of the private body confirmPortaledge (confirmBomberAnchor also calls the body).
-    public function actConfirmPortaledge(#[IntArrayParam] array $portaledge_to_draw) {
-        $this->confirmPortaledge(...$this->portaledgeEntryArgs($portaledge_to_draw));
-    }
-
-    // The type rule (P1.6): the body received the trimmed and exploded list, a list of strings.
-    private function portaledgeEntryArgs(array $portaledge_to_draw): array {
-        return [array_map('strval', $portaledge_to_draw)];
-    }
-
-    private function confirmPortaledge($portaledge_to_draw) {
-        $player_id = $this->getActivePlayerId();
-
-        $total_draw = array_sum($portaledge_to_draw);
-        $draw_types = 0;
-        for ($i=0; $i<=count($portaledge_to_draw)-1; $i++) {
-            if ($portaledge_to_draw[$i] > 0 && $i <= 3) { $draw_types++; }
-        }
-
-        $cards_for_log_public = [
-            'log' => '',
-            'args' => []
-        ];
-        $cards_for_log_private = [
-            'log' => '',
-            'args' => []
-        ];
-
-        $type_arg_arr = [];
-        $id_arr = [];
-        $new_asset_types = array( 'gear' => 0, 'face' => 0, 'crack' => 0, 'slab' => 0 );
-
-        $last_card = [];
-        $card_idx = 1;
-
-        $card_titles_for_private = [];
-        $card_types_for_public = [];
-        for ($i=0; $i<=count($portaledge_to_draw)-1; $i++) {
-            $type_to_draw = '';
-            switch (true) {
-                case ($i === 0): if ($portaledge_to_draw[$i] > 0) { $type_to_draw = 'Gear'; break; } else { continue 2; }
-                case ($i === 1): if ($portaledge_to_draw[$i] > 0) { $type_to_draw = 'Face'; break; } else { continue 2; }
-                case ($i === 2): if ($portaledge_to_draw[$i] > 0) { $type_to_draw = 'Crack'; break; } else { continue 2; }
-                case ($i === 3): if ($portaledge_to_draw[$i] > 0) { $type_to_draw = 'Slab'; break; } else { continue 2; }
-            }
-
-            if ($type_to_draw != '') {
-
-                $type = strtolower($type_to_draw);
-                $draw_num = $portaledge_to_draw[$i];
-                $new_asset_types[$type] = intval($draw_num);
-                $deck_location = 'porta' . $type_to_draw;
-                for ($j=1; $j<=$draw_num; $j++) {
-
-                    $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_location'");
-                    if (count($remaining_cards) === 1) { $last_card[$type] = $card_idx; }
-
-                    $new_asset = $this->drawFromPortaledge($player_id, $type, $card_idx, $remaining_cards);
-                    $card_idx++;
-                    $type_arg = $new_asset['type_arg'];
-                    $type_arg_arr[] = $type_arg;
-                    $id = $new_asset['id'];
-                    $id_arr[] = $id;
-                    $name = $this->asset_cards[$type_arg]['description'];
-                    $name_for_log = "[{$name}({$type_arg})]";
-                    $card_titles_for_private[] = $name_for_log;
-                }
-                $card_types_for_public[COMMON_TRANSLATIONS[strtoupper($type)]] = $draw_num;
-            }
-        }
-
-        $cards_for_log_private = $this->formatLogTitles($card_titles_for_private);
-        if (!empty($card_titles_for_private)) {
-            $cards_for_log_private['log'] .= ' ' . clienttranslate('from the Portaledge');
-        } else {
-            $cards_for_log_private = '';
-        }
-        $cards_for_log_public = $this->formatLogTitles($card_types_for_public);
-        if (!empty($card_types_for_public)) {
-            $cards_for_log_public['log'] .= ' ' . clienttranslate('card/s from the Portaledge');
-        } else {
-            $cards_for_log_public = '';
-        }
-
-        // check for water and psych if resting
-        $water = count($portaledge_to_draw) === 6 ? $portaledge_to_draw[4] : 0;
-        $psych = count($portaledge_to_draw) === 6 ? $portaledge_to_draw[5] : 0;
-
-        $resting_water_psych = ['log' => '', 'args' => []];
-        if ($water > 0 && $draw_types === 0) {
-            $resting_water_psych['log'] = clienttranslate('${water} Water');
-            $resting_water_psych['args'] = ['water' => $water];
-        } else if ($water > 0) {
-            $resting_water_psych['log'] = ' ' . clienttranslate('and ${water} Water');
-            $resting_water_psych['args'] = ['water' => $water];
-        }
-        if ($water > 0 && $psych > 0) {
-            $resting_water_psych['log'] .= ' ' . clienttranslate('and ${psych} Psych');
-            $resting_water_psych['args']['psych'] = $psych;
-        } else if ($psych > 0 && $draw_types === 0) {
-            $resting_water_psych['log'] .= clienttranslate('${psych} Psych');
-            $resting_water_psych['args']['psych'] = $psych;
-        } else if ($psych > 0) {
-            $resting_water_psych['log'] = ' ' . clienttranslate('and ${psych} Psych');
-            $resting_water_psych['args'] = ['psych' => $psych];
-        }
-        if ($resting_water_psych['log'] === '') { $resting_water_psych = ''; }
-
-        $state_name = $this->gamestate->state()['name'];
-        if ($state_name === 'selectPortaledge' || $this->getGlobalVariable('bomber_anchor')) { $operation = clienttranslate('draws'); }
-        else if ($state_name === 'resting') { $operation = clienttranslate('rests, gaining'); }
-
-        $this->updateResourceTracker($player_id, 'add', $water, $psych, $type_arg_arr);
-        $player_resources = $this->getGlobalVariable('resource_tracker', true)[$player_id];
-        $player_water_psych = $this->getGlobalVariable('water_psych_tracker')->$player_id;
-        $hand_count = count($this->getHandAssets($player_id));
-        $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
-
-        $this->bga->notify->all("confirmPortaledgeOpponent", clienttranslate('${player_name} ${operation} ${cards_for_log_public}${resting_water_psych}'), array(
-            'player_name' => $this->getPlayerNameById(intval($player_id)),
-            'operation' => $operation,
-            'cards_for_log_public' => $cards_for_log_public,
-            'resting_water_psych' => $resting_water_psych,
-            'climbing_card_info' => $this->getGlobalVariable('climbing_card_info', true),
-            'player_id' => $player_id,
-            'asset_types' => $new_asset_types,
-            'player_water_psych' => $player_water_psych,
-            'water' => $water,
-            'psych' => $psych,
-            'hand_count' => $hand_count,
-            'last_card' => $last_card,
-            'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->cardsModel->discard(),
-            'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
-            'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
-            'preserve' => ['player_id'],
-            'i18n' => ['operation', 'cards_for_log_public', 'resting_water_psych'],
-        ));
-
-        $this->bga->notify->player($player_id, "confirmPortaledge", clienttranslate('${player_name} ${operation} ${cards_for_log_private}${resting_water_psych}'), array(
-            'player_name' => $this->getPlayerNameById(intval($player_id)),
-            'operation' => $operation,
-            'cards_for_log_private' => $cards_for_log_private,
-            'resting_water_psych' => $resting_water_psych,
-            'climbing_card_info' => $this->getGlobalVariable('climbing_card_info', true),
-            'player_id' => $player_id,
-            'new_asset_ids' => $id_arr,
-            'new_asset_type_args' => $type_arg_arr,
-            'player_resources' => $player_resources,
-            'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
-            'water' => $water,
-            'psych' => $psych,
-            'hand_count' => $hand_count,
-            'last_card' => $last_card,
-            'refill_portaledge' => $refill_portaledge,
-            'asset_discard' => $this->cardsModel->discard(),
-            'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
-            'bomber_anchor' => $this->getGlobalVariable('bomber_anchor'),
-            'i18n' => ['operation', 'cards_for_log_private', 'resting_water_psych'],
-        ));
-
-        $this->setGlobalVariable('refill_portaledge', []);
-
-        $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
-
-        if ($climbing_card_info != [] && !$this->getGlobalVariable('bomber_anchor')) {
-
-            if (isset($climbing_card_info['portaledge_all'])) {
-
-                $zombie_players = $this->getGlobalVariable('zombie_players', true);
-                if (count($climbing_card_info['finished_portaledge']) + count($zombie_players) + 1 < $this->getPlayersNumber()) {
-
-                    $climbing_card_info['finished_portaledge'][] = $player_id;
-                    $this->setGlobalVariable('climbing_card_info', $climbing_card_info);
-                    $this->gamestate->nextState('portaledgeAll');
-
-                } else if (count($climbing_card_info['finished_portaledge']) + count($zombie_players) + 1 == $this->getPlayersNumber()) {
-
-                    $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
-                    $this->setGlobalVariable('finished_portaledge', array());
-                    $this->setGlobalVariable('climbing_card_info', array());
-                    $this->gamestate->nextState('nextClimb');
-                }
-
-            } else {
-
-                $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
-                $this->setGlobalVariable('climbing_card_info', array());
-                $this->gamestate->nextState('nextClimb');
-            }
-
-        } else if ($this->getGlobalVariable('bomber_anchor')) {
-            return;
-
-        } else if ($this->gamestate->state()['name'] === 'resting') { $this->gamestate->nextState('nextDraw'); }
     }
 
     public function actConfirmAddTokenToPitch(
@@ -3970,7 +3685,7 @@ class Game extends \Bga\GameFramework\Table
         $this->setGlobalVariable('bomber_anchor', true);
 
         $this->confirmAssetsForDiscard($discard_ids, [], [], []);
-        $this->confirmPortaledge($portaledge_to_draw);
+        $this->portaledgeRules->takeFromPortaledge($portaledge_to_draw);
 
         $this->setGlobalVariable('bomber_anchor', false);
         $this->bga->notify->all('bomberAnchorCleanup', '', []);
@@ -4498,60 +4213,6 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
-    function argSelectPortaledge() {
-        // ensure there are enough cards between the portaledge deck, asset deck, and asset discard
-        $remaining_cards = ['gear' => 0, 'face' => 0, 'crack' => 0, 'slab' => 0];
-        $remaining_deck = $this->getObjectListFromDb("SELECT card_location, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='asset_deck'");
-        $remaining_discard = $this->getObjectListFromDb("SELECT card_location, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='discard'");
-        foreach ($remaining_cards as $type => $value) {
-            $sortType = function ($asset) use ($type) {
-                switch ($type) {
-                    case 'gear':
-                        return ($asset['card_type_arg'] >= 22);
-                    case 'face':
-                        return ($asset['card_type_arg'] >= 15 && $asset['card_type_arg'] <= 21);
-                    case 'crack':
-                        return ($asset['card_type_arg'] <= 7);
-                    case 'slab':
-                        return ($asset['card_type_arg'] >= 8 && $asset['card_type_arg'] <= 14);
-                    default:
-                        return false;
-                }
-            };
-            $portaledge_deck = 'porta' . $type;
-            $deck_loc = 'porta' . ucfirst($type);
-            $remaining_portaledge = $this->getCollectionFromDb("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_loc'");
-            $rem_deck_type = array_filter($remaining_deck, $sortType);
-            $rem_discard_type = array_filter($remaining_discard, $sortType);
-            $available_type = count($remaining_portaledge) + count($rem_deck_type) + count($rem_discard_type);
-            $remaining_cards[$type] = $available_type;
-        }
-
-        $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
-        if ($climbing_card_info) {
-            $portaledge_num = $climbing_card_info['portaledge_num'];
-            $portaledge_types = $climbing_card_info['portaledge_types'] ?? null;
-            $portaledge_message = [
-                'log' => clienttranslate('must take ${portaledge_num} card(s) from the Portaledge'),
-                'args' => [ 'portaledge_num' => $portaledge_num ],
-            ];
-            return array(
-                "climbing_card_info" => $climbing_card_info,
-                "portaledge_num" => $portaledge_num,
-                "portaledge_types" => $portaledge_types,
-                'portaledge_message' => $portaledge_message,
-                "remaining_cards" => $remaining_cards,
-            );
-        }
-        else {
-            $portaledge_message = [];
-            return array(
-                'portaledge_message' => $portaledge_message,
-                'remaining_cards' => $remaining_cards,
-            );
-        }
-    }
-
     function argAddTokenToPitch() {
         $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
         $climbing_card = $this->climbing_cards[$climbing_card_info['type_arg']];
@@ -4617,16 +4278,6 @@ class Game extends \Bga\GameFramework\Table
         $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
         return array(
             'climbing_card_info' => $climbing_card_info,
-        );
-    }
-
-    function argResting() {
-        $player_id = $this->getActivePlayerId();
-        $character_id = $this->getGlobalVariable('player_names_and_colors', true)[$player_id]['character'];
-        $rest_num = in_array($character_id, ['2', '8']) ? '6' : '5';
-
-        return array(
-            'rest_num' => $rest_num,
         );
     }
 
@@ -4698,22 +4349,6 @@ class Game extends \Bga\GameFramework\Table
             if (!$next_player) { $next_player = $this->activeNextPlayer(); }
             $this->giveExtraTime($next_player);
             $this->gamestate->nextState('climbOrRest');
-        }
-    }
-
-    function stPortaledgeAll() {
-
-        $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
-        $finished_portaledge = $climbing_card_info['finished_portaledge'];
-        $zombie_players = $this->getGlobalVariable('zombie_players', true);
-
-        if (count($finished_portaledge) + count($zombie_players) == $this->getPlayersNumber()) { // skip zombie players
-            $this->setGlobalVariable('climbing_card_info', array());
-            $this->gamestate->nextState('nextClimb');
-        } else {
-            $next_player = $this->activeNextPlayer();
-            $this->giveExtraTime($next_player);
-            $this->gamestate->nextState('selectPortaledge');
         }
     }
 

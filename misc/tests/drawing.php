@@ -2,15 +2,14 @@
 /*
  * Drawing harness (P5.3 gate 1, decision 9; MIGRATION_PLAN.md P5.3).
  *
- * Drives Rules\Drawing::confirmAssets (D7's input checks, B8, the 4-of-a-kind loop), UtilTrait::drawFromPortaledge (the
+ * Drives Rules\Drawing::confirmAssets (D7's input checks, B8, the 4-of-a-kind loop), Rules\Portaledge::draw (the
  * refill's playCard on the discard pile) and Model\Cards::discard through stubs: a fake Deck with ordered locations and
  * the Deck's auto-reshuffle, and a fake Game whose methods are limited to the real Game's method set (modules/php/Game.php,
  * its UtilTrait and the framework's Table in _ide_helper.php), so a call the real Game couldn't answer fails here too.
  * The UtilTrait is the real one (getHandAssets, getHandSummitBetaTokens, removeHandSummitBeta, formatLogTitles,
- * getAssetType, the globals, deckAutoReshuffle, drawFromPortaledge, debug_thinAssetDeck; updateResourceTracker is a stub
- * that only logs); argDrawAssets and
- * actConfirmRerack are the real Game.php methods, copied from the file at run time; Model\Cards and Rules\Drawing are the
- * real ones. Any PHP warning or notice fails the case.
+ * getAssetType, the globals, deckAutoReshuffle, debug_thinAssetDeck; updateResourceTracker is a stub that only logs);
+ * argDrawAssets and actConfirmRerack are the real Game.php methods, copied from the file at run time; Model\Cards,
+ * Rules\Drawing and Rules\Portaledge are the real ones. Any PHP warning or notice fails the case.
  *
  * Usage (CLI only, from the repo root):
  *   php misc/tests/drawing.php [--drawing=path/to/Drawing.php] [--util=path/to/UtilTrait.php]
@@ -143,7 +142,7 @@ namespace {
     $opts = getopt('', ['drawing:', 'util:']);
     $drawingPath = $opts['drawing'] ?? 'modules/php/Rules/Drawing.php';
     $utilPath = $opts['util'] ?? 'modules/php/UtilTrait.php';
-    foreach (['modules/php/Game.php', $utilPath, 'modules/php/Model/Cards.php', '_ide_helper.php', 'material.inc.php', $drawingPath] as $f) {
+    foreach (['modules/php/Game.php', $utilPath, 'modules/php/Model/Cards.php', 'modules/php/Rules/Portaledge.php', '_ide_helper.php', 'material.inc.php', $drawingPath] as $f) {
         if (!is_file($f)) { fwrite(STDERR, "missing $f (run from the repo root)\n"); exit(2); }
     }
 
@@ -234,7 +233,7 @@ PHP,
     $code = "namespace Bga\\Games\\FirstAscent;\nclass Game extends \\Bga\\GameFramework\\Table {\n    use UtilTrait;\n"
         . "    public \$cards_and_tokens; public \$bga; public \$gamestate; public \$pitches; public \$summit_beta_tokens; public \$shared_objectives;\n"
         . "    public \$asset_cards; public \$climbing_cards; public \$personal_objectives; public \$characters;\n"
-        . "    public Model\\Cards \$cardsModel; public Rules\\Drawing \$drawingRules; public string \$activePlayer = ''; public array \$writes = [];\n"
+        . "    public Model\\Cards \$cardsModel; public Rules\\Drawing \$drawingRules; public Rules\\Portaledge \$portaledgeRules; public string \$activePlayer = ''; public array \$writes = [];\n"
         . "    public function __construct() {\n        require 'material.inc.php';\n"
         . "        \$w = fn(string \$what, array \$args) => \$this->write(\$what, \$args);\n"
         . "        \$this->cards_and_tokens = new \\Bga\\Games\\FirstAscent\\Harness\\FakeDeck(\$w);\n"
@@ -242,7 +241,7 @@ PHP,
         . "        \$this->cards_and_tokens->autoreshuffle_trigger = array('obj' => \$this, 'method' => 'deckAutoReshuffle');\n"
         . "        \$this->bga = new \\Bga\\Games\\FirstAscent\\Harness\\FakeBga(new \\Bga\\Games\\FirstAscent\\Harness\\FakeGlobals(\$w), new \\Bga\\Games\\FirstAscent\\Harness\\FakeNotify(\$w), new \\Bga\\Games\\FirstAscent\\Harness\\FakeStats(\$w));\n"
         . "        \$this->gamestate = new \\Bga\\Games\\FirstAscent\\Harness\\FakeGamestate(\$w);\n"
-        . "        \$this->cardsModel = new Model\\Cards(\$this);\n        \$this->drawingRules = new Rules\\Drawing(\$this);\n    }\n"
+        . "        \$this->cardsModel = new Model\\Cards(\$this);\n        \$this->drawingRules = new Rules\\Drawing(\$this);\n        \$this->portaledgeRules = new Rules\\Portaledge(\$this);\n    }\n"
         . "    public function write(string \$what, array \$args): void { \$this->writes[] = [\$what, \$args]; }\n";
     foreach ($stubs as $name => $body) { if (isset($REAL[strtolower($name)])) $code .= $body . "\n"; }
     // the real Game.php methods the cases need
@@ -251,6 +250,7 @@ PHP,
     require 'modules/php/Model/Cards.php';
     eval(preg_replace('/^(namespace [^;]+;)/', '$1 use Bga\\GameFramework\\Actions\\Types\\IntArrayParam; use Bga\\GameFramework\\Actions\\Types\\IntParam;', $code));
     require $drawingPath;
+    require 'modules/php/Rules/Portaledge.php';
 
     // ---------- the cases ----------
     $results = []; $fails = 0;
@@ -419,7 +419,7 @@ PHP,
         check($c, $n[2]['asset_discard_top_card']['id'] === $i['d3'], 'the payload\'s discard top is R2');
     });
 
-    // H5: drawFromPortaledge: when the discard pile's top card goes to the Portaledge, the card put on top is in the
+    // H5: the Portaledge draw: when the discard pile's top card goes to the Portaledge, the card put on top is in the
     // discard pile, never one from a hand or the deck, even with a stale asset_discard global
     run('H5 the refill\'s playCard', function ($c) {
         // discard bottom to top: Face, Slab, Gear(x3) on top; porta gear holds 1 card; A refills it
@@ -432,7 +432,7 @@ PHP,
         $g->setGlobalVariable('asset_discard', [$i['b1'] => '8', $i['d1'] => '2', $i['x1'] => '15', $i['x2'] => '8', $i['x3'] => '23']);
         $handB = $d->order(B); $deckBefore = $d->order('asset_deck'); $discBefore = $d->order('discard');
         $g->writes = [];
-        $drawn = $g->drawFromPortaledge(A, 'gear', 1, [$last => ['card_id' => $last]]);
+        $drawn = $g->portaledgeRules->draw(A, 'gear', 1, [$last => ['card_id' => $last]]);
         $disc = $d->order('discard');
         check($c, $d->order(B) === $handB, "B's hand unchanged: " . json_encode($d->order(B)) . ', was ' . json_encode($handB));
         check($c, end($disc) !== false && in_array(end($disc), [$i['x1'], $i['x2']], true), 'the new top was in the discard pile: ' . json_encode($disc));

@@ -10,7 +10,7 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\FirstAscent\Game;
 use Bga\Games\FirstAscent\States\Traits\AnyTimeSummitBetaActions;
 
-// State 33 (P2.2): thin; the work stays in Game.php, whose bodies keep their nextState calls
+// State 33 (P2.2): thin; the work is in the Portaledge service (P5.4), whose takeFromPortaledge keeps its nextState calls
 class Resting extends GameState
 {
     use AnyTimeSummitBetaActions;
@@ -33,13 +33,13 @@ class Resting extends GameState
 
     public function getArgs(): array
     {
-        return $this->game->argResting();
+        return $this->game->portaledgeRules->restingArgs();
     }
 
     #[PossibleAction]
     public function actConfirmPortaledge(#[IntArrayParam] array $portaledge_to_draw): void
     {
-        $this->game->actConfirmPortaledge($portaledge_to_draw);
+        $this->game->portaledgeRules->confirmPortaledge($portaledge_to_draw);
     }
 
     public function zombie(int $playerId): string

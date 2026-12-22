@@ -11,7 +11,7 @@ use Bga\Games\FirstAscent\Game;
 use Bga\Games\FirstAscent\States\Traits\AnyTimeSummitBetaActions;
 use Bga\Games\FirstAscent\States\Traits\UndoClimbingCardAction;
 
-// State 24 (P2.4–P2.5): thin; the work stays in Game.php, whose bodies keep their nextState calls
+// State 24 (P2.4–P2.5): thin; the work is in the Portaledge service (P5.4), whose takeFromPortaledge keeps its nextState calls
 class SelectPortaledge extends GameState
 {
     use AnyTimeSummitBetaActions;
@@ -38,13 +38,13 @@ class SelectPortaledge extends GameState
 
     public function getArgs(): array
     {
-        return $this->game->argSelectPortaledge();
+        return $this->game->portaledgeRules->selectPortaledgeArgs();
     }
 
     #[PossibleAction]
     public function actConfirmPortaledge(#[IntArrayParam] array $portaledge_to_draw): void
     {
-        $this->game->actConfirmPortaledge($portaledge_to_draw);
+        $this->game->portaledgeRules->confirmPortaledge($portaledge_to_draw);
     }
 
     // The two branches of zombieTurn's former 'selectPortaledge' case

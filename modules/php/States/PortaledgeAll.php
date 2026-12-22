@@ -7,7 +7,7 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\FirstAscent\Game;
 
-// State 26 (P2.4–P2.5): thin; the work stays in Game.php, whose body keeps its nextState calls
+// State 26 (P2.4–P2.5): thin; the work is in the Portaledge service (P5.4), whose portaledgeAll keeps its nextState calls
 class PortaledgeAll extends GameState
 {
     function __construct(
@@ -27,6 +27,6 @@ class PortaledgeAll extends GameState
 
     public function onEnteringState(): void
     {
-        $this->game->stPortaledgeAll();
+        $this->game->portaledgeRules->portaledgeAll();
     }
 }

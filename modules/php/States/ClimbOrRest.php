@@ -12,7 +12,8 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\FirstAscent\Game;
 use Bga\Games\FirstAscent\States\Traits\AnyTimeSummitBetaActions;
 
-// State 20 (P2.3): thin; the work stays in Game.php, whose bodies keep their nextState calls
+// State 20 (P2.3): thin; the work stays in Game.php, whose bodies keep their nextState calls; the trade and the rest are in the
+// Portaledge service (P5.4)
 class ClimbOrRest extends GameState
 {
     use AnyTimeSummitBetaActions;
@@ -74,13 +75,13 @@ class ClimbOrRest extends GameState
     #[PossibleAction]
     public function actConfirmTrade(int $activePlayerId, #[IntArrayParam] array $traded_resources, #[StringParam(alphanum: true)] string $portaledge_to_draw): void
     {
-        $this->game->actConfirmTrade($activePlayerId, $traded_resources, $portaledge_to_draw);
+        $this->game->portaledgeRules->confirmTrade($activePlayerId, $traded_resources, $portaledge_to_draw);
     }
 
     #[PossibleAction]
     public function actRest(int $activePlayerId): void
     {
-        $this->game->actRest($activePlayerId);
+        $this->game->portaledgeRules->rest($activePlayerId);
     }
 
     #[PossibleAction]
