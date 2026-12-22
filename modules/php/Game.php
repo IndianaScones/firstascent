@@ -1722,7 +1722,7 @@ class Game extends \Bga\GameFramework\Table
                                     'new_asset_type_arg' => $drawn_gear_cards[$id]['type_arg'],
                                     'asset_discard' => $this->cardsModel->discard(),
                                     'portaledge_counts' => $this->cardsModel->portaledgeCounts(),
-                                    'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                                    'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$id],
                                     'i18n' => ['log_message'],
                                 ));
                             }
@@ -2941,6 +2941,7 @@ class Game extends \Bga\GameFramework\Table
                                     'player_id' => $player_id,
                                     'opponent_id' => $opponent_id,
                                     'player_resources' => $opponent_resources,
+                                    'player_token_tracker' => $this->getGlobalVariable('hand_token_tracker', true)[$opponent_id],
                                     'climbing_card_type_arg' => $climbing_card_info['type_arg'],
                                     'hand_count_player' => $hand_count,
                                     'hand_count_opponent' => $hand_count_opponent,
@@ -2950,6 +2951,7 @@ class Game extends \Bga\GameFramework\Table
                                     'last_card' => $last_card,
                                     'refill_portaledge' => $refill_portaledge,
                                     'asset_discard' => $this->cardsModel->discard(),
+                                    'asset_discard_top_card' => $this->cards_and_tokens->getCardOnTop('discard'),
                                     'jesus_party' => $jesus_party,
                                     'refill_draw' => $refill_draw,
                                     'portaledge_counts' => $portaledge_counts,
