@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>portaledge harness: running</title>
+<!--
+  Browser harness for The Portaledge's client (P5.4 gate 2): the component modules/js/components/Portaledge.js, the
+  notification class notifications/Portaledge.js and the JS state classes states/Resting.js and SelectPortaledge.js, with
+  the real core/*, model/ClientModel.js, components/Hand.js and Spread.js (the piles), Utils (the unrelated calls stubbed
+  on the instance) and the real Game.prototype methods the flows call (the state methods, the trade, Bomber Anchor,
+  onUndoSummitBeta, the handlers of cards 15 and 24 and cleanUpClimbOrRest; Game.js is imported, its constructor and setup
+  don't run). Serve the repo root (browsers block module imports from file://), then open misc/tests/portaledge.html:
+      py -m http.server 8000        (in the repo root)
+  The verdict is in #summary and in the page title; the details are in #results.
+   - The framework's side, the page, the templates and the Asset cards are as in drawassets.html: bga.states and
+     bga.statusBar verbatim, the calls in the framework's order, the served .tpl's markup and firstascent.css.
+   - The animated cases run SPEED times faster: the --anim-* variables and the game's own fixed waits (WAITS), together, so
+     their order is the real one. J1 slows the flights past the draw's timer.
+   - The trace is core/Animations.js' own events, one word per started animation, repeats counted: the order of the steps.
+-->
+<link rel="stylesheet" href="../../firstascent.css">
+<style>
+    #harness_out { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    #results { border-collapse: collapse; margin-top: 8px; }
+    #results td, #results th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    #results td.pass { color: #060; } #results td.fail { color: #a00; font-weight: bold; }
+    #results td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+</style>
+<script>
+    // Globals the modules read, as the framework's page has them: $, _ and dojo (a shim of the calls they make), and the
+    // two loaders Game.js and core/Log.js await at module level.
+    window._ = (text) => text;
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+    window.importEsmLib = async () => ({});
+    window.importDojoLibs = async () => [{ after() {}, before() {} }];
+    (() => {
+        const toDom = (html) => {
+            const t = document.createElement('template');
+            t.innerHTML = html;
+            return t.content.childNodes.length === 1 ? t.content.firstChild : t.content;
+        };
+        // dojo.string.substitute: a missing key throws, as the real one does (undefined.toString())
+        const substitute = (template, map) => template.replace(/\$\{([^\s\:\}]+)(?:\:([^\s\:\}]+))?\}/g, (m, key) => {
+            const value = map[key];
+            if (value === undefined) { throw new TypeError(`substitute: no ${key}`); }
+            return value.toString();
+        });
+        window.dojo = {
+            query: (selector) => Array.from(document.querySelectorAll(selector)),
+            // dojo.place: a number counts childNodes, as dojo's does
+            place(node, ref, position) {
+                ref = typeof ref === 'string' ? document.getElementById(ref) : ref;
+                node = typeof node === 'string' ? (/^\s*</.test(node) ? toDom(node) : document.getElementById(node)) : node;
+                if (typeof position === 'number') {
+                    const cn = ref.childNodes;
+                    if (!cn.length || cn.length <= position) { ref.appendChild(node); } else { ref.insertBefore(node, cn[position < 0 ? 0 : position]); }
+                }
+                else if (position === 'first') { ref.prepend(node); }
+                else if (position === 'before') { ref.before(node); }
+                else if (position === 'after') { ref.after(node); }
+                else if (position === 'replace') { ref.replaceWith(node); }
+                else if (position === 'only') { ref.textContent = ''; ref.appendChild(node); }
+                else { ref.appendChild(node); }
+                return node;
+            },
+            destroy: (node) => { node = typeof node === 'string' ? document.getElementById(node) : node; if (node) { node.remove(); } },
+            style: (node, prop, value) => { $(node).style[prop.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = value; },
+            setStyle: (node, styles) => { for (const [k, v] of Object.entries(styles)) { $(node).style[k] = v; } },
+            stopEvent: (evt) => { evt.preventDefault(); evt.stopPropagation(); },
+            hitch: (self, f) => f.bind(self),
+            string: { substitute },
+        };
+    })();
+</script>
+</head>
+<body>
+<div id="ebd-body">
+<div id="page-title">
+    <div id="maintitlebar_content"><div id="pagemaintitletext">Stub title</div><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div><div id="generalactions"></div></div>
+</div>
+<div id="player_boards"></div>
+<div id="game_area" style="width: 1500px;"></div>
+</div>
+<div id="harness_out">
+<pre id="summary">running…</pre>
+<table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+</div>
+<script type="module">
+import { Game } from '../../modules/js/Game.js';
+import { Utils } from '../../modules/js/Utils.js';
+import { StatusBar } from '../../modules/js/core/StatusBar.js';
+import { OutsideClick } from '../../modules/js/core/OutsideClick.js';
+import { setAnimationListener } from '../../modules/js/core/Animations.js';
+import { ClientModel } from '../../modules/js/model/ClientModel.js';
+import { Spread } from '../../modules/js/components/Spread.js';
+import { Hand } from '../../modules/js/components/Hand.js';
+import { Portaledge } from '../../modules/js/components/Portaledge.js';
+import { PortaledgeNotifications } from '../../modules/js/notifications/Portaledge.js';
+import { DrawAssets } from '../../modules/js/states/DrawAssets.js';
+import { Resting } from '../../modules/js/states/Resting.js';
+import { SelectPortaledge } from '../../modules/js/states/SelectPortaledge.js';
+
+const A = 2369492, B = 2369493, C = 2369494, D = 2369495, SPECTATOR = 84473321;
+
+// material.inc.php's asset_cards (description, skills, techniques, x_y), printed by PHP at 441a217
+const ASSET_CARDS = {"1":{"description":"Toe Jam","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[100,0]},"2":{"description":"Arm Bar","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[200,0]},"3":{"description":"Hand Jam","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[300,0]},"4":{"description":"Finger Lock","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[400,0]},"5":{"description":"Stemming","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[500,0]},"6":{"description":"Chicken Wing","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[600,0]},"7":{"description":"Hand-Fist Stack","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[700,0]},"8":{"description":"Smear","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[800,0]},"9":{"description":"Palming","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[900,0]},"10":{"description":"Sloper","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[0,100]},"11":{"description":"Edge","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[100,100]},"12":{"description":"Crimp","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[200,100]},"13":{"description":"Hand-Foot Match","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[300,100]},"14":{"description":"Mono Pocket","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[400,100]},"15":{"description":"Mantle","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[500,100]},"16":{"description":"Undercling","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[600,100]},"17":{"description":"Layback","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[700,100]},"18":{"description":"Gaston","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[800,100]},"19":{"description":"Heel Hook","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[900,100]},"20":{"description":"Pinch","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[1000,100]},"21":{"description":"Flag","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[1100,100]},"22":{"description":"Nuts","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[0,200]},"23":{"description":"Alpine Draws","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[100,200]},"24":{"description":"Climbing Shoes","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[200,200]},"25":{"description":"Tape","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[300,200]},"26":{"description":"Locker","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[400,200]},"27":{"description":"Rope","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[500,200]},"28":{"description":"Long Runner","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[600,200]},"29":{"description":"Helmet","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[700,200]},"30":{"description":"Cordelette","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[0,300]},"31":{"description":"Pack","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[100,300]},"32":{"description":"Chalk Bag","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[200,300]},"33":{"description":"Nut Tool","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[300,300]},"34":{"description":"Cams","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[400,300]},"35":{"description":"Belay Device","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[500,300]},"36":{"description":"Harness","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[600,300]},"37":{"description":"Quick Draws","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[700,300]}};
+
+// ---- the tpl: its markup (the page) and its jstpl_* templates ----
+const TEMPLATES = {};
+let MARKUP = '';
+{
+    const tpl = await (await fetch('../../firstascent_firstascent.tpl', { cache: 'no-store' })).text();
+    for (const m of tpl.matchAll(/^let (jstpl_\w+)\s*=\s*('(?:[^'\\]|\\[\s\S])*')/gm)) {
+        TEMPLATES[m[1]] = new Function(`return ${m[2]};`)();
+    }
+    const start = tpl.indexOf('<div id="FirstAscent_table_display">');
+    const end = tpl.indexOf('<script type="text/javascript">');
+    MARKUP = tpl.slice(start, end).replace(/<!-- BEGIN (\w+) -->[\s\S]*?<!-- END \1 -->/g, '').replace('{MY_HAND}', 'My hand');
+}
+
+// ---- console capture, per case ----
+let cur = null;
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+// the game's state methods and Utils' constructor log their entry: expected
+const EXPECTED_LOG = /^(Entering state|Leaving state|onUpdateActionButtons): |^utils constructor$/;
+console.log = (...a) => { const s = fmt(a); if (cur && !EXPECTED_LOG.test(s)) { cur.logs.push(s); } orig.log(...a); };
+console.warn = (...a) => { if (cur) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const realSetTimeout = window.setTimeout.bind(window);
+const sleep = ms => new Promise(r => realSetTimeout(r, ms));
+const tick = () => sleep(0);
+const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+const bar = () => document.getElementById('generalactions');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const show = x => JSON.stringify(x);
+
+const SPEED = 10;
+const WAITS = [30, 100, 200, 300, 500, 800, 1000]; // the draws' and the refill's fixed waits (core/Animations.js' fallback isn't one)
+const ANIMS = [100, 250, 500, 750, 1000, 1250, 1500, 2000];
+let fast = false;
+window.setTimeout = (f, ms, ...rest) => realSetTimeout(f, fast && WAITS.includes(ms) ? ms / SPEED : ms, ...rest);
+function speed(on) {
+    fast = on;
+    for (const ms of ANIMS) {
+        if (on) { document.documentElement.style.setProperty(`--anim-${ms}ms`, `${ms / SPEED}ms`); }
+        else { document.documentElement.style.removeProperty(`--anim-${ms}ms`); }
+    }
+}
+
+let last_game = null;
+let trace = [], onStep = null;
+setAnimationListener(e => { if (e.kind === 'animation-start') { trace.push(e.className.replace(/^portaledge_reshuffle_[LR]$/, 'shuffle')); onStep?.(e.className); } });
+// the trace, repeats counted, without the flip that goes with each card
+const steps = () => {
+    const out = [];
+    for (const name of trace.filter(n => n !== 'flip_transform')) {
+        const last = out[out.length - 1];
+        if (last && last[0] === name) { last[1]++; } else { out.push([name, 1]); }
+    }
+    return out.map(([name, n]) => n > 1 ? `${name} x${n}` : name);
+};
+const OPEN = 'portaledge_open', CLOSE = 'portaledge_close', DISPLAY = 'asset_portaledge_to_display', COUNTER = 'asset_portaledge_to_counter', HAND = 'asset_display_to_hand';
+const REFILL = n => n > 1 ? [`asset_to_portaledge x${n}`, `shuffle x${n}`] : ['asset_to_portaledge', 'shuffle'];
+
+// card id => type arg, for every card a case uses
+const IDENTIFIER = {
+    101: '1', 108: '8', 115: '15', 122: '22', 130: '30',
+    131: '31', 132: '32', 133: '33', 134: '34',       // Gear
+    141: '2', 142: '16', 143: '10', 144: '23',        // Crack, Face, Slab, Gear: the hand
+    151: '7', 152: '17', 153: '9', 154: '18', 155: '12',
+};
+const card = id => ({ id: String(id), type: 'asset', type_arg: IDENTIFIER[id] });
+const spreadOf = (...ids) => Object.fromEntries(ids.map((id, i) => [String(id), { card_id: String(id), card_type_arg: IDENTIFIER[id], card_location_arg: String(i + 1) }]));
+const RESOURCES = ['gear', 'face', 'crack', 'slab', 'precision', 'balance', 'pain_tolerance', 'power', 'wild', 'water', 'psych'];
+// a resource_tracker for a hand: the cards' skills and techniques, Water and Psych
+function resourcesOf(hand_assets, water, psych) {
+    const r = { water, psych, skills: { gear: 0, face: 0, crack: 0, slab: 0 }, techniques: { precision: 0, balance: 0, pain_tolerance: 0, power: 0, wild: 0 },
+        permanent_skills: { gear: 0, face: 0, crack: 0, slab: 0 }, asset_board: { skills: {} } };
+    for (const type_arg of Object.values(hand_assets)) {
+        for (const [k, n] of Object.entries(ASSET_CARDS[type_arg].skills)) { r.skills[k] += n; }
+        for (const [k, n] of Object.entries(ASSET_CARDS[type_arg].techniques)) { r.techniques[k] += n; }
+    }
+    return r;
+}
+const HAND_CARDS = { 141: '2', 142: '16', 143: '10', 144: '23' };
+
+const STATUS_BAR = game => ({
+    game,
+    // bga.statusBar.addActionButton, release 261211-1246 (the autoclick branch's pause button cut where the print was cut; not used)
+    addActionButton(e,t,i=void 0){(i={color:"primary",classes:"",...i}).destination&&i.destination.insertAdjacentElement||(i.destination=document.getElementById("generalactions"));const n=["action-button","bgabutton",...Array.isArray(i.classes)?i.classes:i.classes.split(/\s+/).filter(e=>""!==e)];["blue","primary","gray","secondary","red","alert"].includes(i.color)||(i.color="primary");["blue","primary"].includes(i.color)&&n.push("bgabutton_blue");["gray","secondary"].includes(i.color)&&n.push("bgabutton_gray");["red","alert"].includes(i.color)&&n.push("bgabutton_red");const o=document.createElement("button");o.type="button";i.id&&(o.id=i.id);i.title&&(o.title=i.title);i.disabled&&(o.disabled="disabled");o.classList.add(...n);o.innerHTML=e;i.destination.insertAdjacentElement("beforeend",o);let a=t;i.confirm&&("string"==typeof i.confirm&&""!==i.confirm.trim()?a=()=>this.game.confirmationDialog(i.confirm,t):"function"==typeof i.confirm&&(a=()=>{const e=i.confirm();"string"==typeof e&&""!==e.trim()?this.game.confirmationDialog(e,t):t()}));if(i.tooltip&&""!==i.tooltip.trim()){o.id||(o.id=`status-bar-button-${Math.random()}`);this.game.addTooltipHtml(o.id,i.tooltip)}let s=null;if(i.autoclick){throw new Error('autoclick: not in the stub')}o.addEventListener("click",e=>{s&&s();a(e)});return o},
+    // bga.statusBar.removeActionButtons, release 261211-1246
+    removeActionButtons(){document.getElementById("generalactions").textContent=""},
+});
+
+// The stub game: Game.prototype's methods, the members Game's constructor builds for this slice, a stub bga, the real
+// Utils with the unrelated calls stubbed. tab: the player whose tab it is; A is the active player.
+function makeGame({ tab = A, state = 'resting', args = {}, players = 4, character = '1', counts: portaledge_counts = { gear: 5, face: 5, crack: 5, slab: 5 }, animate = false, climbing_card = null, trade = false } = {}) {
+    last_game?.outsideClick.closeAll(); // its window listener would act on this case's page
+    speed(animate);
+    trace = [];
+    const counts = { performAction: [], undoClimbingCard: 0, selects: 0, clicksOff: 0, clicksOn: 0, retracts: 0, restores: 0, tooltips: [], titles: [] };
+    const game = Object.create(Game.prototype);
+    const ids = [A, B, C, D].slice(0, players);
+    const spectator = tab === SPECTATOR;
+    const hand_assets = spectator ? {} : { ...HAND_CARDS };
+    game.gamedatas = {
+        players: Object.fromEntries(ids.map((id, i) => [id, { id: String(id), name: `IndianaScones${i}`, color: 'ff0000', character }])),
+        zombie_players: [],
+        player_names_and_colors: Object.fromEntries(ids.map((id, i) => [id, { name: `IndianaScones${i}`, color: '#ff0000', character }])),
+        characters: { 1: { name: 'young_prodigy' }, 2: { name: 'free_soloist' }, 8: { name: 'phil' } },
+        asset_cards: structuredClone(ASSET_CARDS), asset_identifier: { ...IDENTIFIER },
+        spread: spreadOf(101, 108, 115, 122),
+        asset_discard: { 130: '30' }, asset_discard_top_card: card(130),
+        hand_assets,
+        hand_count: Object.fromEntries(ids.map(id => [id, 4])),
+        portaledge_counts,
+        player_token_tracker: {}, token_identifier: { 209: '9' }, summit_beta_tokens: {}, hand_symbol_tokens: {},
+        climbing_card_info: [],
+        water_psych_tracker: Object.fromEntries(ids.map(id => [id, { water: 3, psych: 3 }])),
+        resource_tracker: resourcesOf(hand_assets, 3, 3),
+        current_state: state,
+        gamestate: { id: state === 'resting' ? 33 : 24, name: state, type: 'activeplayer', active_player: String(A), args },
+    };
+    game.character_id = character;
+    game.player_count = ids.length;
+    const bga = {
+        statusBar: STATUS_BAR(game),
+        players: {
+            isCurrentPlayerActive: () => tab === A,
+            isCurrentPlayerSpectator: () => spectator,
+            getActivePlayerId: () => A,
+            getCurrentPlayerId: () => tab,
+        },
+        actions: {
+            checkAction: () => tab === A,
+            performAction: (action, a) => { counts.performAction.push([action, a]); return Promise.resolve(); },
+        },
+        gameui: {
+            format_block: (name, a) => { if (!(name in TEMPLATES)) { throw new Error(`no template ${name}`); } return dojo.string.substitute(TEMPLATES[name], a); },
+            addTooltipHtml: () => {},
+            disconnect: () => {},
+        },
+    };
+    bga.states = new FrameworkStates(game);
+    game.bga = bga;
+    game.utils = new Utils(game);
+    const g = { game, bga, counts, tab, args, animate, retract: null };
+    Object.assign(game.utils, {
+        shouldAnimate: () => g.animate,
+        clicksOff: () => { counts.clicksOff++; },
+        clicksOn: () => { counts.clicksOn++; },
+        enableSummitBetaTokens: () => {},
+        disableSummitBetaTokens: () => {},
+        updateTitlebar: title => { counts.titles.push(title); },
+        updateTitlebarAddon: () => {},
+        resizeTitlebar: () => {},
+        checkTitlebarSize: () => {},
+        assetTooltip: (id, type_arg) => { counts.tooltips.push(`${id} ${type_arg}`); },
+        summitBetaTooltip: () => {},
+        tradeEnabled: () => false,
+        sanitizeAssetBoards: () => {},
+        // the retract ends when the case says so (g.retract)
+        retractClimbingCard: () => {
+            counts.retracts++;
+            return new Promise(resolve => { g.retract = () => { $('climbing_discard_straightened').append($('climbing_slot').firstElementChild); resolve(); }; });
+        },
+    });
+    game.model = new ClientModel(game);
+    game.statusBar = new StatusBar(game);
+    game.outsideClick = new OutsideClick(game);
+    last_game = game;
+    game.spread = new Spread(game);
+    game.hand = new Hand(game);
+    game.portaledge = new Portaledge(game);
+    game.portaledgeNotifications = new PortaledgeNotifications(game);
+    bga.states.register('resting', new Resting(game, bga));
+    bga.states.register('selectPortaledge', new SelectPortaledge(game, bga));
+    bga.states.register('drawAssets', new DrawAssets(game, bga));
+    for (const list of ['asset_handlers', 'trade_handlers', 'asset_selection_handlers', 'simul_climb_handlers', 'bomber_anchor_selection_handlers', 'resource_handlers', 'pitch_handlers']) { game[list] = []; }
+    game.bomber_anchor = false;
+    game.onUndoClimbingCard = () => { counts.undoClimbingCard++; };
+    // the trade is made in climbOrRest, whose own bar and enter aren't this harness's
+    if (trade) { game.restoreActionBar = () => { counts.restores++; bar().textContent = ''; bga.statusBar.addActionButton('Trade', () => {}, { id: 'trade_button' }); }; }
+    const select = game.portaledge.onSelect;
+    game.portaledge.onSelect = function (evt) { counts.selects++; return select.call(this, evt); };
+
+    buildDom(game);
+    if (climbing_card) { placeClimbingCard(climbing_card); }
+    game.model.load(game.gamedatas);
+    game.spread.setup(game.gamedatas);
+    game.asset_discard = game.gamedatas.asset_discard;
+    game.hand.setup(game.gamedatas);
+    // the popup's block of setup, as a page loaded in another state: the state's enter opens it
+    game.portaledge.setup({ ...game.gamedatas, current_state: 'drawAssets' });
+    return g;
+}
+const placeClimbingCard = where => { $(where).innerHTML = '<div id="climbing_card_66" class="climbing drawn_climbing"></div>'; };
+
+// The page: the tpl's markup; per player a panel (hand counter, resources) and a character area's cubes; the climbing piles
+function buildDom(game) {
+    $('game_area').innerHTML = MARKUP;
+    $('board').insertAdjacentHTML('beforeend', '<div id="round_tracker">Round: 1</div><div id="phase_tracker">Phase: climb</div><div id="summit_discard"></div><div id="summit_pile"></div>'
+        + '<div id="climbing_discard" style="top: 60%; left: 5%;"><div id="climbing_discard_straightened"></div><div id="climbing_discard_90"></div></div>');
+    $('player_boards').innerHTML = '';
+    for (const id of Object.keys(game.gamedatas.players)) {
+        const own = id == game.bga.players.getCurrentPlayerId() ? game.gamedatas.resource_tracker : { water: 3, psych: 3, skills: {}, techniques: {} };
+        const wraps = k => [0, 1, 2, 3, 4, 5, 6].map(n => `<div id="c${id}_${k}${n}" class="cube_wrap cb_${k}_${n}">${n === 3 ? `<div class="cb cb_${k === 'w' ? 'water' : 'psych'}"></div>` : ''}</div>`).join('');
+        $('player_boards').insertAdjacentHTML('beforeend', `<div id="player_board_${id}"><div id="hand_counter_${id}" class="hand_counter" style="position: relative; width: 20px; height: 30px;"></div><span id="hand_num_${id}">${game.gamedatas.hand_count[id]}</span>`
+            + RESOURCES.map(r => `<span id="${r}_num_${id}" class="resource">${own[r] ?? own.skills[r] ?? own.techniques[r] ?? 0}</span>`).join('') + '</div>');
+        $('game_area').insertAdjacentHTML('beforeend', `<div id="player_${id}">${wraps('w')}${wraps('p')}</div>`);
+    }
+    bar().textContent = '';
+}
+
+// bga.states: the framework's register, getStateNameById, getStateClass, onEnteringState and onLeavingState, verbatim
+// (front-end release of 2026-12-14, p5-2-framework-source.txt); restoreServerGameState as fact (c) and (j) give it
+class FrameworkStates{stateClasses={};currentStateName=null;logger=null;constructor(e){this.game=e}getStateNameById(e){const t=this.game.gamedatas.gamestates[e];if(!t)throw new Error(`The game doesn't declare a state with id ${e}, impossible to register associated JS state class.`);return t.name}register(e,t){const i="number"==typeof e?this.getStateNameById(e):e;if(this.stateClasses[i])throw new Error(`There is a state class already declared for state ${i}.`);this.stateClasses[i]=t}getStateClass(e){return this.stateClasses[e]}onEnteringState(e,t){this.currentStateName=e;const i=this.getStateClass(e);if(i){i.args=t;"function"==typeof this.logger&&this.logger("onEnteringState",e,t);"function"==typeof i.onEnteringState&&i.onEnteringState(t,this.game.bga.players.isCurrentPlayerActive())}}onLeavingState(e){"gameSetup"===e&&this.game.bgaInternal.lockScreen.removeLockScreen();const t=this.getStateClass(e);if(t){"function"==typeof this.logger&&this.logger("onLeavingState",e,t.args);"function"==typeof t.onLeavingState&&t.onLeavingState(t.args,this.game.bga.players.isCurrentPlayerActive())}}
+    // fact (c): the game's leave, then (fact (j)) the class's; updatePageTitle; the game's enter, the class's
+    restoreServerGameState(){const s=this.game.gamedatas.gamestate;this.game.onLeavingState(s.name);this.onLeavingState(s.name);updatePageTitle(this.game);this.game.onEnteringState(s.name,s);this.onEnteringState(s.name,s.args)}}
+
+// ---- the framework's order (facts (d), (i), (n)) ----
+// updatePageTitle: empties #generalactions, then the game's onUpdateActionButtons (fact (n))
+function updatePageTitle(game) {
+    game.bga.statusBar.removeActionButtons();
+    game.onUpdateActionButtons(game.gamedatas.gamestate.name, game.gamedatas.gamestate.args);
+}
+// realCompleteSetup (a page load, F5) and a state change's second half: updatePageTitle, the game's enter, the class's
+function enter(g) {
+    const s = g.game.gamedatas.gamestate;
+    updatePageTitle(g.game);
+    g.game.onEnteringState(s.name, s);
+    g.bga.states.onEnteringState(s.name, s.args);
+}
+// ntf_gameStateChange's leave: the game's, then the class's
+function leave(g) {
+    const name = g.game.gamedatas.gamestate.name;
+    g.game.onLeavingState(name);
+    g.bga.states.onLeavingState(name);
+}
+// ntf_gameStateChange into the same state (actDebugReenter)
+function reenter(g) { leave(g); enter(g); }
+
+// ---- the DOM summary ----
+const TYPES = ['gear', 'face', 'crack', 'slab'];
+const shown = ele => ele ? (ele.style.display === 'none' ? 'hidden' : 'shown') + (ele.onclick ? '' : ' unbound') : null;
+function summary(g) {
+    const p = $('portaledge');
+    return {
+        popup: p.style.display === 'block' ? 'open' : 'closed',
+        bar: [...bar().children].map(b => b.id + (b.classList.contains('disabled') ? '(disabled)' : '')),
+        counter: $('draw_counter') ? $('draw_counter').innerHTML : null,
+        controls: Object.fromEntries(TYPES.map(t => [t, [...$(`porta${t}`).querySelectorAll('.porta_minus, .porta_plus')].map(shown)]).filter(([, c]) => c.length > 0)),
+        picks: Object.fromEntries(TYPES.map(t => [t, [...$(`porta${t}`).classList].slice(2).join(' ') + [...$(`porta${t}`).querySelectorAll('.draw_num')].map(e => `#${e.textContent}`).join('')]).filter(([, c]) => c !== '')),
+        stacks: Object.fromEntries(TYPES.map(t => [t, $(`porta${t}`).style.visibility === 'hidden' ? 'empty' : 'shown'])),
+        panel: $('rest_water_psych').style.display || 'none',
+        restNums: [$('rest_water_draw_num').textContent, $('rest_psych_draw_num').textContent].join('/'),
+        restClicks: [...document.querySelectorAll('.rest_click')].filter(e => e.onclick).length,
+        restInline: [...document.querySelectorAll('.rest_click, .rest_minus, .rest_plus, .rest_draw_num')].filter(e => e.style.display !== '' || e.classList.contains('cursor')).length,
+        handlers: g.game.portaledge.portaledge_selection_handlers.length + g.game.portaledge.resting_selection_handlers.length,
+    };
+}
+const BOTH = ['hidden', 'shown'], ALL_CONTROLS = { gear: BOTH, face: BOTH, crack: BOTH, slab: BOTH };
+const ALL_SHOWN = { gear: 'shown', face: 'shown', crack: 'shown', slab: 'shown' };
+const handCards = () => [...document.querySelectorAll('#assets_wrap .hand_asset_wrap .asset')].map(e => e.id.replace('asset_card_', '')).sort();
+const discardPile = () => [...$('asset_discard').children].map(e => e.id.replace('asset_card_', ''));
+const display = () => [...document.querySelectorAll('#asset_deck_draw .draw_wrap > *')].map(e => e.id || e.className);
+const plus = (type, n = 1) => { for (let i = 0; i < n; i++) { $(`porta${type}_plus_one`).click(); } };
+const minus = (type) => $(`porta${type}_minus_one`).click();
+const panelNums = id => Object.fromEntries(RESOURCES.map(r => [r, Number($(`${r}_num_${id}`).innerHTML)]));
+const cubes = id => ['water', 'psych'].map(k => Number(document.querySelector(`#player_${id} .cb_${k}`).parentElement.id.at(-1))).join('/');
+const handNums = () => [...document.querySelectorAll('[id^="hand_num_"]')].map(e => Number(e.innerHTML));
+
+const REST_BAR = ['confirm_button(disabled)', 'draw_counter'];
+function restingEntered(g, checks, when, n = 5) {
+    const s = summary(g);
+    checks.push([s.popup === 'open' && same(s.bar, REST_BAR) && s.counter === `0/${n}`, `${when}: popup ${s.popup}, bar ${show(s.bar)}, counter ${s.counter}`]);
+    checks.push([same(s.controls, ALL_CONTROLS) && same(s.picks, {}) && s.handlers === 12, `${when}: one +/- pair per stack (- hidden), no pick, 12 handlers ${show([s.controls, s.picks, s.handlers])}`]);
+    checks.push([s.panel === 'block' && s.restNums === '0/0' && s.restClicks === 4, `${when}: the Water and Psych panel, 0/0, 4 clicks ${show([s.panel, s.restNums, s.restClicks])}`]);
+}
+function nothingLeft(g, checks, when) {
+    const s = summary(g);
+    checks.push([same(s.controls, {}) && same(s.picks, {}) && s.handlers === 0, `${when}: no control, no pick, no handler ${show([s.controls, s.picks, s.handlers])}`]);
+    checks.push([s.panel === 'none' && s.restNums === '0/0' && s.restClicks === 0 && s.restInline === 0, `${when}: the panel's state gone ${show([s.panel, s.restNums, s.restClicks, s.restInline])}`]);
+    checks.push([g.game.portaledge.rest_resources === 0 && g.game.portaledge.portaledge_num === null, `${when}: rest_resources ${g.game.portaledge.rest_resources}, portaledge_num ${g.game.portaledge.portaledge_num}`]);
+}
+function closed(g, checks, when) {
+    const p = $('portaledge'), s = summary(g);
+    checks.push([s.popup === 'closed' && !p.classList.contains('portaledge_open') && !p.classList.contains('portaledge_close') && p.style.marginRight === '' && !$('show_portaledge'),
+        `${when}: closed, no portaledge_open, no inline margin, no Show Portaledge (${s.popup}, "${p.className}", "${p.style.marginRight}")`]);
+    checks.push([same(s.controls, {}) && same(s.picks, {}), `${when}: no control, no pick ${show([s.controls, s.picks])}`]);
+}
+const notify = (g, type, args) => g.game.portaledgeNotifications[type]({ args });
+const cleanUp = g => new Promise((resolve, reject) => { g.game.notif_cleanUpClimbOrRest({ args: {} }, resolve).catch(reject); });
+
+// ---- the payloads (Rules/Portaledge.php, Game.php), as the recipient's tab gets them ----
+const COUNTS = { gear: 4, face: 5, crack: 5, slab: 5 };
+const common = (more = {}) => ({ asset_discard: { 130: '30' }, asset_discard_top_card: card(130), portaledge_counts: { ...COUNTS }, last_card: [], refill_portaledge: [], ...more });
+// a draw by A of new_ids: the private copy in A's tab, the public one elsewhere
+function drawArgs(tab, new_ids, { water = 0, psych = 0, info = [], ...more } = {}) {
+    const asset_types = { gear: 0, face: 0, crack: 0, slab: 0 };
+    for (const id of new_ids) { asset_types[TYPES.find(t => ASSET_CARDS[IDENTIFIER[id]].skills[t])]++; }
+    const hand_assets = { ...HAND_CARDS, ...Object.fromEntries(new_ids.map(id => [id, IDENTIFIER[id]])) };
+    const args = { ...common(), player_id: A, asset_types, climbing_card_info: info, hand_count: 4 + new_ids.length, water, psych, bomber_anchor: false,
+        player_water_psych: { water: 3 + water, psych: 3 + psych }, ...more };
+    if (tab === A) { Object.assign(args, { new_asset_ids: new_ids.map(String), new_asset_type_args: new_ids.map(id => IDENTIFIER[id]), hand_assets, player_resources: resourcesOf(hand_assets, 3 + water, 3 + psych), player_token_tracker: {} }); }
+    return args;
+}
+// card 49: A the climber draws 131, B the chosen opponent 132
+function shareArgs(tab, refill_draw, { last_card = refill_draw === 2 ? { gear: 1 } : [], cards = 7 } = {}) {
+    const args = { ...common({ last_card, refill_portaledge: refill_draw ? { portagear: [1, 1, cards - 1] } : [] }), refill_draw, player_id: A, opponent_id: B, climbing_card_type_arg: '49',
+        climbing_card_info: { type_arg: '49' }, hand_count_player: 5, hand_count_opponent: 5, jesus_party: false, player_water_psych: { water: 3, psych: 2 }, opponent_water_psych: { water: 3, psych: 2 } };
+    if (tab === A || tab === B) {
+        const id = tab === A ? 131 : 132;
+        const hand_assets = { ...HAND_CARDS, [id]: IDENTIFIER[id] };
+        Object.assign(args, { portaledge_type_arg: [IDENTIFIER[id]], portaledge_id: String(id), hand_assets, player_resources: resourcesOf(hand_assets, 3, 2), player_token_tracker: {} });
+    }
+    return args;
+}
+// the trade: A gives 141, 142 and 143 for 131
+function tradeArgs(tab, more = {}) {
+    const hand_assets = { 144: '23', 131: '31' };
+    const args = { ...common({ asset_discard: { 130: '30', 141: '2', 142: '16', 143: '10' }, asset_discard_top_card: card(143) }), player_id: A,
+        discard_arr: [['141', '2'], ['142', '16'], ['143', '10']], drawn_type: 'gear', hand_count: 2, ...more };
+    if (tab === A) { Object.assign(args, { drawn_id: '131', drawn_type_arg: '31', hand_assets, player_resources: resourcesOf(hand_assets, 3, 3), player_token_tracker: {} }); }
+    return args;
+}
+function autoArgs(tab, more = {}) {
+    const hand_assets = { ...HAND_CARDS, 131: '31' };
+    const args = { ...common(more), player_id: A, portaledge_type: 'gear', hand_count: 5 };
+    if (tab === A) { Object.assign(args, { portaledge_type_arg: '31', portaledge_draw: card(131), hand_assets, player_resources: resourcesOf(hand_assets, 3, 3), player_token_tracker: {} }); }
+    return args;
+}
+// the page and the client state equal the payload, in the drawer's tab
+function equalsPayload(g, checks, when, args, player_id = A) {
+    const want = args.player_resources;
+    const nums = panelNums(player_id);
+    const wrong = RESOURCES.filter(r => nums[r] !== (want[r] ?? want.skills[r] ?? want.techniques[r]));
+    checks.push([wrong.length === 0, `${when}: the panel's numbers are the payload's (${wrong.map(r => `${r} ${nums[r]}`).join(', ') || 'all 11'})`]);
+    checks.push([same(handCards(), Object.keys(args.hand_assets).sort()) && same(g.game.gamedatas.hand_assets, args.hand_assets), `${when}: the hand ${show(handCards())}, hand_assets ${show(g.game.gamedatas.hand_assets)}`]);
+    checks.push([cubes(player_id) === `${want.water}/${want.psych}`, `${when}: the Water and Psych cubes ${cubes(player_id)}`]);
+    checks.push([same(g.game.model.getPortaledgeCounts(), args.portaledge_counts) && same(g.game.gamedatas.portaledge_counts, args.portaledge_counts), `${when}: the stack counts ${show(g.game.model.getPortaledgeCounts())}`]);
+}
+
+const SELECT = (num, types, climbing_card_info = {}) => ({ climbing_card_info: { portaledge_num: num, portaledge_types: types, player_id: String(A), choice_args: { benefit: 'portaledge' }, ...climbing_card_info } });
+
+const CASES = [
+    // ---- Resting ----
+    { id: 'R1', name: 'Resting, enter: active, inactive, spectator', run: async () => {
+        const checks = [];
+        let g = makeGame();
+        enter(g);
+        await tick();
+        restingEntered(g, checks, 'active');
+        for (const tab of [B, SPECTATOR]) {
+            g = makeGame({ tab });
+            enter(g);
+            await tick();
+            const s = summary(g);
+            checks.push([s.popup === 'open' && s.bar.length === 0 && same(s.controls, {}) && s.handlers === 0 && s.panel === 'block' && s.restClicks === 0, `${tab === B ? 'inactive' : 'spectator'}: the popup and the panel, nothing to click ${show(s)}`]);
+        }
+        return checks;
+    } },
+    { id: 'R2', name: 'Resting, picks up to 5: Water, Psych and cards; - takes one back; Confirm\'s args', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        plus('gear', 2); plus('slab');
+        $('rest_water_plus_click').click(); $('rest_psych_plus_click').click();
+        let s = summary(g);
+        checks.push([s.counter === '5/5' && same(s.bar, ['confirm_button', 'draw_counter']), `at 5: ${s.counter} ${show(s.bar)}`]);
+        checks.push([same(s.controls, { gear: ['shown', 'hidden'], face: ['hidden', 'hidden'], crack: ['hidden', 'hidden'], slab: ['shown', 'hidden'] }), `at 5: no + left ${show(s.controls)}`]);
+        minus('slab');
+        s = summary(g);
+        checks.push([s.counter === '4/5' && same(s.bar, REST_BAR) && same(s.picks, { gear: 'draw 2#2' }), `-: ${s.counter} ${show(s.bar)} ${show(s.picks)}`]);
+        plus('crack');
+        $('confirm_button').click();
+        checks.push([same(g.counts.performAction, [['actConfirmPortaledge', { portaledge_to_draw: [2, 0, 1, 0, '1', '1'] }]]), `Confirm ${show(g.counts.performAction)}`]);
+        return checks;
+    } },
+    { id: 'R3', name: 'Resting, Phil and the Free Soloist: up to 6', run: async () => {
+        const checks = [];
+        for (const character of ['8', '2']) {
+            const g = makeGame({ character });
+            $('pagemaintitletext').innerHTML = 'You must take five';
+            enter(g);
+            await tick();
+            restingEntered(g, checks, `character ${character}`, 6);
+            checks.push([$('pagemaintitletext').innerHTML === 'You must take six', `character ${character}: title "${$('pagemaintitletext').innerHTML}"`]);
+            plus('gear', 5);
+            const five = summary(g).bar[0];
+            plus('gear');
+            checks.push([five === 'confirm_button(disabled)' && summary(g).bar[0] === 'confirm_button' && summary(g).counter === '6/6', `character ${character}: Confirm at 6 only (${five}, then ${summary(g).bar[0]})`]);
+        }
+        $('pagemaintitletext').innerHTML = 'Stub title';
+        return checks;
+    } },
+    { id: 'R4', name: 'Resting, leave with picks open, re-enter: as the first enter; enter and leave twice; one click, one handler', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        for (const turn of ['first', 'second']) {
+            enter(g);
+            await tick();
+            plus('gear', 2);
+            $('rest_water_plus_click').click();
+            leave(g);
+            nothingLeft(g, checks, `${turn} leave`);
+        }
+        enter(g);
+        await tick();
+        restingEntered(g, checks, 'after the re-entry');
+        const before = g.counts.selects;
+        plus('face');
+        checks.push([g.counts.selects - before === 1 && summary(g).counter === '1/5', `one click: ${g.counts.selects - before} call, ${summary(g).counter}`]);
+        $('rest_water_plus_click').click();
+        checks.push([summary(g).counter === '2/5' && summary(g).restNums === '1/0', `one Water click: ${summary(g).counter}, ${summary(g).restNums}`]);
+        return checks;
+    } },
+    // ---- SelectPortaledge ----
+    { id: 'S1', name: 'SelectPortaledge, enter: a number and a type filter; Undo Climbing Card for its player only; Confirm\'s args', run: async () => {
+        const checks = [];
+        let g = makeGame({ state: 'selectPortaledge', args: SELECT(2, ['gear', 'slab']) });
+        enter(g);
+        await tick();
+        let s = summary(g);
+        checks.push([s.popup === 'open' && same(s.bar, ['confirm_button(disabled)', 'button_undo', 'draw_counter']) && s.counter === '0/2', `popup ${s.popup}, bar ${show(s.bar)}, counter ${s.counter}`]);
+        checks.push([same(s.controls, { gear: BOTH, slab: BOTH }) && s.panel === 'none', `controls on Gear and Slab only ${show(s.controls)}, panel ${s.panel}`]);
+        $('button_undo').click();
+        checks.push([g.counts.undoClimbingCard === 1, `Undo Climbing Card: ${g.counts.undoClimbingCard} call`]);
+        plus('gear'); plus('slab');
+        checks.push([summary(g).counter === '2/2' && summary(g).bar[0] === 'confirm_button', `at 2: ${summary(g).counter}`]);
+        $('confirm_button').click();
+        checks.push([same(g.counts.performAction, [['actConfirmPortaledge', { portaledge_to_draw: [1, 0, 0, 1] }]]), `Confirm ${show(g.counts.performAction)}`]);
+        leave(g);
+        nothingLeft(g, checks, 'after the leave');
+        g = makeGame({ state: 'selectPortaledge', args: SELECT(1, null, { player_id: String(B) }) });
+        enter(g);
+        checks.push([same(summary(g).bar, REST_BAR) && same(summary(g).controls, ALL_CONTROLS), `another player's Climbing Card, no filter: ${show(summary(g).bar)}`]);
+        g = makeGame({ state: 'selectPortaledge', args: SELECT(2, null), tab: B });
+        enter(g);
+        checks.push([summary(g).popup === 'open' && summary(g).bar.length === 0 && same(summary(g).controls, {}), `inactive: the popup, nothing to click ${show(summary(g).bar)}`]);
+        return checks;
+    } },
+    { id: 'S2', name: 'SelectPortaledge, left during the retract: nothing placed afterwards', run: async () => {
+        const checks = [];
+        const g = makeGame({ state: 'selectPortaledge', args: SELECT(2, null), climbing_card: 'climbing_slot' });
+        enter(g);
+        await tick();
+        checks.push([same(summary(g).controls, {}) && summary(g).popup === 'closed' && g.counts.retracts === 1, 'before the retract ends: nothing placed']);
+        leave(g);
+        g.retract();
+        await tick();
+        nothingLeft(g, checks, 'left during the retract');
+        checks.push([summary(g).popup === 'closed' && g.game.outsideClick.openRegistrations().length === 0, `the popup ${summary(g).popup}, ${g.game.outsideClick.openRegistrations().length} registrations`]);
+        return checks;
+    } },
+    { id: 'S3', name: 'SelectPortaledge, entered again during the retract: one retract, one pair per stack', run: async () => {
+        const checks = [];
+        const g = makeGame({ state: 'selectPortaledge', args: SELECT(2, null), climbing_card: 'climbing_slot' });
+        enter(g);
+        reenter(g);
+        checks.push([g.counts.retracts === 1, `${g.counts.retracts} retract`]);
+        g.retract();
+        await tick();
+        const s = summary(g);
+        checks.push([same(s.controls, ALL_CONTROLS) && s.handlers === 8 && s.counter === '0/2' && same(s.bar, ['confirm_button(disabled)', 'button_undo', 'draw_counter']) && document.querySelectorAll('#draw_counter').length === 1, `one of each ${show(s)}`]);
+        return checks;
+    } },
+    // ---- the full path ----
+    { id: 'F1', name: 'a rest, no animation: select, Confirm, the notification, the leave; the next enter is clean', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        plus('gear'); plus('crack'); plus('face');
+        $('rest_water_plus_click').click(); $('rest_psych_plus_click').click();
+        $('confirm_button').click();
+        const args = drawArgs(A, [131, 152, 151], { water: 1, psych: 1 });
+        await notify(g, 'confirmPortaledge', args);
+        equalsPayload(g, checks, 'the rest', args);
+        checks.push([g.game.model.getHandCount(A) === 7 && handNums()[0] === 7, `hand count: model ${g.game.model.getHandCount(A)}, page ${handNums()[0]}`]);
+        closed(g, checks, 'after the draw');
+        leave(g);
+        nothingLeft(g, checks, 'after the leave');
+        enter(g);
+        restingEntered(g, checks, 'the next rest');
+        const before = g.counts.selects;
+        plus('gear');
+        checks.push([g.counts.selects - before === 1, 'one click, one handler']);
+        return checks;
+    } },
+    { id: 'F2', name: 'a Climbing Card\'s draw, animated: the hand, the counts, nothing left; the Climbing Card discarded', run: async () => {
+        const checks = [];
+        const g = makeGame({ state: 'selectPortaledge', args: SELECT(2, null), animate: true, climbing_card: 'climbing_discard_straightened' });
+        enter(g);
+        await sleep(150);
+        plus('gear'); plus('slab');
+        $('confirm_button').click();
+        const args = drawArgs(A, [131, 153], { info: SELECT(2, null).climbing_card_info });
+        trace = [];
+        await notify(g, 'confirmPortaledge', args);
+        checks.push([same(steps(), [`${DISPLAY} x2`, CLOSE, `${HAND} x2`, 'climbing_card_discard']), `steps ${show(steps())}`]);
+        equalsPayload(g, checks, 'the draw', { ...args, player_resources: { ...args.player_resources } });
+        checks.push([same(display(), []) && $('asset_deck_draw').style.display === '', `the display empty ${show(display())}`]);
+        checks.push([!$('climbing_discard_straightened').firstElementChild && $('climbing_discard_90').childElementCount === 1, 'the Climbing Card in its pile']);
+        closed(g, checks, 'after the draw');
+        leave(g);
+        nothingLeft(g, checks, 'after the leave');
+        return checks;
+    } },
+    // ---- the shared controls ----
+    { id: 'T1', name: 'the trade, Undo Trade, then a rest; an empty stack\'s controls in a trade', run: async () => {
+        const checks = [];
+        const g = makeGame({ trade: true, animate: true, counts: { gear: 0, face: 5, crack: 5, slab: 5 } });
+        g.game.gamedatas.gamestate.name = 'climbOrRest';
+        for (const id of [141, 142, 143]) { $(`asset_card_${id}`).classList.add('selected_resource'); $(`asset_card_${id}`).parentElement.classList.add('selected_resource_wrap'); }
+        await g.game.onConfirmTradeResources({ preventDefault() {}, stopPropagation() {} });
+        await sleep(450);
+        let s = summary(g);
+        checks.push([s.popup === 'open' && same(s.bar, ['confirm_button(disabled)', 'my_undo_button', 'draw_counter']) && s.counter === '0/1' && same(s.controls, ALL_CONTROLS), `the trade's pick ${show([s.popup, s.bar, s.counter, s.controls])}`]);
+        checks.push([s.stacks.gear === 'empty' && getComputedStyle($('portagear_plus_one')).visibility === 'visible' && $('portagear_plus_one').style.clipPath !== '', `the empty Gear stack's + can be used (${getComputedStyle($('portagear_plus_one')).visibility}, ${$('portagear_plus_one').style.clipPath})`]);
+        plus('face');
+        checks.push([summary(g).counter === '1/1' && summary(g).bar[0] === 'confirm_button', `picked: ${summary(g).counter}`]);
+        $('my_undo_button').click();
+        await sleep(150);
+        closed(g, checks, 'after Undo Trade');
+        checks.push([g.game.portaledge.portaledge_num === null && g.counts.restores === 1 && same(handCards(), Object.keys(HAND_CARDS)), `Undo Trade: the hand ${show(handCards())}, ${g.counts.restores} restore`]);
+        g.game.gamedatas.gamestate.name = 'resting';
+        enter(g);
+        await sleep(150);
+        restingEntered(g, checks, 'the rest after it');
+        return checks;
+    } },
+    { id: 'B1', name: 'Bomber Anchor in a rest with picks open: its undo, then the rest as at first; again, its Confirm\'s args', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        plus('gear', 3);
+        const bomber = async () => {
+            g.game.utils.resetStateOnSummitBeta('9');
+            await g.game.onConfirmSummitBetaBomberAnchor({ preventDefault() {}, stopPropagation() {} });
+            const s = summary(g);
+            checks.push([same(s.controls, { gear: ['hidden', 'hidden'], face: ['hidden', 'hidden'], crack: ['hidden', 'hidden'], slab: ['hidden', 'hidden'] }) && same(s.picks, {}), `Bomber Anchor: + and - hidden, no pick ${show([s.controls, s.picks])}`]);
+            $('asset_card_141').click();
+            plus('slab', 2);
+            checks.push([same(summary(g).picks, { slab: 'draw 1#1' }) && $('ba_draw_num').innerHTML === '1', `no more draws than discards ${show(summary(g).picks)}`]);
+        };
+        await bomber();
+        $('my_undo_button').click();
+        await tick(); await tick();
+        restingEntered(g, checks, 'after the undo');
+        checks.push([!$('bomber_anchor_counter') && g.game.bomber_anchor === false && document.querySelectorAll('.selected_resource').length === 0, 'nothing of Bomber Anchor left']);
+        await bomber();
+        g.game.enabled_summit_beta_tokens = 1;
+        $('confirm_button').click();
+        checks.push([same(g.counts.performAction, [['actConfirmBomberAnchor', { discard_ids: ['141'], portaledge_to_draw: [0, 0, 0, 1] }]]), `Confirm ${show(g.counts.performAction)}`]);
+        return checks;
+    } },
+    { id: 'U1', name: 'Undo Token in both states, picks open: as the first enter', run: async () => {
+        const checks = [];
+        for (const state of ['resting', 'selectPortaledge']) {
+            const g = makeGame({ state, args: state === 'resting' ? {} : SELECT(2, null) });
+            enter(g);
+            await tick();
+            plus('gear');
+            g.game.utils.resetStateOnSummitBeta('7');
+            await g.game.onUndoSummitBeta();
+            await tick();
+            if (state === 'resting') { restingEntered(g, checks, state); }
+            else { const s = summary(g); checks.push([same(s.controls, ALL_CONTROLS) && same(s.picks, {}) && s.counter === '0/2' && s.handlers === 8, `${state}: ${show(s)}`]); }
+            plus('gear');
+            checks.push([summary(g).counter === (state === 'resting' ? '1/5' : '1/2'), `${state}: then one pick counts one (${summary(g).counter})`]);
+        }
+        return checks;
+    } },
+    // ---- the popup (g) ----
+    { id: 'U2', name: 'Simul Climb, + on the Asset deck, Undo Token, in both states and in climbOrRest: the deck keeps no pick, and the next deck draw counts from 1', run: async () => {
+        const checks = [];
+        for (const state of ['resting', 'selectPortaledge', 'climbOrRest']) {
+            const g = makeGame({ state, args: state === 'selectPortaledge' ? SELECT(1, null) : {}, trade: state === 'climbOrRest' });
+            const clean = $('asset_deck').className;
+            if (state !== 'climbOrRest') { enter(g); await tick(); } // climbOrRest's own bar and enter aren't this harness's
+            g.game.utils.resetStateOnSummitBeta('7');
+            g.game.onConfirmSummitBetaSimulClimb({ preventDefault() {}, stopPropagation() {} });
+            $('plus_one').click();
+            checks.push([$('asset_deck').className === `${clean} selectable draw 1` && $('draw_num').innerHTML === '1', `${state}: picked "${$('asset_deck').className}"`]);
+            $('my_undo_button').click();
+            await tick();
+            checks.push([$('asset_deck').className === clean && !$('draw_num') && !$('plus_one'), `${state}: after Undo Token "${$('asset_deck').className}"`]);
+            if (state === 'resting') { restingEntered(g, checks, state); }
+            if (state !== 'climbOrRest') { leave(g); }
+            Object.assign(g.game.gamedatas.gamestate, { id: 10, name: 'drawAssets', args: { x_cards: 3, spread_draw: false, climbing_card_info: [] } });
+            enter(g);
+            $('plus_one').click();
+            checks.push([$('draw_counter').innerHTML === '1/3' && $('draw_num')?.innerHTML === '1', `${state}: the next draw's first + ${$('draw_counter').innerHTML}, ${$('draw_num')?.innerHTML}`]);
+            leave(g);
+        }
+        return checks;
+    } },
+    { id: 'P1', name: 'hidden by the user before a draw: it opens before a card moves, in the drawer\'s tab and in another', run: async () => {
+        const checks = [];
+        for (const tab of [A, B]) {
+            const g = makeGame({ tab, animate: true });
+            enter(g);
+            await sleep(150);
+            $('hide_portaledge').click();
+            await frame(); await frame();
+            checks.push([summary(g).popup === 'closed' && !!$('show_portaledge'), `tab ${tab === A ? 'A' : 'B'}: hidden, Show Portaledge there`]);
+            trace = [];
+            const p = notify(g, 'confirmPortaledge', drawArgs(tab, [131, 151]));
+            await sleep(60);
+            checks.push([!$('show_portaledge'), 'Show Portaledge gone once it opens']);
+            await p;
+            checks.push([same(steps(), tab === A ? [OPEN, `${DISPLAY} x2`, CLOSE, `${HAND} x2`] : [OPEN, `${COUNTER} x2`, CLOSE]), `steps ${show(steps())}`]);
+            closed(g, checks, 'after the draw');
+        }
+        return checks;
+    } },
+    { id: 'P2', name: 'a second window of the drawer: its open picks go with the close; cleanUpClimbOrRest clears them with the popup hidden too', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            const g = makeGame({ animate });
+            enter(g);
+            await sleep(150);
+            plus('slab', 2);
+            await notify(g, 'confirmPortaledge', drawArgs(A, [131]));
+            closed(g, checks, `second window, ${animate ? 'animated' : 'not animated'}`);
+        }
+        const g = makeGame({ animate: true });
+        enter(g);
+        await sleep(150);
+        plus('face');
+        $('hide_portaledge').click();
+        checks.push([same(summary(g).picks, { face: 'draw 1#1' }), `the user's hide keeps the picks ${show(summary(g).picks)}`]);
+        await cleanUp(g);
+        closed(g, checks, 'cleanUpClimbOrRest');
+        return checks;
+    } },
+    { id: 'P3', name: 'after a draw has closed it, a click outside doesn\'t open it again', run: async () => {
+        const checks = [];
+        const g = makeGame({ animate: true });
+        enter(g);
+        await sleep(150);
+        await notify(g, 'confirmPortaledge', drawArgs(A, [131]));
+        $('board').click();
+        checks.push([summary(g).popup === 'closed', `the popup ${summary(g).popup}`]);
+        return checks;
+    } },
+    { id: 'P4', name: 'Bomber Anchor\'s draw in a tab whose popup is closed (its own replay): it opens and closes', run: async () => {
+        const checks = [];
+        const g = makeGame({ animate: true });
+        await notify(g, 'confirmPortaledge', drawArgs(A, [131], { bomber_anchor: true }));
+        checks.push([same(steps(), [OPEN, DISPLAY, CLOSE, HAND]), `steps ${show(steps())}`]);
+        closed(g, checks, 'after the draw');
+        return checks;
+    } },
+    // ---- the refill (h) ----
+    { id: 'H1', name: 'the refill\'s cards: 7, 3 and 1, from both piles, as the record says', run: async () => {
+        const checks = [];
+        for (const [from_discard, from_deck] of [[2, 5], [3, 0], [1, 2], [0, 1]]) {
+            const g = makeGame({ tab: B, animate: true });
+            $('portaledge').style.display = 'block';
+            const n = from_discard + from_deck;
+            const origins = { asset_discard: 0, asset_deck: 0 }, ids = new Set();
+            const watch = new MutationObserver(list => { for (const m of list) { for (const e of m.addedNodes) { if (e.classList?.contains('shuffle_back') && !e.dataset.seen) { e.dataset.seen = 1; origins[m.target.id]++; ids.add(e.id); } } } });
+            watch.observe($('asset_discard'), { childList: true }); watch.observe($('asset_deck'), { childList: true });
+            $('portagear').style.visibility = 'hidden';
+            const ended = await Promise.race([g.game.portaledge.refill($('portagear'), { portagear: [from_discard, 1, from_deck] }).then(() => true), sleep(3000).then(() => false)]);
+            watch.disconnect();
+            checks.push([same(steps(), REFILL(n)), `${from_discard}+${from_deck}: steps ${show(steps())}`]);
+            checks.push([same(origins, { asset_discard: from_discard, asset_deck: from_deck }) && ids.size === n, `${from_discard}+${from_deck}: from ${show(origins)}, ${ids.size} ids`]);
+            checks.push([ended && document.querySelectorAll('.shuffle_back').length === 0 && $('portagear').style.visibility === 'visible' && $('board').style.zIndex === '', `${from_discard}+${from_deck}: ended, no card left over, the stack shown`]);
+        }
+        return checks;
+    } },
+    { id: 'H2', name: 'a draw of several types with a refill in the second type (its 3rd card): the refill after that card, in both tabs', run: async () => {
+        const checks = [];
+        for (const tab of [A, B]) {
+            const g = makeGame({ tab, animate: true });
+            enter(g);
+            await sleep(150);
+            trace = [];
+            const args = drawArgs(tab, [131, 132, 152, 153], { last_card: { face: 3 }, refill_portaledge: { portaface: [1, 3, 3] } });
+            const at_refill = [];
+            onStep = name => { if (name === 'asset_to_portaledge') { at_refill.push($('portaface').style.visibility); } };
+            await notify(g, 'confirmPortaledge', args);
+            onStep = null;
+            checks.push([same(at_refill, ['hidden', 'hidden', 'hidden', 'hidden']), `the emptied stack hidden while its cards arrive ${show(at_refill)}`]);
+            const card_step = tab === A ? DISPLAY : COUNTER;
+            checks.push([same(steps(), [`${card_step} x3`, ...REFILL(4), card_step, CLOSE, ...(tab === A ? [`${HAND} x4`] : [])]), `tab ${tab === A ? 'A' : 'B'}: steps ${show(steps())}`]);
+            checks.push([same(summary(g).stacks, ALL_SHOWN), `the stacks ${show(summary(g).stacks)}`]);
+        }
+        return checks;
+    } },
+    { id: 'H3', name: 'a stack already empty: refilled before its card; a stack emptied and not refilled stays hidden, in both tabs', run: async () => {
+        const checks = [];
+        for (const tab of [A, B]) {
+            const card_step = tab === A ? DISPLAY : COUNTER, hand = n => tab === A ? [n > 1 ? `${HAND} x${n}` : HAND] : [];
+            let g = makeGame({ tab, animate: true, counts: { gear: 5, face: 0, crack: 5, slab: 5 } });
+            checks.push([same(summary(g).stacks, { ...ALL_SHOWN, face: 'empty' }), `setup hides the empty stack ${show(summary(g).stacks)}`]);
+            enter(g);
+            await sleep(150);
+            trace = [];
+            await notify(g, 'confirmPortaledge', drawArgs(tab, [131, 152], { refill_portaledge: { portaface: [1, 2, 2] } }));
+            checks.push([same(steps(), [card_step, ...REFILL(3), card_step, CLOSE, ...hand(2)]), `tab ${tab === A ? 'A' : 'B'}: steps ${show(steps())}`]);
+            checks.push([same(summary(g).stacks, ALL_SHOWN), `then shown ${show(summary(g).stacks)}`]);
+            g = makeGame({ tab, animate: true, counts: { gear: 2, face: 5, crack: 5, slab: 5 } });
+            enter(g);
+            await sleep(150);
+            await notify(g, 'confirmPortaledge', drawArgs(tab, [131, 132, 152], { last_card: { gear: 2 }, portaledge_counts: { gear: 0, face: 4, crack: 5, slab: 5 } }));
+            checks.push([same(summary(g).stacks, { ...ALL_SHOWN, gear: 'empty' }), `tab ${tab === A ? 'A' : 'B'}: emptied, not refilled ${show(summary(g).stacks)}`]);
+        }
+        return checks;
+    } },
+    { id: 'H4', name: 'the refill\'s landing: within 1 px of the stack, its size, in front of The Portaledge; both piles, Gear and Slab', run: async () => {
+        const checks = [];
+        for (const [type, record] of [['gear', [1, 1, 0]], ['slab', [0, 1, 1]]]) {
+            const g = makeGame({ tab: B, animate: true });
+            $('portaledge').style.display = 'block'; $('portaledge').style.marginRight = '0';
+            const stack = $(`porta${type}`), target = stack.getBoundingClientRect();
+            const refill = g.game.portaledge.refill(stack, { [`porta${type}`]: record });
+            await frame();
+            const card_ele = document.querySelector('.asset_to_portaledge');
+            const animation = card_ele.getAnimations()[0];
+            animation.pause();
+            animation.currentTime = animation.effect.getComputedTiming().duration - 0.001;
+            const r = card_ele.getBoundingClientRect();
+            const dx = r.left + r.width / 2 - target.left - target.width / 2, dy = r.top + r.height / 2 - target.top - target.height / 2;
+            checks.push([Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && Math.abs(r.width / target.width - 1) < 0.02 && Math.abs(r.height / target.height - 1) < 0.02,
+                `${record[0] ? 'discard pile' : 'deck'} to ${type}: centre off ${dx.toFixed(1)}, ${dy.toFixed(1)} px; ${r.width.toFixed(0)} x ${r.height.toFixed(0)} on ${target.width.toFixed(0)} x ${target.height.toFixed(0)}`]);
+            const stacked = document.elementsFromPoint(target.left + target.width / 2, target.top + target.height / 2);
+            const front = stacked.indexOf(card_ele), panel = stacked.indexOf($('portaledge'));
+            checks.push([front >= 0 && panel >= 0 && front < panel, `in front of The Portaledge (${front} before ${panel})`]);
+            animation.finish();
+            await Promise.race([refill, sleep(1500)]);
+        }
+        return checks;
+    } },
+    // ---- card 49 (i) ----
+    ...[['I1', A, 'the climber'], ['I2', B, 'the chosen opponent'], ['I3', C, 'another player']].map(([id, tab, who]) => ({
+        id, name: `card 49, ${who}'s tab: refill_draw null, 1 and 2: one opening, the climber's card, the opponent's, the refill after its draw, one close`, run: async () => {
+            const checks = [];
+            for (const refill_draw of [null, 1, 2]) {
+                const g = makeGame({ tab, animate: true, climbing_card: 'climbing_discard_straightened' });
+                const args = shareArgs(tab, refill_draw);
+                await notify(g, 'shareEffect', args);
+                const first = tab === A ? DISPLAY : COUNTER, second = tab === B ? DISPLAY : COUNTER;
+                const own = tab === C ? [] : [HAND];
+                let want = ['water_psych_cubes', 'water_psych_cubes', OPEN, first, ...(refill_draw === 1 ? REFILL(7) : []), second, ...(refill_draw === 2 ? REFILL(7) : []), CLOSE, ...own, 'climbing_card_discard'];
+                want = want.reduce((o, s) => { const l = o.length - 1; if (l >= 0 && o[l].split(' ')[0] === s) { o[l] = `${s} x2`; } else { o.push(s); } return o; }, []);
+                checks.push([same(steps(), want), `refill_draw ${refill_draw}: ${show(steps())}${same(steps(), want) ? '' : ` want ${show(want)}`}`]);
+                checks.push([same(handNums(), [5, 5, 4, 4]) && cubes(A) === '3/2' && cubes(B) === '3/2', `hand counts ${show(handNums())}, cubes ${cubes(A)} ${cubes(B)}`]);
+                if (tab !== C) { equalsPayload(g, checks, `refill_draw ${refill_draw}`, args, tab); }
+                closed(g, checks, `refill_draw ${refill_draw}`);
+                checks.push([same(display(), []) && document.querySelectorAll('.opponent_draw, .flip_card').length === 0, 'no card left over']);
+            }
+            return checks;
+        } })),
+    { id: 'I4', name: 'card 49: the climber\'s Psych ends before the opponent\'s starts; refill_draw 2 without last_card: the refill before the opponent\'s card; no animation: the page equals the payload', run: async () => {
+        const checks = [];
+        let g = makeGame({ tab: C, animate: true, climbing_card: 'climbing_discard_straightened' });
+        const p = notify(g, 'shareEffect', shareArgs(C, 2, { last_card: [], cards: 3 }));
+        await sleep(30);
+        checks.push([document.querySelectorAll('.water_psych_cubes').length === 1, `one cube moves at a time (${document.querySelectorAll('.water_psych_cubes').length})`]);
+        await p;
+        checks.push([same(steps(), ['water_psych_cubes x2', OPEN, COUNTER, ...REFILL(3), COUNTER, CLOSE, 'climbing_card_discard']), `steps ${show(steps())}`]);
+        for (const tab of [A, B, C]) {
+            g = makeGame({ tab, climbing_card: 'climbing_discard_straightened' });
+            const args = shareArgs(tab, 2);
+            await notify(g, 'shareEffect', args);
+            if (tab !== C) { equalsPayload(g, checks, `not animated, ${tab}`, args, tab); }
+            checks.push([same(handNums(), [5, 5, 4, 4]) && cubes(A) === '3/2' && cubes(B) === '3/2' && trace.length === 0, `not animated: hand counts ${show(handNums())}, cubes ${cubes(A)} ${cubes(B)}`]);
+            closed(g, checks, 'not animated');
+        }
+        return checks;
+    } },
+    // ---- (j) to (n) ----
+    { id: 'J1', name: 'a flight longer than the draw\'s timer: no card left in the display', run: async () => {
+        const checks = [];
+        const g = makeGame({ animate: true });
+        enter(g);
+        await sleep(150);
+        document.documentElement.style.setProperty('--anim-750ms', '300ms');
+        await notify(g, 'confirmPortaledge', drawArgs(A, [131, 132, 153, 155]));
+        await sleep(350);
+        checks.push([same(display(), []), `the display ${show(display())}`]);
+        checks.push([handCards().length === 8, `the hand ${show(handCards())}`]);
+        return checks;
+    } },
+    { id: 'K1', name: 'a tab that doesn\'t animate, each type: the page equals the payload, in the drawer\'s tab and another\'s', run: async () => {
+        const checks = [];
+        const flows = [['confirmPortaledge', tab => drawArgs(tab, [131, 151], { water: 2, psych: 1 })], ['confirmTrade', tab => tradeArgs(tab)], ['automaticPortaledge', tab => autoArgs(tab)]];
+        for (const [type, build] of flows) {
+            for (const tab of [A, B]) {
+                const g = makeGame({ tab, trade: type === 'confirmTrade' });
+                if (type === 'confirmTrade' && tab === A) { for (const id of [141, 142, 143]) { $('asset_discard').append($(`asset_card_${id}`)); } } // live: the click moved them
+                const args = build(tab);
+                // the payload is what counts, not the page's own sum: a Psych the tab didn't know of
+                if (tab === A && type === 'automaticPortaledge') { args.player_resources.skills.slab = 3; }
+                await notify(g, type, args);
+                if (tab === A) { equalsPayload(g, checks, type, args); }
+                checks.push([handNums()[0] === args.hand_count && trace.length === 0, `${type}, tab ${tab === A ? 'A' : 'B'}: hand count ${handNums()[0]}, ${trace.length} animations`]);
+                if (type === 'confirmPortaledge') { checks.push([cubes(A) === '5/4' && $(`water_num_${A}`).innerHTML === '5' && $(`psych_num_${A}`).innerHTML === '4', `${type}: Water and Psych ${cubes(A)}, ${$(`water_num_${A}`).innerHTML}/${$(`psych_num_${A}`).innerHTML}`]); }
+                closed(g, checks, type);
+            }
+        }
+        return checks;
+    } },
+    { id: 'L1', name: 'cards 66 a and 29 b: the Climbing Card stays after each draw, the last one\'s too, until cleanUpClimbOrRest; animated and not', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            for (const tab of [A, B]) {
+                for (const finished of [[], [B, C, D]]) {
+                    const g = makeGame({ tab, animate, climbing_card: 'climbing_discard_straightened' });
+                    const when = `${animate ? 'animated' : 'not animated'}, tab ${tab === A ? 'A' : 'B'}, ${finished.length} done before`;
+                    await notify(g, 'confirmPortaledge', drawArgs(tab, [131], { info: { portaledge_all: true, finished_portaledge: finished, player_id: String(A) } }));
+                    checks.push([!!$('climbing_discard_straightened').firstElementChild && $('climbing_discard_90').childElementCount === 0, `${when}: the card stays`]);
+                    trace = [];
+                    await cleanUp(g);
+                    checks.push([!$('climbing_discard_straightened').firstElementChild && $('climbing_discard_90').childElementCount === 1 && !$('climbing_discard_90').querySelector('.drawn_climbing'), `${when}: then in its pile`]);
+                    checks.push([animate || trace.length === 0, `${when}: ${trace.length} animations in cleanUpClimbOrRest`]);
+                    closed(g, checks, when);
+                }
+            }
+        }
+        return checks;
+    } },
+    { id: 'M1', name: 'the trade in the trader\'s own replay: the traded cards go to the discard pile before the hand is laid out', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            const g = makeGame({ animate, trade: true });
+            const args = tradeArgs(A);
+            const p = notify(g, 'confirmTrade', args);
+            if (animate) { checks.push([same(discardPile(), ['130', '141', '142', '143']), `the pile, discard_arr's order ${show(discardPile())}`]); }
+            await p;
+            checks.push([same(handCards(), ['131', '144']) && same(discardPile(), ['143']), `${animate ? 'animated' : 'not animated'}: the hand ${show(handCards())}, the pile ${show(discardPile())}`]);
+        }
+        return checks;
+    } },
+    { id: 'N1', name: 'cards 15 b and 24 b, 4 players, a non-climber\'s tab: each other opponent\'s hand count rises by one; the drawn card has its tooltip; the stacks', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            const g = makeGame({ tab: B, animate, climbing_card: 'climbing_discard_straightened' });
+            await new Promise((resolve, reject) => { g.game.notif_climbingCards15And24Private({ args: { ...common({ portaledge_counts: { gear: 0, face: 5, crack: 5, slab: 5 } }), new_asset_id: '131', new_asset_type_arg: '31', player_token_tracker: {} } }, resolve).catch(reject); });
+            checks.push([same(handNums(), [4, 5, 5, 5]), `${animate ? 'animated' : 'not animated'}: hand counts A to D ${show(handNums())}`]);
+            checks.push([same(g.counts.tooltips.filter(t => t.startsWith('asset_card_131')), ['asset_card_131 31']), `tooltip ${show(g.counts.tooltips.filter(t => t.startsWith('asset_card_131')))}`]);
+            checks.push([same(summary(g).stacks, { ...ALL_SHOWN, gear: 'empty' }), `the stacks ${show(summary(g).stacks)}`]);
+            closed(g, checks, 'after the deal');
+        }
+        return checks;
+    } },
+    { id: 'N2', name: 'tooltips on the cards a draw and card 49 give, animated and not', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            for (const [type, args] of [['confirmPortaledge', drawArgs(A, [131])], ['shareEffect', shareArgs(A, null)]]) {
+                const g = makeGame({ animate, climbing_card: 'climbing_discard_straightened' });
+                await notify(g, type, type === 'confirmPortaledge' ? { ...args, bomber_anchor: true } : args);
+                const got = g.counts.tooltips.filter(t => t.startsWith('asset_card_131'));
+                checks.push([same(got, ['asset_card_131 31']), `${type}, ${animate ? 'animated' : 'not animated'}: ${show(got)}`]);
+            }
+        }
+        return checks;
+    } },
+    { id: 'N3', name: 'automaticPortaledge: a refill that takes the discard pile\'s top card leaves the payload\'s top card, in both tabs', run: async () => {
+        const checks = [];
+        for (const tab of [A, B]) {
+            const g = makeGame({ tab });
+            await notify(g, 'automaticPortaledge', autoArgs(tab, { asset_discard: { 133: '33' }, asset_discard_top_card: card(133) }));
+            checks.push([same(discardPile(), ['133']) && g.game.gamedatas.asset_discard_top_card.id === '133' && !('asset_discard_top_card' in g.game), `tab ${tab === A ? 'A' : 'B'}: the pile ${show(discardPile())}`]);
+        }
+        return checks;
+    } },
+    { id: 'N4', name: 'dark mode: a rest\'s numbers are black on the white panel, as in light mode', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        enter(g);
+        $('ebd-body').style.color = '#eee'; // the framework's light text
+        document.documentElement.classList.add('dark');
+        const dark = getComputedStyle($('rest_water_draw_num')).color;
+        document.documentElement.classList.remove('dark');
+        $('ebd-body').style.color = '';
+        checks.push([dark === 'rgb(0, 0, 0)', `dark mode ${dark}`]);
+        return checks;
+    } },
+    // ---- the model ----
+    { id: 'C1', name: 'ClientModel: load twice gives the same counts; the setter writes the gamedatas copy, keeps its own, and doesn\'t touch the page; renderStacks does', run: async () => {
+        const checks = [];
+        const g = makeGame();
+        const first = show(g.game.model.getPortaledgeCounts());
+        g.game.model.load(g.game.gamedatas);
+        checks.push([first === show(g.game.model.getPortaledgeCounts()) && first === show({ gear: 5, face: 5, crack: 5, slab: 5 }), `the same counts ${first}`]);
+        const next = { gear: 0, face: 5, crack: 5, slab: 5 };
+        g.game.model.setPortaledgeCounts(next);
+        checks.push([same(g.game.gamedatas.portaledge_counts, next) && same(summary(g).stacks, ALL_SHOWN), `the setter: gamedatas written, the page untouched ${show(summary(g).stacks)}`]);
+        next.slab = 0;
+        checks.push([g.game.model.getPortaledgeCounts().slab === 5, 'the model keeps its own copy']);
+        g.game.portaledge.renderStacks();
+        checks.push([same(summary(g).stacks, { ...ALL_SHOWN, gear: 'empty' }), `renderStacks ${show(summary(g).stacks)}`]);
+        return checks;
+    } },
+    { id: 'C2', name: 'a tab that doesn\'t animate, each type, a payload whose Gear count is 0: the Gear stack hidden afterwards, in every tab', run: async () => {
+        const checks = [];
+        for (const [type, build, tabs] of [
+            ['confirmPortaledge', tab => drawArgs(tab, [131]), [A, B]], ['confirmTrade', tab => tradeArgs(tab), [A, B]],
+            ['automaticPortaledge', tab => autoArgs(tab), [A, B]], ['shareEffect', tab => shareArgs(tab, null), [A, B, C]],
+        ]) {
+            for (const tab of tabs) {
+                const g = makeGame({ tab, animate: false, trade: type === 'confirmTrade', climbing_card: type === 'shareEffect' ? 'climbing_discard_straightened' : null });
+                const args = build(tab);
+                args.portaledge_counts = { ...COUNTS, gear: 0 };
+                await notify(g, type, args);
+                checks.push([same(summary(g).stacks, { ...ALL_SHOWN, gear: 'empty' }), `${type}, tab ${{ [A]: 'A', [B]: 'B', [C]: 'C' }[tab]}: ${show(summary(g).stacks)}`]);
+            }
+        }
+        return checks;
+    } },
+    { id: 'C3', name: 'animated, a rest and card 49, the same payload: the Gear stack hidden afterwards, in the drawer\'s tab and another\'s', run: async () => {
+        const checks = [];
+        for (const [type, build, tabs] of [
+            ['confirmPortaledge', tab => drawArgs(tab, [131]), [A, B]], ['shareEffect', tab => shareArgs(tab, null), [A, C]],
+        ]) {
+            for (const tab of tabs) {
+                const g = makeGame({ tab, animate: true, trade: type === 'confirmTrade', climbing_card: type === 'shareEffect' ? 'climbing_discard_straightened' : null });
+                const args = build(tab);
+                args.portaledge_counts = { ...COUNTS, gear: 0 };
+                await notify(g, type, args);
+                checks.push([same(summary(g).stacks, { ...ALL_SHOWN, gear: 'empty' }), `${type}, tab ${{ [A]: 'A', [B]: 'B', [C]: 'C' }[tab]}: ${show(summary(g).stacks)}`]);
+            }
+        }
+        return checks;
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => realSetTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+const rows = document.querySelector('#results tbody');
+const failed = [];
+const started = performance.now();
+// ?only=H1,H2 runs those cases, ?part=1/3 every third one from the first
+const query = new URLSearchParams(location.search), [part, parts] = (query.get('part') ?? '1/1').split('/').map(Number);
+const RUN = CASES.filter((c, i) => query.get('only') ? query.get('only').split(',').includes(c.id) : i % parts === part - 1);
+for (const c of RUN) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), 8000); } catch (e) { crash = e && e.message || String(e); }
+    await sleep(20);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    [...cur.logs.map(x => 'unexpected log: ' + x), ...cur.warns.map(x => 'unexpected warning: ' + x), ...cur.errors.map(x => 'unexpected error: ' + x), ...cur.uncaught].forEach(x => problems.push(x));
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.firstElementChild.textContent = `${c.id} ${c.name}`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+speed(false);
+cur = null;
+$('game_area').style.display = 'none';
+const n = RUN.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = `${line} (${Math.round(performance.now() - started)} ms)`;
+document.title = line;
+</script>
+</body>
+</html>
