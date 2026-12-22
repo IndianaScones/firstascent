@@ -1120,6 +1120,33 @@ trait UtilTrait {
         }
     }
 
+    // Studio only (P5.4): keeps the top $left cards of a Portaledge stack (gear, face, crack or slab) and puts the others on
+    // top of the discard pile, so the next draws empty the stack and refill it (nothing else can set a stack's size). It
+    // sends no notification and changes the discard pile's top card, which the page shows: the caller's page reloads, and
+    // the other tabs need F5.
+    #[\Bga\GameFramework\Actions\Debug(reload: true)]
+    public function debug_thinPortaledge(string $type, int $left) {
+        if ($this->getBgaEnvironment() !== 'studio') {
+            throw new \Bga\GameFramework\SystemException('Studio only');
+        }
+        if ($this->gamestate->getCurrentMainState()->name === 'gameEnd') {
+            throw new \Bga\GameFramework\VisibleSystemException('The game has ended');
+        }
+        if (!in_array($type, ['gear', 'face', 'crack', 'slab'], true)) {
+            throw new \Bga\GameFramework\VisibleSystemException("Unknown type $type: gear, face, crack or slab");
+        }
+        $stack = $this->cards_and_tokens->getCardsInLocation('porta' . $type);
+        if ($left < 0 || $left >= count($stack)) {
+            throw new \Bga\GameFramework\VisibleSystemException("Cannot leave $left cards: the $type stack holds " . count($stack));
+        }
+        $kept = $left > 0 ? array_column($this->cards_and_tokens->getCardsOnTop($left, 'porta' . $type), 'id') : [];
+        foreach ($stack as $card) {
+            if (!in_array($card['id'], $kept)) {
+                $this->cards_and_tokens->insertCardOnExtremePosition($card['id'], 'discard', true);
+            }
+        }
+    }
+
     #[\Bga\GameFramework\Actions\Debug(reload: true)]
     public function debug_giveAssets(int $playerId, string $typeArgs) {
         if ($this->getBgaEnvironment() !== 'studio') {
