@@ -215,7 +215,6 @@ class Drawing
                 'monochrome' => $monochrome,
                 'last_drawn_asset' => $last_drawn_asset,
                 'spread_titles_for_log' => $spread_titles_for_log ?? [],
-                'player_resources' => $player_resources,
                 'climbing_card' => $climbing_card,
                 'simul_climb' => $simul_climb,
                 'deck_reshuffle' => $this->game->getGlobalVariable('deck_reshuffle'),

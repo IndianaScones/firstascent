@@ -363,10 +363,10 @@ function drawPayload({ deck = [], taken = [], slots = [], refill = [], monochrom
     const pub = {
         player_id: A, player_name: 'IndianaScones0', spread_card_ids: taken.map(String), spread_assets: taken.map(id => IDENTIFIER[id]),
         deck_num: deck.length, hand_count: Object.keys(hand_assets).length, new_spread: spread, spread_assets_arr: refill.map(card),
-        monochrome, last_drawn_asset: last ? card(last) : null, player_resources: {}, climbing_card: false, simul_climb: false,
+        monochrome, last_drawn_asset: last ? card(last) : null, climbing_card: false, simul_climb: false,
         deck_reshuffle: reshuffle, asset_discard_top_card: top ? card(top) : null, asset_discard: discard,
     };
-    const priv = { ...pub, deck_assets: deck.map(id => IDENTIFIER[id]), deck_assets_arr, player_token_tracker: { 1: SIMUL },
+    const priv = { ...pub, deck_assets: deck.map(id => IDENTIFIER[id]), deck_assets_arr, player_resources: {}, player_token_tracker: { 1: SIMUL },
         new_cards: [...deck.map(String), ...taken.map(String)], deck_card_ids: deck.map(String), hand_assets };
     return { pub: { type: 'confirmAssets', args: pub }, priv: { type: 'confirmAssets', args: priv } };
 }
