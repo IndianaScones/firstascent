@@ -30,6 +30,7 @@ import { DrawingNotifications } from './notifications/Drawing.js';
 import { PortaledgeNotifications } from './notifications/Portaledge.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
 import { DrawAssets } from './states/DrawAssets.js';
+import { Resting } from './states/Resting.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -58,6 +59,7 @@ export class Game {
             // the JS state classes (BGA_PITFALLS.md, "Client", facts (d), (i)-(m)): registered here, once per page
             this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
             this.bga.states.register('drawAssets', new DrawAssets(this, this.bga));
+            this.bga.states.register('resting', new Resting(this, this.bga));
         }
         
         /*
@@ -1410,60 +1412,6 @@ export class Game {
                     break;
                 }
 
-                case 'resting':
-                    (async () => {
-                        $('rest_water_draw_num').innerHTML = 0;
-                        $('rest_psych_draw_num').innerHTML = 0;
-
-                        const portaledge = $('portaledge');
-                        $('rest_water_psych').style.display = 'block';
-
-                        if (this.bga.players.isCurrentPlayerActive()) {
-
-                            this.utils.enableSummitBetaTokens();
-                            const water_minus = $('rest_water_minus_click');
-                            const water_plus = $('rest_water_plus_click');
-                            const psych_minus = $('rest_psych_minus_click');
-                            const psych_plus = $('rest_psych_plus_click');
-                            const water_psych_clicks_arr = [water_minus, water_plus, psych_minus, psych_plus];
-
-                            // put counter in the titlebar
-                            const rest_num = ['2', '8'].includes(this.character_id) ? 6 : 5;
-                            this.statusBar.counter('draw_counter', `0/${rest_num}`);
-
-                            dojo.query('#rest_water_psych *').forEach(ele => { ele.style.display = 'block'; });
-                            water_minus.style.display = 'none';
-                            $('rest_water_minus_symbol').style.display = 'none';
-                            psych_minus.style.display = 'none';
-                            $('rest_psych_minus_symbol').style.display = 'none';
-                            water_psych_clicks_arr.forEach(ele => {
-                                ele.classList.add('cursor');
-                                const bound_handler = this.portaledge.onRestWaterPsych.bind(this.portaledge);
-                                ele.onclick = bound_handler;
-                                this.portaledge.resting_selection_handlers.push(ele);
-                            });
-
-                            this.portaledge.placeControls();
-                        }
-
-                        // Free Soloist & Phil
-                        const player_id = this.bga.players.getActivePlayerId();
-                        const active_character_id = this.gamedatas.player_names_and_colors[player_id]['character'];
-                        if (['2', '8'].includes(active_character_id)) { this.statusBar.setTitleHtml($('pagemaintitletext').innerHTML.replace('five', _('six'))); }
-
-                        if (this.utils.shouldAnimate() && portaledge.style.display != 'block') {
-                            portaledge.style.display = 'block';
-                            await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-                        }
-                        else { // shouldn't animate
-                            portaledge.style.display = 'block';
-                            portaledge.style.marginRight = 0;
-                        }
-
-                        this.portaledge.listenOutside();
-                    })();
-                    break;
-
                 case 'matchingTechniques':
 
                     this.gamedatas.climbing_card_info = [];
@@ -1815,22 +1763,6 @@ export class Game {
                     this.choices_info = {};
                     break;
 
-                case 'resting':
-                    for (let ele of this.portaledge.resting_selection_handlers) { ele.onclick = null; }
-                    this.portaledge.resting_selection_handlers = [];
-                    this.portaledge.unbindControls();
-                    this.portaledge.rest_resources = 0;
-                    $('rest_water_psych').style.display = '';
-                    dojo.query('.rest_click').forEach(ele => { ele.style.display = ''; });
-                    dojo.query('.rest_minus').forEach(ele => { ele.style.display = ''; });
-                    dojo.query('.rest_plus').forEach(ele => { ele.style.display = ''; });
-                    dojo.query('.rest_draw_num').forEach(ele => { ele.style.display = ''; });
-                    dojo.query('.draw').forEach(ele => {
-                        ele.classList.remove('draw');
-                        ele.classList.remove(ele.classList[ele.classList.length-1]);
-                    });
-                    break;
-
                 case 'discardAssets':
                     dojo.query('.cursor').forEach(ele => {
                         if (!ele.classList.contains('summit_beta_click') && !ele.classList.contains('choice')) {
@@ -1978,11 +1910,6 @@ export class Game {
                             ) {
                             this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
-                        break;
-
-                    case 'resting':
-                        this.statusBar.button(_('Confirm'), (evt) => this.portaledge.onConfirm(evt), { id: 'confirm_button', color: 'primary' });
-                        $('confirm_button').classList.add('disabled');
                         break;
 
                     case 'addTokenToPitch':
