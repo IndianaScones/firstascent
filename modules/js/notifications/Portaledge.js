@@ -117,6 +117,12 @@ export class PortaledgeNotifications {
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
 
         dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
+        // live, the click has moved the traded cards already; in the trader's own replay (and a second window) they're still
+        // in the hand
+        for (const [id] of discard_arr) {
+            const card_ele = $(`asset_card_${id}`);
+            if (card_ele?.closest('#assets_wrap')) { $('asset_discard').append(card_ele); }
+        }
         this.game.utils.resizeHand();
         await this.game.portaledge.draw(this.bga.players.getCurrentPlayerId(), [drawn_type_arg], [drawn_id], hand_count, null, 0, 0, last_card, refill_portaledge, player_resources);
         this.game.utils.cleanAssetDiscardPile();
