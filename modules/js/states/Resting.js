@@ -25,7 +25,6 @@ export class Resting {
         $('rest_water_draw_num').innerHTML = 0;
         $('rest_psych_draw_num').innerHTML = 0;
 
-        const portaledge = $('portaledge');
         $('rest_water_psych').style.display = 'block';
 
         if (this.bga.players.isCurrentPlayerActive()) {
@@ -61,15 +60,7 @@ export class Resting {
         const active_character_id = this.game.gamedatas.player_names_and_colors[player_id]['character'];
         if (['2', '8'].includes(active_character_id)) { this.game.statusBar.setTitleHtml($('pagemaintitletext').innerHTML.replace('five', _('six'))); }
 
-        if (this.game.utils.shouldAnimate() && portaledge.style.display != 'block') {
-            portaledge.style.display = 'block';
-            await this.game.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-        }
-        else { // shouldn't animate
-            portaledge.style.display = 'block';
-            portaledge.style.marginRight = 0;
-        }
-
+        await this.game.portaledge.open();
         this.game.portaledge.listenOutside();
     }
 

@@ -36,8 +36,48 @@ export class Portaledge {
 
     // ---- the popup ----
 
-    // the popup closes on a click on the x or outside targets
+    // Shown: nothing. Hidden by the user, or closed: it opens, and the Show Portaledge button goes. Every draw calls it
+    // before a card moves. Resolves to true if it played the opening. Outside clicks: listenOutside, by the caller
+    async open() {
+        const portaledge = $('portaledge');
+        $('show_portaledge')?.remove();
+        if (portaledge.style.display === 'block') { return false; }
+
+        portaledge.style.marginRight = '';
+        portaledge.style.display = 'block';
+        if (this.game.utils.shouldAnimate()) {
+            await this.game.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
+            return true;
+        }
+        portaledge.style.marginRight = 0;
+        return false;
+    }
+
+    // Closes it, animated if it's shown, and leaves nothing of a selection behind: the controls and the picks go too (in
+    // a second window of the same player as well). The user's hide (showHide) keeps the picks
+    async close() {
+        const portaledge = $('portaledge');
+        if (portaledge.style.display === 'block' && this.game.utils.shouldAnimate()) {
+            await this.game.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
+        }
+        portaledge.classList.remove('portaledge_open');
+        portaledge.style.marginRight = '';
+        portaledge.style.display = '';
+        $('show_portaledge')?.remove();
+        this.game.outsideClick.close('portaledge'); // or the next click outside would open it again
+        this.unbindControls();
+        this.removeControls();
+        this.clearPicks();
+    }
+
+    // a draw's opening, with a moment before the first card
+    async openForDraw() {
+        if (await this.open()) { await (async function() { return new Promise(resolve => setTimeout(resolve, 300)) })(); }
+    }
+
+    // the popup closes on a click on the x or outside targets. Not if it was closed or hidden while it was opening
     listenOutside(targets = $('portaledge')) {
+        if ($('portaledge').style.display !== 'block') { return; }
         const closePopup = () => {
             this.showHide();
 
@@ -389,7 +429,7 @@ export class Portaledge {
     // ---- the draws ----
 
     // the current player's draw
-    async draw(player_id, type_args, ids, auto=false, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
+    async draw(player_id, type_args, ids, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
         this.game.utils.clicksOff();
 
         const rest = this.game.gamedatas.gamestate.name === 'resting' ? true : false;
@@ -404,7 +444,6 @@ export class Portaledge {
         let card_asset_types = [];
         let card_technique_types = [];
         let asset_portaledge_to_display = [];
-        const portaledge = $('portaledge');
 
         let i = ids.length;
         for (const card_arr of asset_cards_arr) {
@@ -447,11 +486,7 @@ export class Portaledge {
             if (ids.length > 0) {
 
                 this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
-                if (auto) {
-                    portaledge.style.display = 'block';
-                    await this.game.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-                    await (async function() { return new Promise(resolve => setTimeout(resolve, 300)) })();
-                }
+                await this.openForDraw();
 
                 let asset_display_to_hand = [];
                 $('asset_deck_draw').style.display = 'flex';
@@ -510,9 +545,7 @@ export class Portaledge {
                 }
 
                 if (share) { await (async function() { return new Promise(resolve => setTimeout(resolve, 500)) })(); }
-                await this.game.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
+                await this.close();
 
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
 
@@ -526,10 +559,7 @@ export class Portaledge {
 
             } else {
 
-                await this.game.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                this.removeControls();
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
+                await this.close();
                 this.game.utils.clicksOn();
             }
 
@@ -542,11 +572,9 @@ export class Portaledge {
 
             if (climbing_card_info && climbing_card_info.portaledge_all
             && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
+                await this.close();
             } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
+                await this.close();
             }
             const player_resources = this.game.utils.getCurrentPlayerResources();
             for (let type of card_asset_types) {
@@ -564,7 +592,7 @@ export class Portaledge {
     }
 
     // another player's draw
-    async drawOpponent(player_id, asset_types, auto=false, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge, bomber_anchor=false) {
+    async drawOpponent(player_id, asset_types, hand_count, climbing_card_info=null, share=false, water=0, psych=0, last_card, refill_portaledge) {
 
         if (this.game.utils.shouldAnimate()) {
 
@@ -579,13 +607,7 @@ export class Portaledge {
                 const refill = refill_portaledge.length != [] ? true : false;
 
                 this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
-                const portaledge = $('portaledge');
-
-                if (auto || bomber_anchor) {
-                    portaledge.style.display = 'block';
-                    await this.game.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-                    await (async function() { return new Promise(resolve => setTimeout(resolve, 300)) })();
-                }
+                await this.openForDraw();
 
                 let zIndex = 10;
                 for (const [type, value] of Object.entries(asset_types)) {
@@ -633,22 +655,14 @@ export class Portaledge {
 
                 if (climbing_card_info && climbing_card_info.portaledge_all
                     && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
-                        await this.game.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                        portaledge.style.marginRight = '';
-                        portaledge.style.display = '';
+                        await this.close();
 
                 } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-                    await this.game.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                    portaledge.style.marginRight = '';
-                    portaledge.style.display = '';
+                    await this.close();
                 }
 
-
             } else {
-
-                await this.game.utils.animationPromise($('portaledge'), 'portaledge_close', 'anim', null, false, true);
-                $('portaledge').style.marginRight = '';
-                $('portaledge').style.display = '';
+                await this.close();
             }
 
         } else { // shouldn't animate
@@ -656,11 +670,9 @@ export class Portaledge {
             this.game.utils.updateDiscardTopCard();
             if (climbing_card_info && climbing_card_info.portaledge_all
             && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
-                $('portaledge').style.marginRight = '';
-                $('portaledge').style.display = '';
+                await this.close();
             } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-                $('portaledge').style.marginRight = '';
-                $('portaledge').style.display = '';
+                await this.close();
             }
             this.game.utils.handCount(player_id, hand_count);
         }

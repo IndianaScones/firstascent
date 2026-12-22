@@ -2757,15 +2757,12 @@ export class Game {
             this.utils.updateTitlebar(_('Discarding Asset/s'));
             Promise.all(cards_to_discard.map(func => { return func(); })).then( async () => {
 
-                const portaledge = $('portaledge');
                 this.portaledge.portaledge_num = 1;
 
                 this.portaledge.placeControls();
 
                 this.utils.updateTitlebar(_('You must take 1 card from the Portaledge'));
-                portaledge.style.display = 'block';
-                await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-
+                await this.portaledge.open();
                 this.portaledge.listenOutside();
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTrade(evt), { id: 'confirm_button', color: 'primary' });
@@ -2782,11 +2779,7 @@ export class Game {
                     this.selected_cards = null;
                     this.portaledge.portaledge_num = null;
                     this.portaledge.unbindControls();
-                    await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                    this.portaledge.removeControls();
-                    this.portaledge.clearPicks(); // a later rest would send the picked stack
-                    portaledge.style.marginRight = '';
-                    portaledge.style.display = '';
+                    await this.portaledge.close(); // and the pick: a later rest would send it
                     this.restoreActionBar();
                     $('trade_button').classList.remove('disabled');
                     this.utils.clicksOn();
@@ -4219,8 +4212,7 @@ export class Game {
 
             this.portaledge.placeControls({ hide_plus: true }); // "+" appears once a card is selected for discard
 
-            portaledge.style.display = 'block';
-            await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
+            await this.portaledge.open();
 
             // the hand counts as inside: its cards and tokens are clicked to resolve Bomber Anchor
             this.portaledge.listenOutside([portaledge, $('assets_wrap')]);
@@ -4782,12 +4774,7 @@ export class Game {
                 if ($('bomber_anchor_counter')) {
                     $('bomber_anchor_counter').remove();
                     this.bomber_anchor = false; // before the await: the component's onSelect reads #ba_draw_num while this flag is set
-                    const portaledge = $('portaledge');
-                    if (this.utils.shouldAnimate()) { await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true); }
-                    portaledge.style.marginRight = '';
-                    portaledge.style.display = '';
-                    this.portaledge.clearPicks();
-                    this.portaledge.removeControls();
+                    await this.portaledge.close();
                     document.querySelectorAll('.hand_asset_wrap > .asset').forEach(ele => { // every hand card, not only the selected ones
                         ele.classList.remove('cursor', 'selectable', 'selected_resource');
                         ele.parentElement.classList.remove('selectable_wrap');
@@ -8640,10 +8627,7 @@ export class Game {
             
             if (this.utils.shouldAnimate()) {
                 this.utils.updateTitlebar(_('Dealing Gear cards from the Portaledge'));
-                const portaledge = $('portaledge');
-                portaledge.style.display = 'block';
-                await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-                await (async function() { return new Promise(resolve => setTimeout(resolve, 300)) })();
+                await this.portaledge.openForDraw();
 
                 await (async () => {
                     for (const ele of dojo.query('.hand_counter')) {
@@ -8672,9 +8656,7 @@ export class Game {
                 }
 
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 100)) })(); // I don't know why but without this line, the line below doesn't work
-                await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
+                await this.portaledge.close();
             
             } else { // shouldn't animate
                 for (const id of Object.keys(this.gamedatas.players)) {
@@ -8736,10 +8718,7 @@ export class Game {
             if (this.utils.shouldAnimate()) {
 
                 this.utils.updateTitlebar(_('Dealing Gear cards from the Portaledge'));
-                const portaledge = $('portaledge');
-                portaledge.style.display = 'block';
-                await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-                await (async function() { return new Promise(resolve => setTimeout(resolve, 300)) })();
+                await this.portaledge.openForDraw();
 
                 // deliver assets to other opponents
                 const players = dojo.query('.hand_counter');
@@ -8792,9 +8771,7 @@ export class Game {
                 const asset_ele = dojo.place(card, display_slot);
 
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 100)) })(); // I don't know why but without this line, the line below doesn't work
-                await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
+                await this.portaledge.close();
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
                 args = [asset_ele, hand_slot];
                 this.utils.assetDisplayToHandCalc(asset_ele, hand_slot);
@@ -10660,12 +10637,7 @@ export class Game {
         async notif_cleanUpClimbOrRest(notif, release) {
 
             // close portaledge
-            if ($('portaledge').style.display === 'block') {
-                const portaledge = $('portaledge');
-                await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                portaledge.style.marginRight = '';
-                portaledge.style.display = '';
-            }
+            await this.portaledge.close();
             // discard climbing card
             const climbing_slot = $('climbing_slot');
             const climbing_discard_straightened = $('climbing_discard_straightened');

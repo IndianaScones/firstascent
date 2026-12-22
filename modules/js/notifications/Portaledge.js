@@ -75,7 +75,7 @@ export class PortaledgeNotifications {
             let asset_types = {'gear' : 0, 'face' : 0, 'crack' : 0, 'slab' : 0}
             asset_types[drawn_type] = 1;
 
-            await this.game.portaledge.drawOpponent(player_id, asset_types, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
+            await this.game.portaledge.drawOpponent(player_id, asset_types, hand_count, null, false, 0, 0, last_card, refill_portaledge);
 
             this.game.utils.handCount(player_id, hand_count);
             this.game.restoreActionBar();
@@ -118,7 +118,7 @@ export class PortaledgeNotifications {
 
         dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
         this.game.utils.resizeHand();
-        await this.game.portaledge.draw(this.bga.players.getCurrentPlayerId(), [drawn_type_arg], [drawn_id], false, hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
+        await this.game.portaledge.draw(this.bga.players.getCurrentPlayerId(), [drawn_type_arg], [drawn_id], hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
         this.game.utils.cleanAssetDiscardPile();
 
         this.game.utils.updatePlayerResources(this.bga.players.getCurrentPlayerId(), player_resources);
@@ -145,7 +145,7 @@ export class PortaledgeNotifications {
         const last_card = notif.args.last_card;
         const refill_portaledge = notif.args.refill_portaledge;
         const portaledge_type = notif.args.portaledge_type;
-        await this.game.portaledge.drawOpponent(player_id, {[portaledge_type]: 1}, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
+        await this.game.portaledge.drawOpponent(player_id, {[portaledge_type]: 1}, hand_count, null, false, 0, 0, last_card, refill_portaledge);
         if ($('climbing_discard_straightened').firstElementChild) {
             await this.game.utils.discardClimbingCard();
         }
@@ -166,7 +166,7 @@ export class PortaledgeNotifications {
         const type_arg = notif.args.portaledge_type_arg;
         const id = notif.args.portaledge_draw.id;
         this.game.gamedatas.hand_assets = notif.args.hand_assets;
-        await this.game.portaledge.draw(player_id, [type_arg], [id], true, hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
+        await this.game.portaledge.draw(player_id, [type_arg], [id], hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
         if ($('climbing_discard_straightened').firstElementChild) {
             await this.game.utils.discardClimbingCard();
         }
@@ -191,9 +191,8 @@ export class PortaledgeNotifications {
         this.game.asset_discard = notif.args.asset_discard;
         this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
         this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
-        const bomber_anchor = notif.args.bomber_anchor;
 
-        await this.game.portaledge.drawOpponent(player_id, asset_types, false, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, bomber_anchor);
+        await this.game.portaledge.drawOpponent(player_id, asset_types, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge);
 
         this.game.utils.updatePlayerResources(player_id, notif.args.player_water_psych);
 
@@ -234,7 +233,7 @@ export class PortaledgeNotifications {
         this.game.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
         this.game.gamedatas.hand_assets = notif.args.hand_assets;
-        await this.game.portaledge.draw(player_id, asset_type_args, asset_ids, false, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, player_resources);
+        await this.game.portaledge.draw(player_id, asset_type_args, asset_ids, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, player_resources);
 
         const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
         const destination = $('climbing_discard_90');
@@ -286,11 +285,11 @@ export class PortaledgeNotifications {
 
             this.game.gamedatas.hand_assets = notif.args.hand_assets;
             if (player_id == this.bga.players.getCurrentPlayerId()) {
-                this.game.portaledge.drawOpponent(opponent_id, {['gear']: 1}, true, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge);
-                await this.game.portaledge.draw(player_id, [type_arg], [id], true, hand_count_player, null, true, 0, 0, last_card, refill_portaledge, player_resources);
+                this.game.portaledge.drawOpponent(opponent_id, {['gear']: 1}, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge);
+                await this.game.portaledge.draw(player_id, [type_arg], [id], hand_count_player, null, true, 0, 0, last_card, refill_portaledge, player_resources);
             } else if (opponent_id == this.bga.players.getCurrentPlayerId()) {
-                this.game.portaledge.drawOpponent(player_id, {['gear']: 1}, true, hand_count_player, null, true, 0, 0, last_card, refill_portaledge);
-                await this.game.portaledge.draw(opponent_id, [type_arg], [id], true, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge, player_resources);
+                this.game.portaledge.drawOpponent(player_id, {['gear']: 1}, hand_count_player, null, true, 0, 0, last_card, refill_portaledge);
+                await this.game.portaledge.draw(opponent_id, [type_arg], [id], hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge, player_resources);
             }
 
             if (this.game.utils.shouldAnimate()) {
@@ -324,8 +323,8 @@ export class PortaledgeNotifications {
 
             const hand_count_player = notif.args.hand_count_player;
             const hand_count_opponent = notif.args.hand_count_opponent;
-            this.game.portaledge.drawOpponent(player_id, {['gear']: 1}, true, hand_count_player, null, false, 0, 0, last_card, refill_portaledge);
-            await this.game.portaledge.drawOpponent(opponent_id, {['gear']: 1}, true, hand_count_opponent, notif.args.climbing_card_info, false, 0, 0, last_card, refill_portaledge);
+            this.game.portaledge.drawOpponent(player_id, {['gear']: 1}, hand_count_player, null, false, 0, 0, last_card, refill_portaledge);
+            await this.game.portaledge.drawOpponent(opponent_id, {['gear']: 1}, hand_count_opponent, notif.args.climbing_card_info, false, 0, 0, last_card, refill_portaledge);
 
             if (this.game.utils.shouldAnimate()) {
                 await this.game.utils.discardClimbingCard();

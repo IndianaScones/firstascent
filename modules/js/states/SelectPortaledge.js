@@ -44,7 +44,6 @@ export class SelectPortaledge {
                 if (entry !== this.entry) { return; } // left or re-entered during the retract
             }
 
-            const portaledge = $('portaledge');
             this.game.portaledge.portaledge_num = climbing_card_info.portaledge_num || null;
             const portaledge_types = climbing_card_info.portaledge_types || null;
 
@@ -60,15 +59,7 @@ export class SelectPortaledge {
                 this.game.portaledge.placeControls({ types: portaledge_types });
             }
 
-            if (this.game.utils.shouldAnimate() && portaledge.style.display != 'block') {
-                portaledge.style.display = 'block';
-                await this.game.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-            }
-            else { // shouldn't animate
-                portaledge.style.display = 'block';
-                portaledge.style.marginRight = 0;
-            }
-
+            await this.game.portaledge.open();
             this.game.portaledge.listenOutside();
         }
     }
