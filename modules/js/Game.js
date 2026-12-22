@@ -4768,6 +4768,11 @@ export class Game {
                 dojo.query('#assets_wrap .asset').forEach(ele => { ele.style.pointerEvents = ''; });
                 if ($('discard_box')) { $('discard_box').remove(); }
                 $('asset_deck').classList.remove('selectable');
+                // Simul Climb's pick on the deck (the draw and number classes), as resetStateOnSummitBeta removes it
+                if (asset_deck.classList.contains('draw')) {
+                    asset_deck.classList.remove(asset_deck.classList[asset_deck.classList.length-1]); // Number
+                    asset_deck.classList.remove('draw'); // 'draw'
+                }
                 dojo.query('.spread > .selected_asset').forEach(ele => { ele.classList.remove('selected_asset'); });
                 dojo.query('.selected_choice').forEach(ele => { ele.classList.remove('selected_choice'); });
                 dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
