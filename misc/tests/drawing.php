@@ -432,7 +432,7 @@ PHP,
         $g->setGlobalVariable('asset_discard', [$i['b1'] => '8', $i['d1'] => '2', $i['x1'] => '15', $i['x2'] => '8', $i['x3'] => '23']);
         $handB = $d->order(B); $deckBefore = $d->order('asset_deck'); $discBefore = $d->order('discard');
         $g->writes = [];
-        $drawn = $g->portaledgeRules->draw(A, 'gear', 1, [$last => ['card_id' => $last]]);
+        $drawn = $g->portaledgeRules->draw(A, 'gear', 1);
         $disc = $d->order('discard');
         check($c, $d->order(B) === $handB, "B's hand unchanged: " . json_encode($d->order(B)) . ', was ' . json_encode($handB));
         check($c, end($disc) !== false && in_array(end($disc), [$i['x1'], $i['x2']], true), 'the new top was in the discard pile: ' . json_encode($disc));

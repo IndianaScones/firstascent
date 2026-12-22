@@ -1189,7 +1189,7 @@ class Game extends \Bga\GameFramework\Table
             $remaining_cards = $this->getCollectionFromDb("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_loc'");
             if (count($remaining_cards) === 1) { $last_card[$type] = 1; }
 
-            $portaledge_draw = $this->portaledgeRules->draw($player_id, $type, 1, $remaining_cards);
+            $portaledge_draw = $this->portaledgeRules->draw($player_id, $type, 1);
             $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
             $portaledge_type_arg = [$portaledge_draw['type_arg']];
@@ -1628,7 +1628,7 @@ class Game extends \Bga\GameFramework\Table
                                 $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='portaGear'");
                                 if (count($remaining_cards) ===1) { $last_card['gear'] = 1; }
 
-                                $new_asset = $this->portaledgeRules->draw($id, 'gear', 1, $remaining_cards);
+                                $new_asset = $this->portaledgeRules->draw($id, 'gear', 1);
                                 $new_asset_id = $new_asset['id'];
                                 $new_asset_type_arg = [$new_asset['type_arg']];
                                 $new_asset_name = $this->asset_cards[$new_asset_type_arg[0]]['description'];
@@ -2446,7 +2446,7 @@ class Game extends \Bga\GameFramework\Table
                         $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$portaledge_deck'");
                         if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
-                        $portaledge_draw = $this->portaledgeRules->draw($player_id, $portaledge_type, 1, $remaining_cards);
+                        $portaledge_draw = $this->portaledgeRules->draw($player_id, $portaledge_type, 1);
                         $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
                         $portaledge_type_arg = [$portaledge_draw['type_arg']];
@@ -2525,7 +2525,7 @@ class Game extends \Bga\GameFramework\Table
                         $remaining_cards = $this->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$portaledge_deck'");
                         if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
-                        $portaledge_draw = $this->portaledgeRules->draw($player_id, $portaledge_type, 1, $remaining_cards);
+                        $portaledge_draw = $this->portaledgeRules->draw($player_id, $portaledge_type, 1);
                         $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
 
                         $portaledge_type_arg = [$portaledge_draw['type_arg']];
@@ -2783,7 +2783,7 @@ class Game extends \Bga\GameFramework\Table
                     if (count($remaining_cards) ===1) { $last_card[$portaledge_type] = 1; }
 
                     $refill_before = $this->getGlobalVariable('refill_portaledge', true); // the climber's draw, in actConfirmClimbingCardChoice
-                    $portaledge_draw_opponent = $this->portaledgeRules->draw($opponent_id, $portaledge_type, 1, $remaining_cards);
+                    $portaledge_draw_opponent = $this->portaledgeRules->draw($opponent_id, $portaledge_type, 1);
                     $refill_portaledge = $this->getGlobalVariable('refill_portaledge', true);
                     // which of the two draws refilled the stack: 1 the climber's, 2 the opponent's (one refill puts in seven cards,
                     // so it can't be both unless the game is nearly out of that type)

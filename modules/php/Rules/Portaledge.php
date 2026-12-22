@@ -22,70 +22,69 @@ class Portaledge
     {
     }
 
-    function draw($player_id, $type, $card_idx, $remaining_cards) {
+    // Deals the top card of a stack to a player: the card's row, or null when no card of the type is left anywhere but in
+    // hands and on boards. A stack emptied by the draw is refilled at once (RULES_CHECK.md R-5); one that was already empty
+    // is refilled before the card is dealt. $card_idx is the draw's number within its notification, for the client.
+    function draw($player_id, $type, $card_idx) {
 
         $deck = 'porta' . $type;
+        if ($this->game->cards_and_tokens->getCardOnTop($deck) === null) { $this->refill($type, $card_idx); }
+        $card = $this->game->cards_and_tokens->pickCardForLocation($deck, $player_id);
+        if ($card && $this->game->cards_and_tokens->getCardOnTop($deck) === null) { $this->refill($type, $card_idx); }
+        return $card;
+    }
 
-        if (count($remaining_cards) === 1) {
+    // Refills an empty stack with up to seven cards of its type, shuffled: from the discard pile first (a random choice when
+    // it holds more than seven), then from the Asset deck (chosen at random; the rest of the deck keeps its order, about
+    // which this tells nothing). Records refill_portaledge[<deck>] = [from the discard pile, the draw's number, from the
+    // Asset deck] for the notification; nothing left of the type: no refill and no record.
+    private function refill($type, $card_idx) {
 
-            $asset_discard = $this->game->getObjectListFromDb("SELECT card_location_arg, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='discard'");
-            $asset_deck = $this->game->getObjectListFromDb("SELECT card_location_arg, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='asset_deck'");
+        $deck = 'porta' . $type;
+        $sortType = function ($asset) use ($type) {
+            switch ($type) {
+                case 'gear':
+                    return ($asset['card_type_arg'] >= 22);
+                case 'face':
+                    return ($asset['card_type_arg'] >= 15 && $asset['card_type_arg'] <= 21);
+                case 'crack':
+                    return ($asset['card_type_arg'] <= 7);
+                case 'slab':
+                    return ($asset['card_type_arg'] >= 8 && $asset['card_type_arg'] <= 14);
+                default:
+                    return false;
+            }
+        };
+        $asset_discard = $this->game->getObjectListFromDb("SELECT card_location_arg, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='discard'");
+        $asset_deck = $this->game->getObjectListFromDb("SELECT card_location_arg, card_type_arg, card_id FROM cards_and_tokens WHERE card_location='asset_deck'");
 
-            $sortType = function ($asset) use ($type) {
-                switch ($type) {
-                    case 'gear':
-                        return ($asset['card_type_arg'] >= 22);
-                    case 'face':
-                        return ($asset['card_type_arg'] >= 15 && $asset['card_type_arg'] <= 21);
-                    case 'crack':
-                        return ($asset['card_type_arg'] <= 7);
-                    case 'slab':
-                        return ($asset['card_type_arg'] >= 8 && $asset['card_type_arg'] <= 14);
-                    default:
-                        return false;
+        $discard_type = array_column(array_filter($asset_discard, $sortType), 'card_id');
+        shuffle($discard_type);
+        $discard_to_ledge = array_slice($discard_type, 0, 7);
+        $discard_num = count($discard_to_ledge);
+        $deck_type = array_column(array_filter($asset_deck, $sortType), 'card_id');
+        shuffle($deck_type);
+        $deck_to_ledge = array_slice($deck_type, 0, 7 - $discard_num);
+        $type_to_ledge = array_merge($discard_to_ledge, $deck_to_ledge);
+        if ($type_to_ledge === []) { return; }
+
+        $refill_portaledge = $this->game->getGlobalVariable('refill_portaledge', true);
+        $refill_portaledge[$deck] = [$discard_num, $card_idx, count($deck_to_ledge)];
+        $this->game->setGlobalVariable('refill_portaledge', $refill_portaledge);
+
+        // the discard pile's top card goes to the stack: the first card left in the pile goes on top
+        $discard_top_id = $this->game->cards_and_tokens->getCardOnTop('discard')['id'] ?? null;
+        if (in_array($discard_top_id, $discard_to_ledge)) {
+            foreach ($this->game->cardsModel->discard() as $id => $type_arg) {
+                if (!in_array($id, $discard_to_ledge)) {
+                    $this->game->cards_and_tokens->playCard($id);
+                    break;
                 }
-            };
-                    
-            if ($asset_discard) {
-                $discard_type = array_filter($asset_discard, $sortType);
-                $discard_num = count($discard_type) <= 7 ? count($discard_type) : 7;
-                $discard_to_ledge = array_slice($discard_type, 0, $discard_num);
-            } else {
-                $discard_num = 0;
-                $discard_to_ledge = [];
             }
-
-            if ($discard_num < 7) {
-
-                $deck_type = array_filter($asset_deck, $sortType);
-                $deck_num = 7 - $discard_num;
-                $deck_to_ledge = array_slice($deck_type, 0, $deck_num);
-                $type_to_ledge = array_merge($discard_to_ledge, $deck_to_ledge);
-            }
-            else { $type_to_ledge = $discard_to_ledge; }
-
-            $refill_portaledge = $this->game->getGlobalVariable('refill_portaledge', true);
-            $refill_portaledge[$deck] = [$discard_num, $card_idx];
-            $this->game->setGlobalVariable('refill_portaledge', $refill_portaledge);
-            $discard_top_id = $this->game->cards_and_tokens->getCardOnTop('discard')['id'] ?? null;
-            $discard_refill_ids = array_column($discard_to_ledge, 'card_id');
-            if (in_array($discard_top_id, $discard_refill_ids)) {
-                $asset_discard = $this->game->cardsModel->discard();
-                foreach ($asset_discard as $id => $type_arg) {
-                    if (!in_array($id, $discard_refill_ids)) {
-                        $this->game->cards_and_tokens->playCard($id);
-                        break;
-                    }
-                }
-            }
-
-            for ($i=0; $i<=6; $i++) {
-                $id = $type_to_ledge[$i]['card_id'];
-                $refill = $this->game->cards_and_tokens->moveCard($id, $deck, $i);
-            }
-            return $this->game->cards_and_tokens->pickCardForLocation($deck, $player_id);
         }
-        else { return $this->game->cards_and_tokens->pickCardForLocation($deck, $player_id); }
+
+        shuffle($type_to_ledge);
+        foreach ($type_to_ledge as $i => $id) { $this->game->cards_and_tokens->moveCard($id, $deck, $i); }
     }
 
     public function confirmTrade(int $activePlayerId, #[IntArrayParam] array $traded_resources, #[StringParam(alphanum: true)] string $portaledge_to_draw) {
@@ -108,7 +107,7 @@ class Portaledge
         $last_card = [];
         $remaining_cards = $this->game->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_location'");
         if (count($remaining_cards) === 1) { $last_card[$portaledge_to_draw] = 1; }
-        $drawn_card = $this->draw($player_id, $portaledge_to_draw, 1, $remaining_cards);
+        $drawn_card = $this->draw($player_id, $portaledge_to_draw, 1);
         $drawn_id = $drawn_card['id'];
         $drawn_type_arg = $drawn_card['type_arg'];
 
@@ -244,7 +243,7 @@ class Portaledge
                     $remaining_cards = $this->game->getCollectionFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_location'");
                     if (count($remaining_cards) === 1) { $last_card[$type] = $card_idx; }
 
-                    $new_asset = $this->draw($player_id, $type, $card_idx, $remaining_cards);
+                    $new_asset = $this->draw($player_id, $type, $card_idx);
                     $card_idx++;
                     $type_arg = $new_asset['type_arg'];
                     $type_arg_arr[] = $type_arg;
