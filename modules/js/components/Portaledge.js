@@ -524,6 +524,7 @@ export class Portaledge {
                 this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                 this.game.statusBar.clear();
 
+                const card_anims = [];
                 let card_idx = 1;
                 for (const [card, display_slot, hand_slot, flip_arr] of cards) {
 
@@ -536,6 +537,7 @@ export class Portaledge {
                     }
 
                     const card_anim = this.dealToDisplay(flip_arr, display_slot, last_card[type] === card_idx);
+                    card_anims.push(card_anim);
                     await (async function() { return new Promise(resolve => setTimeout(resolve, 200)) })();
 
                     // Refill Portaledge deck
@@ -554,7 +556,10 @@ export class Portaledge {
                     card_idx ++;
                 }
 
-                dojo.query('#asset_deck_draw .flip_card').forEach(ele => { ele.remove(); })
+                // a card that lands after this sweep would stay in the display: wait for their own animations too (a slow
+                // page, or a tab switched away from: its timers run on, its animations' ends come later)
+                await Promise.all(card_anims);
+                dojo.query('#asset_deck_draw .flip_card').forEach(ele => { ele.remove(); });
                 const asset_display_to_hand = this.placeInDisplay(cards);
 
                 await this.close();
