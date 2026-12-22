@@ -23,6 +23,7 @@ import { PlayerPanels } from './components/PlayerPanels.js';
 import { Characters } from './components/Characters.js';
 import { Spread } from './components/Spread.js';
 import { Hand } from './components/Hand.js';
+import { Portaledge } from './components/Portaledge.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { DrawingNotifications } from './notifications/Drawing.js';
@@ -47,6 +48,7 @@ export class Game {
             this.characters = new Characters(this);
             this.spread = new Spread(this);
             this.hand = new Hand(this);
+            this.portaledge = new Portaledge(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
             this.drawingNotifications = new DrawingNotifications(this);
@@ -89,7 +91,6 @@ export class Game {
                 'crack' : 0,
                 'slab' : 0,
             };
-            this.rest_resources = 0;
             this.selected_tucked = [];
             this.risk_it = gamedatas.risk_it;
             this.risky_climb = false;
@@ -108,8 +109,6 @@ export class Game {
             this.climbing_card_choice_handlers = [];
             this.asset_handlers = [];
             this.pitch_handlers = [];
-            this.resting_selection_handlers = [];
-            this.portaledge_selection_handlers = [];
             this.asset_selection_handlers = [];
             this.token_selection_handlers = [];
             this.resource_handlers = [];
@@ -747,28 +746,9 @@ export class Game {
             this.utils.updateSharedObjectivesDisplay(shared_objectives_tracker);
 
             // portaledge
-            const hide_portaledge = $('hide_portaledge');
-            hide_portaledge.onclick = () => { this.onShowHidePortaledge(); };
+            this.portaledge.setup(gamedatas);
 
             // state specific refresh
-
-                // portaledge
-            if (gamedatas.current_state === 'selectPortaledge' || gamedatas.current_state === 'resting') {
-                $('portaledge').style.display = 'block';
-                $('portaledge').style.marginRight = 0;
-
-                for (let type of gamedatas.empty_portaledge) { $(`porta${type}`).style.visibility = 'hidden'; }
-
-                // set popup to close if user clicks x or outside of element
-                const closePopup = () => {
-                    this.onShowHidePortaledge();
-
-                    this.outsideClick.close('portaledge');
-                };
-
-                // start listener
-                this.outsideClick.open('portaledge', $('portaledge'), closePopup);
-            }
 
                 // climbing
             let climbing_card_info = gamedatas.climbing_card_info;
@@ -1456,36 +1436,12 @@ export class Game {
                             $('rest_psych_minus_symbol').style.display = 'none';
                             water_psych_clicks_arr.forEach(ele => {
                                 ele.classList.add('cursor');
-                                const bound_handler = this.onRestWaterPsych.bind(this);
+                                const bound_handler = this.portaledge.onRestWaterPsych.bind(this.portaledge);
                                 ele.onclick = bound_handler;
-                                this.resting_selection_handlers.push(ele);
+                                this.portaledge.resting_selection_handlers.push(ele);
                             });
 
-                            dojo.query('.portaledge').forEach(deck => {
-                                dojo.place(`<div id="${deck.id}_minus_one" class="porta_minus">-</div><div id="${deck.id}_plus_one" class="porta_plus">+</div>`, deck);
-                                const deck_minus_one = $(`${deck.id}_minus_one`);
-                                const deck_plus_one = $(`${deck.id}_plus_one`);
-                                deck_minus_one.classList.add('cursor');
-                                deck_plus_one.classList.add('cursor');
-
-                                const bound_handler = this.onSelectPortaledge.bind(this);
-                                deck_minus_one.onclick = bound_handler;
-                                deck_plus_one.onclick = bound_handler;
-                                this.portaledge_selection_handlers.push(deck_minus_one);
-                                this.portaledge_selection_handlers.push(deck_plus_one);
-                                deck_minus_one.style.display = 'none';
-                            });
-
-                            ['gear', 'face', 'crack', 'slab'].forEach(type => {
-                                if ($(`porta${type}`).style.visibility === 'hidden') {
-                                    dojo.query(`#porta${type} *`).forEach(ele => {
-                                        ele.style.visibility = 'visible';
-                                    });
-                                    $(`porta${type}_minus_one`).style.clipPath = 'inset(4% -50% -1% 1% round 10px)';
-                                    $(`porta${type}_minus_one`).style.height = '12%';
-                                    $(`porta${type}_plus_one`).style.clipPath = 'inset(4% -2% 4% -23% round 10px)';
-                                }
-                            });
+                            this.portaledge.placeControls();
                         }
 
                         // Free Soloist & Phil
@@ -1502,15 +1458,7 @@ export class Game {
                             portaledge.style.marginRight = 0;
                         }
 
-                        // set popup to close if user clicks x or outside of element
-                        const closePopup = () => {
-                            this.onShowHidePortaledge();
-
-                            this.outsideClick.close('portaledge');
-                        };
-
-                        // start listener
-                        this.outsideClick.open('portaledge', portaledge, closePopup);
+                        this.portaledge.listenOutside();
                     })();
                     break;
 
@@ -1622,7 +1570,7 @@ export class Game {
                             if (climbing_card_info != [] && $('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
                         
                             const portaledge = $('portaledge');
-                            this.portaledge_num = climbing_card_info.portaledge_num || null;
+                            this.portaledge.portaledge_num = climbing_card_info.portaledge_num || null;
                             this.portaledge_types = climbing_card_info.portaledge_types || null;
 
                             if (this.bga.players.getActivePlayerId() == this.bga.players.getCurrentPlayerId()) {
@@ -1630,38 +1578,11 @@ export class Game {
                                 this.utils.enableSummitBetaTokens();
 
                                 // put counter in the titlebar
-                                if (this.portaledge_num) {
-                                    this.statusBar.counter('draw_counter', `0/${this.portaledge_num}`);
+                                if (this.portaledge.portaledge_num) {
+                                    this.statusBar.counter('draw_counter', `0/${this.portaledge.portaledge_num}`);
                                 }
 
-                                dojo.query('.portaledge').forEach(deck => {
-                                    const deck_type = deck.id.slice(5);
-                                    if (!this.portaledge_types || this.portaledge_types.includes(deck_type)) {
-                                        dojo.place(`<div id="${deck.id}_minus_one" class="porta_minus">-</div><div id="${deck.id}_plus_one" class="porta_plus">+</div>`, deck);
-                                        const deck_minus_one = $(`${deck.id}_minus_one`);
-                                        const deck_plus_one = $(`${deck.id}_plus_one`);
-                                        deck_minus_one.classList.add('cursor');
-                                        deck_plus_one.classList.add('cursor');
-
-                                        ['gear', 'face', 'crack', 'slab'].forEach(type => {
-                                            if (deck.style.visibility === 'hidden') {
-                                                dojo.query(`#${deck.id} *`).forEach(ele => {
-                                                    ele.style.visibility = 'visible';
-                                                });
-                                                $(`${deck.id}_minus_one`).style.clipPath = 'inset(4% -50% -1% 1% round 10px)';
-                                                $(`${deck.id}_minus_one`).style.height = '12%';
-                                                $(`${deck.id}_plus_one`).style.clipPath = 'inset(4% -2% 4% -23% round 10px)';
-                                            }
-                                        });
-
-                                        const bound_handler = this.onSelectPortaledge.bind(this);
-                                        deck_minus_one.onclick = bound_handler;
-                                        deck_plus_one.onclick = bound_handler;
-                                        this.portaledge_selection_handlers.push(deck_minus_one);
-                                        this.portaledge_selection_handlers.push(deck_plus_one);
-                                        deck_minus_one.style.display = 'none';
-                                    }
-                                });
+                                this.portaledge.placeControls({ types: this.portaledge_types });
                             }
 
                             if (this.utils.shouldAnimate() && portaledge.style.display != 'block') {
@@ -1673,15 +1594,7 @@ export class Game {
                                 portaledge.style.marginRight = 0;
                             }
 
-                            // set popup to close if user clicks x or outside of element
-                            const closePopup = () => {
-                                this.onShowHidePortaledge();
-
-                                this.outsideClick.close('portaledge');
-                            };
-
-                            // start listener
-                            this.outsideClick.open('portaledge', portaledge, closePopup);
+                            this.portaledge.listenOutside();
                         }
                     })();
                     break;
@@ -1901,11 +1814,10 @@ export class Game {
                     break;
 
                 case 'resting':
-                    for (let ele of this.resting_selection_handlers) { ele.onclick = null; }
-                    this.resting_selection_handlers = [];
-                    for (let ele of this.portaledge_selection_handlers) { ele.onclick = null; }
-                    this.portaledge_selection_handlers = [];
-                    this.rest_resources = 0;
+                    for (let ele of this.portaledge.resting_selection_handlers) { ele.onclick = null; }
+                    this.portaledge.resting_selection_handlers = [];
+                    this.portaledge.unbindControls();
+                    this.portaledge.rest_resources = 0;
                     $('rest_water_psych').style.display = '';
                     dojo.query('.rest_click').forEach(ele => { ele.style.display = ''; });
                     dojo.query('.rest_minus').forEach(ele => { ele.style.display = ''; });
@@ -1933,15 +1845,14 @@ export class Game {
                     break;
 
                 case 'selectPortaledge':
-                    if (this.portaledge_selection_handlers && this.portaledge_selection_handlers.length > 0) {
-                        for (let ele of this.portaledge_selection_handlers) { ele.onclick = null; }
-                        this.portaledge_selection_handlers = [];
+                    if (this.portaledge.portaledge_selection_handlers && this.portaledge.portaledge_selection_handlers.length > 0) {
+                        this.portaledge.unbindControls();
                         dojo.query('.draw').forEach(ele => {
                             ele.classList.remove('draw');
                             ele.classList.remove(ele.classList[ele.classList.length-1]);
                         });
                     }
-                    this.portaledge_num = null;
+                    this.portaledge.portaledge_num = null;
                     break;
 
                 case 'addAssetToAssetBoard':
@@ -2055,7 +1966,7 @@ export class Game {
                         break;
 
                     case 'selectPortaledge':
-                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPortaledge(evt), { id: 'confirm_button', color: 'primary' });
+                        this.statusBar.button(_('Confirm'), (evt) => this.portaledge.onConfirm(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
@@ -2068,7 +1979,7 @@ export class Game {
                         break;
 
                     case 'resting':
-                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPortaledge(evt), { id: 'confirm_button', color: 'primary' });
+                        this.statusBar.button(_('Confirm'), (evt) => this.portaledge.onConfirm(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
                         break;
 
@@ -2976,36 +2887,15 @@ export class Game {
             Promise.all(cards_to_discard.map(func => { return func(); })).then( async () => {
 
                 const portaledge = $('portaledge');
-                this.portaledge_num = 1;
+                this.portaledge.portaledge_num = 1;
 
-                dojo.query('.portaledge').forEach(deck => {
-                    
-                    dojo.place(`<div id="${deck.id}_minus_one" class="porta_minus">-</div><div id="${deck.id}_plus_one" class="porta_plus">+</div>`, deck);
-                    const deck_minus_one = $(`${deck.id}_minus_one`);
-                    const deck_plus_one = $(`${deck.id}_plus_one`);
-                    deck_minus_one.classList.add('cursor');
-                    deck_plus_one.classList.add('cursor');
-                    const bound_handler = this.onSelectPortaledge.bind(this);
-                    deck_minus_one.onclick = bound_handler;
-                    deck_plus_one.onclick = bound_handler;
-                    this.portaledge_selection_handlers.push(deck_minus_one);
-                    this.portaledge_selection_handlers.push(deck_plus_one);
-                    deck_minus_one.style.display = 'none';
-                });
+                this.portaledge.placeControls();
 
                 this.utils.updateTitlebar(_('You must take 1 card from the Portaledge'));
                 portaledge.style.display = 'block';
                 await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
 
-                // set popup to close if user clicks x or outside of element
-                const closePopup = () => {
-                    this.onShowHidePortaledge();
-
-                    this.outsideClick.close('portaledge');
-                };
-
-                // start listener
-                this.outsideClick.open('portaledge', portaledge, closePopup);
+                this.portaledge.listenOutside();
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTrade(evt), { id: 'confirm_button', color: 'primary' });
                 $('confirm_button').classList.add('disabled');
@@ -3019,13 +2909,11 @@ export class Game {
                         $(`hand_asset_${hand_slots[id]}`).append($(`asset_card_${id}`)); 
                     });
                     this.selected_cards = null;
-                    this.portaledge_num = null;
-                    for (const ele of this.portaledge_selection_handlers) { ele.onclick = null; }
-                    this.portaledge_selection_handlers = [];
+                    this.portaledge.portaledge_num = null;
+                    this.portaledge.unbindControls();
                     await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true);
-                    dojo.query('.portaledge > .cursor').forEach(ele => { ele.remove(); });
-                    dojo.query('.portaledge > .draw_num').forEach(ele => { ele.remove(); });
-                    dojo.query('.portaledge.draw').forEach(deck => { deck.classList.remove('draw', '1'); }); // the picked stack: a later rest would send it
+                    this.portaledge.removeControls();
+                    this.portaledge.clearPicks(); // a later rest would send the picked stack
                     portaledge.style.marginRight = '';
                     portaledge.style.display = '';
                     this.restoreActionBar();
@@ -3040,19 +2928,10 @@ export class Game {
         onConfirmTrade(evt) {
             dojo.stopEvent(evt);
 
-            this.portaledge_num = null;
+            this.portaledge.portaledge_num = null;
 
-            let portaledge_to_draw = '';
-            for (const type of ['portagear', 'portaface', 'portacrack', 'portaslab']) {
-
-                const deck_classes = $(type).classList;
-                const deck_draw_str = deck_classes.item(deck_classes.length - 1);
-                let deck_draw_num = Number(deck_draw_str) || 0;
-                if (deck_draw_num === 1) {
-                    portaledge_to_draw = type.slice(5);
-                    $(type).classList.remove('draw', '1');
-                }
-            }
+            const portaledge_to_draw = ['gear', 'face', 'crack', 'slab'][this.portaledge.readPicks().indexOf(1)] || '';
+            this.portaledge.clearPicks();
 
             const traded_resources = [];
             this.selected_cards.forEach(ele => {
@@ -3464,44 +3343,6 @@ export class Game {
             }            
         }
 
-        onShowHidePortaledge() {
-
-            const portaledge = $('portaledge');
-            const show_button = $('show_portaledge');
-
-            // close reference popup if open and kill listener
-            const reference_popup = $('reference_popup');
-            if (reference_popup.style.display === 'flex') {
-                reference_popup.style.display = '';
-                $('climbing_dimmer').classList.remove('dim_bg');
-                this.outsideClick.close('reference');
-            }
-
-            if (portaledge.style.display === 'none' || portaledge.style.display === '') { // show portaledge
-
-                portaledge.style.display = 'block';
-                if ($('show_portaledge')) { $('show_portaledge').remove(); }
-
-                // set popup to close if user clicks x or outside of element
-                const closePopup = () => {
-                    this.onShowHidePortaledge();
-
-                    this.outsideClick.close('portaledge');
-                };
-
-                // start listener (during Bomber Anchor the hand counts as inside, as in onConfirmSummitBetaBomberAnchor)
-                this.outsideClick.open('portaledge', this.bomber_anchor ? [portaledge, $('assets_wrap')] : portaledge, closePopup);
-
-            } else { // hide portaledge
-
-                portaledge.style.display = '';
-                portaledge.classList.remove('portaledge_open');
-                portaledge.style.marginRight = '0';
-                this.statusBar.button(_('Show<br>Portaledge'), () => { this.onShowHidePortaledge(); }, { id: 'show_portaledge', color: 'alert' });
-                this.outsideClick.close('portaledge');
-            }
-        }
-
         onSelectClimbingCardChoice(evt) {
             dojo.stopEvent(evt);
 
@@ -3745,256 +3586,6 @@ export class Game {
                 opponent_id : opponent_id,
                 jesus_party : jesus_party,
             });
-        }
-
-        onSelectPortaledge(evt) {
-            dojo.stopEvent(evt);
-
-            const rest = this.gamedatas.gamestate.name === 'resting' && !this.bomber_anchor; // Bomber Anchor in resting uses the selectPortaledge logic
-            let rest_resources = rest ? this.rest_resources : 0;
-            const portaledge = $('portaledge');
-            if ($('requirements_message')) { $('requirements_message').remove(); }
-            if ($('no_more_cards_message')) { $('no_more_cards_message').remove(); }
-            const draw_counter = $('draw_counter');
-
-            if (this.bomber_anchor) { this.portaledge_num = dojo.query('.selected_resource').length; }
-
-            const selected_deck = evt.currentTarget.parentElement;
-            const selected_classes = selected_deck.classList;
-            const selected_draw_str = selected_classes.item(selected_classes.length - 1);
-            let selected_draw_num = Number(selected_draw_str) || 0;
-            let currently_selected = 0;
-            let operation = '';
-
-            for (const type of ['portagear', 'portaface', 'portacrack', 'portaslab']) {
-                const deck_classes = $(type).classList;
-                const deck_draw_str = deck_classes.item(deck_classes.length - 1);
-                let deck_draw_num = Number(deck_draw_str) || 0;
-                currently_selected += deck_draw_num;
-            }
-
-            const rest_num = ['2', '8'].includes(this.character_id) ? 6 : 5;
-
-            // Bomber Anchor: draw no more cards than are being discarded
-            if (this.bomber_anchor && evt.currentTarget.id == `${selected_deck.id}_plus_one` && currently_selected >= this.portaledge_num) { return; }
-
-            if (evt.currentTarget.id == `${selected_deck.id}_plus_one`) {
-                if (!selected_classes.contains('draw')) {
-                    selected_classes.add('draw', '1');
-                    dojo.place(`<span id="${selected_deck.id}_draw_num" class="draw_num" style="visibility: visible;">1</span>`, selected_deck);
-                    if (this.bomber_anchor) { $('ba_draw_num').innerHTML = currently_selected + 1; }
-                    operation = 'plus';
-                } else {
-                    selected_classes.remove(selected_draw_str);
-                    selected_classes.add(`${selected_draw_num+1}`);
-                    $(`${selected_deck.id}_draw_num`).innerHTML = `${selected_draw_num+1}`;
-                    if (this.bomber_anchor) { $('ba_draw_num').innerHTML = currently_selected + 1; }
-                    operation = 'plus';
-                }
-
-                // make the minus button appear if it's not already there
-                $(`${selected_deck.id}_minus_one`).style.display = '';
-
-                selected_draw_num++;
-                if (rest) { rest_resources++; }
-
-            } else if (evt.currentTarget.id == `${selected_deck.id}_minus_one`) {
-                if (selected_classes.contains('1')) {
-                    selected_classes.remove('draw', '1');
-                    dojo.destroy(`${selected_deck.id}_draw_num`);
-                    if (this.bomber_anchor) { $('ba_draw_num').innerHTML = currently_selected - 1; }
-                    operation = 'minus';
-                    $(`${selected_deck.id}_minus_one`).style.display = 'none';
-                } else if (selected_classes.contains('draw')) {
-                    selected_classes.remove(selected_draw_str);
-                    selected_classes.add(`${selected_draw_num-1}`);
-                    $(`${selected_deck.id}_draw_num`).innerHTML = `${selected_draw_num-1}`;
-                    if (this.bomber_anchor) { $('ba_draw_num').innerHTML = currently_selected - 1; }
-                    operation = 'minus';
-                }
-
-                selected_draw_num--;
-                if (rest) { rest_resources--; }
-            }
-
-            if (rest) { // resting state
-                if (rest_resources === rest_num) {
-                    portaledge.querySelectorAll('.porta_plus').forEach(ele => {
-                        ele.style.display = 'none';
-                    });
-                    $('rest_water_plus_click').style.display = '';
-                    $('rest_water_plus_symbol').style.display = '';
-                    $('rest_psych_plus_click').style.display = '';
-                    $('rest_psych_plus_symbol').style.display = '';
-                }
-                draw_counter.innerHTML = `${rest_resources}/${rest_num}`;
-                if (rest_resources === rest_num && $('confirm_button').classList.contains('disabled')) {
-                    $('confirm_button').classList.remove('disabled');
-                    draw_counter.style.color = 'blue';
-                } else if (rest_resources < rest_num) {
-                    portaledge.querySelectorAll('.porta_plus').forEach(ele => {
-                        ele.style.display = '';
-                    });
-                    $('rest_water_plus_click').style.display = 'block';
-                    $('rest_water_plus_symbol').style.display = 'block';
-                    $('rest_psych_plus_click').style.display = 'block';
-                    $('rest_psych_plus_symbol').style.display = 'block';
-                    if (!$('confirm_button').classList.contains('disabled')) {
-                        $('confirm_button').classList.add('disabled');
-                    }
-                    draw_counter.style.color = '';
-                }
-
-            } else { // selectPortaledge state, trade, and Bomber Anchor (which has no #draw_counter)
-                const draw_counter_numerator = operation === 'plus' ? currently_selected + 1 : currently_selected - 1;
-                if (draw_counter) { draw_counter.innerHTML = `${draw_counter_numerator}/${this.portaledge_num}`; }
-
-                if (operation === 'plus' && currently_selected+1 === this.portaledge_num) {
-                    portaledge.querySelectorAll('.porta_plus').forEach(ele => {
-                        ele.style.display = 'none';
-                    });
-                    if ($('confirm_button').classList.contains('disabled')) {
-                        $('confirm_button').classList.remove('disabled');
-                    }
-                    if (draw_counter) { draw_counter.style.color = 'blue'; }
-                }
-                else if (operation === 'minus' && currently_selected-1 < this.portaledge_num) {
-                    portaledge.querySelectorAll('.porta_plus').forEach(ele => {
-                        ele.style.display = '';
-                    });
-                    if (draw_counter) { draw_counter.style.color = ''; }
-                    $('confirm_button').classList.add('disabled');
-                }
-                else if (operation === 'minus' && currently_selected-1 === this.portaledge_num
-                         && $('confirm_button').classList.contains('disabled')
-                         && this.portaledge_num > 0) {
-                    $('confirm_button').classList.remove('disabled');
-                    if (draw_counter) { draw_counter.style.color = 'blue'; }
-                }
-                else if ((currently_selected+1 != this.portaledge_num || this.portaledge_num == 0) && !$('confirm_button').classList.contains('disabled')) {
-                    $('confirm_button').classList.add('disabled');
-                    if (draw_counter) { draw_counter.style.color = ''; }
-                }
-            }
-
-            if (rest) { this.rest_resources = rest_resources; }
-        }
-
-        onConfirmPortaledge(evt) {
-            dojo.stopEvent(evt);
-
-            const portaledge_to_draw = [];
-            let resting_water_psych = '';
-            for (const type of ['portagear', 'portaface', 'portacrack', 'portaslab']) {
-
-                const deck_classes = $(type).classList;
-                const deck_draw_str = deck_classes.item(deck_classes.length - 1);
-                let deck_draw_num = Number(deck_draw_str) || 0;
-                portaledge_to_draw.push(deck_draw_num);
-            }
-
-            if (this.gamedatas.gamestate.name === 'resting') {
-                
-                const water_num = $('rest_water_draw_num').innerText;
-                const psych_num = $('rest_psych_draw_num').innerText;
-                portaledge_to_draw.push(water_num, psych_num);
-            }
-
-            const draw_counter = $('draw_counter');
-            if (draw_counter) { draw_counter.remove(); }
-            this.utils.disableSummitBetaTokens();
-
-            this.bga.actions.performAction('actConfirmPortaledge', {
-                portaledge_to_draw : portaledge_to_draw,
-            });
-        }
-
-        onRestWaterPsych(evt) {
-            dojo.stopEvent(evt);
-
-            const button = evt.currentTarget;
-            const resources = this.utils.getCurrentPlayerResources();
-            const water = resources.water;
-            const psych = resources.psych;
-
-            const character_num = this.gamedatas.players[this.bga.players.getActivePlayerId()]['character'];
-            const max_num = character_num != '8' ? 6 : 7;     // Phil
-            const rest_num = !['2', '8'].includes(character_num) ? 5 : 6;
-            const draw_counter = $('draw_counter');
-
-            if ($('requirements_message')) { $('requirements_message').remove(); }
-
-            if (button.parentElement.id == 'rest_water') {
-                const water_draw_num_ele = $('rest_water_draw_num');
-                const water_draw_num = Number($('rest_water_draw_num').innerText);
-
-                if (button.classList.contains('water_minus') && water_draw_num > 0) {
-                    water_draw_num_ele.innerHTML = `${water_draw_num-1}`;
-                    this.rest_resources--;
-                    if (water_draw_num - 1 === 0) {
-                        $('rest_water_minus_click').style.display = '';
-                        $('rest_water_minus_symbol').style.display = '';
-                    }
-                }
-                else if (button.classList.contains('water_plus') && this.rest_resources < rest_num && (water + water_draw_num + 1) <= max_num) {
-                    water_draw_num_ele.innerHTML = `${water_draw_num+1}`;
-                    this.rest_resources++;
-                    $('rest_water_minus_click').style.display = 'block';
-                    $('rest_water_minus_symbol').style.display = 'block';
-                }
-                else if (button.classList.contains('water_plus') && this.rest_resources < rest_num && (water + water_draw_num + 1) > max_num) {
-                    this.statusBar.message('requirements_message', _('Can\'t gain any<br>more Water'));
-                }
-            
-            } else if (button.parentElement.id == 'rest_psych') {
-                const psych_draw_num_ele = $('rest_psych_draw_num');
-                const psych_draw_num = Number($('rest_psych_draw_num').innerText);
-
-                if (button.classList.contains('psych_minus') && psych_draw_num > 0) {
-                    psych_draw_num_ele.innerHTML = `${psych_draw_num-1}`;
-                    this.rest_resources--;
-                    if (psych_draw_num - 1 === 0) {
-                        $('rest_psych_minus_click').style.display = '';
-                        $('rest_psych_minus_symbol').style.display = '';
-                    }
-                }
-                else if (button.classList.contains('psych_plus') && this.rest_resources < rest_num && (psych + psych_draw_num + 1) <= max_num) {
-                    psych_draw_num_ele.innerHTML = `${psych_draw_num+1}`;
-                    this.rest_resources++;
-                    $('rest_psych_minus_click').style.display = 'block';
-                    $('rest_psych_minus_symbol').style.display = 'block';
-                }
-                else if (button.classList.contains('psych_plus') && this.rest_resources < rest_num && (psych + psych_draw_num + 1) > max_num) {
-                    this.statusBar.message('requirements_message', _('Can\'t gain any<br>more Psych'));
-                }
-            }
-
-            draw_counter.innerHTML = `${this.rest_resources}/${rest_num}`;
-
-            if (this.rest_resources === rest_num) {
-                $('portaledge').querySelectorAll('.porta_plus').forEach(ele => {
-                    ele.style.display = 'none';
-                });
-                $('rest_water_plus_click').style.display = '';
-                $('rest_water_plus_symbol').style.display = '';
-                $('rest_psych_plus_click').style.display = '';
-                $('rest_psych_plus_symbol').style.display = '';
-                $('confirm_button').classList.remove('disabled');
-                draw_counter.style.color = 'blue';
-            }
-            else if (this.rest_resources < rest_num) {
-                $('portaledge').querySelectorAll('.porta_plus').forEach(ele => {
-                    ele.style.display = '';
-                });
-                $('rest_water_plus_click').style.display = 'block';
-                $('rest_water_plus_symbol').style.display = 'block';
-                $('rest_psych_plus_click').style.display = 'block';
-                $('rest_psych_plus_symbol').style.display = 'block';
-                if (!$('confirm_button').classList.contains('disabled')) {
-                    $('confirm_button').classList.add('disabled');
-                }
-                draw_counter.style.color = '';
-            }
         }
 
         onSelectAssetType(evt) {
@@ -4753,48 +4344,15 @@ export class Game {
             const portaledge = $('portaledge');
 
             // draws chosen before the token was used (resting, selectPortaledge) don't carry over: they'd count against the cap invisibly
-            dojo.query('.portaledge.draw').forEach(deck => { deck.classList.remove(deck.classList[deck.classList.length-1], 'draw'); });
+            this.portaledge.clearPicks();
 
-            dojo.query('.portaledge').forEach(deck => {
-
-                dojo.place(`<div id="${deck.id}_minus_one" class="porta_minus">-</div><div id="${deck.id}_plus_one" class="porta_plus">+</div>`, deck);
-                const deck_minus_one = $(`${deck.id}_minus_one`);
-                const deck_plus_one = $(`${deck.id}_plus_one`);
-                deck_minus_one.classList.add('cursor');
-                deck_plus_one.classList.add('cursor');
-
-                ['gear', 'face', 'crack', 'slab'].forEach(type => {
-                    if (deck.style.visibility === 'hidden') {
-                        dojo.query(`#${deck.id} *`).forEach(ele => {
-                            ele.style.visibility = 'visible';
-                        });
-                        $(`${deck.id}_minus_one`).style.clipPath = 'inset(4% -50% -1% 1% round 10px)';
-                        $(`${deck.id}_minus_one`).style.height = '12%';
-                        $(`${deck.id}_plus_one`).style.clipPath = 'inset(4% -2% 4% -23% round 10px)';
-                    }
-                });
-
-                const bound_handler = this.onSelectPortaledge.bind(this);
-                deck_minus_one.onclick = bound_handler;
-                this.portaledge_selection_handlers.push(deck_minus_one);
-                deck_plus_one.onclick = bound_handler;
-                this.portaledge_selection_handlers.push(deck_plus_one);
-                deck_minus_one.style.display = 'none';
-                deck_plus_one.style.display = 'none'; // "+" appears once a card is selected for discard
-            });
+            this.portaledge.placeControls({ hide_plus: true }); // "+" appears once a card is selected for discard
 
             portaledge.style.display = 'block';
             await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
 
-            // set popup to close if user clicks x or outside of element
-            const closePopup = () => {
-                this.onShowHidePortaledge();
-
-                this.outsideClick.close('portaledge');
-            };
-
-            // start listener (the hand counts as inside: its cards and tokens are clicked to resolve Bomber Anchor)
-            this.outsideClick.open('portaledge', [portaledge, $('assets_wrap')], closePopup);
+            // the hand counts as inside: its cards and tokens are clicked to resolve Bomber Anchor
+            this.portaledge.listenOutside([portaledge, $('assets_wrap')]);
 
             dojo.query('.hand_asset_wrap > .asset').forEach(ele => {
 
@@ -4861,9 +4419,7 @@ export class Game {
                 discard_num.innerHTML = discard_count;
                 draw_num.innerHTML = 0;
                 document.querySelectorAll('.draw_num').forEach(ele => { ele.remove(); });
-                document.querySelectorAll('.portaledge').forEach(ele => {
-                    if (ele.classList.length === 4) { ele.classList.remove(ele.classList[ele.classList.length-1], 'draw'); }
-                });
+                this.portaledge.clearPicks();
                 // the draws were cleared: bring back "+" (hidden at the cap) while a card is still selected, and hide the now-pointless "-"
                 $('portaledge').querySelectorAll('.porta_plus').forEach(ele => { ele.style.display = discard_count > 0 ? '' : 'none'; });
                 $('portaledge').querySelectorAll('.porta_minus').forEach(ele => { ele.style.display = 'none'; });
@@ -4886,18 +4442,10 @@ export class Game {
                 discard_ids.push(card_id);
             });
 
-            const portaledge_to_draw = [];
-            for (const type of ['portagear', 'portaface', 'portacrack', 'portaslab']) {
+            const portaledge_to_draw = this.portaledge.readPicks();
 
-                const deck_classes = $(type).classList;
-                const deck_draw_str = deck_classes.item(deck_classes.length - 1);
-                let deck_draw_num = Number(deck_draw_str) || 0;
-                portaledge_to_draw.push(deck_draw_num);
-            }
-
-            for (const ele of this.portaledge_selection_handlers) { if (ele) { ele.onclick = null; } }
-            this.portaledge_selection_handlers = [];
-            this.portaledge_num = null;
+            this.portaledge.unbindControls();
+            this.portaledge.portaledge_num = null;
             this.bomber_anchor = false;
 
             this.enabled_summit_beta_tokens--;
@@ -5362,17 +4910,13 @@ export class Game {
                 dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
                 if ($('bomber_anchor_counter')) {
                     $('bomber_anchor_counter').remove();
-                    this.bomber_anchor = false; // before the await: onSelectPortaledge reads #ba_draw_num while this flag is set
+                    this.bomber_anchor = false; // before the await: the component's onSelect reads #ba_draw_num while this flag is set
                     const portaledge = $('portaledge');
                     if (this.utils.shouldAnimate()) { await this.utils.animationPromise(portaledge, 'portaledge_close', 'anim', null, false, true); }
                     portaledge.style.marginRight = '';
                     portaledge.style.display = '';
-                    document.querySelectorAll('.draw').forEach(ele => {
-                        ele.classList.remove(ele.classList[ele.classList.length-1], 'draw');
-                    });
-                    portaledge.querySelectorAll('.porta_plus').forEach(ele => { ele.remove(); });
-                    portaledge.querySelectorAll('.porta_minus').forEach(ele => { ele.remove(); });
-                    portaledge.querySelectorAll('.draw_num').forEach(ele => { ele.remove(); });
+                    this.portaledge.clearPicks();
+                    this.portaledge.removeControls();
                     document.querySelectorAll('.hand_asset_wrap > .asset').forEach(ele => { // every hand card, not only the selected ones
                         ele.classList.remove('cursor', 'selectable', 'selected_resource');
                         ele.parentElement.classList.remove('selectable_wrap');
@@ -6862,7 +6406,7 @@ export class Game {
                 let asset_types = {'gear' : 0, 'face' : 0, 'crack' : 0, 'slab' : 0}
                 asset_types[drawn_type] = 1;
 
-                await this.utils.portaledgeOpponent(player_id, asset_types, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
+                await this.portaledge.drawOpponent(player_id, asset_types, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
 
                 this.utils.handCount(player_id, hand_count);
                 this.restoreActionBar();
@@ -6903,7 +6447,7 @@ export class Game {
 
             dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
             this.utils.resizeHand();
-            await this.utils.portaledge(this.bga.players.getCurrentPlayerId(), [drawn_type_arg], [drawn_id], false, hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
+            await this.portaledge.draw(this.bga.players.getCurrentPlayerId(), [drawn_type_arg], [drawn_id], false, hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
             this.utils.cleanAssetDiscardPile();
 
             this.utils.updatePlayerResources(this.bga.players.getCurrentPlayerId(), player_resources);
@@ -8719,7 +8263,7 @@ export class Game {
             this.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
             const bomber_anchor = notif.args.bomber_anchor;
 
-            await this.utils.portaledgeOpponent(player_id, asset_types, false, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, bomber_anchor);
+            await this.portaledge.drawOpponent(player_id, asset_types, false, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, bomber_anchor);
 
             this.utils.updatePlayerResources(player_id, notif.args.player_water_psych);
 
@@ -8758,7 +8302,7 @@ export class Game {
             const player_resources = notif.args.player_resources;
             this.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
-            await this.utils.portaledge(player_id, asset_type_args, asset_ids, false, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, player_resources);
+            await this.portaledge.draw(player_id, asset_type_args, asset_ids, false, hand_count, climbing_card_info, false, water, psych, last_card, refill_portaledge, player_resources);
 
             const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
             const destination = $('climbing_discard_90');
@@ -9004,11 +8548,11 @@ export class Game {
                 const hand_count_opponent = notif.args.hand_count_opponent;
 
                 if (player_id == this.bga.players.getCurrentPlayerId()) {
-                    this.utils.portaledgeOpponent(opponent_id, {['gear']: 1}, true, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge);
-                    await this.utils.portaledge(player_id, [type_arg], [id], true, hand_count_player, null, true, 0, 0, last_card, refill_portaledge, player_resources);
+                    this.portaledge.drawOpponent(opponent_id, {['gear']: 1}, true, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge);
+                    await this.portaledge.draw(player_id, [type_arg], [id], true, hand_count_player, null, true, 0, 0, last_card, refill_portaledge, player_resources);
                 } else if (opponent_id == this.bga.players.getCurrentPlayerId()) {
-                    this.utils.portaledgeOpponent(player_id, {['gear']: 1}, true, hand_count_player, null, true, 0, 0, last_card, refill_portaledge);
-                    await this.utils.portaledge(opponent_id, [type_arg], [id], true, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge, player_resources);
+                    this.portaledge.drawOpponent(player_id, {['gear']: 1}, true, hand_count_player, null, true, 0, 0, last_card, refill_portaledge);
+                    await this.portaledge.draw(opponent_id, [type_arg], [id], true, hand_count_opponent, null, true, 0, 0, last_card, refill_portaledge, player_resources);
                 }
 
                 if (this.utils.shouldAnimate()) {
@@ -9041,8 +8585,8 @@ export class Game {
 
                 const hand_count_player = notif.args.hand_count_player;
                 const hand_count_opponent = notif.args.hand_count_opponent;
-                this.utils.portaledgeOpponent(player_id, {['gear']: 1}, true, hand_count_player, null, false, 0, 0, last_card, refill_portaledge);
-                await this.utils.portaledgeOpponent(opponent_id, {['gear']: 1}, true, hand_count_opponent, notif.args.climbing_card_info, false, 0, 0, last_card, refill_portaledge);
+                this.portaledge.drawOpponent(player_id, {['gear']: 1}, true, hand_count_player, null, false, 0, 0, last_card, refill_portaledge);
+                await this.portaledge.drawOpponent(opponent_id, {['gear']: 1}, true, hand_count_opponent, notif.args.climbing_card_info, false, 0, 0, last_card, refill_portaledge);
 
                 if (this.utils.shouldAnimate()) {
                     await this.utils.discardClimbingCard();
@@ -11147,12 +10691,8 @@ export class Game {
                 this.utils.queryOrWarn('#bomber_anchor_counter', 'notif_bomberAnchorCleanup')?.remove();
                 for (const ele of this.bomber_anchor_selection_handlers) { ele.onclick = null; }
                 this.bomber_anchor_selection_handlers = [];
-                $('portaledge').querySelectorAll('.porta_plus').forEach(ele => { ele.remove(); });
-                $('portaledge').querySelectorAll('.porta_minus').forEach(ele => { ele.remove(); });
-                $('portaledge').querySelectorAll('.draw_num').forEach(ele => { ele.remove(); });
-                document.querySelectorAll('.draw').forEach(ele => {
-                    ele.classList.remove(ele.classList[ele.classList.length-1], 'draw');
-                });
+                this.portaledge.removeControls();
+                this.portaledge.clearPicks();
 
                 const token_id = Object.keys(this.gamedatas.token_identifier).find(id => this.gamedatas.token_identifier[id] === '9');
                 const token_ele = $(`summit_beta_${token_id}`);
