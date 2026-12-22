@@ -437,8 +437,6 @@ export class Portaledge {
         const new_card_slots = this.game.utils.resizeHand('asset', ids);
         let cards= [];
         let cards_for_hand = [];
-        let card_asset_types = [];
-        let card_technique_types = [];
 
         let i = ids.length;
         for (const card_arr of asset_cards_arr) {
@@ -446,10 +444,6 @@ export class Portaledge {
             const type_arg = card_arr[1];
             const asset = this.game.gamedatas.asset_cards[type_arg];
             const type = this.game.utils.getAssetType(type_arg);
-            card_asset_types.push(type);
-            for (const [type, num] of Object.entries(asset.techniques)) {
-                if (num > 0) { card_technique_types.push(type); }
-            }
             const slot_num = new_card_slots[id];
             const hand_slot = $(`hand_asset_${slot_num}`);
             const card = this.bga.gameui.format_block('jstpl_asset_card', {
@@ -473,7 +467,7 @@ export class Portaledge {
 
             cards.push([card, display_slot, hand_slot, flip_arr]);
         }
-        return { cards, cards_for_hand, card_asset_types, card_technique_types };
+        return { cards, cards_for_hand };
     }
 
     // one of the current player's cards leaves its stack for the display; hide_stack: it was the stack's last one
@@ -501,12 +495,12 @@ export class Portaledge {
     }
 
     // the current player's draw
-    async draw(player_id, type_args, ids, hand_count, climbing_card_info=null, water=0, psych=0, last_card, refill_portaledge, player_resources=null) {
+    async draw(player_id, type_args, ids, hand_count, climbing_card_info=null, water=0, psych=0, last_card, refill_portaledge, player_resources) {
         this.game.utils.clicksOff();
 
         const rest = this.game.gamedatas.gamestate.name === 'resting' ? true : false;
 
-        const { cards, cards_for_hand, card_asset_types, card_technique_types } = this.cardsToDraw(type_args, ids);
+        const { cards, cards_for_hand } = this.cardsToDraw(type_args, ids);
 
         if (this.game.utils.shouldAnimate()) {
 
@@ -582,6 +576,7 @@ export class Portaledge {
 
         } else { // shouldn't animate
 
+            await this.game.utils.updateWaterPsych(player_id, water, psych);
             cards_for_hand.map(card => { dojo.place(card[0], card[1]); });
             this.game.utils.updateDiscardTopCard();
 
@@ -593,13 +588,6 @@ export class Portaledge {
             } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
                 await this.close();
             }
-            const player_resources = this.game.utils.getCurrentPlayerResources();
-            for (let type of card_asset_types) {
-                player_resources.skills[type]++;
-            }
-            for (let type of card_technique_types) {
-                    player_resources.techniques[type]++;
-                }
             this.game.utils.updatePlayerResources(player_id, player_resources);
             this.game.utils.handCount(player_id, hand_count);
             this.game.utils.clicksOn();
