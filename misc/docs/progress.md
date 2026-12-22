@@ -4,6 +4,50 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-21 (P5.4 gate 1, the Portaledge service, the stack counts, four merged notifications, the refill, the token trackers and D7: done)
+
+**Step:** P5.4 gate 1 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a PHP harness with mutants, decision 13), one session (continued from context summaries). **Date:** 2026-12-21. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-4-gate-1.md`](../prompts/p5-4-gate-1.md), saved as sent. Later messages, one line each: (1) at a stop before any code, two answers: fix Undo Trade's leftover pick in this gate, in its own commit before (c5), and clear the refill record in `stNextClimb` too; (2) with the results: two more fixes for G2-4 and a replay in gate 2's playtest, the filings below, and the check of the other ways out of a Portaledge pick.
+
+**The change** (eleven code commits on `0ee551c`, each staged by path from its reviewed diff and checked with `cmp`; then this `docs:` commit)
+- `bccb935` `struct:` `modules/php/Rules/Portaledge.php`, built last in `Game`'s constructor as `public Rules\Portaledge $portaledgeRules`: the draw, the trade, the rest, the player's Portaledge draw and its body, the two states' args, the all-players rotation. The States 20, 24, 26 and 33 and the seven draw calls follow. No `strict_types` (`DECISIONS.md`).
+- `a7a0989` `struct:` `Model\Cards::portaledgeCounts()`; `getAllDatas` sends `portaledge_counts` and derives `empty_portaledge` from it.
+- `9bdce47` `struct:` `confirmPortaledge`, `automaticPortaledge`, `confirmTrade` and `shareEffect`, each one notification with `_private`, in place of eight, with post-state; `Game.js`: one registration and one dispatch each.
+- `fix:` `d82b28c` the refill (R-5): the last card is dealt first, the new cards are shuffled, fewer than seven left works; `72e17e6` the leftover refill record; `af34427` the other players' Summit Beta tokens (cards 15 b, 24 b and 49 a); `df826e2` card 57 option a; `12e73fe` Undo Trade forgets the picked stack; `62b7ffa` D7 for the trade and the Portaledge draws.
+- `tool:` `55de429` `debug_thinPortaledge(type, left)`; `824a4ba` `misc/tests/portaledge.php`.
+- `Game.php`: 5,387 → 5,072 editor lines (300 → 286 KB); `UtilTrait.php`: 1,602 → 1,563; `Game.js`: 11,718 → 11,735; `Rules/Portaledge.php`: 531.
+
+**Checks** (scripts and outputs in `p5-4-g1-harness\`, work folder)
+- **Each commit's files,** as planned; `php -l` on every changed or new PHP file at every commit; `node --check` on a `.mjs` copy of `Game.js`: ok. At the end `technique_matching.php`: all checks passed; `starting_spread.php` 12/12; `drawing.php` 27/27.
+- **The reverse map** (a1; §2.1): 422 lines, one residual change, `takeFromPortaledge` `private` → `public` (decision 2).
+- **Method sets** (tokenizer): `Game.php` 57 → 49, losing exactly the eight moved methods; `UtilTrait.php` 62 → 62, losing `drawFromPortaledge`, gaining `debug_thinPortaledge`. All 318 `$this->game->X()` calls in `Rules/`, `Model/` and `States/` reach public methods, and all 163 property reads public properties. No caller uses a moved method's old name.
+- **Counts,** code only: `registerNotification(` 65 → 61, `setIgnoreNotificationCheck(` 14 → 10; none of the eight old type names left, server or client.
+- **Decision 5's key lists** (`keys.txt`): every key each body reads, `parseClimbingEffect`'s included, is in its args with today's value; (b) adds keys, and loses and changes none. Two exceptions, both fixed later in the gate: `shareEffect`'s opponent copy ((c3)) and card 57's two copies ((c4)).
+- **Hidden information:** the 38 trackers in private payloads are each the recipient's own after (c3). Two public leaks found, filed below.
+- **T29:** no player-id length assumption in the new code. **The production path,** by reading: nothing new runs outside the moved flows, their payloads and `getAllDatas`, apart from `stNextClimb`'s clear.
+- **The harness** at the end: `PASS 38/38`. On the code at (b), before the fixes: 11/38, every fix's case red.
+- **Mutants,** not committed: 29 of 29 red (`mutants.txt`), with the case that catches each: the refill before the deal (P2), no shuffle (P2, P3), the first seven by id (P2, P3), the loop fixed at seven (P4), no refill of an empty stack (P4), the record not cleared after a trade, a rest or `stNextClimb` (P7), each check of decision 11 dropped in turn (P6), the traded cards not counted and Phil's maximum (P5), the check moved into `takeFromPortaledge` (P9), a drawn card's id in the public args (P8). Two survived a first run, and P3 and P7 were made stronger.
+- **Jonathan's design review:** rebuilt the eleven diffs on `0ee551c`, matched the nine deployed files byte for byte, re-ran the reverse map and the harnesses, and killed six more mutants.
+
+**The list:** `p5-4-g1-playtest-v1.md`, with the coverage table `p5-4-g1-coverage.md` written first.
+
+**The playtest** (2026-12-21; results in `p5-4-g1-playtest-v1-results\`: `p5-4-g1-playtest-v1-results.txt` and ten consoles, the two replays included). **Pass, with no code change.**
+- **Table A** (1022884, 3 players and a spectator; A IndianaScones0, B IndianaScones1, C IndianaScones2). The rest's logs: cards named in the rester's tab, counts in the others. Card 66 a (A3): drawn in the order C, B, A. Card 49 a (A4): each of the two saw their own card named, the third player and the spectator none; the chosen player then climbed without F5. The token card (A6): C's tracker `{"1":"80"}` before and after.
+- **Table B** (1021194, 2 players; W IndianaScones1, Z IndianaScones0). The trade that empties a stack and a later draw with no second refill; the refill during a rest; card 57 a in the other tab, one refill and no pause (B5); card 46 b; Bomber Anchor. **D7's messages:** "Unexpected error: Bad value for: traded_resources" (B2) and "Unexpected error: Bad value for: portaledge_to_draw" (B9), nothing changed, and the normal action then worked. Undo Trade (B7, B8): the later rest gave exactly 1 Gear and 3 Face.
+- **Table C** (1029194, 2 players; W IndianaScones0, Z IndianaScones1), played to the end, then the replay from each seat to `gameEnd`: W's rest and trade lines name the cards in W's own replay, and only their types in Z's. Both replays logged the framework's interface-lock message five times (`BGA_PITFALLS.md`, "Replays").
+- **Expected everywhere and seen:** no `[FA notif error]`, no backstop, no D6 message, no red banner. The only errors in the consoles are the two refusals'. `[FA animation fallback]`: none, apart from the trade's known three in W's replay.
+- **Deviation** (Jonathan's, passed): in B7, after the first Undo Trade, W pressed Trade again with the same three cards and added 1 to the Crack stack; the counter read 1/1 and Confirm was enabled; then Undo Trade again. It shows (u)'s second half.
+- **Coverage:** every prompt item mapped to a step and passed. Shown by the harness only: the last card dealt before the refill, the shuffle, fewer than seven cards left, and `stNextClimb`'s clear.
+
+**The other ways out of a Portaledge pick** (asked by Jonathan; by reading): none leaves the `draw` and number classes behind within one window (`DECISIONS.md`, decision 11). One path is left, with a second window of the same player (`TODO.md`).
+
+**Wrong in the prompt** (Jonathan's slips): decision 5 names one exception to "every key is present"; there are two (card 57's copies). In the results message, the list of earlier replays with the lock message lacked P1.3's trial 1 and P2.6–P2.7's.
+
+**Rules check** (§5): pp. 7, 8 and 11 against the service: no rules finding. Decisions 6 and 7 are recorded as answers (R-5; R-32, new).
+
+**Findings,** all in `TODO.md` unless named: `confirmAssets`' public `player_resources`, and the early discard of cards 66 a and 29 b, owner P5.4 gate 2; card 49's drawn card in the public `climbing_card_info`, card 49 with the Jesus Piece, and an automatic gain with no card left, owner P5.8; the discard pile's shown top card after a refill, no step. UX-13 and UX-14 in `UX_CHANGES.md`, both proposed, for P8.
+
+**Next:** P5.4 gate 2 (the Portaledge's client; G2-1 to G2-6 in `DECISIONS.md`, "P5.4: …"), in a new session with its own prompt. Its playtest includes a finished game's replay from each seat.
+
 ## 2026-12-21 (P5.3 gate 2, the client model, the Spread and Hand components, the JS state class DrawAssets, T5 and the draw's client fixes: done; P5.3 done)
 
 **Step:** P5.3 gate 2 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a browser harness with mutants, G2-1), one session (continued from a context summary). **Dates:** 2026-12-16 to 2026-12-21. **Machine:** desktop. **Model and effort:** Opus 5.5, High, for the code, the checks and the list; the docs and the commits, after the results, by Opus 5.6, High. **Prompt:** [`misc/prompts/p5-3-gate-2.md`](../prompts/p5-3-gate-2.md), saved as sent. Later messages, one line each: (1) the probes' results, with his decisions: commits (k1), the refill's landing, and (k2), T5 (two more files in the gate), and the playtest's additions; (2) the results: the gate passes; Table A in turn-based mode accepted; two findings for `TODO.md`. Jonathan's decisions are in `DECISIONS.md`, "P5.3 gate 2: …".

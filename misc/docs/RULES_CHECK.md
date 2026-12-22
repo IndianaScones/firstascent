@@ -66,6 +66,8 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Status:** ACCEPTED. For the rulebook revision.
 - **Answer:** a refill takes Cards from the discard pile first. If that doesn't find 7 of the type, the rest come from the Asset deck, which is then reshuffled. The code tops up from the deck. Whether it also reshuffles the Asset deck afterwards hasn't been checked.
 - **Note for the Portaledge slice (P5.4):** check whether the code reshuffles the Asset deck after the top-up. If it doesn't, that matters digitally only if a player can know the deck order.
+- **Answer (Jonathan, 2026-12-21, P5.4's decision 6):** the stack's last card is dealt first, then the empty stack is refilled with up to 7 Cards of the type, shuffled: from the discard pile first (a random choice when it holds more than 7), then from the Asset deck, chosen at random. With fewer than 7 left, the refill takes what exists. The Asset deck isn't reshuffled after a top-up, because taking Cards out of it reveals nothing about the order of the rest. This replaces "which is then reshuffled" above.
+- **FIXED in** `d82b28c` (P5.4 gate 1). Before it, the refill came before the last card was dealt, and the new Cards were never shuffled.
 
 ## Follow Phase
 
@@ -305,3 +307,14 @@ Added in P3.4 (2026-12-06), noticed while choosing the playtest's characters (Ro
 - **Outcome:** discrepancy (the ability text only; the behaviour matches the rules **[inferred]**).
 - **Status:** OPEN.
 - **My view:** align the text with the rules ("You must use 1 less Water…"), keeping the behaviour. The ruling is Jonathan's (P5 or later).
+
+## Portaledge: a type with no Card left
+
+Added in P5.4 gate 1 (2026-12-21), from the rules check of the trade, the rest, the Climbing Card draws and the refill against `RULES.md` pp. 7, 8 and 11. Code locations are lines at `0ee551c`. Nothing else disagreed.
+
+### R-32 Gaining a Card of a type when none is left
+- **Rules:** p. 8: "Choose a Card from The Portaledge and add it to your hand", and "If a stack on The Portaledge runs out, refill it with 7 more, using Cards from the discard pile." Silent on a type whose Cards are all in hands and on Asset Boards.
+- **Code:** the five automatic draws in Climbing Card code (`Game.php:1283`, `:1722`, `:2536`, `:2606`, `:2855`) assume a card comes back.
+- **Outcome:** rules silent.
+- **Status:** ANSWERED. Not implemented: P5.8's code (`TODO.md`).
+- **Answer (Jonathan, 2026-12-21, P5.4's decision 7):** an automatic gain of a type with no Card left anywhere gives nothing.

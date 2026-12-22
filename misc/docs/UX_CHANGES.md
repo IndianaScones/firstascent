@@ -161,6 +161,27 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
+### UX-13 The Portaledge stacks shown as decks
+- **Date:** 2026-12-21.
+- **Source:** Jonathan, in P4.1's playtest (2026-12-08; `TODO.md`, "Planned improvements"); registered by P5.4's decision G2-6.
+- **Observation and proposal:** each Portaledge stack shows a single card back, whatever it holds. Show the stacks as decks, sized by how many cards are left.
+- **Decision:** none (Jonathan's and Garrett's). Placed in P8, next to UX-12.
+- **Status:** proposed.
+- **Affected component or slice:** the `Portaledge` component (P5.4 gate 2). The counts it needs are in the payloads since P5.4 gate 1 (`portaledge_counts`).
+- **Before and after:** to be written when decided.
+- **Playtest check:** to be written when decided.
+
+### UX-14 Selecting Extra Water doesn't show that the Water is no longer needed
+- **Date:** 2026-12-21.
+- **Source:** Jonathan, in P5.4 gate 1's playtest (table 1022884, A5).
+- **Observation and proposal:** in his words, "Extra Water can be selected, but there is no confirmation that the Water is no longer being asked for. This is an issue with the existing UI and must be ironed out during the UX changes after the migration." The token worked: the climb went through and A's Water didn't change. Show, once the token is selected, that the Pitch's Water is covered.
+- **Decision:** none (Jonathan's and Garrett's). Placed in P8.
+- **Status:** proposed.
+- **Affected component or slice:** `onSummitBetaExtraWater` (`Game.js`; the token flows are P5.9's), which removes the red border from the title bar's Water icons and gives them the class `fulfilled`. Why neither showed as a sign in A5 isn't traced.
+- **Related, not the same:** `TODO.md`'s item on Phil also names Extra Water. That one is about using the token after the Pitch's Confirm, when it should turn a risk into a safe climb.
+- **Before and after:** to be written when decided.
+- **Playtest check:** to be written when decided.
+
 ## Source: the BGA review message
 
 The message that `TODO.md` quoted under "BGA review feedback", copied unchanged. Its closing list of Studio Guidelines names A.1 (layout arrangement), A.2, B.1, C.2, C.4 (sizing and responsiveness), E.1 (design for all) and F.2. Nothing in it has been turned into an entry beyond UX-1 to UX-4.
