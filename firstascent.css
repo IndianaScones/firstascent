@@ -3805,6 +3805,9 @@ html.dark #page-title .title_player_name[style*="d6a228"], html.dark #page-title
 html.dark #draw_counter, html.dark #discard_counter { color: #ff6b6b; }
 html.dark #draw_counter[style*="red"], html.dark #discard_counter[style*="red"] { color: #ff6b6b !important; }
 html.dark #draw_counter[style*="blue"], html.dark #discard_counter[style*="blue"] { color: #6cb4ff !important; }
+/* dark mode (html.dark): a rest's Water and Psych numbers stand on a white panel; the framework's light text there is hard
+   to read (P5.4 gate 2, T6). Light mode's colour, unchanged there. */
+html.dark .rest_draw_num { color: black; }
 #bomber_anchor_counter {
     display: inline-block;
     position: relative;
