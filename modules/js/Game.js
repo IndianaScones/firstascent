@@ -10654,7 +10654,13 @@ export class Game {
                 await this.utils.animationPromise(climbing_div, 'climbing_card_slot_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...discard_args);
 
             } else if (climbing_discard_straightened.firstElementChild) {
-                await this.utils.discardClimbingCard();
+                if (this.utils.shouldAnimate()) { await this.utils.discardClimbingCard(); }
+                else { // shouldn't animate
+                    const climbing_div = climbing_discard_straightened.firstElementChild;
+                    $('climbing_discard_90').append(climbing_div);
+                    climbing_div.classList.remove('drawn_climbing');
+                    this.utils.cleanClimbingDiscardPile();
+                }
             }
 
             this.climbing_card_info = [];

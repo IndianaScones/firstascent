@@ -198,13 +198,10 @@ export class PortaledgeNotifications {
 
         const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
         const destination = $('climbing_discard_90');
-        if (climbing_div && !notif.args.bomber_anchor) {
+        // a card for all players (66 a, 29 b) stays until cleanUpClimbOrRest, after the last draw
+        if (climbing_div && !notif.args.bomber_anchor && !climbing_card_info.portaledge_all) {
 
-            if (this.game.utils.shouldAnimate() && !climbing_card_info.hasOwnProperty('portaledge_all')) {
-                await this.game.utils.discardClimbingCard();
-
-            } else if (this.game.utils.shouldAnimate() && climbing_card_info.hasOwnProperty('portaledge_all')
-                    && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
+            if (this.game.utils.shouldAnimate()) {
                 await this.game.utils.discardClimbingCard();
 
             } else { // shouldn't animate
@@ -237,13 +234,10 @@ export class PortaledgeNotifications {
 
         const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
         const destination = $('climbing_discard_90');
-        if (climbing_div && !notif.args.bomber_anchor) {
+        // a card for all players (66 a, 29 b) stays until cleanUpClimbOrRest, after the last draw
+        if (climbing_div && !notif.args.bomber_anchor && !climbing_card_info.portaledge_all) {
 
-            if (this.game.utils.shouldAnimate() && !climbing_card_info.hasOwnProperty('portaledge_all')) {
-                await this.game.utils.discardClimbingCard();
-
-            } else if (this.game.utils.shouldAnimate() && climbing_card_info.hasOwnProperty('portaledge_all')
-                    && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
+            if (this.game.utils.shouldAnimate()) {
                 await this.game.utils.discardClimbingCard();
 
             } else { // shouldn't animate

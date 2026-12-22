@@ -582,12 +582,8 @@ export class Portaledge {
 
             this.removeControls();
 
-            if (climbing_card_info && climbing_card_info.portaledge_all
-            && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
-                await this.close();
-            } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-                await this.close();
-            }
+            // a card for all players: cleanUpClimbOrRest closes it after the last draw
+            if (!climbing_card_info?.portaledge_all) { await this.close(); }
             this.game.utils.updatePlayerResources(player_id, player_resources);
             this.game.utils.handCount(player_id, hand_count);
             this.game.utils.clicksOn();
@@ -665,13 +661,8 @@ export class Portaledge {
 
                 await (async () => { return new Promise(resolve => setTimeout(resolve, 300)) })();
 
-                if (climbing_card_info && climbing_card_info.portaledge_all
-                    && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
-                        await this.close();
-
-                } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-                    await this.close();
-                }
+                // a card for all players: cleanUpClimbOrRest closes it after the last draw
+                if (!climbing_card_info?.portaledge_all) { await this.close(); }
 
             } else {
                 await this.close();
@@ -680,12 +671,8 @@ export class Portaledge {
         } else { // shouldn't animate
             this.game.utils.updateWaterPsych(player_id, water, psych);
             this.game.utils.updateDiscardTopCard();
-            if (climbing_card_info && climbing_card_info.portaledge_all
-            && climbing_card_info.finished_portaledge.length+1 == Object.keys(this.game.gamedatas.players).length) {
-                await this.close();
-            } else if (!climbing_card_info || !climbing_card_info.portaledge_all) {
-                await this.close();
-            }
+            // a card for all players: cleanUpClimbOrRest closes it after the last draw
+            if (!climbing_card_info?.portaledge_all) { await this.close(); }
             this.game.utils.handCount(player_id, hand_count);
         }
 
