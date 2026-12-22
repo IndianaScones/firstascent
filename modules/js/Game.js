@@ -6300,7 +6300,7 @@ export class Game {
             registerNotification('riskShowAssets', (notif, release) => this.notif_riskShowAssets(notif, release), 'release');
             registerNotification('riskReturnAssets', (notif, release) => this.notif_riskReturnAssets(notif, release), 'release');
 
-            registerNotification('confirmTrade', (notif, release) => this.notif_confirmTrade(notif, release), 'release');
+            registerNotification('confirmTrade', (args, notif) => this.notif_confirmTrade(notif), 'promise');
 
             registerNotification('confirmOpponentRequirements', (notif, release) => this.notif_confirmOpponentRequirements(notif, release), 'release');
             registerNotification('confirmYourRequirements', (notif, release) => this.notif_confirmYourRequirements(notif, release), 'release');
@@ -6330,9 +6330,9 @@ export class Game {
             registerNotification('confirmSymbolTokenOpponent', (notif, release) => this.notif_confirmSymbolTokenOpponent(notif, release), 'release');
             this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmSymbolTokenOpponent', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
 
-            registerNotification('automaticPortaledge', (notif, release) => this.notif_automaticPortaledge(notif, release), 'release');
+            registerNotification('automaticPortaledge', (args, notif) => this.notif_automaticPortaledge(notif), 'promise');
 
-            registerNotification('confirmPortaledge', (notif, release) => this.notif_confirmPortaledge(notif, release), 'release');
+            registerNotification('confirmPortaledge', (args, notif) => this.notif_confirmPortaledge(notif), 'promise');
 
             registerNotification('updateWaterPsych', (notif, release) => this.notif_updateWaterPsych(notif, release), 'release');
 
@@ -6342,7 +6342,7 @@ export class Game {
 
             registerNotification('sunnyPitch', (notif, release) => this.notif_sunnyPitch(notif, release), 'release');
 
-            registerNotification('shareEffect', (notif, release) => this.notif_shareEffect(notif, release), 'release');
+            registerNotification('shareEffect', (args, notif) => this.notif_shareEffect(notif), 'promise');
 
             registerNotification('confirmAssetToAssetBoard', (notif, release) => this.notif_confirmAssetToAssetBoard(notif, release), 'release');
             registerNotification('confirmAssetToAssetBoardOpponent', (notif, release) => this.notif_confirmAssetToAssetBoardOpponent(notif, release), 'release');
@@ -6801,12 +6801,12 @@ export class Game {
         }
 
         // confirmTrade (P5.4): the trader's body in the trader's tab, the other players' body elsewhere
-        notif_confirmTrade(notif, release) {
-            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmTradePrivate(notif, release); }
-            return this.notif_confirmTradePublic(notif, release);
+        notif_confirmTrade(notif) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmTradePrivate(notif); }
+            return this.notif_confirmTradePublic(notif);
         }
 
-        async notif_confirmTradePublic(notif, release) {
+        async notif_confirmTradePublic(notif) {
 
             const player_id = this.bga.players.getActivePlayerId();
             const discard_arr = notif.args.discard_arr;
@@ -6853,24 +6853,20 @@ export class Game {
                 }
 
                 this.utils.updateTitlebar(_('Discarding Asset/s'));
-                Promise.all(display_anims.map(func => { return func(); }))
+                await Promise.all(display_anims.map(func => { return func(); }));
 
-                .then(() => { return new Promise(resolve => setTimeout(resolve, 1000)) })
+                await new Promise(resolve => setTimeout(resolve, 1000));
 
-                .then(() => Promise.all(discard_anims.map(func => { return func(); })))
+                await Promise.all(discard_anims.map(func => { return func(); }));
 
-                .then(async () => {
+                let asset_types = {'gear' : 0, 'face' : 0, 'crack' : 0, 'slab' : 0}
+                asset_types[drawn_type] = 1;
 
-                    let asset_types = {'gear' : 0, 'face' : 0, 'crack' : 0, 'slab' : 0}
-                    asset_types[drawn_type] = 1;
-                    
-                    await this.utils.portaledgeOpponent(player_id, asset_types, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
+                await this.utils.portaledgeOpponent(player_id, asset_types, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
 
-                    this.utils.handCount(player_id, hand_count);
-                    this.restoreActionBar();
-                    if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
-                    release();
-                })
+                this.utils.handCount(player_id, hand_count);
+                this.restoreActionBar();
+                if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
             }
 
             else { //shouldn't animate
@@ -6888,11 +6884,10 @@ export class Game {
 
                 this.utils.handCount(player_id, hand_count);
                 this.restoreActionBar();
-                release();
             }
         }
 
-        async notif_confirmTradePrivate(notif, release) {
+        async notif_confirmTradePrivate(notif) {
 
             const player_resources = notif.args.player_resources;
             const discard_arr = notif.args.discard_arr;
@@ -6916,8 +6911,6 @@ export class Game {
 
             this.restoreActionBar();
             dojo.query('.pitch_click').forEach(ele => { ele.style.display = 'block'; });
-
-            release();
         }
 
         async notif_confirmOpponentRequirements(notif, release) {
@@ -8678,12 +8671,12 @@ export class Game {
         }
 
         // automaticPortaledge (P5.4): the drawer's body in the drawer's tab, the other players' body elsewhere
-        notif_automaticPortaledge(notif, release) {
-            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_yourAutomaticPortaledge(notif, release); }
-            return this.notif_automaticPortaledgeOpponent(notif, release);
+        notif_automaticPortaledge(notif) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_yourAutomaticPortaledge(notif); }
+            return this.notif_automaticPortaledgeOpponent(notif);
         }
 
-        async notif_automaticPortaledgeOpponent(notif, release) {
+        async notif_automaticPortaledgeOpponent(notif) {
 
             this.asset_discard = notif.args.asset_discard;
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
@@ -8692,10 +8685,9 @@ export class Game {
             if ($('climbing_discard_straightened').firstElementChild) {
                 await this.utils.discardClimbingCard();
             }
-            release();
         }
         
-        async notif_yourAutomaticPortaledge(notif, release) {
+        async notif_yourAutomaticPortaledge(notif) {
 
             this.asset_discard = notif.args.asset_discard;
             this.asset_discard_top_card = notif.args.asset_discard_top_card;
@@ -8705,16 +8697,15 @@ export class Game {
             if ($('climbing_discard_straightened').firstElementChild) {
                 await this.utils.discardClimbingCard();
             }
-            release();
         }
 
         // confirmPortaledge (P5.4): the drawer's body in the drawer's tab, the other players' body elsewhere
-        notif_confirmPortaledge(notif, release) {
-            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourPortaledge(notif, release); }
-            return this.notif_confirmPortaledgeOpponent(notif, release);
+        notif_confirmPortaledge(notif) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourPortaledge(notif); }
+            return this.notif_confirmPortaledgeOpponent(notif);
         }
 
-        async notif_confirmPortaledgeOpponent(notif, release) {
+        async notif_confirmPortaledgeOpponent(notif) {
 
             const player_id = notif.args.player_id;
             const asset_types = notif.args.asset_types;
@@ -8749,11 +8740,9 @@ export class Game {
                 }
                 this.utils.cleanClimbingDiscardPile();
             }
-
-            release();
         }
 
-        async notif_confirmYourPortaledge(notif, release) {
+        async notif_confirmYourPortaledge(notif) {
 
             const player_id = notif.args.player_id;
             const asset_ids = notif.args.new_asset_ids;
@@ -8788,8 +8777,6 @@ export class Game {
                 }
                 this.utils.cleanClimbingDiscardPile();
             }
-
-            release();
         }
 
         async notif_updateWaterPsych(notif, release) {
@@ -8989,12 +8976,12 @@ export class Game {
         }
 
         // shareEffect (P5.4, card 49): the private body in the climber's and the chosen opponent's tabs, the public body elsewhere
-        notif_shareEffect(notif, release) {
-            if (notif.args.player_id == this.bga.players.getCurrentPlayerId() || notif.args.opponent_id == this.bga.players.getCurrentPlayerId()) { return this.notif_shareEffectPrivate(notif, release); }
-            return this.notif_shareEffectPublic(notif, release);
+        notif_shareEffect(notif) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId() || notif.args.opponent_id == this.bga.players.getCurrentPlayerId()) { return this.notif_shareEffectPrivate(notif); }
+            return this.notif_shareEffectPublic(notif);
         }
 
-        async notif_shareEffectPrivate(notif, release) {
+        async notif_shareEffectPrivate(notif) {
 
             const player_id = notif.args.player_id;
             const opponent_id = notif.args.opponent_id;
@@ -9034,12 +9021,10 @@ export class Game {
                     climbing_div.classList.remove('drawn_climbing');
                 }
                 this.utils.cleanClimbingDiscardPile();
-
-                release();
             }
         }
 
-        async notif_shareEffectPublic(notif, release) {
+        async notif_shareEffectPublic(notif) {
 
             const player_id = notif.args.player_id;
             const opponent_id = notif.args.opponent_id;
@@ -9069,8 +9054,6 @@ export class Game {
                     climbing_div.classList.remove('drawn_climbing');
                 }
                 this.utils.cleanClimbingDiscardPile();
-
-                release();
             }            
         }
 
@@ -9641,43 +9624,39 @@ export class Game {
                 await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 300)) })();
 
-                await (async () => { // deliver assets to other opponents
-                    return new Promise(async (resolve) => {
-                        const players = dojo.query('.hand_counter');
-                        const other_opponents = [];
+                // deliver assets to other opponents
+                const players = dojo.query('.hand_counter');
+                const other_opponents = [];
 
-                        for (let player of players) {
-                            const player_id = player.id.split('_').pop();
-                            if (player_id != this.bga.players.getCurrentPlayerId() && player_id != this.bga.players.getActivePlayerId()) { other_opponents.push(player_id); }
-                        }
+                for (let player of players) {
+                    const player_id = player.id.split('_').pop();
+                    if (player_id != this.bga.players.getCurrentPlayerId() && player_id != this.bga.players.getActivePlayerId()) { other_opponents.push(player_id); }
+                }
 
-                        const opponents_num = other_opponents.length;
+                const opponents_num = other_opponents.length;
 
-                        if (opponents_num > 0) {
-                            for (let i=0; i<=opponents_num-1; i++) {
-                                const player_id = other_opponents[i];
-                                const asset_back = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
-                                                   CARD_ID : `${player_id}_back`,
-                                                   EXTRA_CLASSES : '',
-                                                   acX : 0,
-                                                   acY : 0,
-                                }), 'portagear');
+                if (opponents_num > 0) {
+                    for (let i=0; i<=opponents_num-1; i++) {
+                        const player_id = other_opponents[i];
+                        const asset_back = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
+                                           CARD_ID : `${player_id}_back`,
+                                           EXTRA_CLASSES : '',
+                                           acX : 0,
+                                           acY : 0,
+                        }), 'portagear');
 
-                                const args = [asset_back, $(`hand_counter_${player_id}`), null, false, true];
-                                this.utils.animationPromise(asset_back, 'asset_portaledge_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args);
-                                await (async function() { return new Promise(resolve => setTimeout(resolve, 200)) })();
-                                if (i == opponents_num-1) {
-                                    await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })();
-                                    for (let player of other_opponents) {
-                                        const hand_count = Number($(`hand_num_${player_id}`).innerHTML) + 1;
-                                        this.utils.handCount(player_id, hand_count);
-                                    }
-                                    resolve();
-                                }
+                        const args = [asset_back, $(`hand_counter_${player_id}`), null, false, true];
+                        this.utils.animationPromise(asset_back, 'asset_portaledge_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args);
+                        await (async function() { return new Promise(resolve => setTimeout(resolve, 200)) })();
+                        if (i == opponents_num-1) {
+                            await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })();
+                            for (let player of other_opponents) {
+                                const hand_count = Number($(`hand_num_${player_id}`).innerHTML) + 1;
+                                this.utils.handCount(player_id, hand_count);
                             }
-                        } else { resolve(); }
-                    });
-                })();
+                        }
+                    }
+                }
 
                 const portaledge_asset_div = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
                     card_id : new_asset_id,
