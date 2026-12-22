@@ -433,7 +433,6 @@ export class Portaledge {
         this.game.utils.clicksOff();
 
         const rest = this.game.gamedatas.gamestate.name === 'resting' ? true : false;
-        const refill = refill_portaledge.length != [] ? true : false;
 
         const asset_cards_arr = ids.map((ele, index) => {
             return [ele, type_args[index]];
@@ -500,8 +499,12 @@ export class Portaledge {
                 for (const [card, display_slot, hand_slot, flip_arr] of cards) {
 
                     const deck_ele = flip_arr[1];
-                    const deck = deck_ele.id;
-                    const type = deck.slice(5);
+                    const type = deck_ele.id.slice(5);
+
+                    if (this.refillsBefore(type, card_idx, last_card, refill_portaledge)) {
+                        await this.refill(deck_ele, refill_portaledge);
+                        this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
+                    }
 
                     // Animating Card
 
@@ -520,9 +523,8 @@ export class Portaledge {
 
                     // Refill Portaledge deck
 
-                    if (refill && refill_portaledge[deck] && refill_portaledge[deck][1] === card_idx) {
+                    if (this.refillsAfter(type, card_idx, last_card, refill_portaledge)) {
                         await card_anim;
-                        const deck_ele = flip_arr[1];
                         await this.refill(deck_ele, refill_portaledge);
                         this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                     }
@@ -604,8 +606,6 @@ export class Portaledge {
 
             if (total_draw > 0) {
 
-                const refill = refill_portaledge.length != [] ? true : false;
-
                 this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                 await this.openForDraw();
 
@@ -613,8 +613,13 @@ export class Portaledge {
                 for (const [type, value] of Object.entries(asset_types)) {
 
                     const deck_ele = $(`porta${type.toLowerCase()}`);
-                    const deck = deck_ele.id;
                     for (let i=1; i<=value; i++) {
+
+                        // last_card and the refill's record count the draw's cards over all its types, as current_draw does
+                        if (this.refillsBefore(type, current_draw, last_card, refill_portaledge)) {
+                            await this.refill(deck_ele, refill_portaledge);
+                            this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
+                        }
 
                         const asset_back = dojo.place(this.bga.gameui.format_block('jstpl_asset_card', {
                                            CARD_ID : `00${i}`,
@@ -629,13 +634,13 @@ export class Portaledge {
                         const args = [asset_back, hand_counter, null, false, true];
                         this.game.utils.animationPromise(asset_back, 'asset_portaledge_to_counter', 'anim', this.game.utils.moveToNewParent(), true, false, ...args);
 
-                        if (Object.keys(last_card).includes(type) && last_card[type] === i) {
+                        if (last_card[type] === current_draw) {
                             dojo.query('.opponent_draw').forEach(ele => { ele.style.visibility = 'visible'; });
                             deck_ele.style.visibility = 'hidden';
                         }
 
-                        if (refill && refill_portaledge[deck] && refill_portaledge[deck][1] === i) {
-                            await this.refill($(`porta${type}`), refill_portaledge);
+                        if (this.refillsAfter(type, current_draw, last_card, refill_portaledge)) {
+                            await this.refill(deck_ele, refill_portaledge);
                             this.game.utils.updateTitlebar(_('Drawing Asset/s from the Portaledge'));
                         }
 
@@ -680,15 +685,26 @@ export class Portaledge {
         this.renderStacks();
     }
 
-    // a stack's refill
+    // A refill's record: refill_portaledge[stack] = [cards from the discard pile, the draw's number, cards from the Asset
+    // deck]. The draw that takes a stack's last card (last_card) refills it afterwards; a stack that was already empty has a
+    // record for that number and no last_card for it, and is refilled before the card is dealt
+    refillsBefore(type, draw_num, last_card, refill_portaledge) {
+        return refill_portaledge[`porta${type}`]?.[1] === draw_num && last_card[type] !== draw_num;
+    }
+
+    refillsAfter(type, draw_num, last_card, refill_portaledge) {
+        return refill_portaledge[`porta${type}`]?.[1] === draw_num && last_card[type] === draw_num;
+    }
+
+    // a stack's refill: the record's cards (1 to 7), from the discard pile and then from the Asset deck, and the shuffle
     async refill(deck_ele, refill_portaledge) {
 
         this.game.utils.updateTitlebar(_('Refilling the Portaledge'));
 
         const deck = deck_ele.id;
         const discard_num = refill_portaledge[deck][0];
-        const deck_num = 7 - discard_num;
-        $('board').style.zIndex = '2';
+        const deck_num = refill_portaledge[deck][2];
+        const total = discard_num + deck_num;
 
         this.game.utils.updateDiscardTopCard();
 
@@ -709,13 +725,13 @@ export class Portaledge {
             this.game.utils.animationPromise(card_back, 'asset_to_portaledge', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
             await (async function() { return new Promise(resolve => setTimeout(resolve, 100)) })();
 
-            if (i === 7) { await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })(); }
+            if (i === total) { await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })(); }
         }
 
         for (let i=1; i<=deck_num; i++) {
 
             const card_back_block = this.bga.gameui.format_block('jstpl_asset_card', {
-                CARD_ID : `temp_${i}`,
+                CARD_ID : `temp_${discard_num + i}`,
                 EXTRA_CLASSES : 'shuffle_back',
                 acX : 0,
                 acY : 0,
@@ -728,7 +744,7 @@ export class Portaledge {
             this.game.utils.animationPromise(card_back, 'asset_to_portaledge', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
             await (async function() { return new Promise(resolve => setTimeout(resolve, 100)) })();
 
-            if (discard_num + i === 7) { await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })(); }
+            if (discard_num + i === total) { await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })(); }
         }
 
         const shuffle_backs = dojo.query('.shuffle_back');
@@ -773,13 +789,12 @@ export class Portaledge {
 
             await (async function() { return new Promise(resolve => setTimeout(resolve, 30)) })();
 
-            if (i === 6) {
+            if (i === shuffle_backs.length-1) {
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 1000)) })();
                 shuffle_backs.forEach(ele => { ele.remove(); });
                 deck_ele.style.visibility = 'visible';
                 deck_ele.style.zIndex = '';
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 500)) })();
-                $('board').style.zIndex = '';
             }
         }
     }
