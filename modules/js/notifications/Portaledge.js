@@ -144,7 +144,7 @@ export class PortaledgeNotifications {
 
         this.game.asset_discard = notif.args.asset_discard;
         this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
-        this.game.asset_discard_top_card = notif.args.asset_discard_top_card;
+        this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
 
         const player_id = notif.args.player_id;
         const hand_count = notif.args.hand_count;
@@ -161,7 +161,7 @@ export class PortaledgeNotifications {
 
         this.game.asset_discard = notif.args.asset_discard;
         this.game.model.setPortaledgeCounts(notif.args.portaledge_counts);
-        this.game.asset_discard_top_card = notif.args.asset_discard_top_card;
+        this.game.gamedatas.asset_discard_top_card = notif.args.asset_discard_top_card;
         this.game.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
         const player_id = notif.args.player_id;
