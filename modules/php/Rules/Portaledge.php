@@ -169,6 +169,8 @@ class Portaledge
             ],
             '_merge_private' => true,
         ]);
+
+        $this->game->setGlobalVariable('refill_portaledge', []);
     }
 
     public function rest(int $activePlayerId) {

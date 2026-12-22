@@ -1730,6 +1730,7 @@ class Game extends \Bga\GameFramework\Table
 
                         $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
                         $this->setGlobalVariable('climbing_card_info', array());
+                        $this->setGlobalVariable('refill_portaledge', []);
                         $this->gamestate->nextState('nextClimb');
                         break;
 
@@ -4361,6 +4362,9 @@ class Game extends \Bga\GameFramework\Table
 
         $current_climbing_card = $this->getUniqueValueFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='in_play'");
         if ($current_climbing_card) { $this->cards_and_tokens->insertCardOnExtremePosition($current_climbing_card, 'climbing_discard', true); }
+
+        // a player who quits after card 49's first draw refilled the stack leaves the record behind
+        $this->setGlobalVariable('refill_portaledge', []);
 
         $this->bga->notify->all('cleanUpClimbOrRest', '', []);
 
