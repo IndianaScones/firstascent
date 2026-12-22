@@ -31,6 +31,7 @@ import { PortaledgeNotifications } from './notifications/Portaledge.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
 import { DrawAssets } from './states/DrawAssets.js';
 import { Resting } from './states/Resting.js';
+import { SelectPortaledge } from './states/SelectPortaledge.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
 
 export class Game {
@@ -60,6 +61,7 @@ export class Game {
             this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
             this.bga.states.register('drawAssets', new DrawAssets(this, this.bga));
             this.bga.states.register('resting', new Resting(this, this.bga));
+            this.bga.states.register('selectPortaledge', new SelectPortaledge(this, this.bga));
         }
         
         /*
@@ -1513,42 +1515,6 @@ export class Game {
                     }
                     break;
 
-                case 'selectPortaledge':
-                    (async () => {
-                        if (this.utils.notAZombie(this.bga.players.getActivePlayerId())) {
-                            const climbing_card_info = this.gamedatas.climbing_card_info;
-                            if (climbing_card_info != [] && $('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
-                        
-                            const portaledge = $('portaledge');
-                            this.portaledge.portaledge_num = climbing_card_info.portaledge_num || null;
-                            this.portaledge_types = climbing_card_info.portaledge_types || null;
-
-                            if (this.bga.players.getActivePlayerId() == this.bga.players.getCurrentPlayerId()) {
-                                
-                                this.utils.enableSummitBetaTokens();
-
-                                // put counter in the titlebar
-                                if (this.portaledge.portaledge_num) {
-                                    this.statusBar.counter('draw_counter', `0/${this.portaledge.portaledge_num}`);
-                                }
-
-                                this.portaledge.placeControls({ types: this.portaledge_types });
-                            }
-
-                            if (this.utils.shouldAnimate() && portaledge.style.display != 'block') {
-                                portaledge.style.display = 'block';
-                                await this.utils.animationPromise(portaledge, 'portaledge_open', 'anim', null, false, false);
-                            }
-                            else { // shouldn't animate
-                                portaledge.style.display = 'block';
-                                portaledge.style.marginRight = 0;
-                            }
-
-                            this.portaledge.listenOutside();
-                        }
-                    })();
-                    break;
-
                 case 'addTokenToPitch':
                     if (this.bga.players.isCurrentPlayerActive()) { this.utils.enableSummitBetaTokens(); }
 
@@ -1778,17 +1744,6 @@ export class Game {
                     this.selected_tucked = [];
                     break;
 
-                case 'selectPortaledge':
-                    if (this.portaledge.portaledge_selection_handlers && this.portaledge.portaledge_selection_handlers.length > 0) {
-                        this.portaledge.unbindControls();
-                        dojo.query('.draw').forEach(ele => {
-                            ele.classList.remove('draw');
-                            ele.classList.remove(ele.classList[ele.classList.length-1]);
-                        });
-                    }
-                    this.portaledge.portaledge_num = null;
-                    break;
-
                 case 'addAssetToAssetBoard':
                     for (const ele of this.asset_selection_handlers) { ele.onclick = null; }
                     this.asset_selection_handlers = [];
@@ -1895,19 +1850,6 @@ export class Game {
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0
                          && this.gamedatas.climbing_card_info.choice_args.benefit != 'rollRiskDie'
                          && this.gamedatas.climbing_card_info.type_arg != '19') {
-                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
-                        }
-                        break;
-
-                    case 'selectPortaledge':
-                        this.statusBar.button(_('Confirm'), (evt) => this.portaledge.onConfirm(evt), { id: 'confirm_button', color: 'primary' });
-                        $('confirm_button').classList.add('disabled');
-
-                        this.gamedatas.climbing_card_info = args.climbing_card_info;
-                        if (    Object.keys(this.gamedatas.climbing_card_info).length != 0
-                             && this.gamedatas.climbing_card_info.choice_args.benefit != 'rollRiskDie'
-                             && this.gamedatas.climbing_card_info.player_id == this.bga.players.getCurrentPlayerId()
-                            ) {
                             this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
                         }
                         break;
