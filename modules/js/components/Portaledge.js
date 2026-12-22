@@ -404,7 +404,6 @@ export class Portaledge {
             const asset = this.game.gamedatas.asset_cards[type_arg];
             const type = this.game.utils.getAssetType(type_arg);
             card_asset_types.push(type);
-            this.game.gamedatas.hand_assets[id] = type_arg;
             for (const [type, num] of Object.entries(asset.techniques)) {
                 if (num > 0) { card_technique_types.push(type); }
             }

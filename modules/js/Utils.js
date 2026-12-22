@@ -2469,8 +2469,7 @@ export class Utils {
 	        	return new Promise(async resolve => {
 		        	const player_id = notif.args.player_id;
 		        	let effect = '';
-		        	if (type === 'autoPortaledge') { effect = 'autoPortaledge'; }
-		        	else if (type === 'cost' && notif.args.cost) { effect = notif.args.cost; }
+		        	if (type === 'cost' && notif.args.cost) { effect = notif.args.cost; }
 		        	else if (type === 'benefit' && notif.args.benefit) { effect = notif.args.benefit; }
 
 		        	switch (effect) {
@@ -2515,26 +2514,6 @@ export class Utils {
 		        			}
 		        			break;
 
-		        		case 'autoPortaledge':
-		        			const hand_count = notif.args.hand_count;
-		        			const last_card = notif.args.last_card;
-		        			const refill_portaledge = notif.args.refill_portaledge;
-							const player_resources = notif.args.player_resources;
-
-		        			if (player_id == game.bga.players.getCurrentPlayerId()) {
-		        				const type_arg = notif.args.portaledge_type_arg;
-				                const id = notif.args.portaledge_draw.id;
-				                const hand_count = notif.args.hand_count
-				                await game.portaledge.draw(player_id, [type_arg], [id], true, hand_count, null, false, 0, 0, last_card, refill_portaledge, player_resources);
-			        			resolve();
-			        			break;
-		        			} else {
-		        				const portaledge_type = notif.args.portaledge_type;
-		        				const hand_count = notif.args.hand_count;
-			        			await game.portaledge.drawOpponent(player_id, {[portaledge_type]: 1}, true, hand_count, null, false, 0, 0, last_card, refill_portaledge);
-			        			resolve();
-			        			break;
-		        			}
 		        		default :
 		        			resolve();
 		        			break;
