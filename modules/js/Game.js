@@ -8769,6 +8769,7 @@ export class Game {
                 this.utils.animationPromise(portaledge_asset_div.firstElementChild, 'flip_transform', 'anim', null, false, true);
                 await this.utils.animationPromise(portaledge_asset_div, 'asset_portaledge_to_display', 'anim', this.utils.moveToNewParent(), true, false, ...args);
                 const asset_ele = dojo.place(card, display_slot);
+                this.utils.assetTooltip(asset_ele.id, new_asset_type_arg);
 
                 await (async function() { return new Promise(resolve => setTimeout(resolve, 100)) })(); // I don't know why but without this line, the line below doesn't work
                 await this.portaledge.close();
@@ -8790,7 +8791,8 @@ export class Game {
                         this.utils.handCount(id, hand_count);
                     }
                 }
-                dojo.place(card, hand_slot);
+                const asset_ele = dojo.place(card, hand_slot);
+                this.utils.assetTooltip(asset_ele.id, new_asset_type_arg);
                 this.utils.updatePlayerResources(this.bga.players.getCurrentPlayerId(), player_resources);
 
             }

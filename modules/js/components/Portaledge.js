@@ -428,8 +428,8 @@ export class Portaledge {
 
     // ---- the draws ----
 
-    // the current player's drawn cards: [card, display slot, hand slot, [flip card, stack]] each, and [card, hand slot] for
-    // a tab that doesn't animate; it makes room for them in the hand
+    // the current player's drawn cards: [card, display slot, hand slot, [flip card, stack], type_arg] each, and for a tab
+    // that doesn't animate (placeInHand) [card, hand slot, type_arg]; it makes room for them in the hand
     cardsToDraw(type_args, ids) {
         const asset_cards_arr = ids.map((ele, index) => {
             return [ele, type_args[index]];
@@ -452,7 +452,7 @@ export class Portaledge {
                                             acX : asset.x_y[0],
                                             acY : asset.x_y[1],
                                     });
-            cards_for_hand.push([card, hand_slot]);
+            cards_for_hand.push([card, hand_slot, type_arg]);
             const display_slot = $(`deck_draw_${i}`);
             i--;
 
@@ -465,7 +465,7 @@ export class Portaledge {
                 cY : asset.x_y[1],
             }), $(`porta${type}`)];
 
-            cards.push([card, display_slot, hand_slot, flip_arr]);
+            cards.push([card, display_slot, hand_slot, flip_arr, type_arg]);
         }
         return { cards, cards_for_hand };
     }
@@ -486,12 +486,20 @@ export class Portaledge {
 
     // the cards themselves in the display, in place of their flip cards; returns the functions that send them to the hand
     placeInDisplay(cards) {
-        return cards.map(([card, display_slot, hand_slot]) => {
+        return cards.map(([card, display_slot, hand_slot, , type_arg]) => {
             const card_ele = dojo.place(card, display_slot);
+            this.game.utils.assetTooltip(card_ele.id, type_arg);
             const args = [card_ele, hand_slot];
             this.game.utils.assetDisplayToHandCalc(card_ele, hand_slot);
             return this.game.utils.animationPromise.bind(null, card_ele, 'asset_display_to_hand', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
         });
+    }
+
+    placeInHand(cards_for_hand) {
+        for (const [card, hand_slot, type_arg] of cards_for_hand) {
+            const card_ele = dojo.place(card, hand_slot);
+            this.game.utils.assetTooltip(card_ele.id, type_arg);
+        }
     }
 
     // the current player's draw
@@ -577,7 +585,7 @@ export class Portaledge {
         } else { // shouldn't animate
 
             await this.game.utils.updateWaterPsych(player_id, water, psych);
-            cards_for_hand.map(card => { dojo.place(card[0], card[1]); });
+            this.placeInHand(cards_for_hand);
             this.game.utils.updateDiscardTopCard();
 
             this.removeControls();
@@ -735,7 +743,7 @@ export class Portaledge {
             }
 
         } else { // shouldn't animate
-            if (own) { own_cards.cards_for_hand.forEach(card => { dojo.place(card[0], card[1]); }); }
+            if (own) { this.placeInHand(own_cards.cards_for_hand); }
             this.game.utils.updateDiscardTopCard();
             await this.close();
         }
