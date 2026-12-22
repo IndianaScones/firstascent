@@ -8747,8 +8747,8 @@ export class Game {
                         if (i == opponents_num-1) {
                             await (async function() { return new Promise(resolve => setTimeout(resolve, 800)) })();
                             for (let player of other_opponents) {
-                                const hand_count = Number($(`hand_num_${player_id}`).innerHTML) + 1;
-                                this.utils.handCount(player_id, hand_count);
+                                const hand_count = Number($(`hand_num_${player}`).innerHTML) + 1;
+                                this.utils.handCount(player, hand_count);
                             }
                         }
                     }
