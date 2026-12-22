@@ -208,7 +208,8 @@ function faSnapshot() {
             id: container.id, display: getComputedStyle(container).display, classes: [...container.classList] })),
         titleOwner: read(() => game.statusBar.titleOwner()),
         popups: read(() => game.outsideClick.openRegistrations()),
-        model: read(() => ({ spread: spreadBySlot(game.model.getSpread()), handCount: { ...game.model.getHandCounts() } })),
+        model: read(() => ({ spread: spreadBySlot(game.model.getSpread()), handCount: { ...game.model.getHandCounts() },
+            portaledgeCounts: { ...game.model.getPortaledgeCounts() } })),
     };
     console.log('[FA dev] faSnapshot\n' + JSON.stringify(snapshot, null, 2));
     return snapshot;
@@ -270,6 +271,15 @@ function check(snapshot) {
         const model = read(() => game.model.getHandCount(id));
         if (Number(model) !== Number(snapshot.hand_count[id])) {
             differences.push(`[FA check] model hand count, ${player.name} (${id}): model ${model} | server ${snapshot.hand_count[id]}`);
+        }
+    }
+
+    // the Portaledge's stacks (P5.4 gate 2): the model's counts against the server's, and a stack is shown if it holds cards
+    for (const [type, count] of Object.entries(snapshot.portaledge_counts)) {
+        const model = read(() => game.model.getPortaledgeCounts()[type]);
+        const page = read(() => document.getElementById(`porta${type}`).style.visibility !== 'hidden');
+        if (Number(model) !== Number(count) || page !== Number(count) > 0) {
+            differences.push(`[FA check] Portaledge ${type}: model ${model} | page ${page ? 'shown' : 'hidden'} | server ${count}`);
         }
     }
 
