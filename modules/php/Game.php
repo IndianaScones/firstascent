@@ -181,12 +181,8 @@ class Game extends \Bga\GameFramework\Table
         $chooseSummitBetaToken = $this->getGlobalVariable('climbing_card_info', true)['summit_beta_tokens'] ?? null;
         $result['chooseSummitBetaToken'] = $chooseSummitBetaToken;
 
-        $result['empty_portaledge'] = [];
-        foreach (['Gear', 'Face', 'Crack', 'Slab'] as $type) {
-            $deck_name = 'porta' . $type;
-            $deck = $this->getObjectListFromDb("SELECT card_id FROM cards_and_tokens WHERE card_location='$deck_name'");
-            if (count($deck) === 0) { $result['empty_portaledge'][] = strtolower($type); }
-        }
+        $result['portaledge_counts'] = $this->cardsModel->portaledgeCounts();
+        $result['empty_portaledge'] = array_keys($result['portaledge_counts'], 0, true);
 
         $result['riskSummitBetaFace'] = $this->getGlobalVariable('riskSummitBetaFace');
         $result['crimper_cards'] = $this->getGlobalVariable('crimper_cards', true);
