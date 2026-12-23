@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>board harness: running</title>
+<!--
+  Browser harness for the board's client (P5.5): the component modules/js/components/Board.js and the notification class
+  notifications/Board.js, with the real core/*, model/ClientModel.js, Utils (the unrelated calls stubbed on the instance),
+  dev/DevTools.js' board check and the real Game.prototype methods the flows call (climbOrRest's enter, bar and leave,
+  confirmBail, confirmAddTokenToPitch; Game.js is imported, its constructor and setup don't run: loadPage makes setup's
+  board calls). Serve the repo root (browsers block module imports from file://), then open misc/tests/board.html:
+      py -m http.server 8000        (in the repo root)
+  The verdict is in #summary and in the page title; the details are in #results.
+   - The page is the served .tpl's markup with every tile, and firstascent.css. Class Server plays Model/Board.php's part
+     (that model has its own harness, board.php): the routes, and the record the notifications and a page load carry.
+   - threeWays is the heart: one move animated, in a tab that doesn't animate, and on a page loaded after it must leave the
+     same page: every rope's and climber's parent, classes, inline style and place on the screen.
+   - The animated cases run SPEED times faster (the --anim-* variables).
+-->
+<link rel="stylesheet" href="../../firstascent.css">
+<style>
+    #harness_out { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    #results { border-collapse: collapse; margin-top: 8px; }
+    #results td, #results th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    #results td.pass { color: #060; } #results td.fail { color: #a00; font-weight: bold; }
+    #results td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+</style>
+<script>
+    // Globals the modules read, as the framework's page has them: $, _ and dojo (a shim of the calls they make), and the
+    // two loaders Game.js and core/Log.js await at module level.
+    window._ = (text) => text;
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+    window.importEsmLib = async () => ({});
+    window.importDojoLibs = async () => [{ after() {}, before() {} }];
+    (() => {
+        const toDom = (html) => {
+            const t = document.createElement('template');
+            t.innerHTML = html;
+            return t.content.childNodes.length === 1 ? t.content.firstChild : t.content;
+        };
+        // dojo.string.substitute: a missing key throws, as the real one does (undefined.toString())
+        const substitute = (template, map) => template.replace(/\$\{([^\s\:\}]+)(?:\:([^\s\:\}]+))?\}/g, (m, key) => {
+            const value = map[key];
+            if (value === undefined) { throw new TypeError(`substitute: no ${key}`); }
+            return value.toString();
+        });
+        window.dojo = {
+            query: (selector) => Object.assign(Array.from(document.querySelectorAll(selector)), { style(styles) { this.forEach(e => Object.assign(e.style, styles)); } }),
+            // dojo.place: a number counts childNodes, as dojo's does
+            place(node, ref, position) {
+                ref = typeof ref === 'string' ? document.getElementById(ref) : ref;
+                node = typeof node === 'string' ? (/^\s*</.test(node) ? toDom(node) : document.getElementById(node)) : node;
+                if (typeof position === 'number') {
+                    const cn = ref.childNodes;
+                    if (!cn.length || cn.length <= position) { ref.appendChild(node); } else { ref.insertBefore(node, cn[position < 0 ? 0 : position]); }
+                }
+                else if (position === 'first') { ref.prepend(node); }
+                else if (position === 'before') { ref.before(node); }
+                else if (position === 'after') { ref.after(node); }
+                else if (position === 'replace') { ref.replaceWith(node); }
+                else if (position === 'only') { ref.textContent = ''; ref.appendChild(node); }
+                else { ref.appendChild(node); }
+                return node;
+            },
+            destroy: (node) => { node = typeof node === 'string' ? document.getElementById(node) : node; if (node) { node.remove(); } },
+            style: (node, prop, value) => { $(node).style[prop.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = value; },
+            setStyle: (node, styles) => { for (const [k, v] of Object.entries(styles)) { $(node).style[k] = v; } },
+            stopEvent: (evt) => { evt.preventDefault(); evt.stopPropagation(); },
+            hitch: (self, f) => f.bind(self),
+            string: { substitute },
+        };
+    })();
+</script>
+</head>
+<body>
+<div id="ebd-body">
+<div id="page-title">
+    <div id="maintitlebar_content"><div id="pagemaintitletext">Stub title</div><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div><div id="generalactions"></div></div>
+</div>
+<div id="player_boards" style="position: absolute; left: 1230px; width: 240px;"></div>
+<div id="game_area" style="width: 1200px;"></div>
+</div>
+<div id="harness_out">
+<pre id="summary">running…</pre>
+<table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+</div>
+<script type="module">
+import { Game } from '../../modules/js/Game.js';
+import { Utils } from '../../modules/js/Utils.js';
+import { StatusBar } from '../../modules/js/core/StatusBar.js';
+import { OutsideClick } from '../../modules/js/core/OutsideClick.js';
+import { ClientModel } from '../../modules/js/model/ClientModel.js';
+import { Board } from '../../modules/js/components/Board.js';
+import { PlayerPanels } from '../../modules/js/components/PlayerPanels.js';
+import { Characters } from '../../modules/js/components/Characters.js';
+import { BoardNotifications } from '../../modules/js/notifications/Board.js';
+import { CharacterNotifications } from '../../modules/js/notifications/Characters.js';
+import { installDevTools } from '../../modules/js/dev/DevTools.js';
+
+// the ids of T29: B's starts with A's digits
+const A = 100, B = 1001, C = 2003, D = 2004, E = 2005, SPECTATOR = 84473321;
+
+// material.inc.php's pitches and characters 1, 2, 3, 6 and 8, and Model/Board.php's tileCoords, printed by PHP
+const PITCHES = {"1":{"description":"Dinkus Dog","type_description":"Slab","value":1,"x_y":[0,0],"requirements":{"gear":0,"face":0,"crack":0,"slab":2,"any_skill":1,"water":1,"psych":0}},"2":{"description":"Roger's Roof","type_description":"Roof","value":1,"x_y":[100,0],"requirements":{"gear":2,"face":0,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0}},"3":{"description":"Corrugation Corner","type_description":"Corner","value":1,"x_y":[200,0],"requirements":{"gear":2,"face":0,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0}},"4":{"description":"Rebuffat's Arete","type_description":"Arete","value":1,"x_y":[300,0],"requirements":{"gear":1,"face":0,"crack":0,"slab":0,"any_skill":1,"water":2,"psych":0}},"5":{"description":"Leap Year Flake","type_description":"Flake","value":1,"x_y":[400,0],"requirements":{"gear":1,"face":1,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0}},"6":{"description":"Half-a-finger","type_description":"Crack","value":1,"x_y":[500,0],"requirements":{"gear":0,"face":0,"crack":1,"slab":0,"any_skill":1,"water":2,"psych":0}},"7":{"description":"Fiddler on the Roof","type_description":"Roof","value":1,"x_y":[600,0],"requirements":{"gear":2,"face":1,"crack":0,"slab":0,"any_skill":1,"water":0,"psych":0}},"8":{"description":"Edge of Time","type_description":"Arete","value":1,"x_y":[700,0],"requirements":{"gear":1,"face":1,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0}},"9":{"description":"Chapel Pond Slab","type_description":"Slab","value":1,"x_y":[800,0],"requirements":{"gear":0,"face":0,"crack":0,"slab":1,"any_skill":1,"water":0,"psych":2}},"10":{"description":"Old Man","type_description":"Corner","value":1,"x_y":[899.98,0],"requirements":{"gear":0,"face":1,"crack":0,"slab":1,"any_skill":1,"water":0,"psych":1}},"11":{"description":"Outer Space","type_description":"Crack","value":1,"x_y":[1000,0],"requirements":{"gear":0,"face":0,"crack":1,"slab":1,"any_skill":1,"water":0,"psych":1}},"12":{"description":"The Beast Flake","type_description":"Flake","value":1,"x_y":[1100,0],"requirements":{"gear":0,"face":1,"crack":0,"slab":2,"any_skill":1,"water":0,"psych":0}},"13":{"description":"Bird Cage","type_description":"Roof","value":2,"x_y":[0,100],"requirements":{"gear":1,"face":1,"crack":0,"slab":1,"any_skill":0,"water":0,"psych":2}},"14":{"description":"Bishop Jaggers","type_description":"Slab","value":2,"x_y":[100,100],"requirements":{"gear":1,"face":0,"crack":0,"slab":2,"any_skill":0,"water":1,"psych":1}},"15":{"description":"Closer to the Heart","type_description":"Slab","value":2,"x_y":[200,100],"requirements":{"gear":2,"face":1,"crack":0,"slab":2,"any_skill":0,"water":0,"psych":0}},"16":{"description":"Irene's Arete","type_description":"Arete","value":2,"x_y":[300,100],"requirements":{"gear":1,"face":2,"crack":1,"slab":0,"any_skill":0,"water":1,"psych":0}},"17":{"description":"Flight of the Gumby","type_description":"Arete","value":2,"x_y":[399.98,100],"requirements":{"gear":0,"face":1,"crack":2,"slab":1,"any_skill":0,"water":0,"psych":1}},"18":{"description":"Bee Sting Corner","type_description":"Corner","value":2,"x_y":[500,100],"requirements":{"gear":2,"face":0,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":1}},"19":{"description":"Black Snake","type_description":"Corner","value":2,"x_y":[600,100],"requirements":{"gear":2,"face":1,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":0}},"20":{"description":"Flakes of Wrath","type_description":"Flake","value":2,"x_y":[700,100],"requirements":{"gear":0,"face":1,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":2}},"21":{"description":"The Fickle Finger of Fate","type_description":"Flake","value":2,"x_y":[800,100],"requirements":{"gear":0,"face":2,"crack":2,"slab":1,"any_skill":0,"water":0,"psych":0}},"22":{"description":"Dr. Rubo's Wild Ride","type_description":"Crack","value":2,"x_y":[899.98,100],"requirements":{"gear":0,"face":1,"crack":2,"slab":0,"any_skill":0,"water":1,"psych":1}},"23":{"description":"Skull","type_description":"Crack","value":2,"x_y":[1000,100],"requirements":{"gear":2,"face":1,"crack":1,"slab":1,"any_skill":0,"water":0,"psych":0}},"24":{"description":"Bonnie's Roof","type_description":"Roof","value":2,"x_y":[1100,100],"requirements":{"gear":2,"face":0,"crack":1,"slab":0,"any_skill":0,"water":1,"psych":1}},"25":{"description":"Screaming Yellow Zonkers","type_description":"Slab","value":3,"x_y":[0,200],"requirements":{"gear":1,"face":2,"crack":1,"slab":2,"any_skill":0,"water":0,"psych":0}},"26":{"description":"The Don Juan Wall","type_description":"Corner","value":3,"x_y":[100,200],"requirements":{"gear":3,"face":1,"crack":2,"slab":0,"any_skill":0,"water":0,"psych":0}},"27":{"description":"Bloody Fingers","type_description":"Crack","value":3,"x_y":[200,200],"requirements":{"gear":2,"face":2,"crack":2,"slab":0,"any_skill":0,"water":0,"psych":0}},"28":{"description":"Black Elk","type_description":"Roof","value":3,"x_y":[300,200],"requirements":{"gear":0,"face":0,"crack":2,"slab":2,"any_skill":0,"water":0,"psych":2}},"29":{"description":"Tierrany","type_description":"Roof","value":4,"x_y":[400,200],"requirements":{"gear":2,"face":3,"crack":2,"slab":0,"any_skill":0,"water":0,"psych":0}},"30":{"description":"Abracadaver","type_description":"Crack","value":4,"x_y":[500,200],"requirements":{"gear":2,"face":0,"crack":2,"slab":1,"any_skill":0,"water":2,"psych":0}},"31":{"description":"Bulldog Arete","type_description":"Arete","value":4,"x_y":[600,200],"requirements":{"gear":1,"face":1,"crack":1,"slab":2,"any_skill":0,"water":0,"psych":2}},"32":{"description":"Red Rider","type_description":"Flake","value":4,"x_y":[700,200],"requirements":{"gear":3,"face":1,"crack":1,"slab":1,"any_skill":0,"water":0,"psych":1}},"33":{"description":"Tooth or Consequences","type_description":"Slab","value":4,"x_y":[800,200],"requirements":{"gear":1,"face":0,"crack":1,"slab":2,"any_skill":0,"water":2,"psych":1}},"34":{"description":"Lonesome Dove","type_description":"Arete","value":3,"x_y":[900,200],"requirements":{"gear":1,"face":2,"crack":1,"slab":0,"any_skill":0,"water":1,"psych":1}},"35":{"description":"Heart of the Country","type_description":"Flake","value":3,"x_y":[1000,200],"requirements":{"gear":1,"face":0,"crack":1,"slab":1,"any_skill":0,"water":2,"psych":1}},"36":{"description":"The Trifecta","type_description":"Wild","value":3,"x_y":[1100,200],"requirements":{"gear":2,"face":1,"crack":1,"slab":1,"any_skill":1,"water":1,"psych":1}},"37":{"description":"Psychic Turbulance","type_description":"Corner","value":4,"x_y":[1200,200],"requirements":{"gear":0,"face":1,"crack":3,"slab":2,"any_skill":0,"water":0,"psych":1}},"38":{"description":"The S.A.T. (Slab Aptitude Test)","type_description":"Slab","value":5,"x_y":[0,300],"requirements":{"gear":2,"face":0,"crack":0,"slab":3,"any_skill":0,"water":1,"psych":2}},"39":{"description":"Desert Gold","type_description":"Roof","value":5,"x_y":[100,300],"requirements":{"gear":1,"face":2,"crack":2,"slab":0,"any_skill":0,"water":2,"psych":1}},"40":{"description":"No Place Like Home","type_description":"Arete","value":5,"x_y":[200,300],"requirements":{"gear":2,"face":2,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":2}},"41":{"description":"Teflon Corner","type_description":"Corner","value":5,"x_y":[300,300],"requirements":{"gear":3,"face":1,"crack":1,"slab":1,"any_skill":0,"water":1,"psych":1}},"42":{"description":"Scarlet Begonias","type_description":"Flake","value":5,"x_y":[400,300],"requirements":{"gear":1,"face":3,"crack":1,"slab":1,"any_skill":0,"water":1,"psych":1}},"43":{"description":"Belly Full of Bad Berries","type_description":"Crack","value":5,"x_y":[500,300],"requirements":{"gear":2,"face":0,"crack":3,"slab":0,"any_skill":0,"water":1,"psych":2}}};
+const TILE_COORDS = {"desert":[[2.6,17.88],[2.55,25.87],[2.593,33.85],[2.59,41.85],[2.57,49.83],[2.55,57.84],[2.56,65.83],[2.6,73.84],[13,21.9],[13,29.86],[13,37.86],[13,45.85],[13,53.85],[13,61.85],[13,69.84],[23.42,25.876],[23.42,33.87],[23.42,41.85],[23.42,49.84],[23.415,57.84],[23.42,65.86],[40,29.87],[40,37.86],[40,45.85],[40,53.85],[40,61.87],[50.4,33.85],[50.4,41.86],[50.4,49.84],[50.4,57.86],[60.85,37.86],[60.85,53.86]],"forest":[[2.82,10.4],[2.82,18.32],[2.82,26.2],[2.82,34.16],[2.83,42.04],[2.82,49.93],[2.82,57.86],[2.82,65.79],[2.82,73.68],[2.82,81.53],[13.1,14.35],[13.1,22.28],[13.1,30.18],[13.1,38.12],[13.1,45.99],[13.1,53.93],[13.1,61.82],[13.1,69.7],[13.1,77.67],[23.4,18.32],[23.4,26.2],[23.4,34.11],[23.4,42.05],[23.4,49.96],[23.4,57.82],[23.4,65.78],[23.4,73.687],[39.82,22.25],[39.82,30.14],[39.82,38.07],[39.82,45.99],[39.82,53.89],[39.82,61.79],[39.82,69.7],[50.11,26.22],[50.11,34.13],[50.11,42.03],[50.11,49.92],[50.11,57.84],[50.11,65.73],[60.44,30.15],[60.44,45.99],[60.44,61.77]]};
+const CHARACTERS = {"1":{"name":"rope_gun","description":"Rope Gun","flavor":"You fly up everything with ease","ability":"You may use 1 less Water on each Pitch you climb.","water_psych":4,"home_crag":"Red Rock","native_lands":"Newe (Western Shoshone), Nuwuvi (Southern Paiute), and Nüwüwü (Chemeheuvi) Ancestral Land","x_y":[0,299.96],"ab_x_y":[200,100],"mx_y":[200,0],"rx_y":{"board":[0,0],"panel":[100,0]},"color":"1d7dad","color_name":"blue","permanent_asset_slots":5},"2":{"name":"free_soloist","description":"Free Soloist","flavor":"You don't climb with gear","ability":"for each Gear Card that is required for a Pitch, substitute with any Skill Card. Gain 1 extra Asset every time you rest.","water_psych":6,"home_crag":"Yosemite","native_lands":"Me-Wuk, Numu (Northern Paiute), and Western Mono/Monache Ancestral Land","x_y":[100,299.9],"ab_x_y":[300,100],"mx_y":[200,0],"rx_y":{"board":[0,0],"panel":[100,0]},"color":"1d7dad","color_name":"blue","permanent_asset_slots":6},"3":{"name":"the_dirtbag","description":"The Dirtbag","flavor":"You've picked up a lot of booty gear","ability":"on each Pitch, you may substitute 1 Gear Card for 1 of the other required Assets","water_psych":4,"home_crag":"Joshua Tree","native_lands":"Cahuilla, Newe (Western Shoshone), and Yuhaviatam/Maarenga'yam (Serrano) Ancestral Land","x_y":[200,300],"ab_x_y":[0,100],"mx_y":[400,0],"rx_y":{"board":[0,100],"panel":[200,100]},"color":"be3d27","color_name":"red","permanent_asset_slots":6},"6":{"name":"young_prodigy","description":"Young Prodigy","flavor":"You pick up new skills quickly but are still getting used to placing gear","ability":"you need only 3 Cards to earn a Permanent Skill Token, but 5 Cards to earn a Permanent Gear Token","water_psych":4,"home_crag":"Local climbing gym","native_lands":"","x_y":[500,300],"ab_x_y":[300,0],"mx_y":[100,0],"rx_y":{"board":[0,200],"panel":[0,0]},"color":"d6a228","color_name":"yellow","permanent_asset_slots":4},"8":{"name":"phil","description":"Phil","flavor":"You love to push yourself","ability":"you must roll the Risk Die on every Pitch you climb. Start with 2 Summit Beta Tokens, and gain 1 extra Asset every time you rest.","water_psych":7,"home_crag":"El Dorado Canyon","native_lands":"Arapaho, Cheyenne, and Ute Ancestral Land","x_y":[700,300],"ab_x_y":[100,0],"mx_y":[500,0],"rx_y":{"board":[0,500],"panel":[200,0]},"color":"4d5760","color_name":"black","permanent_asset_slots":6}};
+
+// ---- the tpl: its markup (the page), its pitch block and its jstpl_* templates ----
+const TEMPLATES = {};
+let MARKUP = '', PITCH_BLOCK = '';
+{
+    const tpl = await (await fetch('../../firstascent_firstascent.tpl', { cache: 'no-store' })).text();
+    for (const m of tpl.matchAll(/^let (jstpl_\w+)\s*=\s*('(?:[^'\\]|\\[\s\S])*')/gm)) {
+        TEMPLATES[m[1]] = new Function(`return ${m[2]};`)();
+    }
+    PITCH_BLOCK = tpl.match(/<!-- BEGIN pitch -->([\s\S]*?)<!-- END pitch -->/)[1];
+    const start = tpl.indexOf('<div id="FirstAscent_table_display">');
+    const end = tpl.indexOf('<script type="text/javascript">');
+    MARKUP = tpl.slice(start, end).replace(/<!-- BEGIN (\w+) -->[\s\S]*?<!-- END \1 -->/g, '').replace('{MY_HAND}', 'My hand');
+}
+
+// ---- console capture, per case ----
+let cur = null;
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+// the game's state methods and Utils' constructor log their entry, faCheck its result: expected
+const EXPECTED_LOG = /^(Entering state|Leaving state|onUpdateActionButtons): |^utils constructor$|^\[FA (check|dev)\]/;
+console.log = (...a) => { const s = fmt(a); if (cur && !EXPECTED_LOG.test(s)) { cur.logs.push(s); } orig.log(...a); };
+console.warn = (...a) => { if (cur) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const realSetTimeout = window.setTimeout.bind(window);
+const sleep = ms => new Promise(r => realSetTimeout(r, ms));
+const bar = () => document.getElementById('generalactions');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const show = x => JSON.stringify(x);
+
+const SPEED = 20;
+const ANIMS = [100, 250, 500, 750, 1000, 1250, 1500, 2000];
+let fast = false;
+// confirmAddTokenToPitch's fixed wait goes at the same speed
+window.setTimeout = (f, ms, ...rest) => realSetTimeout(f, fast && ms === 1500 ? ms / SPEED : ms, ...rest);
+function speed(on) {
+    fast = on;
+    for (const ms of ANIMS) {
+        if (on) { document.documentElement.style.setProperty(`--anim-${ms}ms`, `${ms / SPEED}ms`); }
+        else { document.documentElement.style.removeProperty(`--anim-${ms}ms`); }
+    }
+}
+
+// ---- the server (Model/Board.php) as the client meets it: the routes, and the record it sends ----
+// The rows as in misc/tests/board.php: hex => [row, x], x in half tiles
+const GRID = { desert: [[1, 8], [2, 7], [3, 6], [4, 5], [5, 4], [6, [0, 4]]], forest: [[1, 10], [2, 9], [3, 8], [4, 7], [5, 6], [6, [0, 4, 8]]] };
+const HEADWALL = { desert: 22, forest: 28 };
+function grid(board) {
+    const out = [null];
+    for (const [row, places] of GRID[board]) {
+        for (const x of Array.isArray(places) ? places : [...Array(places).keys()].map(i => 2 * i)) { out.push([row, row + x]); }
+    }
+    return out;
+}
+class Server {
+    constructor(board, ids) {
+        this.board = board; this.grid = grid(board); this.revealed = false; this.tokens = {};
+        this.players = Object.fromEntries(ids.map(id => [id, { tracker: ['0'], route: ['0'], moves: [], ropes: [], bailed: null }]));
+    }
+    move(from, to) { // [ledge, rotation]
+        if (from === '0') { return [null, '210']; }
+        const [r0, x0] = this.grid[from], [r1, x1] = this.grid[to], dx = x1 - x0;
+        if (r0 === r1 && Math.abs(dx) === 2) { return [null, dx > 0 ? '270' : '90']; }
+        if ([3, 4].includes(r0) && [3, 4].includes(r1)) { return r1 === 4 ? ['upper', '30'] : ['lower', '210']; }
+        if (Math.abs(r1 - r0) !== 1 || Math.abs(dx) !== 1) { throw new Error(`no move ${from} to ${to}`); }
+        return [null, r1 > r0 ? (dx > 0 ? '210' : '150') : (dx > 0 ? '330' : '30')];
+    }
+    place(from, to) { return this.move(from, to)[0] ? `ledge ${to}` : from === '0' ? `ground ${to}` : [Number(from), Number(to)].sort((a, b) => a - b).join('-'); }
+    climb(id, hex) {
+        const p = this.players[id], from = this.position(id), to = String(hex), [ledge, rotation] = this.move(from, to);
+        const all = Object.values(this.players).flatMap(q => q.ropes);
+        p.ropes.push({ from, to, ledge, rotation, mini: from === '0' || ledge !== null,
+            overlap: all.filter(r => this.place(r.from, r.to) === this.place(from, to)).length, order: all.filter(r => r.to === to).length + 1 });
+        p.tracker.push(to); p.route.push(to); p.moves.push([from, to]); p.bailed = null;
+        if (hex >= HEADWALL[this.board]) { this.revealed = true; }
+    }
+    bail(id) { const p = this.players[id], from = this.position(id); p.route.pop(); if (p.route.length === 0) { p.route = ['0']; } p.bailed = this.position(id); p.moves.push([from, p.bailed]); }
+    go(id, moves) { for (const m of moves) { if (m === 'bail') { this.bail(id); } else { this.climb(id, m); } } return this; }
+    stand(id, hex) { // as if its first Rope went there
+        const p = this.players[id], to = String(hex);
+        p.ropes.push({ from: '0', to, ledge: null, rotation: '210', mini: true, overlap: Object.values(this.players).flatMap(q => q.ropes).filter(r => r.from === '0' && r.to === to).length,
+            order: Object.values(this.players).flatMap(q => q.ropes).filter(r => r.to === to).length + 1 });
+        p.tracker.push(to); p.route.push(to); p.moves.push(['0', to]); if (hex >= HEADWALL[this.board]) { this.revealed = true; }
+        return this;
+    }
+    position(id) { return this.players[id].route.at(-1); }
+    climber(id) { const p = this.players[id]; return structuredClone({ pitch_tracker: p.tracker, ropes: p.ropes, position: this.position(id) }); }
+    each(f) { return Object.fromEntries(Object.keys(this.players).map(id => [id, f(id)])); }
+    // getAllDatas' board keys
+    datas() {
+        return { pitch_tracker: this.each(id => this.climber(id).pitch_tracker), ropes: this.each(id => this.climber(id).ropes), positions: this.each(id => this.position(id)),
+            pitch_asset_tokens: Object.keys(this.tokens).length ? structuredClone(this.tokens) : [], headwall_revealed: this.revealed };
+    }
+}
+// The tile of a hex is a Pitch of the hex's number (the forest has 43 tiles; the desert uses 32 of them)
+const headwallOf = server => Object.fromEntries([...server.grid.keys()].filter(h => h >= HEADWALL[server.board]).map(h => [h, String(h)]));
+
+const STATUS_BAR = game => ({
+    game,
+    // bga.statusBar.addActionButton, release 261211-1246 (the autoclick branch's pause button cut where the print was cut; not used)
+    addActionButton(e,t,i=void 0){(i={color:"primary",classes:"",...i}).destination&&i.destination.insertAdjacentElement||(i.destination=document.getElementById("generalactions"));const n=["action-button","bgabutton",...Array.isArray(i.classes)?i.classes:i.classes.split(/\s+/).filter(e=>""!==e)];["blue","primary","gray","secondary","red","alert"].includes(i.color)||(i.color="primary");["blue","primary"].includes(i.color)&&n.push("bgabutton_blue");["gray","secondary"].includes(i.color)&&n.push("bgabutton_gray");["red","alert"].includes(i.color)&&n.push("bgabutton_red");const o=document.createElement("button");o.type="button";i.id&&(o.id=i.id);i.title&&(o.title=i.title);i.disabled&&(o.disabled="disabled");o.classList.add(...n);o.innerHTML=e;i.destination.insertAdjacentElement("beforeend",o);let a=t;i.confirm&&("string"==typeof i.confirm&&""!==i.confirm.trim()?a=()=>this.game.confirmationDialog(i.confirm,t):"function"==typeof i.confirm&&(a=()=>{const e=i.confirm();"string"==typeof e&&""!==e.trim()?this.game.confirmationDialog(e,t):t()}));if(i.tooltip&&""!==i.tooltip.trim()){o.id||(o.id=`status-bar-button-${Math.random()}`);this.game.addTooltipHtml(o.id,i.tooltip)}let s=null;if(i.autoclick){throw new Error('autoclick: not in the stub')}o.addEventListener("click",e=>{s&&s();a(e)});return o},
+    // bga.statusBar.removeActionButtons, release 261211-1246
+    removeActionButtons(){document.getElementById("generalactions").textContent=""},
+});
+
+// ---- the stub game: Game.prototype's methods, the members Game's constructor builds for this slice, a stub bga, the real
+// Utils with the unrelated calls stubbed; then setup's board calls in setup's order. tab: whose tab it is ----
+let last_game = null, last_game_server = null;
+function makeGame(server, { tab = A, active = A, animate = false, args = {}, characterless = [] } = {}) {
+    last_game?.outsideClick.closeAll(); // its window listener would act on this case's page
+    speed(animate);
+    const g = { server, tab, animate, counts: { selects: [], performAction: [], messages: [], titles: [], points: 0 }, tooltips: {} };
+    const game = Object.create(Game.prototype);
+    const ids = Object.keys(server.players);
+    const character = Object.fromEntries(ids.map((id, i) => [id, characterless.includes(Number(id)) ? '' : ['1', '2', '3', '6', '8'][i]]));
+    game.gamedatas = {
+        board: server.board,
+        players: Object.fromEntries(ids.map((id, i) => [id, { id, name: `IndianaScones${i}`, color: ['ff0000', '008000', '0000ff', 'ffa500', '773300'][i], character: character[id] }])),
+        player_names_and_colors: Object.fromEntries(ids.map((id, i) => [id, { name: `IndianaScones${i}`, color: '#ff0000', character: character[id] }])),
+        characters: structuredClone(CHARACTERS), pitches: structuredClone(PITCHES), zombie_players: [],
+        water_psych_tracker: Object.fromEntries(ids.map(id => [id, { water: 3, psych: 3 }])),
+        resource_tracker: { water: 3, psych: 3 }, board_assets: Object.fromEntries(ids.map(id => [id, { gear: {}, face: {}, crack: {}, slab: {} }])),
+        climbing_card_info: [], spread: {}, hand_count: Object.fromEntries(ids.map(id => [id, 0])), portaledge_counts: { gear: 5, face: 5, crack: 5, slab: 5 },
+        current_state: 'climbOrRest', gamestate: { id: 20, name: 'climbOrRest', type: 'activeplayer', active_player: String(active), args: { round: 1, phase: 'Climb', ...args } },
+        ...server.datas(),
+    };
+    game.player_count = ids.length;
+    const bga = {
+        statusBar: STATUS_BAR(game),
+        players: { isCurrentPlayerActive: () => tab === active, isCurrentPlayerSpectator: () => tab === SPECTATOR, getActivePlayerId: () => active, getCurrentPlayerId: () => tab },
+        actions: { checkAction: () => tab === active, performAction: (...a) => { g.counts.performAction.push(a); return Promise.resolve(); } },
+        gameArea: { addLastTurnBanner: () => {} },
+        playerPanels: { getScoreCounter: () => ({ incValue: n => { g.counts.points += n; }, getValue: () => 0 }) },
+        states: { onEnteringState() {}, onLeavingState() {} },
+        gameui: {
+            instantaneousMode: false,
+            format_block: (name, a) => { if (!(name in TEMPLATES)) { throw new Error(`no template ${name}`); } return dojo.string.substitute(TEMPLATES[name], a); },
+            // the framework's: one tooltip per node id
+            addTooltipHtml: (id, html) => { if (typeof id !== 'string') { throw new Error(`addTooltipHtml: ${text(id)} is not an id`); } g.tooltips[id] = html; },
+            disconnect: () => {},
+        },
+    };
+    game.bga = bga;
+    game.utils = new Utils(game);
+    Object.assign(game.utils, {
+        shouldAnimate: () => g.animate,
+        clicksOff: () => {}, clicksOn: () => {}, enableSummitBetaTokens: () => {}, disableSummitBetaTokens: () => {},
+        updateTitlebar: title => { g.counts.titles.push(title); }, updateTitlebarAddon: () => {}, resizeTitlebar: () => {}, checkTitlebarSize: () => {},
+        updateWaterPsych: async () => {}, updateSharedObjectivesDisplay: () => {}, updatePersonalObjectivesTracker: () => {}, tradeEnabled: () => false,
+        getCurrentPlayerResources: () => ({}), sanitizeAssetBoards: () => {}, resizeHand: () => {},
+        retractClimbingCard: async () => { if ($('climbing_slot').firstElementChild) { $('climbing_discard_straightened').append($('climbing_slot').firstElementChild); } },
+        discardClimbingCard: async () => { $('climbing_discard_90').append($('climbing_discard_straightened').firstElementChild); }, cleanClimbingDiscardPile: () => {},
+    });
+    game.model = new ClientModel(game);
+    game.statusBar = new StatusBar(game);
+    game.outsideClick = new OutsideClick(game);
+    last_game = game; last_game_server = server;
+    game.playerPanels = new PlayerPanels(game);
+    game.characters = new Characters(game);
+    game.characterNotifications = new CharacterNotifications(game);
+    game.gameBoard = new Board(game);
+    game.boardNotifications = new BoardNotifications(game);
+    for (const list of ['resource_handlers', 'pitch_handlers']) { game[list] = []; }
+    // the click path is P5.6's: here only which Pitch a click reaches
+    game.onSelectPitch = evt => { g.counts.selects.push(evt.target.id); };
+    g.game = game;
+    loadPage(g);
+    return g;
+}
+// The page's HTML, as the server renders it, then setup's board calls: a page load, or an undo's second setup on the same game
+function loadPage(g) {
+    const { game, server } = g, coords = TILE_COORDS[server.board];
+    $('game_area').innerHTML = MARKUP;
+    $('board').insertAdjacentHTML('beforeend', '<div id="round_tracker">Round: 1</div><div id="phase_tracker">Phase: Climb</div>');
+    $('board').insertAdjacentHTML('beforeend', '<div id="climbing_discard" style="display: none;"></div>');
+    $('pitches').innerHTML = coords.map(([bottom, left], i) => {
+        const hex = i + 1, pitch = PITCHES[hex], down = !server.revealed && hex >= HEADWALL[server.board];
+        const v = { X: hex, PITCH: down ? 43 + pitch.value : hex, BOTTOM: bottom, LEFT: left, PX: down ? (pitch.value + 5) * 100 : pitch.x_y[0], PY: down ? 300 : pitch.x_y[1] };
+        return PITCH_BLOCK.replace(/\{(\w+)\}/g, (m, k) => v[k]);
+    }).join('');
+    $('player_boards').innerHTML = '';
+    for (const [id, player] of Object.entries(game.gamedatas.players)) {
+        $('player_boards').insertAdjacentHTML('beforeend', `<div id="overall_player_board_${id}" class="player-board"><div id="player_board_${id}" class="player_board_content"><div id="player_name_${id}" class="player-name"><a href="#">${player.name}</a></div></div></div>`);
+        dojo.place(game.bga.gameui.format_block('jstpl_water_and_psych', { player_id: id }), `player_board_${id}`);
+        if (player.character) { game.playerPanels.addRopeCounter(id, CHARACTERS[player.character]); $(`rope_num_${id}`).innerHTML = 9 - game.gamedatas.pitch_tracker[id].length; }
+    }
+    bar().textContent = '';
+    g.tooltips = {};
+    game.model.load(game.gamedatas);
+    game.gameBoard.setupBoard();
+    game.gameBoard.setupClimbers(game.gamedatas);
+    $(`${Object.keys(server.players)[0]}_water_and_psych`).insertAdjacentHTML('beforeend', '<div id="starting_player"></div>'); // setupStartingPlayer
+    game.gameBoard.setupTokens(game.gamedatas);
+    game.gameBoard.setupTooltips(game.gamedatas);
+}
+
+// ---- the notifications, in the order the client gets them, and the states' calls ----
+const climb = (g, id, hex) => { g.server.climb(id, hex); return g.game.utils.notif_confirmRequirements({ args: { player_id: String(id), selected_pitch: String(hex), climber: g.server.climber(id),
+    selected_summit_betas: [], water_psych_requirements: { water: 1, psych: 0 }, new_points: 1, shared_objectives_tracker: {} } }); };
+const bail = (g, id) => { g.server.bail(id); return new Promise((resolve, reject) => { g.game.notif_confirmBail({ args: { player_id: String(id), climber: g.server.climber(id) } }, resolve).catch(reject); }); };
+const reveal = g => { const headwall = headwallOf(g.server); g.server.revealed = true; return g.game.boardNotifications.revealHeadwall({ args: { headwall } }); };
+const addToken = (g, hex, type) => {
+    (g.server.tokens[hex] ??= []).push(type);
+    $('climbing_discard').innerHTML = '<div id="climbing_discard_straightened"></div><div id="climbing_discard_90"></div>';
+    $('climbing_discard_straightened').innerHTML = '<div id="climbing_card_66" class="climbing drawn_climbing"></div>';
+    return new Promise((resolve, reject) => { g.game.notif_confirmAddTokenToPitch({ args: { player_id: B, asset_type: type, pitch_type_arg: String(hex), selected_pitch_id: `pitch_${hex}_border`, pitch_asset_tokens: structuredClone(g.server.tokens) } }, resolve).catch(reject); });
+};
+function enter(g) {
+    const s = g.game.gamedatas.gamestate;
+    g.game.bga.statusBar.removeActionButtons();
+    g.game.onUpdateActionButtons(s.name, s.args);
+    g.game.onEnteringState(s.name, s);
+}
+const leave = g => g.game.onLeavingState(g.game.gamedatas.gamestate.name);
+
+// ---- the page: every rope and every climber, where it is, its classes, its inline style and its place on the screen ----
+const cls = e => [...e.classList].sort().join(' ');
+const inline = e => [...e.style].filter(p => !p.startsWith('--') && !p.startsWith('background-position')).map(p => `${p}: ${e.style[p]}`).join('; ');
+const rect = e => { const r = e.getBoundingClientRect(), b = $('board').getBoundingClientRect(); return [r.left - b.left, r.top - b.top, r.width, r.height]; };
+function page(g) {
+    const out = {};
+    for (const w of document.querySelectorAll('.rope_wrapper')) {
+        const overflow = w.parentElement.classList.contains('rope_overflow') ? w.parentElement : null;
+        out[w.id] = { in: w.closest('.rope_hub')?.id ?? w.parentElement.id, classes: cls(w) + (overflow ? ` < ${overflow.id} ${cls(overflow)}` : '') + ` > ${w.firstElementChild.id} ${cls(w.firstElementChild)}`,
+            style: [w, overflow, w.firstElementChild].filter(Boolean).map(inline).join(' | '), rects: [w, overflow, w.firstElementChild].filter(Boolean).map(rect) };
+    }
+    for (const m of document.querySelectorAll('.meeple')) { out[m.id] = { in: m.parentElement.id, classes: cls(m), style: inline(m), rects: [rect(m)] }; }
+    out.tiles = { in: '', classes: [...document.querySelectorAll('.pitch')].map(p => `${p.id}:${cls(p)}:${p.style.backgroundPosition}`).join(' '), style: '', rects: [...document.querySelectorAll('.pitch')].map(rect) };
+    out.tokens = { in: '', classes: [...document.querySelectorAll('#pitches .pitch_token_wrapper')].map(w => `${w.parentElement.id}/${w.id}:${cls(w)}>${[...w.children].map(cls)}`).sort().join(' '), style: '', rects: [] };
+    out.others = { in: '', classes: [...document.querySelectorAll('.rope_overflow')].filter(o => !o.querySelector('.rope_wrapper')).map(o => o.id).join(' ') + [...document.querySelectorAll('#meeple_placeholder')].map(o => o.id).join(' ')
+        + ['board', 'starting_player'].filter(id => $(id).style.zIndex !== '').join(' '), style: '', rects: [] };
+    return out;
+}
+// what differs between two pages; places may differ by half a pixel
+function differs(a, b) {
+    const out = [];
+    for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        if (!a[id] || !b[id]) { out.push(`${id}: only on one page`); continue; }
+        for (const k of ['in', 'classes', 'style']) { if (a[id][k] !== b[id][k]) { out.push(`${id} ${k}: "${a[id][k]}" / "${b[id][k]}"`); } }
+        const far = a[id].rects.length !== b[id].rects.length || a[id].rects.some((r, i) => r.some((n, j) => Math.abs(n - b[id].rects[i][j]) > 0.5));
+        if (far) { out.push(`${id} place: ${show(a[id].rects.map(r => r.map(Math.round)))} / ${show(b[id].rects.map(r => r.map(Math.round)))}`.slice(0, 300)); }
+    }
+    return out;
+}
+const COUNT = { desert: 3, forest: 5 };
+const ids = board => [A, B, C, D, E].slice(0, COUNT[board]);
+const settle = async () => { await sleep(0); };
+// One move, three ways: animated, in a tab that doesn't animate, and a page loaded after it. before(server) sets the routes up.
+async function threeWays(board, before, move, options = {}) {
+    const checks = [], pages = [];
+    const build = () => { const s = new Server(board, ids(board)); before(s); return s; };
+    for (const animate of [true, false]) {
+        const g = makeGame(build(), { ...options, animate });
+        await move(g); await settle();
+        pages.push(page(g));
+        if (pages.length === 2) { pages.push(page(makeGame(g.server, options))); }
+    }
+    const [played, still, loaded] = pages;
+    const d1 = differs(played, loaded), d2 = differs(still, loaded);
+    checks.push([d1.length === 0, `animated = loaded ${d1.slice(0, 3).join(' ;; ')}`]);
+    checks.push([d2.length === 0, `not animated = loaded ${d2.slice(0, 3).join(' ;; ')}`]);
+    return { checks, server: last_game_server };
+}
+// a loaded page's rope: drawn, and between the two tiles (a Ledge rope and a first Rope: at the Pitch it goes to)
+function ropeDrawn(server, id, n = server.players[id].ropes.length) {
+    const rope = server.players[id].ropes[n - 1], ele = $(`${id}_rope_${n}`);
+    if (!ele) { return [false, `no rope ${id}_rope_${n}`]; }
+    const [x, y, w, h] = rect(ele), centre = [x + w / 2, y + h / 2];
+    const tile = hex => { const [a, b, c, d] = rect($(`pitch_${hex}`)); return [a + c / 2, b + d / 2, c, d]; };
+    const to = tile(rope.to), size = Math.max(w, h);
+    if (rope.mini) {
+        const ok = size > to[3] * 0.4 && Math.abs(centre[0] - to[0]) < to[2] && Math.abs(centre[1] - to[1]) < to[3] * 1.1;
+        return [ok, `${rope.from}-${rope.to}: a short rope at ${rope.to}, ${Math.round(w)} x ${Math.round(h)}, ${Math.round(centre[0] - to[0])} ${Math.round(centre[1] - to[1])} from its centre`];
+    }
+    const from = tile(rope.from), middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    const ok = size > to[2] * 0.6 && Math.hypot(centre[0] - middle[0], centre[1] - middle[1]) < to[2] * 0.4;
+    return [ok, `${rope.from}-${rope.to}: ${Math.round(w)} x ${Math.round(h)}, ${Math.round(Math.hypot(centre[0] - middle[0], centre[1] - middle[1]))} px from the middle of the two`];
+}
+const spots = (g, list) => Object.fromEntries(list.map(id => [id, `${$(`meeple_${id}`).parentElement.id} ${cls($(`meeple_${id}`))}`]));
+const spotsOf = (hex, list) => Object.fromEntries(list.map((id, i) => [id, `pitch_${hex} ${i === 0 ? 'meeple' : `meeple over_meeple_${i}`}`]));
+const alone = (hex, id) => ({ [id]: `pitch_${hex} meeple` });
+const hover = (id, type) => $(`meeple_${id}`).dispatchEvent(new MouseEvent(type, { bubbles: true }));
+const lit = () => [...document.querySelectorAll('.rope')].filter(r => r.style.boxShadow !== '').map(r => r.id).sort();
+
+// one case of threeWays, per move: the last move of the route is the one played
+const MOVES = (board, list, options) => async () => {
+    const checks = [];
+    for (const [what, start, hex, others = () => {}] of list) {
+        const { checks: c, server } = await threeWays(board, s => { others(s); if (start !== null) { s.stand(A, start); } s.revealed ||= hex >= HEADWALL[board]; }, g => climb(g, A, hex), options);
+        checks.push(...c.map(([ok, t]) => [ok, `${what}: ${t}`]));
+        const [ok, t] = ropeDrawn(server, A);
+        checks.push([ok, `${what}: ${t}`]);
+    }
+    return checks;
+};
+const CASES = [
+    { id: 'P1', name: 'a first climb, the desert and the forest, in the climber\'s tab and another\'s', run: async () => [
+        ...await MOVES('desert', [['tab A', null, 3]])(), ...await MOVES('desert', [['tab B', null, 3]], { tab: B })(),
+        ...await MOVES('forest', [['tab A', null, 10], ['5 where another first Rope lies', null, 5, s => s.go(B, [5, 6])]])()] },
+    { id: 'P2', name: 'a climb next to it, the six directions, both boards', run: async () => [
+        ...await MOVES('desert', [['right', 3, 4], ['left', 4, 3], ['up right', 3, 11], ['up left', 3, 10], ['down right', 11, 4], ['down left', 10, 2]])(),
+        ...await MOVES('forest', [['right', 3, 4], ['left', 4, 3], ['up right', 3, 13], ['up left', 3, 12], ['down right', 13, 4], ['down left', 12, 2]])()] },
+    { id: 'P3', name: 'the Headwall\'s climbs: up to the fifth row and to the summits, 40 to 39', run: async () => [
+        ...await MOVES('desert', [['up', 23, 28], ['to a summit', 28, 31]])(),
+        ...await MOVES('forest', [['up', 33, 40], ['40 to 39', 40, 39], ['39 to 40', 39, 40], ['to a summit', 39, 43]])()] },
+    { id: 'P4', name: 'Ledge moves: down, up, and along the third row', run: async () => [
+        ...await MOVES('desert', [['up', 16, 24], ['down', 24, 17], ['along the third row', 16, 20]])(),
+        ...await MOVES('forest', [['up', 20, 34], ['down', 34, 20], ['27 to 28', 27, 28], ['28 to 27', 28, 27], ['along the third row', 21, 26]])()] },
+    { id: 'P5', name: 'Ledge moves within the fourth row, between Pitches that aren\'t next to each other', run: async () => [
+        ...await MOVES('desert', [['22 to 26', 22, 26], ['26 to 24', 26, 24]])(), ...await MOVES('forest', [['28 to 34', 28, 34], ['34 to 30', 34, 30], ['30 to 32', 30, 32]])()] },
+    { id: 'P6', name: 'a second and a third climber on the same edge, both ways, and on the same Ledge arrival', run: async () => [
+        ...await MOVES('desert', [['second', 3, 4, s => s.go(B, [3, 4, 5])], ['second, the other way', 3, 4, s => s.go(B, [4, 3, 2])], ['third', 3, 11, s => s.go(B, [3, 11, 12]).go(C, [3, 11, 10])]])(),
+        ...await MOVES('forest', [['third, up left', 13, 21, s => s.stand(B, 13).go(B, [21, 22]).stand(C, 13).go(C, [21, 20])], ['third Ledge arrival, lower', 20, 25, s => s.stand(B, 34).go(B, [25, 26]).stand(C, 22).go(C, [25, 24])],
+            ['third Ledge arrival, upper', 20, 30, s => s.stand(B, 27).go(B, [30, 29]).stand(C, 34).go(C, [30, 31])]])()] },
+    { id: 'P7', name: 'a climb from the panel on a phone\'s page (mobile_version)', run: async () => {
+        $('ebd-body').classList.add('mobile_version');
+        try { return await MOVES('forest', [['first climb', null, 4]])(); } finally { $('ebd-body').classList.remove('mobile_version'); }
+    } },
+    { id: 'P8', name: 'five climbers\' routes with bails, all animated: the page at the end is a loaded page', run: async () => {
+        const s = new Server('forest', ids('forest')); s.revealed = true;
+        const g = makeGame(s, { animate: true }), checks = [];
+        for (const [id, m] of [[A, 3], [B, 4], [C, 5], [A, 13], [B, 14], [C, 14], [A, 21], [B, 'bail'], [C, 13], [A, 34], [B, 5], [D, 3], [E, 3], [A, 28], [C, 'bail'], [E, 4], [D, 'bail'], [A, 35], [D, 4], [E, 'bail'], [E, 'bail'], [E, 2]]) {
+            if (m === 'bail') { await bail(g, id); } else { await climb(g, id, m); }
+        }
+        const played = page(g), loaded = page(makeGame(g.server)), d = differs(played, loaded);
+        checks.push([d.length === 0, `22 moves: ${d.slice(0, 4).join(' ;; ')}`]);
+        for (const id of ids('forest')) { for (let n = 1; n <= g.server.players[id].ropes.length; n++) { const [ok, t] = ropeDrawn(g.server, id, n); if (!ok) { checks.push([ok, t]); } } }
+        return checks;
+    } },
+    { id: 'B1', name: 'a bail to a Pitch, and off the board, in the player\'s tab and another\'s', run: async () => {
+        const checks = [];
+        for (const tab of [A, B, SPECTATOR]) {
+            for (const [what, route, where] of [['to a Pitch', [3, 4], 'pitch_3'], ['off the board', [3], `${A}_water_and_psych`]]) {
+                const { checks: c } = await threeWays('desert', s => s.go(A, route), g => bail(g, A), { tab });
+                checks.push(...c.map(([ok, t]) => [ok, `${what}, tab ${tab}: ${t}`]));
+                checks.push([$(`meeple_${A}`).parentElement.id === where && document.querySelectorAll('.rope').length === route.length, `${what}, tab ${tab}: in ${$(`meeple_${A}`).parentElement.id}, ${document.querySelectorAll('.rope').length} ropes`]);
+            }
+        }
+        return checks;
+    } },
+    { id: 'B2', name: 'two bails in a row; a climb after a bail; a first Rope again after a bail off the board', run: async () => {
+        const checks = [];
+        for (const [what, before, move, where] of [
+            ['two bails', s => s.go(A, [3, 4, 11, 'bail']), g => bail(g, A), 'pitch_3'],
+            ['a climb after a bail', s => s.go(A, [3, 4, 'bail']), g => climb(g, A, 10), 'pitch_10'],
+            ['a bail after that', s => s.go(A, [3, 4, 'bail', 10]), g => bail(g, A), 'pitch_3'],
+            ['a first Rope again', s => s.go(A, [3, 'bail']), g => climb(g, A, 5), 'pitch_5'],
+        ]) {
+            const { checks: c } = await threeWays('desert', before, move);
+            checks.push(...c.map(([ok, t]) => [ok, `${what}: ${t}`]));
+            checks.push([$(`meeple_${A}`).parentElement.id === where, `${what}: on ${$(`meeple_${A}`).parentElement.id}`]);
+        }
+        return checks;
+    } },
+    { id: 'S1', name: 'two, three and five climbers on a summit: a spot each, by order of arrival, animated, not animated and loaded', run: async () => {
+        const checks = [], from = { [A]: 38, [B]: 37, [C]: 38, [D]: 37, [E]: 38 };
+        for (const list of [[B, A], [C, A, B], [E, C, A, D, B]]) {
+            for (const animate of [true, false]) {
+                const s = new Server('forest', ids('forest')); for (const id of ids('forest')) { s.stand(id, from[id]); }
+                const g = makeGame(s, { animate });
+                for (const id of list) { await climb(g, id, 42); }
+                checks.push([same(spots(g, list), spotsOf(42, list)), `${list.length}, ${animate ? 'animated' : 'not animated'}: ${show(spots(g, list))}`]);
+                const played = page(g), g2 = makeGame(s), d = differs(played, page(g2));
+                checks.push([d.length === 0 && same(spots(g2, list), spotsOf(42, list)), `${list.length}: loaded, the same ${d.slice(0, 2).join(' ;; ')}`]);
+                const places = new Set(list.map(id => rect($(`meeple_${id}`)).slice(0, 2).map(Math.round).join()));
+                checks.push([places.size === list.length, `${list.length}: ${places.size} different places`]);
+            }
+        }
+        return checks;
+    } },
+    { id: 'S2', name: 'one climber leaves a summit and another arrives: the others close up, the leaver has no spot left over', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            const s = new Server('forest', ids('forest')); for (const id of [A, B, C]) { s.stand(id, 38); } s.stand(D, 37);
+            const g = makeGame(s, { animate });
+            for (const id of [A, B, C]) { await climb(g, id, 42); }
+            const pending = climb(g, B, 37); if (animate) { await sleep(30); checks.push([same(spots(g, [A, C]), spotsOf(42, [A, C])), `closed up as B starts: ${show(spots(g, [A, C]))}`]); } await pending;
+            checks.push([same(spots(g, [A, C]), spotsOf(42, [A, C])), `B left: ${show(spots(g, [A, C]))}`]);
+            checks.push([same(spots(g, [D, B]), spotsOf(37, [D, B])), `B on 37 with D: ${show(spots(g, [D, B]))}`]);
+            await climb(g, B, 36); checks.push([same({ ...spots(g, [B]), ...spots(g, [D]) }, { ...alone(36, B), ...alone(37, D) }), `B alone on 36, D on 37: ${show(spots(g, [B, D]))}`]);
+            await climb(g, D, 42); checks.push([same(spots(g, [A, C, D]), spotsOf(42, [A, C, D])), `D arrives: ${show(spots(g, [A, C, D]))}`]);
+            const d = differs(page(g), page(makeGame(s))); checks.push([d.length === 0, `loaded, the same: ${d.slice(0, 2).join(' ;; ')}`]);
+        }
+        return checks;
+    } },
+    { id: 'S3', name: 'a bail onto another climber\'s Pitch: they share it, and the spots follow', run: async () => {
+        const checks = [];
+        for (const animate of [true, false]) {
+            const s = new Server('desert', ids('desert')).go(A, [3, 4]).go(B, [2, 3]).go(C, [6]);
+            const g = makeGame(s, { animate }); await bail(g, A);
+            // A climbed 3 before B did: its order there comes first
+            checks.push([same(spots(g, [A, B]), spotsOf(3, [A, B])), `A back on 3: ${show(spots(g, [A, B]))}`]);
+            const d = differs(page(g), page(makeGame(s))); checks.push([d.length === 0, `loaded, the same: ${d.slice(0, 2).join(' ;; ')}`]);
+            const g2 = makeGame(s, { animate }); await climb(g2, A, 10); checks.push([same(spots(g2, [B]), alone(3, B)) && same(spots(g2, [A]), alone(10, A)), `A goes on: ${show(spots(g2, [A, B]))}`]);
+        }
+        return checks;
+    } },
+    { id: 'C1', name: 'an occupied summit as the only choice: selectable by the tile and by the climber, once per click', run: async () => {
+        const s = new Server('desert', ids('desert')).stand(A, 28).stand(B, 31).stand(C, 27);
+        const g = makeGame(s, { args: { available_pitches: [31], bail_pitch: '0' } }), checks = [];
+        enter(g);
+        checks.push([$('pitch_31_border').classList.contains('available_pitch') && $('pitch_31_click').classList.contains('cursor'), 'the summit is highlighted']);
+        checks.push([!$('bailing_message') && $('confirm_button')?.textContent === 'Confirm', `not a bail: ${$('confirm_button')?.textContent}`]);
+        $('pitch_31_click').click();
+        checks.push([same(g.counts.selects, ['pitch_31_click']), `the tile: ${show(g.counts.selects)}`]);
+        g.counts.selects = [];
+        $(`meeple_${B}`).scrollIntoView({ block: 'center' });
+        const r = $(`meeple_${B}`).getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        checks.push([hit === $(`meeple_${B}`), `a click there reaches the climber: ${hit?.id}`]);
+        hit?.click();
+        checks.push([same(g.counts.selects, ['pitch_31_click']), `the climber, one handler call: ${show(g.counts.selects)}`]);
+        g.counts.selects = []; $(`meeple_${C}`).click(); $(`meeple_${A}`).click();
+        checks.push([g.counts.selects.length === 0, 'a climber on a Pitch that can\'t be chosen: nothing']);
+        $('pitch_31_click').style.pointerEvents = 'none'; $(`meeple_${B}`).click(); $('pitch_31_click').style.pointerEvents = '';
+        checks.push([g.counts.selects.length === 0, 'while the tile\'s click is off (clicksOff): nothing']);
+        leave(g); $(`meeple_${B}`).click();
+        checks.push([g.counts.selects.length === 0 && !$('pitch_31_border').classList.contains('available_pitch'), 'after the state: nothing, no highlight']);
+        window.scrollTo(0, 0);
+        return checks;
+    } },
+    { id: 'C2', name: 'the server\'s list as it is: occupied and climbed Pitches aren\'t checked on the page', run: async () => {
+        const s = new Server('desert', ids('desert')).go(A, [3, 4]).go(B, [5]);
+        const g = makeGame(s, { args: { available_pitches: [3, 5, 12], bail_pitch: '3' } }), checks = [];
+        enter(g);
+        checks.push([same([...document.querySelectorAll('.available_pitch')].map(e => e.id), ['pitch_3_border', 'pitch_5_border', 'pitch_12_border']) && !document.querySelector('.bailing_pitch'), `highlighted: ${show([...document.querySelectorAll('.available_pitch')].map(e => e.id))}`]);
+        checks.push([g.game.pitch_handlers.length === 3, `${g.game.pitch_handlers.length} handlers`]);
+        const g2 = makeGame(s, { tab: B, args: { available_pitches: [3, 5, 12], bail_pitch: '3' } }); enter(g2);
+        checks.push([!document.querySelector('.available_pitch') && !$('confirm_button'), 'another player\'s tab: nothing']);
+        return checks;
+    } },
+    { id: 'C3', name: 'no choice: the bail, its message and the Pitch it goes to; none off the board', run: async () => {
+        const checks = [];
+        for (const [route, bail_pitch, expected] of [[[3, 4, 'bail', 11], '3', ['pitch_3_border']], [[3, 'bail', 5], '0', []]]) {
+            const g = makeGame(new Server('desert', ids('desert')).go(A, route), { args: { available_pitches: [], bail_pitch } });
+            enter(g);
+            const lit = [...document.querySelectorAll('.bailing_pitch')].map(e => e.id);
+            checks.push([same(lit, expected), `route ${route.join(' ')}: highlighted ${show(lit)}`]);
+            checks.push([$('confirm_button')?.textContent === 'Bail' && !!$('bailing_message') && !document.querySelector('.available_pitch'), `the button ${$('confirm_button')?.textContent}, the message`]);
+            leave(g); await bail(g, A);
+            checks.push([!document.querySelector('.bailing_pitch'), 'after the bail: no highlight']);
+        }
+        return checks;
+    } },
+    { id: 'H1', name: 'the reveal, animated and not: the page is a loaded page, its tooltips have no empty rope order', run: async () => {
+        const checks = [];
+        for (const board of ['desert', 'forest']) {
+            const { checks: c } = await threeWays(board, s => { s.stand(A, board === 'desert' ? 18 : 22); s.go(B, [3]); }, async g => {
+                const min = HEADWALL[board], before = $(`pitch_${min}`).classList[1];
+                if (!/^p4[4-8]$/.test(before)) { throw new Error(`face up before the reveal: ${before}`); }
+                if (g.tooltips[`pitch_${min}_click`]) { throw new Error('a face-down Pitch has a tooltip'); }
+                await reveal(g);
+                const tips = g.server.grid.map((x, hex) => hex).filter(hex => hex >= min).map(hex => g.tooltips[`pitch_${hex}_click`]);
+                checks.push([tips.every((t, i) => t && t.includes(PITCHES[min + i].description)), `${board}: every Headwall Pitch has its tooltip`]);
+                checks.push([tips.every(t => t && !t.includes('Rope order')), `${board}: no "Rope order:" without a climber`]);
+                checks.push([g.game.model.isHeadwallRevealed() === true && g.game.gamedatas.headwall_revealed === true, `${board}: the model and its gamedatas copy`]);
+            });
+            checks.push(...c.map(([ok, t]) => [ok, `${board}: ${t}`]));
+        }
+        return checks;
+    } },
+    { id: 'T1', name: 'a token added in play: in the Pitch\'s tooltip, after a climb too, and on the page as after a load', run: async () => {
+        const checks = [], tokens = html => (html.match(/class="[^"]*_token symbol_token/g) ?? []).map(m => m.match(/(\w+)_token symbol/)[1]);
+        const { checks: c } = await threeWays('desert', s => { s.tokens = { 5: ['gear'] }; s.go(A, [3]); }, async g => {
+            await addToken(g, 4, 'face'); await addToken(g, 4, 'slab'); await addToken(g, 5, 'crack');
+            checks.push([same(tokens(g.tooltips.pitch_4_click), ['face', 'slab']) && same(tokens(g.tooltips.pitch_5_click), ['gear', 'crack']), `added: ${tokens(g.tooltips.pitch_4_click)} | ${tokens(g.tooltips.pitch_5_click)}`]);
+            await climb(g, A, 4);
+            checks.push([same(tokens(g.tooltips.pitch_4_click), ['face', 'slab']) && /Rope order:.*IndianaScones0/.test(g.tooltips.pitch_4_click), `after the climb: ${tokens(g.tooltips.pitch_4_click)}, with the rope order`]);
+            checks.push([same(g.game.gamedatas.pitch_asset_tokens, { 4: ['face', 'slab'], 5: ['gear', 'crack'] }), 'the gamedatas copy']);
+            const played = g.tooltips.pitch_4_click, loaded = makeGame(g.server).tooltips.pitch_4_click;
+            checks.push([played === loaded, `a load gives the same tooltip`]);
+            loadPage(g); // back to this game's page, now in the state after the moves
+        });
+        checks.push(...c);
+        return checks;
+    } },
+    { id: 'T2', name: 'the rope order in the tooltips: by arrival, and a Pitch\'s name in the log', run: async () => {
+        const checks = [], names = html => [...html.matchAll(/class="name_span"[^>]*>(\w+)</g)].map(m => m[1]);
+        const s = new Server('forest', ids('forest')).go(C, [3, 4]).go(A, [4, 5]); s.tokens = { 7: ['gear'] };
+        const g = makeGame(s, { animate: true });
+        checks.push([same(names(g.tooltips.pitch_4_click), ['IndianaScones2', 'IndianaScones0']), `loaded: ${names(g.tooltips.pitch_4_click)}`]);
+        await climb(g, B, 4); checks.push([same(names(g.tooltips.pitch_4_click), ['IndianaScones2', 'IndianaScones0', 'IndianaScones1']), `B climbs it: ${names(g.tooltips.pitch_4_click)}`]);
+        // the tile on hex 4 becomes Pitch 7, so a hex isn't its pitch id
+        $('pitch_7').classList.replace('p7', 'p4'); $('pitch_4').classList.replace('p4', 'p7');
+        $('game_area').insertAdjacentHTML('beforeend', '<span id="log_1_pitch_7" class="item_tooltip pitch_tt">x</span>');
+        g.game.utils.addTooltipsToLog();
+        const tip = g.tooltips.log_1_pitch_7 ?? '';
+        checks.push([tip.includes(PITCHES[7].description) && /gear_token/.test(tip) && names(tip).length === 3, `the log's Pitch 7, on hex 4: its token, hex 4's rope order (${names(tip)})`]);
+        return checks;
+    } },
+    { id: 'R1', name: 'the route highlight: a climber\'s own ropes, with ids 100 and 1001', run: async () => {
+        const g = makeGame(new Server('desert', ids('desert')).go(A, [3, 4]).go(B, [5, 6]).go(C, [7])), checks = [];
+        hover(A, 'mouseover'); checks.push([same(lit(), [`${A}_rope_1`, `${A}_rope_2`]), `100: ${lit()}`]); hover(A, 'mouseout');
+        checks.push([lit().length === 0 && [...document.querySelectorAll('.rope')].every(r => r.style.opacity === ''), 'out: nothing left']);
+        hover(B, 'mouseover'); checks.push([same(lit(), [`${B}_rope_1`, `${B}_rope_2`]), `1001: ${lit()}`]); hover(B, 'mouseout');
+        const g2 = makeGame(new Server('desert', ids('desert')), { animate: true }); await climb(g2, C, 7);
+        hover(C, 'mouseover'); checks.push([same(lit(), [`${C}_rope_1`]), `after a first climb in play: ${lit()}`]); hover(C, 'mouseout');
+        await bail(g2, C); hover(C, 'mouseover'); checks.push([same(lit(), [`${C}_rope_1`]), `after a bail off the board: ${lit()}`]);
+        return checks;
+    } },
+    { id: 'L1', name: 'five ropes in one place on The Ledge, lower and upper: all visible, evenly apart', run: async () => {
+        const checks = [];
+        for (const [what, starts, hex] of [['lower', [20, 27, 34, 28, 22], 24], ['upper', [20, 27, 34, 21, 22], 31]]) {
+            const s = new Server('forest', ids('forest')); ids('forest').forEach((id, i) => s.stand(id, starts[i]).climb(id, hex));
+            makeGame(s);
+            const lefts = ids('forest').map(id => rect($(`${id}_rope_2`))[0]), width = rect($(`rope_wrapper_${A}_2`))[2] / 10;
+            const gaps = lefts.slice(1).map((x, i) => Math.round((x - lefts[i]) * 10) / 10);
+            checks.push([gaps.every(gap => gap > 3), `${what}: ${gaps.join(', ')} px apart (a rope is ${Math.round(width * 10) / 10} px wide)`]);
+        }
+        return checks;
+    } },
+    { id: 'N1', name: 'confirmCharacter\'s climber: in the panel, as after a load; then its first climb', run: async () => {
+        const checks = [], build = () => new Server('desert', ids('desert'));
+        const g = makeGame(build(), { tab: B, active: B, characterless: [A, B, C], animate: false });
+        g.game.gamedatas.gamestate.active_player = String(A);
+        g.game.bga.players.isCurrentPlayerActive = () => false;
+        $('character_selection').innerHTML = '<div id="character_1" class="character"></div>';
+        g.game.characters.placeOpponentCharacterArea = () => { $('character_zone').insertAdjacentHTML('beforeend', `<div id="player_${A}"><div class="character_ratio_child"></div></div>`); };
+        g.game.characters.setAreaColor = () => {}; g.game.playerPanels.setNameColor = () => {}; g.game.playerPanels.setFirstWaterPsych = () => {}; g.game.characters.buildAssetBoard = () => {};
+        await g.game.characterNotifications.confirmCharacter({ type: 'confirmCharacter', args: { player_id: A, character_num: '1', character_div: 'character_1', player_names_and_colors: g.game.gamedatas.player_names_and_colors } });
+        const m = $(`meeple_${A}`);
+        checks.push([m?.parentElement.id === `${A}_water_and_psych` && cls(m) === 'meeple' && g.tooltips[`meeple_${A}`] === 'Climber', `in ${m?.parentElement.id}, "${m && cls(m)}", its tooltip`]);
+        checks.push([(makeGame(build()), m?.outerHTML === $(`meeple_${A}`).outerHTML), 'the same element as after a load']);
+        const g2 = makeGame(build(), { characterless: [B, C] }); await climb(g2, A, 3);
+        checks.push([document.querySelectorAll('.meeple').length === 1 && $(`meeple_${A}`).parentElement.id === 'pitch_3', 'players without a character have no climber; the first climb']);
+        return checks;
+    } },
+    { id: 'U1', name: 'setup twice (an undo): one climber each, one handler call per click, the same page', run: async () => {
+        const s = new Server('desert', ids('desert')).stand(A, 28).stand(B, 31).go(C, [3, 4, 'bail']);
+        const g = makeGame(s, { args: { available_pitches: [31], bail_pitch: '0' } }), once = page(g), checks = [];
+        loadPage(g); const d = differs(once, page(g)); checks.push([d.length === 0, `the same page ${d.slice(0, 2).join(' ;; ')}`]);
+        enter(g); $(`meeple_${B}`).click(); checks.push([same(g.counts.selects, ['pitch_31_click']), `one call: ${show(g.counts.selects)}`]);
+        return checks;
+    } },
+    { id: 'M1', name: 'the model after a climb, a bail and a reload: its gamedatas copies, and copies of its own', run: async () => {
+        const g = makeGame(new Server('desert', ids('desert')).go(A, [3])), checks = [], { game, server } = g;
+        const agree = when => {
+            const gd = game.gamedatas, d = server.datas(), m = game.model;
+            checks.push([same([gd.pitch_tracker, gd.ropes, gd.positions], [d.pitch_tracker, d.ropes, d.positions]), `${when}: gamedatas`]);
+            checks.push([same(server.each(id => [m.getPitchTracker(id), m.getRopes(id), m.getPosition(id)]), server.each(id => [d.pitch_tracker[id], d.ropes[id], d.positions[id]])), `${when}: the model`]);
+        };
+        await climb(g, A, 4); agree('a climb'); checks.push([$(`rope_num_${A}`).innerHTML === '6', `the panel's Ropes: ${$(`rope_num_${A}`).innerHTML}`]);
+        await bail(g, A); agree('a bail');
+        game.gamedatas.ropes[A].push('x'); checks.push([game.model.getRopes(A).length === 2, 'the model\'s own copy']);
+        return checks;
+    } },
+    { id: 'F1', name: 'faCheck\'s board lines: nothing on a right page, and each wrong thing found', run: async () => {
+        const s = new Server('forest', ids('forest')).stand(A, 38).stand(B, 38).go(A, [42]).go(B, [42]).go(C, [3, 4, 'bail']).go(D, [4, 3]);
+        const g = makeGame(s), checks = [];
+        let send = null; const subscribe = dojo.subscribe; dojo.subscribe = (topic, self, f) => { send = f; };
+        installDevTools(g.game); dojo.subscribe = subscribe;
+        document.body.insertAdjacentHTML('beforeend', '<div id="spread_slots">' + [1, 2, 3, 4].map(n => `<div id="spread_slot${n}"></div>`).join('') + '</div>');
+        const board = () => { // faCheck's lines about the board; the rest of the snapshot is a stub
+            send({ args: { snapshot: { players: g.game.gamedatas.players, water_psych_tracker: s.each(() => ({ water: 0, psych: 0 })), hand_count: s.each(() => 0), current_state: 'climbOrRest', round: 1, spread: {}, portaledge_counts: {}, board: 'forest', ...s.datas() } } });
+            return window.faCheck().filter(l => /position|climber's|ropes,|rope \d|Headwall/.test(l));
+        };
+        checks.push([same(board(), []), `a right page: ${show(board())}`]);
+        for (const [what, spoil, expected] of [
+            ['a spot', () => $(`meeple_${B}`).classList.remove('over_meeple_1'), /climber's spot, IndianaScones1/], ['a place', () => $('pitch_1').append($(`meeple_${C}`)), /climber's hex, IndianaScones2/],
+            ['a rope\'s class', () => $(`rope_wrapper_${D}_2`).classList.remove('over_1'), /rope 2, IndianaScones3/], ['an extra rope', () => $('pitch_9_rope').insertAdjacentHTML('beforeend', `<div id="rope_wrapper_${E}_1"></div>`), /number of ropes, IndianaScones4/],
+            ['a face-down Pitch', () => $('pitch_43').classList.replace('p43', 'p45'), /Headwall Pitch 43/], ['the model', () => { g.game.model.positions[A] = '1'; }, /position, IndianaScones0/],
+        ]) { loadPage(g); spoil(); const lines = board(); checks.push([lines.length === 1 && expected.test(lines[0]), `${what}: ${show(lines)}`]); }
+        $('spread_slots').remove();
+        return checks;
+    } },
+];
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => realSetTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+const rows = document.querySelector('#results tbody');
+const failed = [];
+const started = performance.now();
+// ?only=H1,H2 runs those cases, ?part=1/3 every third one from the first
+const query = new URLSearchParams(location.search), [part, parts] = (query.get('part') ?? '1/1').split('/').map(Number);
+const RUN = CASES.filter((c, i) => query.get('only') ? query.get('only').split(',').includes(c.id) : i % parts === part - 1);
+for (const c of RUN) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), 8000); } catch (e) { crash = e && e.message || String(e); }
+    await sleep(20);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    [...cur.logs.map(x => 'unexpected log: ' + x), ...cur.warns.map(x => 'unexpected warning: ' + x), ...cur.errors.map(x => 'unexpected error: ' + x), ...cur.uncaught].forEach(x => problems.push(x));
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.firstElementChild.textContent = `${c.id} ${c.name}`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+}
+speed(false);
+cur = null;
+$('game_area').style.display = 'none';
+const n = RUN.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = `${line} (${Math.round(performance.now() - started)} ms)`;
+document.title = line;
+</script>
+</body>
+</html>
