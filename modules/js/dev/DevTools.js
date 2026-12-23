@@ -209,7 +209,9 @@ function faSnapshot() {
         titleOwner: read(() => game.statusBar.titleOwner()),
         popups: read(() => game.outsideClick.openRegistrations()),
         model: read(() => ({ spread: spreadBySlot(game.model.getSpread()), handCount: { ...game.model.getHandCounts() },
-            portaledgeCounts: { ...game.model.getPortaledgeCounts() } })),
+            portaledgeCounts: { ...game.model.getPortaledgeCounts() },
+            positions: Object.fromEntries(Object.keys(game.gamedatas.players).map(id => [id, game.model.getPosition(id)])),
+            ropes: Object.fromEntries(Object.keys(game.gamedatas.players).map(id => [id, structuredClone(game.model.getRopes(id))])) })),
     };
     console.log('[FA dev] faSnapshot\n' + JSON.stringify(snapshot, null, 2));
     return snapshot;
@@ -283,10 +285,56 @@ function check(snapshot) {
         }
     }
 
+    checkBoard(snapshot, differences);
+
     const lines = differences.length > 0 ? differences : ['[FA check] no differences'];
     last_check = { at: performance.now(), lines };
     push({ kind: 'check', differences: differences.length });
     for (const line of lines) { console.log(line); }
+}
+
+// The board (P5.5): the model's ropes and positions against the server's; then the page against the server's: where each
+// climber stands and its spot there, each rope's hub and classes, and the Headwall's side.
+function checkBoard(snapshot, differences) {
+    const report = (fact, seen, server) => {
+        if (seen !== server) { differences.push(`[FA check] ${fact}: ${seen} | server ${server}`); }
+    };
+    const { players, positions, ropes } = snapshot;
+    const order = id => ropes[id].find(rope => rope.to === positions[id]).order;
+    const classes = element => [...element.classList].sort().join(' ');
+
+    for (const [id, player] of Object.entries(players)) {
+        if (!player.character) { continue; }
+        const who = `${player.name} (${id})`;
+        report(`position, ${who}: model`, read(() => game.model.getPosition(id)), positions[id]);
+        report(`ropes, ${who}: model`, read(() => JSON.stringify(game.model.getRopes(id))), JSON.stringify(ropes[id]));
+
+        const meeple = document.getElementById(`meeple_${id}`);
+        const pitch = meeple ? meeple.closest('.pitch') : null;
+        report(`climber's hex, ${who}: page`, meeple ? (pitch ? pitch.id.slice('pitch_'.length) : '0') : null, positions[id]);
+        const before = positions[id] === '0' ? 0
+            : Object.keys(players).filter(other => positions[other] === positions[id] && order(other) < order(id)).length;
+        report(`climber's spot, ${who}: page`, meeple ? classes(meeple) : null, before === 0 ? 'meeple' : `meeple over_meeple_${before}`);
+
+        report(`number of ropes, ${who}: page`, document.querySelectorAll(`#pitches [id^="rope_wrapper_${id}_"]`).length, ropes[id].length);
+        ropes[id].forEach(({ to, ledge, rotation, mini, overlap, order }, i) => {
+            const wrapper = document.getElementById(`rope_wrapper_${id}_${i + 1}`);
+            const hub = wrapper ? wrapper.closest('.rope_hub') : null;
+            const expected = ['rope_wrapper', `r${rotation}`, `climber_${order}`];
+            if (ledge) { expected.push(`${ledge}_ledge_refresh`); }
+            if (overlap) { expected.push(`over_${overlap}`, `over_${overlap}_${rotation}`); }
+            report(`rope ${i + 1}, ${who}: page`,
+                wrapper ? `${hub ? hub.id : null} ${classes(wrapper)}${wrapper.querySelector('.mini_rope') ? ' (mini)' : ''}` : null,
+                `pitch_${to}_rope ${expected.sort().join(' ')}${mini ? ' (mini)' : ''}`);
+        });
+    }
+
+    const [first, last] = snapshot.board === 'desert' ? [22, 32] : [28, 43];
+    for (let hex = first; hex <= last; hex++) {
+        const face_down = read(() => Number(document.getElementById(`pitch_${hex}`).classList[1].slice(1)) > 43);
+        report(`Headwall Pitch ${hex}: page`, face_down === true ? 'face down' : 'face up', snapshot.headwall_revealed ? 'face up' : 'face down');
+    }
+    report('the Headwall: model', Boolean(read(() => game.model.isHeadwallRevealed())), Boolean(snapshot.headwall_revealed));
 }
 
 // The snapshot diff (P5.1 gate 1): what changed between two debug_snapshot payloads. Objects and arrays are walked by
