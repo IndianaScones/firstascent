@@ -431,6 +431,10 @@ PHP;
         $g = game(3); foreach ([A, B, C] as $p) { $g->setGlobalVariable('pitch_sets', [$p => [['0', '28']]] + $g->getGlobalVariable('pitch_sets', true)); $g->debug_setRoute((int)$p, '31'); }
         check($c, $g->boardModel->position(A) === '31' && $g->boardModel->position(C) === '31', 'an occupied summit as the last hex');
         $g = game(4); route($g, B, [4]); $g->debug_setRoute((int)A, '3,4,5'); check($c, $g->boardModel->position(A) === '5', 'through an occupied hex');
+        foreach ([[2, '6,14,21', '22'], [4, '9,18,27', '28']] as [$players, $third_row, $first]) { // the third row's last hex, the Headwall's first
+            $g = game($players); $g->debug_setRoute((int)A, $third_row); $before = $g->getGlobalVariable('headwall_revealed');
+            $g->debug_setRoute((int)A, $first); check($c, $before === false && $g->getGlobalVariable('headwall_revealed') === true, "exactly on hex $first, the Headwall's first: revealed, and not before");
+        }
     });
     run('D2 debug_setRoute: the refusals', function ($c) {
         $g = game(2); route($g, A, [3, 4]); route($g, B, [5]);

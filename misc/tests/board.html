@@ -388,6 +388,42 @@ function ropeDrawn(server, id, n = server.players[id].ropes.length) {
     const ok = size > to[2] * 0.6 && Math.hypot(centre[0] - middle[0], centre[1] - middle[1]) < to[2] * 0.4;
     return [ok, `${rope.from}-${rope.to}: ${Math.round(w)} x ${Math.round(h)}, ${Math.round(Math.hypot(centre[0] - middle[0], centre[1] - middle[1]))} px from the middle of the two`];
 }
+// One move at its real speed, its last frame measured: each animation of a rope or a climber is stopped just before its end,
+// measured, and let go. moving: the move's promise. Returns the middles of the rope and the climber, and the rope's size, then
+// and once settled (the screen's px)
+const middle = e => { const [x, y, w, h] = rect(e); return [x + w / 2, y + h / 2]; };
+async function lastFrame(g, id, move) {
+    const out = { flown: {}, settled: {} };
+    speed(false); // makeGame's animate: true makes the animations short
+    let done = false;
+    const moving = move().finally(() => { done = true; });
+    while (!done) {
+        for (const animation of document.getAnimations()) {
+            const ele = animation.effect.target;
+            if (!animation.animationName || animation.playState === 'finished' || !ele.closest('#FirstAscent_table_display, #player_boards')) { continue; }
+            animation.pause(); await animation.ready; animation.currentTime = animation.effect.getComputedTiming().endTime - 0.1;
+            if (ele.classList.contains('rope_wrapper')) { out.flown.rope = middle(ele.firstElementChild); out.flown.animation = animation.animationName; out.flown.size = rect(ele.firstElementChild).slice(2); }
+            if (ele.id === `meeple_${id}`) { out.flown.climber = middle(ele); }
+            animation.finish();
+        }
+        await sleep(0);
+    }
+    await moving;
+    const rope = $(`${id}_rope_${g.server.players[id].ropes.length}`);
+    Object.assign(out.settled, { rope: middle(rope), size: rect(rope).slice(2), climber: middle($(`meeple_${id}`)) });
+    return out;
+}
+const apart = (a, b) => a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : Infinity;
+// the kinds of move, with two other climbers' routes to the same place (from start and from elsewhere): [what, start, hex, others]
+const KINDS = {
+    desert: [['right', 3, 4], ['left', 4, 3], ['up right', 3, 11], ['up left', 3, 10], ['down right', 11, 4], ['down left', 10, 2], ['a first climb', null, 3], ['Ledge down', 24, 17, 22], ['Ledge up', 16, 24, 20], ['within the fourth row', 22, 26, 24]],
+    forest: [['right', 3, 4], ['left', 4, 3], ['up right', 3, 13], ['up left', 3, 12], ['down right', 13, 4], ['down left', 12, 2], ['a first climb', null, 3], ['Ledge down', 34, 20, 30], ['Ledge up', 20, 34, 24], ['within the fourth row', 28, 34, 31]],
+};
+const sharing = (s, start, hex, elsewhere) => {
+    if (start === null) { s.climb(B, hex); s.climb(C, hex); return; }
+    s.stand(B, start).climb(B, hex); // the same way
+    if (elsewhere) { s.stand(C, elsewhere).climb(C, hex); } else { s.stand(C, hex).climb(C, start); } // the other way
+};
 const spots = (g, list) => Object.fromEntries(list.map(id => [id, `${$(`meeple_${id}`).parentElement.id} ${cls($(`meeple_${id}`))}`]));
 const spotsOf = (hex, list) => Object.fromEntries(list.map((id, i) => [id, `pitch_${hex} ${i === 0 ? 'meeple' : `meeple over_meeple_${i}`}`]));
 const alone = (hex, id) => ({ [id]: `pitch_${hex} meeple` });
@@ -462,6 +498,8 @@ const CASES = [
             checks.push(...c.map(([ok, t]) => [ok, `${what}: ${t}`]));
             checks.push([$(`meeple_${A}`).parentElement.id === where, `${what}: on ${$(`meeple_${A}`).parentElement.id}`]);
         }
+        const again = makeGame(new Server('desert', ids('desert')).go(A, [3, 'bail']), { animate: true }), { flown } = await lastFrame(again, A, () => climb(again, A, 5));
+        checks.push([flown.animation === 'rope_counter_to_pitch', `a first Rope again: from the panel (${flown.animation})`]);
         return checks;
     } },
     { id: 'S1', name: 'two, three and five climbers on a summit: a spot each, by order of arrival, animated, not animated and loaded', run: async () => {
@@ -618,6 +656,30 @@ const CASES = [
             const gaps = lefts.slice(1).map((x, i) => Math.round((x - lefts[i]) * 10) / 10);
             checks.push([gaps.every(gap => gap > 3), `${what}: ${gaps.join(', ')} px apart (a rope is ${Math.round(width * 10) / 10} px wide)`]);
         }
+        return checks;
+    } },
+    ...['desert', 'forest'].map((board, i) => ({ id: `K${i + 1}`, name: `where the rope's flight ends, the ${board}: on the settled rope, with 0 and 2 ropes there`, run: async () => {
+        const checks = [];
+        for (const [what, start, hex, elsewhere] of KINDS[board]) {
+            for (const others of [0, 2]) {
+                const s = new Server(board, ids(board)); if (others) { sharing(s, start, hex, elsewhere); }
+                if (start !== null) { s.stand(A, start); } s.revealed ||= hex >= HEADWALL[board];
+                const g = makeGame(s, { animate: true }), { flown, settled } = await lastFrame(g, A, () => climb(g, A, hex));
+                const off = apart(flown.rope, settled.rope), bigger = flown.size ? Math.max(...flown.size.map((n, j) => Math.abs(n - settled.size[j]))) : Infinity;
+                checks.push([s.players[A].ropes.at(-1).overlap === others && off <= 0.5 && bigger <= 0.5, `${what}, ${others} there: ${off.toFixed(2)} px off, ${bigger.toFixed(2)} px in size`]);
+            }
+        }
+        return checks;
+    } })),
+    { id: 'K3', name: 'where a climber\'s flight ends: on its own spot, on a summit and on a bail to a shared Pitch', run: async () => {
+        const checks = [], s = new Server('forest', ids('forest')); for (const id of [A, B, C]) { s.stand(id, 38); }
+        s.climb(B, 42); s.climb(C, 42);
+        const g = makeGame(s, { animate: true }), up = await lastFrame(g, A, () => climb(g, A, 42));
+        checks.push([apart(up.flown.climber, up.settled.climber) <= 0.5, `the third on a summit: ${apart(up.flown.climber, up.settled.climber).toFixed(2)} px off`]);
+        // B climbed 3 before A, so A's spot is the second; it was the first on 4
+        const s2 = new Server('desert', ids('desert')).go(B, [3]).go(C, [4]).go(A, [3, 4]);
+        const g2 = makeGame(s2, { animate: true }), back = await lastFrame(g2, A, () => bail(g2, A));
+        checks.push([same(spots(g2, [B, A]), spotsOf(3, [B, A])) && apart(back.flown.climber, back.settled.climber) <= 0.5, `a bail to a shared Pitch: ${apart(back.flown.climber, back.settled.climber).toFixed(2)} px off`]);
         return checks;
     } },
     { id: 'N1', name: 'confirmCharacter\'s climber: in the panel, as after a load; then its first climb', run: async () => {

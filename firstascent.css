@@ -815,12 +815,12 @@ body:not(.mobile_version) .fixed-page-title {
 
 .lower_ledge_destination { animation: lower_ledge_destination var(--anim-1000ms) linear; animation-fill-mode: forwards; }
 @keyframes lower_ledge_destination {
-    100% { top: 35%; left: 22%; }
+    100% { top: 35%; left: 22.2%; }
 }
 
 .upper_ledge_destination { animation: upper_ledge_destination var(--anim-1000ms) linear; animation-fill-mode: forwards; }
 @keyframes upper_ledge_destination {
-    100% { top: -13%; left: 79%; }
+    100% { top: -14%; left: 79%; }
 }
 
 .water_psych_cubes { animation: water_psych_cubes var(--anim-1000ms) ease-in-out 1; }
@@ -3086,7 +3086,7 @@ body:not(.mobile_version) .fixed-page-title {
 .rope_hub > .r330 { top: 8%; left: -1%; }
 .rope_hub > .r30 { top: 7%; left: -7%; }
 .rope_hub > .r30 > .mini_rope { top: -174%; left: -89%; }
-.rope_hub > .rope_overflow > .r210 > .mini_rope { top: -173%; left: 48%; }
+.rope_hub > .lower_ledge_overflow > .r210 > .mini_rope { top: -173%; left: 48%; }
 
 .mini_rope {
     width: 10%;

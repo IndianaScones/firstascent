@@ -177,7 +177,8 @@ export class Board {
     }
 
     // One settled rope, from the server's record (Model/Board.php, ropes): at setup, after a climb's animation, and in a tab
-    // that doesn't animate, so the page is the same in each. rope_num: its place in the player's list, from 1
+    // that doesn't animate, so the page is the same in each. rope_num: its place in the player's list, from 1. Returns the
+    // element it adds to the hub
     renderRope(player_id, rope, rope_num) {
         const { ledge, rotation, overlap } = rope;
         const wrapper_classes = [`rope_wrapper r${rotation}`, ledge && `${ledge}_ledge_refresh`, overlap && `over_${overlap}_${rotation} over_${overlap}`, `climber_${rope.order}`];
@@ -186,7 +187,9 @@ export class Board {
             const overflow_classes = [`overflow_${rotation} rope_overflow ${ledge}_ledge_overflow`, overlap && `over_${overlap}_${ledge}`];
             html = `<div id="overflow_wrapper_${rope.to}_${player_id}" class="${overflow_classes.filter(Boolean).join(' ')}">${html}</div>`;
         }
-        $(`pitch_${rope.to}_rope`).insertAdjacentHTML('beforeend', html);
+        const hub = $(`pitch_${rope.to}_rope`);
+        hub.insertAdjacentHTML('beforeend', html);
+        return hub.lastElementChild;
     }
 
     // A climb, the player's last rope in the model: the rope and the climber go to the Pitch, animated or placed. The caller
@@ -203,7 +206,7 @@ export class Board {
 
         if (this.game.utils.shouldAnimate()) {
 
-            const rope_origin = from_ground ? $(`${player_id}_rope_counter`) : $(`pitch_${rope.from}_rope`);
+            const rope_counter = $(`${player_id}_rope_counter`);
             const rope_anim = from_ground ? 'rope_counter_to_pitch' : 'rope_pitch_to_pitch';
             const meeple_anim = from_ground ? 'meeple_panel_to_pitch' : 'meeple_pitch_to_pitch';
             const mobile_version = $('ebd-body').classList.contains('mobile_version') ? true : false;
@@ -222,7 +225,7 @@ export class Board {
             if (from_ground) {
                 overflow_wrapper.classList.remove(`overflow_${rotation}`);
                 overflow_wrapper.classList.add('overflow_counter');
-                const rope_counter_top = rope_origin.getBoundingClientRect().top;
+                const rope_counter_top = rope_counter.getBoundingClientRect().top;
                 const overflow_wrapper_bottom = overflow_wrapper.getBoundingClientRect().bottom;
                 const overflow_height = overflow_wrapper_bottom - rope_counter_top;
                 overflow_wrapper.style.height = `${overflow_height-8}px`;
@@ -234,32 +237,17 @@ export class Board {
                 if (overlap) { rope_wrapper.classList.add(`over_${overlap}_${rotation}`, `over_${overlap}`); }
                 if (ropes.some(({ to, overlap }) => to === rope.from && overlap > 0)) { overflow_wrapper.classList.add(`overflow_overlap_${overlap}_${rotation}`); }
 
-                const overflow_rect = overflow_wrapper.getBoundingClientRect();
-                const overflow_top = overflow_rect.top;
-                const overflow_left = overflow_rect.left;
-
-                rope_origin.append(rope_wrapper);
-                const rope_origin_rect = rope_wrapper.getBoundingClientRect();
-                const rope_origin_top = rope_origin_rect.top;
-                const rope_origin_left = rope_origin_rect.left;
-
-                rope_destination.append(rope_wrapper);
-                const rope_destination_rect = rope_wrapper.getBoundingClientRect();
-                let rope_destination_top = rope_destination_rect.top;
-                if (this.game.gamedatas.board === 'forest') {
-                    rope_destination_top += 2;
-                }
-                const rope_destination_left = rope_destination_rect.left;
-                overflow_wrapper.append(rope_wrapper);
-
-                const rope_origin_top_diff = (rope_origin_top - overflow_top);
-                const rope_origin_left_diff = (rope_origin_left - overflow_left);
-                const rope_destination_top_diff = (rope_destination_top - overflow_top);
-                const rope_destination_left_diff = (rope_destination_left - overflow_left);
+                const { top: overflow_top, left: overflow_left } = overflow_wrapper.getBoundingClientRect();
 
                 if (from_ground) {
+                    rope_counter.append(rope_wrapper);
+                    const rope_origin_rect = rope_wrapper.getBoundingClientRect();
+                    overflow_wrapper.append(rope_wrapper);
+                    const rope_origin_top_diff = (rope_origin_rect.top - overflow_top);
+                    const rope_origin_left_diff = (rope_origin_rect.left - overflow_left);
+
                     // derive dynamic offsets relative to the origin element's size
-                    const originRect = rope_origin.getBoundingClientRect();
+                    const originRect = rope_counter.getBoundingClientRect();
                     const dynamicOffsetY = originRect.height * 1.7;
                     const dynamicOffsetX = originRect.width * -.9;
 
@@ -275,11 +263,16 @@ export class Board {
                     rope_wrapper.style.setProperty('--dlcounter', `${rope_origin_left_diff + dynamicOffsetX}px`);
                 }
 
-                const differential = this.getRopeDifferentials(rope.to, rotation, overlap, rope_wrapper.getBoundingClientRect().width);
-
-                // ensure the differential logic returns unscaled pixels; otherwise, scale it as well
-                rope_wrapper.style.setProperty('--dt', `${rope_destination_top_diff + differential[0]}px`);
-                rope_wrapper.style.setProperty('--dl', `${rope_destination_left_diff + differential[1]}px`);
+                // The flight ends with the rope's middle where the settled rope's is, and with the settled rope's size: that
+                // rope is drawn, measured and removed
+                const settled = this.renderRope(player_id, rope, rope_num);
+                rope_wrapper.style.width = `${settled.getBoundingClientRect().width}px`;
+                const [settled_top, settled_left] = this.middle(settled.firstElementChild);
+                settled.remove();
+                const [flown_top, flown_left] = this.middle(rope_wrapper.firstElementChild);
+                const { top, left } = rope_wrapper.getBoundingClientRect();
+                rope_wrapper.style.setProperty('--dt', `${top - overflow_top + settled_top - flown_top}px`);
+                rope_wrapper.style.setProperty('--dl', `${left - overflow_left + settled_left - flown_left}px`);
             }
 
             // the climber
@@ -362,49 +355,10 @@ export class Board {
         this.layoutHex(to);
     }
 
-    getRopeDifferentials(destination_pitch_id, rotation, overlap, current_width) { // returns [top, left] differentials
-
-        const reference_width = 30.057; // desktop size
-        const scale = current_width / reference_width;
-
-        const scaleDiff = ([t, l]) => [t * scale, l * scale];
-
-        if (this.game.gamedatas.board === 'desert') {
-
-            if (   ['1', '2', '3', '4', '5', '6', '7', '8'].includes(destination_pitch_id)
-                && rotation === '210') {
-
-                    return scaleDiff([2, 0.4]);
-            }
-
-            switch (rotation) {
-
-                case ('150'): {
-                    if (destination_pitch_id === '15') { return scaleDiff([0, 0.2]); }
-                    else if (destination_pitch_id === '19') { return scaleDiff([0, 0.25]); }
-                    else if (destination_pitch_id === '21') { return scaleDiff([0, 0.1]); }
-                    else if (destination_pitch_id === '29') { return scaleDiff([-0.5, 0]); }
-                    else { return scaleDiff([0, -0.25]); }
-                }
-                case ('210'): {
-                    if (overlap) { return [0, 0]; }
-                    else if (destination_pitch_id === '15') { return scaleDiff([0, -0.2]); }
-                    else if (destination_pitch_id === '29') { return scaleDiff([0, -0.25]); }
-                    else if (destination_pitch_id === '32') { return scaleDiff([0, -0.25]); }
-                    else { return scaleDiff([0, 0.15]); }
-                }
-                case ('270'): {
-                    if (destination_pitch_id === '8') { return [0, 0]; }
-                    else { return scaleDiff([0, 0.25]); }
-                }
-            }
-        }
-        else if (this.game.gamedatas.board === 'forest') {
-
-
-        }
-
-        return [0, 0];
+    // an element's middle on the screen, [top, left]
+    middle(element) {
+        const { top, left, width, height } = element.getBoundingClientRect();
+        return [top + height / 2, left + width / 2];
     }
 
     // hovering over a climber: the player's ropes stand out
