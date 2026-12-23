@@ -294,22 +294,28 @@ class Board
     // The player bails: back to the previous Pitch, or off the board. The caller takes the Water and the Psych.
     function bail($player_id) {
 
-        $bailed_pitch = $this->game->getGlobalVariable('bailed_pitch', true);
-        $pitch_tracker = $this->game->getGlobalVariable('pitch_tracker')->$player_id;
-        $pitch_sets = $this->game->getGlobalVariable('pitch_sets', true);
-        $player_sets = $pitch_sets[$player_id];
-        $previous_hex = end($player_sets)[1];
+        $from = $this->position($player_id);
+        $to = $this->previousPitch($player_id);
 
-        if (count($pitch_tracker) < 3) {
-            $bailed_pitch[$player_id] = '0';
-        } else {
-            $bailed_pitch[$player_id] = $pitch_tracker[count($pitch_tracker)-2];
-        }
+        $bailed_pitch = $this->game->getGlobalVariable('bailed_pitch', true);
+        $bailed_pitch[$player_id] = $to;
         $this->game->setGlobalVariable('bailed_pitch', $bailed_pitch);
 
-        $player_sets[] = [$previous_hex, $bailed_pitch[$player_id]];
-        $pitch_sets[$player_id] = $player_sets;
+        $pitch_sets = $this->game->getGlobalVariable('pitch_sets', true);
+        $pitch_sets[$player_id][] = [$from, $to];
         $this->game->setGlobalVariable('pitch_sets', $pitch_sets);
+    }
+
+    // The hex a bail goes back to, '0' off the board: the one before the climber's on its route. A move to a hex already on
+    // the route is a bail, and cuts the route back to that hex (RULES_CHECK.md, R-34).
+    public function previousPitch($player_id): string
+    {
+        $route = ['0'];
+        foreach ($this->moves($player_id) as [, $to]) {
+            $place = array_search($to, $route, true);
+            $route = $place === false ? [...$route, $to] : array_slice($route, 0, $place + 1);
+        }
+        return $route[count($route) - 2] ?? '0';
     }
 
     // the hex the player's climber stands on: '0' off the board

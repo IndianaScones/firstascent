@@ -1204,14 +1204,10 @@ export class Game {
                         this.utils.enableSummitBetaTokens();
 
                         const available_pitches = args.args.available_pitches;
-                        const pitch_tracker = args.args.pitch_tracker;
                         this.ignore_types = [];
                         if (available_pitches.length === 0) { // bailing
-                            if (pitch_tracker.length > 2) {
-                                const last_pitch_num = pitch_tracker[pitch_tracker.length-2];
-                                const border_ele = $(`pitch_${last_pitch_num}_border`);
-                                border_ele.classList.add('bailing_pitch');
-                            }
+                            const bail_pitch = args.args.bail_pitch;
+                            if (bail_pitch !== '0') { $(`pitch_${bail_pitch}_border`).classList.add('bailing_pitch'); }
                             this.statusBar.message('bailing_message', _('No available<br>Pitches'))
                         } else {
                             for (let pitch_num of available_pitches) {

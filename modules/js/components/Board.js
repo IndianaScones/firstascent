@@ -104,13 +104,17 @@ export class Board {
         click_ele.click();
     }
 
-    // where a player's climber belongs: on its Pitch; off the board in the panel, or, after a bail, in the current player's
-    // own row
+    // where a player's climber belongs: on its Pitch, or off the board in the player's panel
     climberParent(player_id) {
         const hex = this.game.model.getPosition(player_id);
-        if (hex !== '0') { return $(`pitch_${hex}`); }
-        const bailed = this.game.model.getRopes(player_id).length > 0;
-        return bailed && player_id == this.bga.players.getCurrentPlayerId() ? $('ref_row') : $(`${player_id}_water_and_psych`);
+        return $(hex === '0' ? `${player_id}_water_and_psych` : `pitch_${hex}`);
+    }
+
+    // into a Pitch, or into a panel, before the first-player token, where setup puts it
+    putClimber(meeple, destination) {
+        const token = destination.querySelector('#starting_player');
+        if (token) { token.before(meeple); }
+        else { destination.append(meeple); }
     }
 
     // A Pitch's climbers, by the order they climbed it: the first in the centre, the next at over_meeple_1 to _4, so when
@@ -141,7 +145,7 @@ export class Board {
         const { width, height } = temp_meeple.getBoundingClientRect();
         temp_meeple.remove();
 
-        destination.append(meeple);
+        this.putClimber(meeple, destination);
         this.resetSpot(meeple);
         this.layoutHex(from);
         this.layoutHex(to);
@@ -351,9 +355,10 @@ export class Board {
             await this.game.utils.animationPromise(meeple, meeple_anim, 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
             meeple.style.top = '';
             meeple.style.left = '';
+            this.putClimber(meeple, destination);
         }
         else { // shouldn't animate
-            destination.append(meeple);
+            this.putClimber(meeple, destination);
             this.resetSpot(meeple);
             this.layoutHex(from);
         }

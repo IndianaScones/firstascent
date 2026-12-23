@@ -4051,13 +4051,12 @@ class Game extends \Bga\GameFramework\Table
 
     function argClimbOrRest() {
         $current_player = $this->getActivePlayerId();
-        $pitch_tracker = $this->getGlobalVariable('pitch_tracker')->$current_player;
         $round = $this->getGlobalVariable('round');
         $phase = $this->getGlobalVariable('phase');
 
         return array(
             "available_pitches" => $this->boardModel->climbablePitches($current_player),
-            "pitch_tracker" => $pitch_tracker,
+            "bail_pitch" => $this->boardModel->previousPitch($current_player),
             "phase" => $phase,
             "round" => $round,
         );

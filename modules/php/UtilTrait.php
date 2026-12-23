@@ -824,14 +824,9 @@ trait UtilTrait {
         }
 
         // filler '0' entries after the leading '0' leave one Rope: the next climb makes 9 entries, which ends the game
-        $climbed_pitches = count($player_tracker) - 1;
         array_splice($player_tracker, 1, 0, array_fill(0, 8 - count($player_tracker), '0'));
         $pitch_tracker[$playerId] = $player_tracker;
         $this->setGlobalVariable('pitch_tracker', $pitch_tracker);
-
-        if ($climbed_pitches === 1) {
-            $this->logDebugWarning("player $playerId has climbed one pitch: with no available pitch, the bail highlight looks up pitch_0_border and throws");
-        }
     }
 
     #[\Bga\GameFramework\Actions\Debug(reload: true)]
