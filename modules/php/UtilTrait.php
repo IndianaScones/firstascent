@@ -924,6 +924,50 @@ trait UtilTrait {
         }
     }
 
+    // P5.5: extends a player's route from where the climber stands, hex by hex ("3,12,21"), through the Board model: ropes and
+    // the climber's place only, no cost, no points, no objectives. A route above the third row also reveals the Headwall; one
+    // that only reaches the third row leaves the reveal to the end of the Climb Phase, as in play. The other tabs need F5.
+    #[\Bga\GameFramework\Actions\Debug(reload: true)]
+    public function debug_setRoute(int $playerId, string $hexes) {
+        if ($this->getBgaEnvironment() !== 'studio') {
+            throw new \Bga\GameFramework\SystemException('Studio only');
+        }
+        if ($this->gamestate->getCurrentMainState()->name !== 'climbOrRest') {
+            throw new \Bga\GameFramework\VisibleSystemException('debug_setRoute runs only in climbOrRest');
+        }
+        $this->checkDebugPlayer($playerId);
+        if (!isset($this->getGlobalVariable('player_names_and_colors', true)[$playerId]['character'])) {
+            throw new \Bga\GameFramework\VisibleSystemException("Player $playerId has not chosen a character yet");
+        }
+        $board = $this->getGlobalVariable('board');
+        $route = $this->parseDebugIds($hexes, 1, $board === 'desert' ? 32 : 43, 'hex');
+        $climbed = $this->getGlobalVariable('pitch_tracker', true)[$playerId];
+        $ropes = count($climbed) - 1 + count($route);
+        if ($ropes > 7) {
+            throw new \Bga\GameFramework\VisibleSystemException("Player $playerId would have climbed $ropes Pitches: 7 at most");
+        }
+        $from = $this->boardModel->position($playerId);
+        foreach ($route as $hex) {
+            if (in_array(strval($hex), $climbed, true)) {
+                throw new \Bga\GameFramework\VisibleSystemException("Player $playerId has already climbed hex $hex");
+            }
+            if (!in_array($hex, $this->boardModel->neighbours($from, $board), true)) {
+                throw new \Bga\GameFramework\VisibleSystemException("Hex $hex can't be climbed from " . ($from === '0' ? 'the ground' : "hex $from"));
+            }
+            $from = strval($hex);
+        }
+        if (!in_array((int)$from, Model\Board::SUMMITS[$board], true)) {
+            foreach (array_keys($this->loadPlayersBasicInfos()) as $player_id) {
+                if ($player_id !== $playerId && $this->boardModel->position($player_id) === $from) {
+                    throw new \Bga\GameFramework\VisibleSystemException("Player $player_id is on hex $from");
+                }
+            }
+        }
+
+        foreach ($route as $hex) { $this->boardModel->climb(strval($playerId), strval($hex)); }
+        if (max($route) >= ($board === 'desert' ? 22 : 28)) { $this->setGlobalVariable('headwall_revealed', true); }
+    }
+
     #[\Bga\GameFramework\Actions\Debug(reload: true)]
     public function debug_giveAssets(int $playerId, string $typeArgs) {
         if ($this->getBgaEnvironment() !== 'studio') {

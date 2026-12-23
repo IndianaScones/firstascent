@@ -14,7 +14,7 @@ class Board
     private const THIRD_ROW = ['desert' => 16, 'forest' => 20];
     private const HEADWALL = ['desert' => 22, 'forest' => 28];
     private const FIFTH_ROW = ['desert' => 27, 'forest' => 35];
-    private const SUMMITS = ['desert' => [31, 32], 'forest' => [41, 42, 43]];
+    const SUMMITS = ['desert' => [31, 32], 'forest' => [41, 42, 43]];
 
     public function __construct(private Game $game)
     {
