@@ -3282,9 +3282,9 @@ body:not(.mobile_version) .fixed-page-title {
 .rope_hub > .over_4_330 { left: 53%; }
 
 #board .over_1_lower { left: 58%; }
-.over_2_lower { left: 57%; }
-.over_3_1ower { left: 68%; }
-.over_4_1ower { left: 79%; }
+#board .over_2_lower { left: 70%; }
+#board .over_3_lower { left: 82%; }
+#board .over_4_lower { left: 94%; }
 
 #board .over_1_upper { left: -217%; }
 .over_2_upper { left: -207%; }
