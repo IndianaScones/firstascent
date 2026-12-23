@@ -317,15 +317,18 @@ function checkBoard(snapshot, differences) {
         report(`climber's spot, ${who}: page`, meeple ? classes(meeple) : null, before === 0 ? 'meeple' : `meeple over_meeple_${before}`);
 
         report(`number of ropes, ${who}: page`, document.querySelectorAll(`#pitches [id^="rope_wrapper_${id}_"]`).length, ropes[id].length);
-        ropes[id].forEach(({ to, ledge, rotation, mini, overlap, order }, i) => {
+        // Neighbouring Pitches' ropes hang in the hub of the higher hex, so a climb to a lower one is turned round; the others
+        // (The Ledge's, a first Rope from '0') hang where they lead. Not taken from Board.js, so that this checks it
+        ropes[id].forEach(({ from, to, ledge, rotation, mini, overlap }, i) => {
             const wrapper = document.getElementById(`rope_wrapper_${id}_${i + 1}`);
             const hub = wrapper ? wrapper.closest('.rope_hub') : null;
-            const expected = ['rope_wrapper', `r${rotation}`, `climber_${order}`];
+            const turned = !ledge && Number(from) > Number(to);
+            const expected = ['rope_wrapper', `r${turned ? (Number(rotation) + 180) % 360 : rotation}`];
             if (ledge) { expected.push(`${ledge}_ledge_refresh`); }
-            if (overlap) { expected.push(`over_${overlap}`, `over_${overlap}_${rotation}`); }
+            const place = wrapper ? /\bover_\d\b/.exec((wrapper.closest('.rope_overflow') ?? wrapper.querySelector('.rope'))?.className) : null;
             report(`rope ${i + 1}, ${who}: page`,
-                wrapper ? `${hub ? hub.id : null} ${classes(wrapper)}${wrapper.querySelector('.mini_rope') ? ' (mini)' : ''}` : null,
-                `pitch_${to}_rope ${expected.sort().join(' ')}${mini ? ' (mini)' : ''}`);
+                wrapper ? `${hub ? hub.id : null} ${classes(wrapper)}${wrapper.querySelector('.mini_rope') ? ' (mini)' : ''} ${place ?? 'first'}` : null,
+                `pitch_${turned ? from : to}_rope ${expected.sort().join(' ')}${mini ? ' (mini)' : ''} ${overlap ? `over_${overlap}` : 'first'}`);
         });
     }
 

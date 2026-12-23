@@ -240,8 +240,8 @@ export class Game {
             `;
             trifecta_ele.insertAdjacentHTML('beforeend', trifecta_button_html);
             trifecta_ele.onclick = (evt) => { this.utils.toggleTrifectaTypesDrawer(evt); }
-            const trifecta_rope_hub = $('board').querySelector('.p36').firstElementChild;
-            if (trifecta_rope_hub.children.length > 0) {
+            const trifecta_hex = trifecta_ele.id.slice('pitch_'.length);
+            if (Object.keys(gamedatas.players).some(player_id => this.model.getRopes(player_id).some(rope => rope.to === trifecta_hex))) {
                 $('trifecta_drawer_toggle').style.display = 'block';
             }
             const trifecta_types_drawer = $('trifecta_types_drawer');

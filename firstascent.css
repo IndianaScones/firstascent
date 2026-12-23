@@ -3046,14 +3046,15 @@ body:not(.mobile_version) .fixed-page-title {
     width: 100%;
 }
 
-/* rope */
+/* rope: laid out five times larger than it shows and scaled by .2 (the rotations below), because the browser rounds a box to
+   whole pixels and a rope is only about 3.5 px wide */
 .rope {
     display: inline-block;
     position: absolute;
-    width: 10%;
+    width: 50%;
     aspect-ratio: 10 / 281;
-    top: -231%;
-    left: 49%;
+    top: -1355%;
+    left: 29%;
     transform-origin: bottom;
     background-image: url('img/rope.png');
     background-size: 100% 600%;
@@ -3079,20 +3080,14 @@ body:not(.mobile_version) .fixed-page-title {
     z-index: 19;
 }
 
-.rope_hub > .r90 { top: 1.5%; left: -8%; }
 .rope_hub > .r150 { top: -2%; left: -5%; }
 .rope_hub > .r210 { top: -2%; left: 0%; }
 .rope_hub > .r270 { top: 3.3%; left: 4%; }
-.rope_hub > .r330 { top: 8%; left: -1%; }
-.rope_hub > .r30 { top: 7%; left: -7%; }
-.rope_hub > .r30 > .mini_rope { top: -174%; left: -89%; }
-.rope_hub > .lower_ledge_overflow > .r210 > .mini_rope { top: -173%; left: 48%; }
+.rope_hub > .lower_ledge_overflow > .r210 > .mini_rope { top: -1041%; left: 28%; }
 
 .mini_rope {
-    width: 10%;
     aspect-ratio: 10 / 217;
-    top: -166%;
-    left: 49%;
+    top: -1034%;
 }
 
 .rope_overflow {
@@ -3239,57 +3234,29 @@ body:not(.mobile_version) .fixed-page-title {
     left: 79%;
 }
 
-.r30 > .rope { transform: rotate(30deg); }
-.r90 > .rope { transform: rotate(90deg); }
-.r150 > .rope { transform: rotate(150deg); }
-.r210 > .rope { transform: rotate(210deg); }
-.r270 > .rope { transform: rotate(270deg); }
-.r330 > .rope { transform: rotate(330deg); }
-.r30 > .mini_rope { transform: rotate(210deg); }
+.r30 > .rope { transform: rotate(30deg) scale(.2); }
+.r90 > .rope { transform: rotate(90deg) scale(.2); }
+.r150 > .rope { transform: rotate(150deg) scale(.2); }
+.r210 > .rope { transform: rotate(210deg) scale(.2); }
+.r270 > .rope { transform: rotate(270deg) scale(.2); }
+.r330 > .rope { transform: rotate(330deg) scale(.2); }
+.r30 > .mini_rope { transform: rotate(210deg) scale(.2); }
 
-/* overlapping ropes */
-.rope_hub > .over_1_30 { left: 4%; }
-.rope_hub > .over_2_30 { left: 26%; }
-.rope_hub > .over_3_30 { left: 37%; }
-.rope_hub > .over_4_30 { left: 48%; }
-
-.rope_hub > .over_1_90 { top: 9%; }
-.rope_hub > .over_2_90 { top: 39%; }
-.rope_hub > .over_3_90 { top: 48%; }
-.rope_hub > .over_4_90 { top: 55%; }
-
-.rope_hub > .over_1_150 { left: -16%; } #ebd-body #board .overflow_overlap_1_150 { top: -74%; left: -92%; }
-.rope_hub > .over_2_150 { left: 18%; }
-.rope_hub > .over_3_150 { left: 29%; }
-.rope_hub > .over_4_150 { left: 40%; }
-
-.rope_hub > .over_1_210 { left: 10%; } #ebd-body #board .overflow_overlap_1_210 { top: -66%; }
-
-.rope_hub > .over_2_210 { left: 23%; }
-.rope_hub > .over_3_210 { left: 33%; }
-.rope_hub > .over_4_210 { left: 44%; }
-
-.rope_hub > .over_1_270 { top: 14%; }
-#ebd-body #board .overflow_overlap_1_270 { top: -105%; left: -215%; } .overflow_overlap_1_270 > .rope_wrapper { left: -19%; }
-
-.rope_hub > .over_2_270 { top: 25%; } #ebd-body #board .overflow_overlap_2_270 { top: -97%; }
-.rope_hub > .over_3_270 { top: 33%; } #ebd-body #board .overflow_overlap_3_270 { top: -88%; }
-.rope_hub > .over_4_270 { top: 42%; } #ebd-body #board .overflow_overlap_4_270 { top: -79%; }
-
-.rope_hub > .over_1_330 { left: -11%; } #ebd-body #board .overflow_overlap_1_330 { left: -98%; }
-.rope_hub > .over_2_330 { left: 31%; }
-.rope_hub > .over_3_330 { left: 42%; }
-.rope_hub > .over_4_330 { left: 53%; }
-
-#board .over_1_lower { left: 58%; }
-#board .over_2_lower { left: 70%; }
-#board .over_3_lower { left: 82%; }
-#board .over_4_lower { left: 94%; }
-
-#board .over_1_upper { left: -217%; }
-.over_2_upper { left: -207%; }
-.over_3_upper { left: -195%; }
-.over_4_upper { left: -182%; }
+/* Ropes that share a place lie edge to edge: each .93 of a rope's width further, measured across the rope. By translate, which
+   isn't rounded to whole pixels as left and top are. The class is on the rope, or on the clip window round it, which moves by
+   the same distance: both are in % of the element's own size */
+.rope { --rope-place: 0; }
+.over_1 { --rope-place: 1; }
+.over_2 { --rope-place: 2; }
+.over_3 { --rope-place: 3; }
+.over_4 { --rope-place: 4; }
+.r30 > .rope, .r150 > .rope, .r210 > .rope, .r330 > .rope { translate: calc(var(--rope-place) * 21.48%) 0; }
+.r90 > .rope, .r270 > .rope { translate: 0 calc(var(--rope-place) * .662%); }
+.overflow_30 { translate: calc(var(--rope-place, 0) * 3.742%) 0; }
+.overflow_150 { translate: calc(var(--rope-place, 0) * 3.949%) 0; }
+.overflow_210 { translate: calc(var(--rope-place, 0) * 3.978%) 0; }
+.overflow_330 { translate: calc(var(--rope-place, 0) * 3.836%) 0; }
+.overflow_90, .overflow_270 { translate: 0 calc(var(--rope-place, 0) * 2.586%); }
 
 #board .over_meeple_1 { left: 52.2%; }
 #board .over_meeple_2 { left: 69.2%; }

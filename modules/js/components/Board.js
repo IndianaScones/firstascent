@@ -4,9 +4,13 @@
 //  - A hex is a Pitch's place, #pitch_<hex>; a pitch id is the tile there, class p<id>.
 //  - Inside a tile the order is: rope hub, climbers, The Trifecta's drawer, tokens (Game.setup calls the methods in that order).
 //  - Not here: The Trifecta's drawer and the Pitches' click path (P5.6), pitchTooltip in Utils.js (P5.13), and the climbs'
-//    costs. The model (model/ClientModel.js) holds the ropes and the positions as the server sends them: nothing about a
-//    rope is worked out here.
+//    costs. The model (model/ClientModel.js) holds the ropes and the positions as the server sends them: only how a
+//    rope is drawn is worked out here.
 // $, dojo and _ are globals, as in Utils.js.
+
+// the way back: the rotation a rope is drawn with if it was climbed to the left or down
+const TURNED = { '30': '210', '90': '270', '330': '150' };
+
 export class Board {
     constructor(game) {
         this.game = game;
@@ -34,15 +38,12 @@ export class Board {
         }
     }
 
-    // setup, after the player panels: the ropes, a hub's in the order they were climbed, and the climbers
+    // setup, after the player panels: the ropes and the climbers
     setupClimbers(gamedatas) {
         const player_ids = Object.keys(gamedatas.players).filter(player_id => gamedatas.players[player_id].character);
 
-        const ropes = player_ids.flatMap(player_id => this.game.model.getRopes(player_id).map((rope, i) => ({ player_id, rope, rope_num: i + 1 })));
-        ropes.sort((a, b) => a.rope.order - b.rope.order);
-        for (const { player_id, rope, rope_num } of ropes) { this.renderRope(player_id, rope, rope_num); }
-
         for (const player_id of player_ids) {
+            this.game.model.getRopes(player_id).forEach((rope, i) => this.renderRope(player_id, rope, i + 1));
             this.placeClimber(player_id, this.climberParent(player_id));
             if (this.game.model.getRopes(player_id).length > 0) { this.listenHover(player_id); }
         }
@@ -164,32 +165,44 @@ export class Board {
         meeple.addEventListener('mouseout', this.on_hover_end);
     }
 
-    ropeHtml(player_id, rope, rope_num) {
+    // place: false for a rope in a clip window, which takes the over_ class instead, so that both move
+    ropeHtml(player_id, rope, rope_num, place = true) {
         const { players, characters } = this.game.gamedatas;
         const rope_color = characters[players[player_id].character]['rx_y']['board'];
         return this.bga.gameui.format_block('jstpl_rope', {
             player_id : player_id,
             rope_num : rope_num,
-            extra_classes : rope.mini ? 'mini_rope' : '',
+            extra_classes : [rope.mini && 'mini_rope', place && this.placeClass(rope)].filter(Boolean).join(' '),
             rX : rope_color[0],
             rY : rope_color[1],
         });
     }
 
+    // the rope's place beside the ropes already there (firstascent.css); none for the first
+    placeClass(rope) {
+        return rope.overlap ? `over_${rope.overlap}` : '';
+    }
+
     // One settled rope, from the server's record (Model/Board.php, ropes): at setup, after a climb's animation, and in a tab
     // that doesn't animate, so the page is the same in each. rope_num: its place in the player's list, from 1. Returns the
-    // element it adds to the hub
+    // element it adds to the hub.
+    //  - The ropes between two neighbouring Pitches hang in one hub, whichever way they were climbed, so they lie side by side.
+    //    Ledge ropes and first Ropes hang where they lead.
+    //  - A hub's order: by the place the rope lies in, then by overlap, whoever climbed first and whatever was drawn first.
     renderRope(player_id, rope, rope_num) {
-        const { ledge, rotation, overlap } = rope;
-        const wrapper_classes = [`rope_wrapper r${rotation}`, ledge && `${ledge}_ledge_refresh`, overlap && `over_${overlap}_${rotation} over_${overlap}`, `climber_${rope.order}`];
-        let html = `<div id="rope_wrapper_${player_id}_${rope_num}" class="${wrapper_classes.filter(Boolean).join(' ')}">${this.ropeHtml(player_id, rope, rope_num)}</div>`;
-        if (ledge) {
-            const overflow_classes = [`overflow_${rotation} rope_overflow ${ledge}_ledge_overflow`, overlap && `over_${overlap}_${ledge}`];
-            html = `<div id="overflow_wrapper_${rope.to}_${player_id}" class="${overflow_classes.filter(Boolean).join(' ')}">${html}</div>`;
-        }
-        const hub = $(`pitch_${rope.to}_rope`);
-        hub.insertAdjacentHTML('beforeend', html);
-        return hub.lastElementChild;
+        const { ledge } = rope;
+        const turned = !ledge && rope.rotation in TURNED;
+        const rotation = turned ? TURNED[rope.rotation] : rope.rotation;
+        const hub = $(`pitch_${turned ? rope.from : rope.to}_rope`);
+
+        let html = `<div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation} ${ledge ? `${ledge}_ledge_refresh` : ''}">${this.ropeHtml(player_id, rope, rope_num, !ledge)}</div>`;
+        if (ledge) { html = `<div id="overflow_wrapper_${rope.to}_${player_id}" class="overflow_${rotation} rope_overflow ${ledge}_ledge_overflow ${this.placeClass(rope)}">${html}</div>`; }
+
+        const hub_order = `${rotation} ${ledge ?? ''} ${rope.overlap}`;
+        const next = [...hub.children].find(other => other.dataset.hubOrder > hub_order);
+        const element = dojo.place(html, next ?? hub, next ? 'before' : 'last');
+        element.dataset.hubOrder = hub_order;
+        return element;
     }
 
     // A climb, the player's last rope in the model: the rope and the climber go to the Pitch, animated or placed. The caller
@@ -198,7 +211,7 @@ export class Board {
         const ropes = this.game.model.getRopes(player_id);
         const rope_num = ropes.length;
         const rope = ropes[rope_num - 1];
-        const { rotation, overlap, ledge } = rope;
+        const { rotation, ledge } = rope;
         const from_ground = rope.from === '0';
         const destination_pitch_ele = $(`pitch_${rope.to}`);
         const rope_destination = $(`pitch_${rope.to}_rope`);
@@ -219,8 +232,8 @@ export class Board {
 
             // the rope, in a wrapper that clips it while it moves
             const overflow_wrapper = dojo.place(
-                `<div id="overflow_wrapper_${rope.to}_${player_id}" class="overflow_${rotation} rope_overflow ${ledge ? `${ledge}_ledge_overflow` : ''}">
-                    <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}">${this.ropeHtml(player_id, rope, rope_num)}</div>
+                `<div id="overflow_wrapper_${rope.to}_${player_id}" class="overflow_${rotation} rope_overflow ${ledge ? `${ledge}_ledge_overflow` : ''} ${from_ground ? '' : this.placeClass(rope)}">
+                    <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}">${this.ropeHtml(player_id, rope, rope_num, from_ground)}</div>
                 </div>`, rope_destination);
             if (from_ground) {
                 overflow_wrapper.classList.remove(`overflow_${rotation}`);
@@ -233,10 +246,6 @@ export class Board {
 
             const rope_wrapper = $(`rope_wrapper_${player_id}_${rope_num}`);
             if (!ledge) {
-
-                if (overlap) { rope_wrapper.classList.add(`over_${overlap}_${rotation}`, `over_${overlap}`); }
-                if (ropes.some(({ to, overlap }) => to === rope.from && overlap > 0)) { overflow_wrapper.classList.add(`overflow_overlap_${overlap}_${rotation}`); }
-
                 const { top: overflow_top, left: overflow_left } = overflow_wrapper.getBoundingClientRect();
 
                 if (from_ground) {
@@ -292,7 +301,6 @@ export class Board {
                 const args = [meeple, destination_pitch_ele];
                 await this.game.utils.animationPromise(meeple, 'meeple_pitch_to_pitch', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
                 Object.assign(meeple.style, { zIndex: '', top: '', left: '', width: '', height: '' });
-                if (overlap) { overflow_wrapper.classList.add(`over_${overlap}_${ledge}`); }
 
                 // temporarily elevate z-index during animation to prevent clipping
                 rope_wrapper.style.zIndex = '1050';
@@ -370,7 +378,7 @@ export class Board {
         dojo.query('.rope').forEach(ele => {
 
             if (ele.id.startsWith(`${player_id}_rope_`)) {
-                ele.style.boxShadow = `0 0 5px 2px ${color}`;
+                ele.style.boxShadow = `0 0 25px 10px ${color}`; // the ropes are laid out five times larger (firstascent.css)
                 ele.style.zIndex = '50';
             }
             else { ele.style.opacity = 0.25; }

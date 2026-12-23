@@ -337,6 +337,7 @@ function page(g) {
             style: [w, overflow, w.firstElementChild].filter(Boolean).map(inline).join(' | '), rects: [w, overflow, w.firstElementChild].filter(Boolean).map(rect) };
     }
     for (const m of document.querySelectorAll('.meeple')) { out[m.id] = { in: m.parentElement.id, classes: cls(m), style: inline(m), rects: [rect(m)] }; }
+    out.hubs = { in: '', classes: [...document.querySelectorAll('.rope_hub')].filter(h => h.children.length).map(h => `${h.id}: ${[...h.querySelectorAll('.rope')].map(r => r.id)}`).join(' | '), style: '', rects: [] };
     out.tiles = { in: '', classes: [...document.querySelectorAll('.pitch')].map(p => `${p.id}:${cls(p)}:${p.style.backgroundPosition}`).join(' '), style: '', rects: [...document.querySelectorAll('.pitch')].map(rect) };
     out.tokens = { in: '', classes: [...document.querySelectorAll('#pitches .pitch_token_wrapper')].map(w => `${w.parentElement.id}/${w.id}:${cls(w)}>${[...w.children].map(cls)}`).sort().join(' '), style: '', rects: [] };
     out.others = { in: '', classes: [...document.querySelectorAll('.rope_overflow')].filter(o => !o.querySelector('.rope_wrapper')).map(o => o.id).join(' ') + [...document.querySelectorAll('#meeple_placeholder')].map(o => o.id).join(' ')
@@ -402,7 +403,7 @@ async function lastFrame(g, id, move) {
             const ele = animation.effect.target;
             if (!animation.animationName || animation.playState === 'finished' || !ele.closest('#FirstAscent_table_display, #player_boards')) { continue; }
             animation.pause(); await animation.ready; animation.currentTime = animation.effect.getComputedTiming().endTime - 0.1;
-            if (ele.classList.contains('rope_wrapper')) { out.flown.rope = middle(ele.firstElementChild); out.flown.animation = animation.animationName; out.flown.size = rect(ele.firstElementChild).slice(2); }
+            if (ele.classList.contains('rope_wrapper')) { out.flown.rope = middle(ele.firstElementChild); out.flown.animation = animation.animationName; out.flown.size = rect(ele.firstElementChild).slice(2); out.cut = cut(ele.firstElementChild, ele.parentElement); }
             if (ele.id === `meeple_${id}`) { out.flown.climber = middle(ele); }
             animation.finish();
         }
@@ -413,6 +414,8 @@ async function lastFrame(g, id, move) {
     Object.assign(out.settled, { rope: middle(rope), size: rect(rope).slice(2), climber: middle($(`meeple_${id}`)) });
     return out;
 }
+// how far a rope sticks out of its clip window, px
+function cut(rope, clip) { const [x, y, w, h] = rect(rope), [cx, cy, cw, ch] = rect(clip); return Math.max(cx - x, x + w - cx - cw, cy - y, y + h - cy - ch, 0); }
 const apart = (a, b) => a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : Infinity;
 // the kinds of move, with two other climbers' routes to the same place (from start and from elsewhere): [what, start, hex, others]
 const KINDS = {
@@ -424,6 +427,18 @@ const sharing = (s, start, hex, elsewhere) => {
     s.stand(B, start).climb(B, hex); // the same way
     if (elsewhere) { s.stand(C, elsewhere).climb(C, hex); } else { s.stand(C, hex).climb(C, start); } // the other way
 };
+// The ropes of one place, in the order of overlap: how far apart neighbours' middles are, across the rope, in rope widths. A
+// positive sign for each: they lie one after the other. ids: the climbers in that order; every one's last rope
+function across(ids) {
+    const ropes = ids.map(id => $(`${id}_rope_${document.querySelectorAll(`.rope[id^="${id}_rope_"]`).length}`)), out = [];
+    const level = ropes[0].closest('.r90, .r270') !== null, angle = Math.PI / 6;
+    const boxes = ropes.map(rect), wide = b => level ? b[3] : (b[2] * Math.cos(angle) - b[3] * Math.sin(angle)) / Math.cos(2 * angle);
+    const leans = ropes[0].closest('.r150') ? -1 : 1, place = m => level ? m[1] : m[0] * Math.cos(angle) + leans * m[1] * Math.sin(angle);
+    for (let i = 1; i < ropes.length; i++) { out.push((place(middle(ropes[i])) - place(middle(ropes[i - 1]))) / wide(boxes[i])); }
+    return out;
+}
+const abut = gaps => gaps.every(gap => gap >= 0.85 && gap <= 1);
+const widths = gaps => gaps.map(gap => gap.toFixed(2)).join(', ');
 const spots = (g, list) => Object.fromEntries(list.map(id => [id, `${$(`meeple_${id}`).parentElement.id} ${cls($(`meeple_${id}`))}`]));
 const spotsOf = (hex, list) => Object.fromEntries(list.map((id, i) => [id, `pitch_${hex} ${i === 0 ? 'meeple' : `meeple over_meeple_${i}`}`]));
 const alone = (hex, id) => ({ [id]: `pitch_${hex} meeple` });
@@ -647,14 +662,45 @@ const CASES = [
         await bail(g2, C); hover(C, 'mouseover'); checks.push([same(lit(), [`${C}_rope_1`]), `after a bail off the board: ${lit()}`]);
         return checks;
     } },
-    { id: 'L1', name: 'five ropes in one place on The Ledge, lower and upper: all visible, evenly apart', run: async () => {
+    { id: 'L1', name: 'the ropes of one Ledge place, lower and upper, and of one first Pitch: edge to edge, in the order of overlap', run: async () => {
         const checks = [];
-        for (const [what, starts, hex] of [['lower', [20, 27, 34, 28, 22], 24], ['upper', [20, 27, 34, 21, 22], 31]]) {
-            const s = new Server('forest', ids('forest')); ids('forest').forEach((id, i) => s.stand(id, starts[i]).climb(id, hex));
+        for (const [board, what, starts, hex] of [['forest', 'lower', [20, 27, 34, 28, 22], 24], ['forest', 'upper', [20, 27, 34, 21, 22], 31], ['desert', 'lower', [16, 26, 21], 18], ['desert', 'upper', [16, 26, 21], 24],
+            ['forest', 'first Ropes', null, 4], ['desert', 'first Ropes', null, 4]]) {
+            const s = new Server(board, ids(board)); ids(board).forEach((id, i) => { if (starts) { s.stand(id, starts[i]); } s.climb(id, hex); });
             makeGame(s);
-            const lefts = ids('forest').map(id => rect($(`${id}_rope_2`))[0]), width = rect($(`rope_wrapper_${A}_2`))[2] / 10;
-            const gaps = lefts.slice(1).map((x, i) => Math.round((x - lefts[i]) * 10) / 10);
-            checks.push([gaps.every(gap => gap > 3), `${what}: ${gaps.join(', ')} px apart (a rope is ${Math.round(width * 10) / 10} px wide)`]);
+            const gaps = across(ids(board)); checks.push([gaps.length === COUNT[board] - 1 && abut(gaps), `${board}, ${what}: ${widths(gaps)} rope widths apart`]);
+        }
+        return checks;
+    } },
+    { id: 'L2', name: 'the ropes between two neighbouring Pitches, in every mix of the two directions: edge to edge, in the order of overlap', run: async () => {
+        const checks = [];
+        for (const [board, what, low, high] of [['desert', 'level', 3, 4], ['desert', 'up right', 3, 11], ['desert', 'up left', 3, 10], ['forest', 'level', 3, 4], ['forest', 'up right', 3, 13], ['forest', 'up left', 3, 12]]) {
+            const wrong = [], all = []; const n = COUNT[board];
+            for (let mix = 0; mix < 2 ** n; mix++) {
+                const s = new Server(board, ids(board)); ids(board).forEach((id, i) => { const back = mix >> i & 1; s.stand(id, back ? high : low).climb(id, back ? low : high); });
+                makeGame(s); const gaps = across(ids(board)); all.push(...gaps);
+                if (gaps.length !== n - 1 || !abut(gaps)) { wrong.push(`${mix.toString(2).padStart(n, '0')}: ${widths(gaps)}`); }
+            }
+            checks.push([wrong.length === 0 && all.length === (n - 1) * 2 ** n, `${board}, ${what}: ${2 ** n} mixes, ${Math.min(...all).toFixed(2)} to ${Math.max(...all).toFixed(2)} rope widths apart ${wrong.slice(0, 2).join(' ;; ')}`]);
+        }
+        return checks;
+    } },
+    { id: 'D1', name: 'The Trifecta\'s drawer button after a load: shown once someone has climbed it, from wherever they came', run: async () => {
+        // setup's own lines: setup itself doesn't run here
+        const source = Game.prototype.setup.toString(), start = source.indexOf('// Add drawer button for The Trifecta'), end = source.indexOf('const trifecta_types_drawer', start);
+        if (start < 0 || end < 0) { throw new Error('setup\'s lines for The Trifecta not found'); }
+        const drawer = new Function('gamedatas', source.slice(start, end)), checks = [];
+        for (const [board, hex, routes] of [
+            ['desert', 5, [['from below', s => s.climb(B, 5), true], ['from the left', s => s.go(B, [4, 5]), true], ['from the right', s => s.go(B, [6, 5]), true], ['from above, left', s => s.go(B, [4, 12, 5]), true], ['from above, right', s => s.go(B, [6, 13, 5]), true], ['no one', s => s.go(B, [4, 12, 13, 6]), false]]],
+            ['forest', 6, [['from below', s => s.climb(B, 6), true], ['from the left', s => s.go(B, [5, 6]), true], ['from the right', s => s.go(B, [7, 6]), true], ['from above, left', s => s.go(B, [5, 15, 6]), true], ['from above, right', s => s.go(B, [7, 16, 6]), true], ['no one', s => s.go(B, [5, 15, 16, 7]), false]]],
+        ]) {
+            for (const [what, route, shown] of routes) {
+                const s = new Server(board, ids(board)); route(s);
+                const g = makeGame(s); $(`pitch_${hex}`).classList.replace(`p${hex}`, 'p36'); // the tile on that hex is The Trifecta
+                drawer.call(g.game, g.game.gamedatas);
+                const display = $('trifecta_drawer_toggle').style.display;
+                checks.push([$('trifecta_drawer_toggle').closest('.pitch').id === `pitch_${hex}` && (display === 'block') === shown, `${board}, ${what}: ${display || 'hidden'}`]);
+            }
         }
         return checks;
     } },
@@ -664,9 +710,9 @@ const CASES = [
             for (const others of [0, 2]) {
                 const s = new Server(board, ids(board)); if (others) { sharing(s, start, hex, elsewhere); }
                 if (start !== null) { s.stand(A, start); } s.revealed ||= hex >= HEADWALL[board];
-                const g = makeGame(s, { animate: true }), { flown, settled } = await lastFrame(g, A, () => climb(g, A, hex));
+                const g = makeGame(s, { animate: true }), { flown, settled, cut } = await lastFrame(g, A, () => climb(g, A, hex));
                 const off = apart(flown.rope, settled.rope), bigger = flown.size ? Math.max(...flown.size.map((n, j) => Math.abs(n - settled.size[j]))) : Infinity;
-                checks.push([s.players[A].ropes.at(-1).overlap === others && off <= 0.5 && bigger <= 0.5, `${what}, ${others} there: ${off.toFixed(2)} px off, ${bigger.toFixed(2)} px in size`]);
+                checks.push([s.players[A].ropes.at(-1).overlap === others && off <= 0.5 && bigger <= 0.5 && cut <= 2.5, `${what}, ${others} there: ${off.toFixed(2)} px off, ${bigger.toFixed(2)} px in size, ${cut?.toFixed(1)} px cut`]);
             }
         }
         return checks;
@@ -730,7 +776,7 @@ const CASES = [
         checks.push([same(board(), []), `a right page: ${show(board())}`]);
         for (const [what, spoil, expected] of [
             ['a spot', () => $(`meeple_${B}`).classList.remove('over_meeple_1'), /climber's spot, IndianaScones1/], ['a place', () => $('pitch_1').append($(`meeple_${C}`)), /climber's hex, IndianaScones2/],
-            ['a rope\'s class', () => $(`rope_wrapper_${D}_2`).classList.remove('over_1'), /rope 2, IndianaScones3/], ['an extra rope', () => $('pitch_9_rope').insertAdjacentHTML('beforeend', `<div id="rope_wrapper_${E}_1"></div>`), /number of ropes, IndianaScones4/],
+            ['a rope\'s place', () => $(`${D}_rope_2`).classList.remove('over_1'), /rope 2, IndianaScones3/], ['a rope\'s hub', () => $('pitch_3_rope').append($(`rope_wrapper_${D}_2`)), /rope 2, IndianaScones3/], ['a rope\'s rotation', () => $(`rope_wrapper_${D}_2`).classList.replace('r270', 'r90'), /rope 2, IndianaScones3/], ['an extra rope', () => $('pitch_9_rope').insertAdjacentHTML('beforeend', `<div id="rope_wrapper_${E}_1"></div>`), /number of ropes, IndianaScones4/],
             ['a face-down Pitch', () => $('pitch_43').classList.replace('p43', 'p45'), /Headwall Pitch 43/], ['the model', () => { g.game.model.positions[A] = '1'; }, /position, IndianaScones0/],
         ]) { loadPage(g); spoil(); const lines = board(); checks.push([lines.length === 1 && expected.test(lines[0]), `${what}: ${show(lines)}`]); }
         $('spread_slots').remove();
