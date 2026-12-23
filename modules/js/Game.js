@@ -29,6 +29,7 @@ import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { DrawingNotifications } from './notifications/Drawing.js';
 import { PortaledgeNotifications } from './notifications/Portaledge.js';
+import { BoardNotifications } from './notifications/Board.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
 import { DrawAssets } from './states/DrawAssets.js';
 import { Resting } from './states/Resting.js';
@@ -58,6 +59,7 @@ export class Game {
             this.playerNotifications = new PlayerNotifications(this);
             this.drawingNotifications = new DrawingNotifications(this);
             this.portaledgeNotifications = new PortaledgeNotifications(this);
+            this.boardNotifications = new BoardNotifications(this);
 
             // the JS state classes (BGA_PITFALLS.md, "Client", facts (d), (i)-(m)): registered here, once per page
             this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
@@ -5629,7 +5631,7 @@ export class Game {
 
             registerNotification('passStartingPlayer', (notif, release) => this.notif_passStartingPlayer(notif, release), 'release');
 
-            registerNotification('revealHeadwall', (args, notif) => this.notif_revealHeadwall(notif), 'promise');
+            registerNotification('revealHeadwall', (args, notif) => this.boardNotifications.revealHeadwall(notif), 'promise');
 
             registerNotification('confirmRerackPublic', (notif, release) => this.notif_confirmRerackPublic(notif, release), 'release');
             registerNotification('confirmRerackPrivate', (notif, release) => this.notif_confirmRerackPrivate(notif, release), 'release');
@@ -9541,12 +9543,6 @@ export class Game {
             else { destination.append(starting_player_token); }
 
             release();
-        }
-
-        async notif_revealHeadwall(notif) {
-
-            this.model.setHeadwallRevealed(true);
-            await this.gameBoard.revealHeadwall(notif.args.headwall);
         }
 
         async notif_confirmRerackPublic(notif, release) {
