@@ -14,6 +14,7 @@ class Board
     private const THIRD_ROW = ['desert' => 16, 'forest' => 20];
     private const HEADWALL = ['desert' => 22, 'forest' => 28];
     private const FIFTH_ROW = ['desert' => 27, 'forest' => 35];
+    private const SUMMITS = ['desert' => [31, 32], 'forest' => [41, 42, 43]];
 
     public function __construct(private Game $game)
     {
@@ -222,6 +223,20 @@ class Board
                 break;
         }
         return $available_pitches;
+    }
+
+    // The hexes the player can climb from where the climber stands: the neighbours, without those the player has climbed, and
+    // without those another climber is on, unless it is a summit (RULES_CHECK.md, R-33). None left: the player bails.
+    public function climbablePitches($player_id): array
+    {
+        $board = $this->game->getGlobalVariable('board');
+        $climbed = array_column($this->climbs($player_id), 1);
+        $occupied = array_map(fn($id) => $this->position($id), array_keys($this->game->getGlobalVariable('pitch_sets', true)));
+        return array_values(array_filter(
+            $this->neighbours($this->position($player_id), $board),
+            fn($hex) => !in_array((string)$hex, $climbed, true)
+                && (in_array($hex, self::SUMMITS[$board], true) || !in_array((string)$hex, $occupied, true)),
+        ));
     }
 
     // The player climbs a hex: the route, the hex's rope order, a Ledge move, the ropes already there, the bailed Pitch cleared.

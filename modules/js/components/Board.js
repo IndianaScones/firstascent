@@ -14,6 +14,7 @@ export class Board {
         // the route highlight: one bound pair, so adding them to a climber twice does nothing
         this.on_hover = (evt) => this.highlightRoute(evt);
         this.on_hover_end = (evt) => this.unHighlightRoute(evt);
+        this.on_climber_click = (evt) => this.clickPitchUnder(evt);
     }
 
     // ---- setup ----
@@ -89,6 +90,18 @@ export class Board {
         }), destination);
         const meeple_id = `meeple_${player_id}`;
         this.bga.gameui.addTooltipHtml(meeple_id, _('Climber'), 500);
+        $(meeple_id).addEventListener('click', this.on_climber_click);
+    }
+
+    // A climber covers part of its Pitch: a click on it is a click on the Pitch, if the player can click that now (click() on
+    // an element ignores pointer-events)
+    clickPitchUnder(evt) {
+        const pitch = evt.currentTarget.closest('.pitch');
+        if (!pitch) { return; }
+        const click_ele = pitch.nextElementSibling;
+        if (!click_ele.onclick || window.getComputedStyle(click_ele).pointerEvents === 'none') { return; }
+        evt.stopPropagation();
+        click_ele.click();
     }
 
     // where a player's climber belongs: on its Pitch; off the board in the panel, or, after a bail, in the current player's

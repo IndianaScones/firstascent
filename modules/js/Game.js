@@ -720,7 +720,7 @@ export class Game {
 
                 for (let hex_num of gamedatas.risk_pitches) {
 
-                    if ( !this.bga.players.isCurrentPlayerSpectator() && this.bga.players.isCurrentPlayerActive() && !gamedatas.pitch_tracker[this.bga.players.getCurrentPlayerId()].includes(`${hex_num}`)) {
+                    if ( !this.bga.players.isCurrentPlayerSpectator() && this.bga.players.isCurrentPlayerActive()) {
 
                         const border_ele = $(`pitch_${hex_num}_border`);
                         const click_ele = $(`pitch_${hex_num}_click`);
@@ -1206,18 +1206,7 @@ export class Game {
                         const available_pitches = args.args.available_pitches;
                         const pitch_tracker = args.args.pitch_tracker;
                         this.ignore_types = [];
-                        let bailing = true;
-                        for (let pitch_num of available_pitches) {
-                            const pitch = $(`pitch_${pitch_num}`);
-                            const unoccupied = pitch.querySelector('.meeple') == null ? true : false;
-                            const already_climbed = pitch_tracker.includes(`${pitch_num}`);
-
-                            if (unoccupied && !already_climbed) {
-                                bailing = false;
-                                break;
-                            }
-                        }
-                        if (bailing) {
+                        if (available_pitches.length === 0) { // bailing
                             if (pitch_tracker.length > 2) {
                                 const last_pitch_num = pitch_tracker[pitch_tracker.length-2];
                                 const border_ele = $(`pitch_${last_pitch_num}_border`);
@@ -1226,19 +1215,13 @@ export class Game {
                             this.statusBar.message('bailing_message', _('No available<br>Pitches'))
                         } else {
                             for (let pitch_num of available_pitches) {
-                                if (!pitch_tracker.includes(`${pitch_num}`)) {
-                                    const pitch = $(`pitch_${pitch_num}`);
-                                    const unoccupied = pitch.querySelector('.meeple') == null ? true : false;
-                                    const border_ele = $(`pitch_${pitch_num}_border`);
-                                    const click_ele = $(`pitch_${pitch_num}_click`);
-                                    if (unoccupied) {
-                                        border_ele.classList.add('available_pitch');
-                                        click_ele.classList.add('cursor');
-                                        const bound_handler = this.onSelectPitch.bind(this);
-                                        click_ele.onclick = bound_handler;
-                                        this.pitch_handlers.push(click_ele);
-                                    }
-                                }
+                                const border_ele = $(`pitch_${pitch_num}_border`);
+                                const click_ele = $(`pitch_${pitch_num}_click`);
+                                border_ele.classList.add('available_pitch');
+                                click_ele.classList.add('cursor');
+                                const bound_handler = this.onSelectPitch.bind(this);
+                                click_ele.onclick = bound_handler;
+                                this.pitch_handlers.push(click_ele);
                             }
                         }
                         this.resources = this.utils.getCurrentPlayerResources();
@@ -1635,22 +1618,11 @@ export class Game {
             {            
                 switch( stateName ) {
                     case 'climbOrRest':
-                        const available_pitches = args.available_pitches;
-                        let bailing = true;
-                        for (let pitch_num of available_pitches) {
-                            const pitch = $(`pitch_${pitch_num}`);
-                            const unoccupied = pitch.querySelector('.meeple') == null ? true : false;
-                            const already_climbed = args.pitch_tracker.includes(`${pitch_num}`);
-
-                            if (unoccupied && !already_climbed) {
-                                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPitch(evt), { id: 'confirm_button', color: 'primary' });
-                                $('confirm_button').classList.add('disabled');
-                                bailing = false;
-                                break;
-                            }
-                        }
-                        if (bailing) {
-                            this.statusBar.button(_('Bail'), (evt) => this.onConfirmBail(evt), { id: 'confirm_button', color: 'primary' });                            
+                        if (args.available_pitches.length > 0) {
+                            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPitch(evt), { id: 'confirm_button', color: 'primary' });
+                            $('confirm_button').classList.add('disabled');
+                        } else {
+                            this.statusBar.button(_('Bail'), (evt) => this.onConfirmBail(evt), { id: 'confirm_button', color: 'primary' });
                         }
                         this.statusBar.button(_('Rest'), (evt) => this.onRest(evt), { id: 'rest_button', color: 'primary' });
                         this.statusBar.button(_('Trade'), (evt) => this.onTrade(evt), { id: 'trade_button', color: 'primary' });

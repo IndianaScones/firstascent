@@ -869,10 +869,8 @@ class Game extends \Bga\GameFramework\Table
         $risked_assets['selected_summit_betas'] = $selected_summit_betas;
         $risked_assets['selected_tokens'] = $selected_tokens;
         $this->setGlobalVariable('risked_assets', $risked_assets);
-        $pitch_tracker = $this->getGlobalVariable('pitch_tracker')->$player_id;
-        $current_pitch = end($pitch_tracker);
-        $board = $this->getGlobalVariable('board');
-        $risk_pitches = [$selected_hex, ...$this->boardModel->neighbours($current_pitch, $board)];
+        // the selected Pitch first
+        $risk_pitches = [$selected_hex, ...array_diff($this->boardModel->climbablePitches($player_id), [$selected_hex])];
         $this->setGlobalVariable('risk_pitches', $risk_pitches);
         $this->bga->playerStats->inc("risky_climbs", 1, $player_id);
 
@@ -4054,14 +4052,11 @@ class Game extends \Bga\GameFramework\Table
     function argClimbOrRest() {
         $current_player = $this->getActivePlayerId();
         $pitch_tracker = $this->getGlobalVariable('pitch_tracker')->$current_player;
-        $bailed_pitch = $this->getGlobalVariable('bailed_pitch')->$current_player;
-        $current_pitch = $bailed_pitch ?? end($pitch_tracker);
-        $board = $this->getGlobalVariable('board');
         $round = $this->getGlobalVariable('round');
         $phase = $this->getGlobalVariable('phase');
 
         return array(
-            "available_pitches" => $this->boardModel->neighbours($current_pitch, $board),
+            "available_pitches" => $this->boardModel->climbablePitches($current_player),
             "pitch_tracker" => $pitch_tracker,
             "phase" => $phase,
             "round" => $round,
