@@ -10,8 +10,10 @@ use Bga\Games\FirstAscent\Game;
 // forest board; '0' is the ground); a pitch id is the tile that lies there.
 class Board
 {
-    // the first hex of the Headwall (the fourth, fifth and sixth rows)
+    // the first hexes of the third row, of the Headwall (the fourth, fifth and sixth rows) and of the fifth row
+    private const THIRD_ROW = ['desert' => 16, 'forest' => 20];
     private const HEADWALL = ['desert' => 22, 'forest' => 28];
+    private const FIFTH_ROW = ['desert' => 27, 'forest' => 35];
 
     public function __construct(private Game $game)
     {
@@ -51,6 +53,13 @@ class Board
     // hex => pitch id, the face-down Headwall included: never send it to a client before the reveal
     function pitchOrder() {
         return $this->game->getCollectionFromDb('SELECT pitch_location location, pitch_id id FROM board ORDER BY pitch_location', true);
+    }
+
+    // hex => pitch id, the Headwall's Pitches only: for the reveal
+    private function headwall(): array
+    {
+        $first = self::HEADWALL[$this->game->getGlobalVariable('board')];
+        return array_filter($this->pitchOrder(), fn($hex) => $hex >= $first, ARRAY_FILTER_USE_KEY);
     }
 
     // hex => the tile the page shows there: its place, its CSS number (the pitch id, or 44 to 48 for a face-down tile, by its
@@ -305,6 +314,92 @@ class Board
         $this->game->setGlobalVariable('pitch_sets', $pitch_sets);
     }
 
+    // the hex the player's climber stands on: '0' off the board
+    public function position($player_id): string
+    {
+        $moves = $this->moves($player_id);
+        return $moves ? end($moves)[1] : '0';
+    }
+
+    // The player's ropes in climbing order, one record per climb, all the client needs to draw them: from and to (hexes; '0' is
+    // the ground), ledge (where a Ledge move arrives: 'lower' is the third row, 'upper' the fourth; null for any other
+    // climb), rotation, mini (the short rope), overlap (how many ropes lay in the same place before it) and order (the
+    // player's place, from 1, among the climbers of that Pitch).
+    public function ropes($player_id): array
+    {
+        $overlaps = $this->game->getGlobalVariable('rope_overlaps', true)[$player_id];
+        $rope_order = $this->game->getGlobalVariable('pitches_rope_order', true);
+        $ropes = [];
+        foreach ($this->climbs($player_id) as [$from, $to]) {
+            $ledge = $this->ledge($from, $to);
+            $ropes[] = [
+                'from' => $from,
+                'to' => $to,
+                'ledge' => $ledge,
+                'rotation' => $this->rotation($from, $to),
+                'mini' => $from === '0' || $ledge !== null,
+                'overlap' => $overlaps[$to] ?? 0,
+                'order' => array_search($player_id, $rope_order[$to]) + 1,
+            ];
+        }
+        return $ropes;
+    }
+
+    // what a climb or a bail changes on the board, as the notifications send it
+    public function climber($player_id): array
+    {
+        return [
+            'pitch_tracker' => $this->game->getGlobalVariable('pitch_tracker', true)[$player_id],
+            'ropes' => $this->ropes($player_id),
+            'position' => $this->position($player_id),
+        ];
+    }
+
+    // the player's moves in order, [from, to], the bails included
+    private function moves($player_id): array
+    {
+        return $this->game->getGlobalVariable('pitch_sets', true)[$player_id];
+    }
+
+    // The moves that are climbs. A climb never returns to a Pitch, so a move to the ground or to a hex climbed before is a bail.
+    private function climbs($player_id): array
+    {
+        $climbs = [];
+        foreach ($this->moves($player_id) as [$from, $to]) {
+            if ($to !== '0' && !in_array($to, array_column($climbs, 1), true)) { $climbs[] = [$from, $to]; }
+        }
+        return $climbs;
+    }
+
+    // 'lower' or 'upper' (the row it arrives in) for a move along The Ledge: between two Pitches of the third and fourth rows
+    // that aren't next to each other in the same row. Null for any other move.
+    private function ledge(string $from, string $to): ?string
+    {
+        $board = $this->game->getGlobalVariable('board');
+        foreach ([$from, $to] as $hex) {
+            if ($hex < self::THIRD_ROW[$board] || $hex >= self::FIFTH_ROW[$board]) { return null; }
+        }
+        $upper = $to >= self::HEADWALL[$board];
+        if (($from >= self::HEADWALL[$board]) === $upper && abs((int)$to - (int)$from) === 1) { return null; }
+        return $upper ? 'upper' : 'lower';
+    }
+
+    // The rope's CSS rotation: the direction of the move, from the tiles' places. A Ledge move and a first Rope have a fixed
+    // one: 30 into the fourth row, 210 into the third and from the ground.
+    private function rotation(string $from, string $to): string
+    {
+        if ($from === '0') { return '210'; }
+        $ledge = $this->ledge($from, $to);
+        if ($ledge !== null) { return $ledge === 'upper' ? '30' : '210'; }
+        $coords = $this->tileCoords($this->game->getPlayersNumber());
+        [$from_bottom, $from_left] = $coords[(int)$from - 1];
+        [$to_bottom, $to_left] = $coords[(int)$to - 1];
+        $right = $to_left > $from_left;
+        // the rows are about 10% apart, the tiles of one row less than 0.1%
+        if (abs($to_bottom - $from_bottom) < 1) { return $right ? '270' : '90'; }
+        return $to_bottom > $from_bottom ? ($right ? '210' : '150') : ($right ? '330' : '30');
+    }
+
     // the pitch id of the Pitch the player is on: '0' before the first climb, null after a bail off the board
     function currentPitch($player_id) {
 
@@ -335,6 +430,7 @@ class Board
                 $this->game->bga->notify->all('revealHeadwall', clienttranslate('The Headwall is revealed'), array(
                     'board' => $board,
                     'tile_coords' => $tile_coords,
+                    'headwall' => $this->headwall(),
                 ));
                 $this->game->setGlobalVariable('headwall_revealed', true);
                 break;

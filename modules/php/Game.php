@@ -157,6 +157,12 @@ class Game extends \Bga\GameFramework\Table
         $result['pitches_rope_order'] = $this->getGlobalVariable('pitches_rope_order', true);
         $result['ledge_teleports'] = $this->getGlobalVariable('ledge_teleports', true);
         $result['headwall_revealed'] = $this->getGlobalVariable('headwall_revealed');
+        $result['ropes'] = [];
+        $result['positions'] = [];
+        foreach (array_keys($result['players']) as $player_id) {
+            $result['ropes'][$player_id] = $this->boardModel->ropes($player_id);
+            $result['positions'][$player_id] = $this->boardModel->position($player_id);
+        }
         $result['risk_it'] = $this->getGlobalVariable('risk_it');
         $result['risked_assets'] = $this->getGlobalVariable('risked_assets', true);
         $result['risk_pitches'] = $this->getGlobalVariable('risk_pitches', true);
@@ -712,6 +718,7 @@ class Game extends \Bga\GameFramework\Table
         $pitch_rope_order = $this->getGlobalVariable('pitches_rope_order', true)[$selected_hex];
         $bailed_pitch = $this->getGlobalVariable('bailed_pitch', true);
         $pitch_sets = $this->getGlobalVariable('pitch_sets', true);
+        $climber = $this->boardModel->climber($player_id);
 
         $this->bga->notify->all("confirmOpponentRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
                 'player_name' => $this->getPlayerNameById(intval($player_id)),
@@ -732,6 +739,7 @@ class Game extends \Bga\GameFramework\Table
                 'pitch_rope_order' => $pitch_rope_order,
                 'bailed_pitch' => $bailed_pitch,
                 'pitch_sets' => $pitch_sets,
+                'climber' => $climber,
                 'preserve' => ['player_id'],
                 'i18n' => $i18n_for_notif,
         ));
@@ -757,6 +765,7 @@ class Game extends \Bga\GameFramework\Table
                 'pitch_rope_order' => $pitch_rope_order,
                 'bailed_pitch' => $bailed_pitch,
                 'pitch_sets' => $pitch_sets,
+                'climber' => $climber,
                 'i18n' => $i18n_for_notif,
         ));
 
@@ -1042,6 +1051,7 @@ class Game extends \Bga\GameFramework\Table
             'player_id' => $player_id,
             'bailed_pitch' => $this->getGlobalVariable('bailed_pitch', true)[$player_id],
             'pitch_sets' => $this->getGlobalVariable('pitch_sets', true),
+            'climber' => $this->boardModel->climber($player_id),
         ]);
 
         $this->gamestate->nextState('nextClimb');
@@ -3043,6 +3053,7 @@ class Game extends \Bga\GameFramework\Table
             'pitch_type_arg' => $pitch_type_arg,
             'selected_pitch_id' => $selected_pitch_id,
             'pitch_requirements' => $this->pitches[$pitch_type_arg]['requirements'],
+            'pitch_asset_tokens' => $pitch_asset_tokens,
             'i18n' => ['asset_type', 'pitch_for_log'],
         ));
 
