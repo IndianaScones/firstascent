@@ -1093,9 +1093,6 @@ export class Game {
                     }
                 }
             }
-            for (let player of Object.keys(gamedatas.rope_overlaps)) {
-                if (gamedatas.rope_overlaps[player].length === 0) { gamedatas.rope_overlaps[player] = {}; }
-            }
 
             // the title bar's size observers, once per page (core/StatusBar.js)
             this.statusBar.install();
@@ -6034,7 +6031,6 @@ export class Game {
             const character = this.gamedatas.characters[character_id];
             const board_assets = notif.args.board_assets;
             this.gamedatas.board_assets = board_assets;
-            this.gamedatas.pitch_sets = notif.args.pitch_sets;
 
             // Trifecta
             if (notif.args.selected_pitch === '36') {
@@ -6171,7 +6167,6 @@ export class Game {
             const character = this.gamedatas.characters[character_id];
             const board_assets = notif.args.board_assets;
             this.gamedatas.board_assets = board_assets;
-            this.gamedatas.pitch_sets = notif.args.pitch_sets;
             this.gamedatas.player_token_tracker = notif.args.player_token_tracker;
 
             // Trifecta
@@ -6289,14 +6284,10 @@ export class Game {
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
 
-            this.gamedatas.pitch_sets = notif.args.pitch_sets;
             const player_id = notif.args.player_id;
             const from = this.model.getPosition(player_id);
             this.model.setClimber(player_id, notif.args.climber);
             await this.utils.updateWaterPsych(player_id, -1, -1);
-            
-            const bailed_pitch = notif.args.bailed_pitch;
-            this.gamedatas.bailed_pitch[player_id] = bailed_pitch;
             await this.gameBoard.moveClimber(player_id, from);
             const bailing_pitch = document.querySelector('.bailing_pitch');
             if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }

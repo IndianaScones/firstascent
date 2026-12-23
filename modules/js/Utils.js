@@ -1493,7 +1493,6 @@ export class Utils {
 					game.gameBoard.updateTooltip(destination_pitch_id);
 		            const rope_num = game.gamedatas.pitch_tracker[player_id].length-1;
 		            $(`rope_num_${player_id}`).innerHTML = `${8 - rope_num}`;
-					game.gamedatas.bailed_pitch = notif.args.bailed_pitch;
 
 					// points tracker
 					game.bga.playerPanels.getScoreCounter(player_id).incValue(notif.args.new_points);

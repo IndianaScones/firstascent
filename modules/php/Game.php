@@ -118,7 +118,6 @@ class Game extends \Bga\GameFramework\Table
         $result['available_characters'] = $this->getGlobalVariable('available_characters');
         $result['personal_objectives'] = $this->personal_objectives;
         $result['water_psych_tracker'] = $this->getGlobalVariable('water_psych_tracker');
-        $result['bailed_pitch'] = $this->getGlobalVariable('bailed_pitch', true);
         $result['score_tracker'] = $this->getGlobalVariable('score_tracker', true);
 
         $result['empty_summit_beta_pile'] = $this->cards_and_tokens->getCardsInLocation('summit_beta_supply') ? false : true;
@@ -153,9 +152,6 @@ class Game extends \Bga\GameFramework\Table
         $result['phase'] = $this->getGlobalVariable('phase');
         
         $result['pitch_tracker'] = $this->getGlobalVariable('pitch_tracker', true);
-        $result['pitch_sets'] = $this->getGlobalVariable('pitch_sets', true);
-        $result['pitches_rope_order'] = $this->getGlobalVariable('pitches_rope_order', true);
-        $result['ledge_teleports'] = $this->getGlobalVariable('ledge_teleports', true);
         $result['headwall_revealed'] = $this->getGlobalVariable('headwall_revealed');
         $result['ropes'] = [];
         $result['positions'] = [];
@@ -166,7 +162,6 @@ class Game extends \Bga\GameFramework\Table
         $result['risk_it'] = $this->getGlobalVariable('risk_it');
         $result['risked_assets'] = $this->getGlobalVariable('risked_assets', true);
         $result['risk_pitches'] = $this->getGlobalVariable('risk_pitches', true);
-        $result['rope_overlaps'] = $this->getGlobalVariable('rope_overlaps', true);
         $result['permanent_asset_tracker'] = $this->getGlobalVariable('permanent_asset_tracker', true);
         $result['asset_board_token_tracker'] = $this->getGlobalVariable('asset_board_token_tracker', true);
         $result['asset_identifier'] = $this->getGlobalVariable('asset_identifier', true);
@@ -714,9 +709,6 @@ class Game extends \Bga\GameFramework\Table
         $score_tracker[$player_id]['summit'] += $summit_points;
         $this->setGlobalVariable('score_tracker', $score_tracker);
 
-        $pitch_rope_order = $this->getGlobalVariable('pitches_rope_order', true)[$selected_hex];
-        $bailed_pitch = $this->getGlobalVariable('bailed_pitch', true);
-        $pitch_sets = $this->getGlobalVariable('pitch_sets', true);
         $climber = $this->boardModel->climber($player_id);
 
         $this->bga->notify->all("confirmOpponentRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
@@ -735,9 +727,6 @@ class Game extends \Bga\GameFramework\Table
                 'selected_summit_betas' => $selected_summit_betas,
                 'new_points' => $new_points,
                 'shared_objectives_tracker' => $shared_objectives_tracker,
-                'pitch_rope_order' => $pitch_rope_order,
-                'bailed_pitch' => $bailed_pitch,
-                'pitch_sets' => $pitch_sets,
                 'climber' => $climber,
                 'preserve' => ['player_id'],
                 'i18n' => $i18n_for_notif,
@@ -761,9 +750,6 @@ class Game extends \Bga\GameFramework\Table
                 'selected_summit_betas' => $selected_summit_betas,
                 'new_points' => $new_points,
                 'shared_objectives_tracker' => $shared_objectives_tracker,
-                'pitch_rope_order' => $pitch_rope_order,
-                'bailed_pitch' => $bailed_pitch,
-                'pitch_sets' => $pitch_sets,
                 'climber' => $climber,
                 'i18n' => $i18n_for_notif,
         ));
@@ -1046,8 +1032,6 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->notify->all('confirmBail', clienttranslate('${player_name} bails out. He loses 1 Water and 1 Psych and will not take any Assets during the next Rerack Phase'), [
             'player_name' => $this->getPlayerNameById($activePlayerId),
             'player_id' => $player_id,
-            'bailed_pitch' => $this->getGlobalVariable('bailed_pitch', true)[$player_id],
-            'pitch_sets' => $this->getGlobalVariable('pitch_sets', true),
             'climber' => $this->boardModel->climber($player_id),
         ]);
 

@@ -239,7 +239,7 @@ class Board
         ));
     }
 
-    // The player climbs a hex: the route, the hex's rope order, a Ledge move, the ropes already there, the bailed Pitch cleared.
+    // The player climbs a hex: the route, the hex's rope order, the ropes already in the new one's place, the bailed Pitch cleared.
     // The caller has checked the climb and pays for it. $player_id is a string, as the rope order keeps it.
     function climb($player_id, $selected_hex) {
 
@@ -262,22 +262,6 @@ class Board
         $pitches_rope_order = $this->game->getGlobalVariable('pitches_rope_order', true);
         array_push($pitches_rope_order[$selected_hex], $player_id);
         $this->game->setGlobalVariable('pitches_rope_order', $pitches_rope_order);
-
-        $board = $this->game->getGlobalVariable('board');
-        $ledge = $this->game->getGlobalVariable('ledge', true);
-        $cutoff_arr = $board === 'desert' ? ['21', '22'] : ['27', '28'];
-        $current_arr = [$previous_hex, $selected_hex];
-        sort($current_arr);
-        $ledge_teleports = false;
-
-        if (in_array($previous_hex, $ledge) 
-            && in_array($selected_hex, $ledge) 
-            && ( abs($selected_hex - $previous_hex) > 1 || $current_arr === $cutoff_arr) ) {
-
-                $ledge_teleports = $this->game->getGlobalVariable('ledge_teleports', true);
-                $ledge_teleports[$player_id][] = $selected_hex;
-                $this->game->setGlobalVariable('ledge_teleports', $ledge_teleports);
-        }
 
         if ($overlap) {
             $rope_overlaps = $this->game->getGlobalVariable('rope_overlaps', true);

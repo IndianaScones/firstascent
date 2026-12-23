@@ -124,24 +124,19 @@ class Setup
         else { $board = 'forest'; }
         $this->game->setGlobalVariable('board', $board);
 
-        // Initialize pitch and ledge_teleport and rope_overlap trackers and ledge
+        // Initialize pitch and rope_overlap trackers
         $pitch_tracker = [];
         $pitch_sets = [];
-        $ledge_teleports = [];
         $rope_overlaps = [];
         $permanent_asset_tracker = [];
         foreach($players as $player_id => $player) {
             $pitch_tracker[$player_id] = ['0'];
             $pitch_sets[$player_id] = [];
-            $ledge_teleports[$player_id] = [];
             $rope_overlaps[$player_id] = [];
             $permanent_asset_tracker[$player_id] = [];
         }
-        $ledge = $board === 'desert' ? range(16, 26) : range(20, 34);
         $this->game->setGlobalVariable('pitch_tracker', $pitch_tracker);
         $this->game->setGlobalVariable('pitch_sets', $pitch_sets);
-        $this->game->setGlobalVariable('ledge_teleports', $ledge_teleports);
-        $this->game->setGlobalVariable('ledge', $ledge);
         $this->game->setGlobalVariable('rope_overlaps', $rope_overlaps);
         $pitches_rope_order = [];
         $board_pitch_count = $board === 'desert' ? 32 :43;
