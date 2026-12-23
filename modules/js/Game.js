@@ -7764,6 +7764,7 @@ export class Game {
             const selected_pitch = $(`${notif.args.selected_pitch_id}`);
 
             this.gamedatas.pitches[pitch_type_arg]['requirements'][asset_type]++;
+            this.model.setPitchTokens(notif.args.pitch_asset_tokens);
 
             const wrapper = this.gameBoard.placeTokenWrapper(selected_pitch.nextElementSibling, pitch_type_arg);
 
@@ -7791,13 +7792,8 @@ export class Game {
            
             // add token to tooltip
             const pitch_ele = selected_pitch.nextElementSibling;
-            const pitch_type = pitch_ele.classList[1].slice(1);
-            const pitch_string = selected_pitch.nextElementSibling.outerHTML;
-            const pitch_click = selected_pitch.nextElementSibling.nextElementSibling;
-            const tokens = Array.from(pitch_ele.children).filter(child => child.classList.contains('pitch_token_wrapper'));
             const hex_num = pitch_ele.id.slice(-2).replace(/^\D+/g, '');
-            const rope_order = this.gameBoard.getRopeOrder(hex_num);
-            this.utils.pitchTooltip(pitch_click, pitch_type, tokens, rope_order);
+            this.gameBoard.updateTooltip(hex_num);
 
             const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
             const destination = $('climbing_discard_90');

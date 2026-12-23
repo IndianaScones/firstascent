@@ -673,7 +673,7 @@ export class Utils {
 	                else if (ele.classList.contains('pitch_tt')) {
 	                    const pitch_type = ele_id.slice(-2).replace(/^\D+/g, '');
 						const hex_num = document.querySelector(`.p${pitch_type}`).id.slice(-2).replace(/^\D+/g, '');
-						const skill_tokens = game.gameBoard.getSkillTokens(hex_num);
+						const skill_tokens = game.gameBoard.getSkillTokens(pitch_type);
 						const rope_order = game.gameBoard.getRopeOrder(hex_num);
 	                    this.pitchTooltip(ele_id, pitch_type, skill_tokens, rope_order);
 	                }
@@ -1490,10 +1490,7 @@ export class Utils {
 		            else { this.updateWaterPsych(player_id, water, psych); }
 		            await game.gameBoard.climb(player_id);
 
-					const current_pitch = dojo.attr(`pitch_${destination_pitch_id}`, 'class').slice(-2).replace(/^\D+/g, '');
-					const skill_tokens = game.gameBoard.getSkillTokens(current_pitch);
-					const rope_order = game.gameBoard.getRopeOrder(destination_pitch_id);
-					this.pitchTooltip(`pitch_${destination_pitch_id}_click`, destination_pitch_type_arg, skill_tokens, rope_order);
+					game.gameBoard.updateTooltip(destination_pitch_id);
 		            const rope_num = game.gamedatas.pitch_tracker[player_id].length-1;
 		            $(`rope_num_${player_id}`).innerHTML = `${8 - rope_num}`;
 					game.gamedatas.bailed_pitch = notif.args.bailed_pitch;

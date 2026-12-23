@@ -70,10 +70,7 @@ export class Board {
         if (gamedatas.headwall_revealed) { pitches_num = this.game.board === 'desert' ? 32: 43; }
 
         for (let i=1; i<=pitches_num; i++) {
-            const current_pitch = dojo.attr(`pitch_${i}`, 'class').slice(-2).replace(/^\D+/g, '');
-            const skill_tokens = this.getSkillTokens(current_pitch);
-            const rope_order = this.getRopeOrder(i);
-            this.game.utils.pitchTooltip(`pitch_${i}_click`, current_pitch, skill_tokens, rope_order);
+            this.updateTooltip(i);
         }
     }
 
@@ -460,50 +457,35 @@ export class Board {
         return wrapper;
     }
 
+    // a face-up Pitch's tooltip: its tokens and its rope order, from the model
+    updateTooltip(hex) {
+        const pitch_id = $(`pitch_${hex}`).classList[1].slice(1);
+        this.game.utils.pitchTooltip(`pitch_${hex}_click`, pitch_id, this.getSkillTokens(pitch_id), this.getRopeOrder(hex));
+    }
+
     // the tokens of a pitch id, for pitchTooltip
-    getSkillTokens(pitch_num) {
-        let skill_tokens = [];
-        if (Object.keys(this.game.gamedatas.pitch_asset_tokens).includes(pitch_num)) {
-            let i = 1;
-            for (const type of this.game.gamedatas.pitch_asset_tokens[pitch_num]) {
-                const token = document.createElement('div');
-                token.innerHTML = `<div id="${pitch_num}_token_wrapper" class="pitch_token_wrapper"><div class="${type}_token symbol_token"></div></div>`;
-                if ([2,3].includes(i)) { token.firstElementChild.classList.add(`pitch_token_wrapper_${i}`); }
-                skill_tokens.push(token.firstElementChild);
-                i++;
-            }
-        }
-        return skill_tokens;
+    getSkillTokens(pitch_id) {
+        return this.game.model.getPitchTokens(pitch_id).map((type, i) => {
+            const token = document.createElement('div');
+            token.innerHTML = `<div id="${pitch_id}_token_wrapper" class="pitch_token_wrapper"><div class="${type}_token symbol_token"></div></div>`;
+            if (i > 0) { token.firstElementChild.classList.add(`pitch_token_wrapper_${i + 1}`); }
+            return token.firstElementChild;
+        });
     }
 
     // the climbers of a hex in the order they climbed it, for pitchTooltip
-    getRopeOrder(pitch_num) {
-        const rope_hub = $(`pitch_${pitch_num}_rope`);
-        let rope_order = '';
-        let rope_ids = [];
-        if (rope_hub.children.length > 0) {
-            for (let child of rope_hub.children) {
-                const player_id_match = /rope_wrapper_(\d+)_(\d)/;
-                const rope_wrapper = child.classList.contains('rope_wrapper') ? child : child.firstElementChild;
-                const player_id = rope_wrapper.id.match(player_id_match)[1];
-                if (rope_wrapper.classList.contains('climber_1')) { rope_ids[0] = player_id; }
-                else if (rope_wrapper.classList.contains('climber_2')) { rope_ids[1] = player_id; }
-                else if (rope_wrapper.classList.contains('climber_3')) { rope_ids[2] = player_id; }
-                else if (rope_wrapper.classList.contains('climber_4')) { rope_ids[3] = player_id; }
-                else if (rope_wrapper.classList.contains('climber_5')) { rope_ids[4] = player_id; }
-            }
-            for (let player_id of rope_ids) {
-                const player = this.game.gamedatas.players[player_id];
-                const name_span = this.bga.gameui.format_block('jstpl_colored_name', {
-                    player_id : player_id,
-                    color : `#${player.color}`,
-                    player_name : player.name,
-                });
-                if (!rope_order) { rope_order += 'Rope order:'; }
-                rope_order += `<br>${name_span}`;
-            }
-        }
-        return rope_order;
+    getRopeOrder(hex) {
+        const { players } = this.game.gamedatas;
+        const climbers = Object.keys(players)
+            .map(player_id => ({ player_id, rope: this.game.model.getRopes(player_id).find(rope => rope.to === String(hex)) }))
+            .filter(({ rope }) => rope)
+            .sort((a, b) => a.rope.order - b.rope.order);
+        if (climbers.length === 0) { return ''; }
+        return 'Rope order:' + climbers.map(({ player_id }) => '<br>' + this.bga.gameui.format_block('jstpl_colored_name', {
+            player_id : player_id,
+            color : `#${players[player_id].color}`,
+            player_name : players[player_id].name,
+        })).join('');
     }
 
     // ---- the Headwall ----
@@ -522,7 +504,7 @@ export class Board {
                 type_arg : type_arg,
                 pbX : pitch.x_y[0],
                 pbY : pitch.x_y[1],
-            }), wrapper, location, type_arg]);
+            }), wrapper, location]);
         }
 
         if (this.game.utils.shouldAnimate()) {
@@ -556,11 +538,8 @@ export class Board {
                 const wrapper = pitch[1];
                 dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
 
-                const pitch_ele = dojo.place(pitch[0], wrapper, 1);
-                const location = pitch[2];
-                const type_arg = pitch[3];
-
-                this.game.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
+                dojo.place(pitch[0], wrapper, 1);
+                this.updateTooltip(pitch[2]);
             });
         }
         else { // shouldn't animate
@@ -570,11 +549,8 @@ export class Board {
                 const wrapper = pitch[1];
                 dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
 
-                const pitch_ele = dojo.place(pitch[0], wrapper, 1);
-                const location = pitch[2];
-                const type_arg = pitch[3];
-
-                this.game.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
+                dojo.place(pitch[0], wrapper, 1);
+                this.updateTooltip(pitch[2]);
             });
         }
     }
