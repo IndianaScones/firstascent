@@ -6472,6 +6472,7 @@ export class Game {
 
             this.gamedatas.pitch_sets = notif.args.pitch_sets;
             const player_id = notif.args.player_id;
+            this.model.setClimber(player_id, notif.args.climber);
             await this.utils.updateWaterPsych(player_id, -1, -1);
             
             const bailed_pitch = notif.args.bailed_pitch;
@@ -9757,6 +9758,7 @@ export class Game {
 
         async notif_revealHeadwall(notif) {
 
+            this.model.setHeadwallRevealed(true);
             const board = notif.args.board;
             const tile_coords = notif.args.tile_coords;
             let flip_anims = [];

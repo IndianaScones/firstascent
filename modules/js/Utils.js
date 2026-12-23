@@ -1679,8 +1679,8 @@ export class Utils {
 		            const character_id = player.character;
 		            const destination_pitch_id = game.selected_pitch.id.slice(-2).replace(/^\D+/g, '');
 					const destination_pitch_type_arg = notif.args.selected_pitch;
-		            game.gamedatas.pitch_tracker[player_id].push(destination_pitch_id);
-		            const pitch_tracker = game.gamedatas.pitch_tracker[player_id];
+		            game.model.setClimber(player_id, notif.args.climber);
+		            const pitch_tracker = game.model.getPitchTracker(player_id);
 					const bailed_pitch = game.gamedatas.bailed_pitch[player_id];
 		            const rope_overlaps = game.gamedatas.rope_overlaps[player_id];
 		            const current_pitch_id = bailed_pitch || pitch_tracker[pitch_tracker.length-2];
