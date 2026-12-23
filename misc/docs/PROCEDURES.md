@@ -60,7 +60,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Keep it simple and visually organized: each step is short instructions, one per line, then a "Report" quote block.
 - No source references, line numbers, tags (such as [R], [C] or [S]), reasoning, or explanations of basic rules. Those go in the `progress.md` entry.
 - "Before you start" holds only what is specific to the list: the tables, the characters and the files to deploy. The standing setup goes in a "Standing setup" section at the end of the list, with a note that it is unchanged from the last list except where marked. The standing setup holds the rules for the whole list: saving consoles, with "Keep log" turned on in the Console's own settings (Chrome's current label there, formerly "Preserve log") as well as "Preserve log" in the Network tab (otherwise each F5 clears the console: in P1.8's playtest that left S1–S4 with no console record, `progress.md`, 2026-11-27 entry, "The gaps"), noting debug calls, what to do when a debug call is refused, the known problems not caused by the step, and a ready-made `SELECT … FROM stats` query when statistics are used.
-  - Before pasting a console command, select the game frame in the Console's context dropdown, not 'top'.
+  - Before pasting a console command, select the game frame in the Console's context dropdown, not 'top'. Each F5, and each debug call that reloads the tab, sets the context back to 'top', so the step after it says to select the game frame again (P5.5's first playtest, A2, 2026-12-22).
 - Write statistics as `name (id)`.
 - At the top of each table, give a short role setup and a reminder to save each tab's console as a `.log` file before closing any tab.
 - Put instructions that apply across rounds before round 1.
@@ -76,6 +76,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Routine debug calls are reported only if they fail or give an unexpected result. A list asks for a debug call's result only when it has a specific reason.
 - After every command or debug call, say exactly what to write down, or "nothing to write down: it is in the saved console".
 - Spell out counts in full, for example "one card from each stack, plus a second Gear card (5 in all)", never "the extra one".
+- `debug_snapshot` answers only the tab that calls it: ask for its `[FA check]` lines in that tab only (P5.5's first playtest, A11 and B6, 2026-12-22 and 2026-12-23).
 - Debug-menu arguments take no quotes, for numbers or text alike: `debug_testNotif throw`, `debug_stackClimbingDeck 44,10`.
 - Don't ask for title bars that flash by during automatic transitions. Ask only whether anything was out of the ordinary until someone is asked to act (P2.3's smoke, 2026-12-03).
 - When a step refers to "the Confirm" and a turn has more than one, name which one (for example, the climb's Confirm or the Climbing Card's Confirm).

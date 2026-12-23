@@ -32,7 +32,7 @@ Decided by Jonathan on 2026-10-21, after reviewing `MIGRATION_PLAN.md`. The plan
 - **D6 Handler failures:** when a notification handler fails, the player sees a short non-blocking message, in addition to the console log and the re-render. The wording is translatable, and Jonathan approves it at P4.2. This is for now: revisit it after the P4.2 playtest if it proves noisy. Reason: a failure should be visible to players and testers, not silent. Plan: §4.3. **Approved (Jonathan, 2026-12-08, P4.2–P4.3):** `_("Something went wrong while showing that move. If the game looks wrong, refresh the page.")`, shown with `bga.dialogs.showMessage(…, 'info')` (a white message at the top that goes away and isn't written to the game log), at most once per page load; the console error comes every time. Seen live once per load, as designed. Revisit after P5 adds the re-render (the "refresh" advice may then go), or sooner if it proves noisy.
 - **D7 Input validation:** client-sent player ids are fixed in P1.6–P1.9. Every other `act*` input is validated against `$args` in the slice that owns it. There is no later dedicated pass. Reason: autowired actions replace the client-sent ids anyway, and the rest is easiest to validate where the slice rebuilds its args. Plan: §5.4 (B3), §2.3.
 - **D8 BGA components:** the "Adopt" rows as planned. All "Candidate" rows are adopted, with this timing. Reason: the first two serve fixes inside the P5 slices, and the rest change appearance or schema, so they stay out of the parity-only migration. Plan: §7.
-  - **During the migration:** PlayerCounter/TableCounter with `ebg.counter`, in the P5 slices that own each counter; Zone in the slice that fixes T25, as its fix.
+  - **During the migration:** PlayerCounter/TableCounter with `ebg.counter`, in the P5 slices that own each counter; Zone in the slice that fixes T25, as its fix. **Changed (Jonathan, 2026-12-22): Zone isn't adopted;** T25 is fixed without it ("P5.5: …", decision 5).
   - **After the migration, in P8, before resubmission:** ItemManager, BgaAnimations (per component), BgaCards, BgaDice, BgaScoreSheet, and the last-turn banner. ItemManager must come before resubmission because of its schema change.
   - The "Not recommended" row stays out.
 - **D9 Pre-migration leftovers:** the SQL strict-mode fix (T23) and the replay check (F13) are folded into P1. Reason: P1.2 and P1.3 re-check game creation anyway, so no separate legacy task is needed. Plan: §2.3 (P1.2, P1.3).
@@ -487,6 +487,51 @@ Jonathan's decisions 1–7 of P5.4 gate 2's prompt (`misc/prompts/p5-4-gate-2.md
 - **The harness** `misc/tests/portaledge.html`: 36 cases on the real modules, with 36 mutants, all red.
 - **The UX hand-off:** nothing in the four new files blocks UX-3, UX-4, UX-13 or UX-14 (noted in each entry).
 - **The results (2026-12-22):** gate 2 passes on all three tables, with no code change. **P5.4 is done.** The interface-lock message in the replays is more frequent than before, with no known cause (`BGA_PITFALLS.md`, "Replays").
+
+## P5.5: one gate; the Board model; one rope record from the server; shared summits; the bail's real route; the hidden Headwall; ropes edge to edge (2026-12-23)
+
+Jonathan's decisions 1–11 of P5.5's prompt (`misc/prompts/p5-5.md`, 2026-12-22), his three of 2026-12-23 after the first playtest (12–14), and what was decided or declared during the step.
+
+- **Decision 1, one gate, one session, one stop** (a departure from the shared shape's two gates); the second playtest came with decisions 12 and 13. **Why:** P5.5 has no action or state of its own, and a server-only playtest would show almost nothing.
+- **Decision 2, the boundary with P5.6:** `Model\Board` (`$this->boardModel`) owns every write of the route, the position, the rope order and the overlaps; `confirmRequirements`, `riskIt` and `actConfirmBail` stay in `Game.php` and call it. On the client, `Board` (`this.gameBoard`, because `this.board` is already the string `'desert'` or `'forest'`) owns the ropes' and climbers' DOM and animations. The costs, Water and Psych, objectives, points, the other titles, the Trifecta drawer and the click path are P5.6's, and so is checking on the server that the chosen Pitch is legal (D7), for which `climbablePitches` is ready.
+- **Decision 3, shared summits (a rules decision; `RULES_CHECK.md`, R-33):** any number of climbers can stand on a summit. The server sends only the Pitches the player can climb: the neighbours, without those the player has climbed and those another climber is on, unless it is a summit. An empty list is the bail.
+- **Decision 4, the previous Pitch after an earlier bail (a rules decision; R-34):** a bail steps back along the climber's real route. After B → A, a second bail goes to the Pitch before A, or off the board; after B → A and then a climb to C, a bail goes to A.
+- **Decision 5, T25 without Zone (changes D8).** **Why:** Zone takes item sizes in fixed pixels, and its doc warns against it for responsive layouts; the climbers are sized in % of a tile that scales with the window. The five spots stay (the centre, then `over_meeple_1` to `_4`), given out by order of arrival. When someone leaves, the others close up.
+- **Decision 6, one rope record, from the server** (`Board::ropes`: `from`, `to`, `ledge`, `rotation`, `mini`, `overlap`, `order`). The client draws it and works out nothing about the climb. **Why:** the server and the client each worked out the ropes, and could disagree.
+- **Decision 7, `view.php`:** `Model\Board::tiles()` builds the tile list and `view.php` prints it. Nothing goes into `getAllDatas` for it until P6.2 reads it; the shared objectives' positions stay in `view.php` until then.
+- **Decision 8, the Headwall is hidden until it is revealed:** `pitch_identifier` left `getAllDatas`. Until then any player could read the face-down Pitches in the console. The page still gives a face-down tile's value, which its back shows.
+- **Decision 9, the reveal's look doesn't change.** Measured before the step: 0.75 s, and the swap to the real tiles moves nothing. Measured live: 752 ms, no gap between frames above 50 ms.
+- **Decision 10, `debug_setRoute(playerId, hexes)`:** Studio only, in `climbOrRest`; it extends a route through `Board::climb`, with no cost, points or objectives.
+- **Decision 11, later:** what happens when a player must bail onto a Pitch another climber is on. Jonathan asks the publisher after the migration (R-35, OPEN; P8's planning). Until then they share the Pitch, as before.
+- **Decision 12 (2026-12-23), ropes that share a place abut:** no board showing between them and no rope hiding another, each at its full width, whichever way each climber went. It replaces (j)'s spacing of the lower Ledge.
+- **Decision 13 (2026-12-23), the rope animation lands exactly where the settled rope lies.** Fixed in the step.
+- **Decision 14 (2026-12-23), the rework of the rope animation goes to P8,** with BgaAnimations: the evenness of the motion, The Ledge's two-part move and the hand-tuned clip windows. It should look much as it does now, only smoother, for every kind of move.
+- **Measured before the step** (on `e463d87`'s own modules and CSS in a local browser, or by running the code):
+  - An occupied summit couldn't be chosen; as the only Pitch left, it gave the bail message.
+  - After F5, climbers who shared a Pitch all had the same position; in play, one who left kept the spot's offset on the next Pitch.
+  - The client's rope table had no rotation for 31 forest moves: the 30 Ledge moves between fourth-row Pitches that aren't next to each other, whose ropes came out 0 × 0 px, and 40 → 39, whose rope pointed straight up. For every other move the rotation equals the direction from tile to tile, so the server works it out from the tiles' places, without a table.
+  - Route 0, 3, 4, bail, bail left the climber on 3, with an extra rope after F5; 0, 3, 4, bail, 10, bail landed on 4 instead of 3.
+  - Of five ropes on the lower Ledge, the third hid the second and the last two lay on the first: two CSS rules had a digit 1 for the l.
+- **Measured after the first playtest** (P5.5's code at (u), local Chromium, both boards), the reasons for decisions 12 and 13:
+  - **Landing:** on the forest, a rope between neighbouring Pitches landed 2 px low and then snapped up (a `+= 2` older than P5.5); up across The Ledge it missed by 1 to 2 px (the keyframe ended at -13%, the settled rope is at -14%); on the desert by up to 0.5 px. After (v): at most 0.03 px, for every kind of move.
+  - **Spacing:** the gap between the second and third rope of an edge was up to two rope widths, and the ropes of the two directions hung in different hubs with different offsets. After (w): neighbours' middles 0.93 of a rope's width apart, in every mix of directions.
+- **Why a scaled rope and a `translate`:** the browser rounds each box to whole pixels. A rope is about 3.5 px wide, so with `left` and `top` percentages alone the ropes still showed gaps or covered each other, differently at each window size. The rope is laid out five times larger and scaled by .2, so the rounding no longer matters, and its place is a `translate`, which isn't rounded. In 474 screenshots, 380 to 2,000 px wide at pixel ratios 1 and 3, no pixel between the outer ropes shows more than about a third of the board's colour.
+- **Two differences from Jonathan's trial** (`p5-5-ropes-trial.diff`), accepted by him (2026-12-23):
+  - On up-left edges each rope lies to the right of the one before, as on the other edges. The trial put the second one to the left of the first.
+  - The clip window moves with its rope. With the trial's fixed windows, up to 17 px of a fifth rope's end was cut off and popped in at the landing; so the upper Ledge needs no extra room either.
+- **As built, declared in the reviews:**
+  - **The hubs:** ropes between two neighbouring Pitches all hang in the higher hex's hub, whichever way they were climbed; Ledge ropes and first Ropes in the hub of the Pitch they lead to. A hub's order is fixed: by place, then by `overlap`. So a hub's children no longer say who climbed that Pitch: the Trifecta's drawer button asks the model.
+  - **`faCheck`** has the rule written out itself, not taken from `Board.js`, so that it still checks.
+  - **A bug the prompt didn't list, fixed in (m):** a bail off the board threw in the player's own tab, and so did every later page load while off the board, because that tab looked for `#ref_row`, which `309ffba` (2026-06-01) removed.
+  - **After `debug_endGameSoon`,** a replay shows the right Rope count and the final-round banner from that player's next climb, because the route comes from the payload.
+  - **`Model\Board` has strict types;** the globals `ledge` and `ledge_teleports` are gone; `rope_overlaps`, `pitch_sets`, `pitches_rope_order` and `bailed_pitch` stay on the server only.
+  - **Browsers:** `translate` needs Chrome 104, Firefox 72 or Safari 14.1. In an older one, the ropes of a place lie on top of each other.
+- **What no playtest covered** (the smaller gaps are in `progress.md`):
+  - The live path of (o): a token added to a Pitch, then a climb of it, with no reload between. It is covered by the harness only (`board.html`, T1); in the playtest a reload came first.
+  - The other way round, the size of the route highlight's glow is covered by the playtest only: the harness (R1) checks which ropes light up, not how.
+- **The harnesses:** `misc/tests/board.php` (27 cases, 27 mutants) and `misc/tests/board.html` (30 cases, 36 mutants); every mutant red.
+- **The UX hand-off:** nothing built here blocks UX-1, UX-5 or UX-9 (noted in each entry).
+- **The results (2026-12-22 and 2026-12-23):** both playtests pass; decisions 12 to 14 came from the first. **P5.5 is done.**
 
 ## Most bugs are deferred to the migration
 

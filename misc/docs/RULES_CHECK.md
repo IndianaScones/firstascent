@@ -22,6 +22,7 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Status:** ACCEPTED. The code is the reference. For the rulebook revision.
 - **Answer:** it's Garrett's rule, made in response to a scenario found during the digital implementation. It isn't in the printed rulebook. Garrett plans a revised printing that includes it.
 - **Note (2026-12-03, P2.3):** the ported code behaves as recorded. At table 1019164 (smoke v3, C5), round 3, Z, first in the round and stuck on P1, pressed Bail: the log read "IndianaScones0 bails out. He loses 1 Water and 1 Psych and will not take any Assets during the next Rerack Phase", Z's Water and Psych went from 5/6 to 4/5, Z's climber stood on P2, the previous Pitch, in both tabs, `actConfirmBail` moved the game 20 → 25 (`nextClimb`, then `climbOrRest`, with W next), and in the Rerack Z was not asked to draw (R-2 still as fixed). From P2.3 state 20 is `ClimbOrRest`, whose `actConfirmBail` calls the same `Game::actConfirmBail` (`Game.php:2015`).
+- **Note (2026-12-23, P5.5):** which Pitch is the previous one after an earlier bail: R-34. A previous Pitch that another climber is on: R-35.
 
 ## Drawing and Rerack
 
@@ -318,3 +319,28 @@ Added in P5.4 gate 1 (2026-12-21), from the rules check of the trade, the rest, 
 - **Outcome:** rules silent.
 - **Status:** ANSWERED. Not implemented: P5.8's code (`TODO.md`).
 - **Answer (Jonathan, 2026-12-21, P5.4's decision 7):** an automatic gain of a type with no Card left anywhere gives nothing.
+
+## The board: summits and bails
+
+Added in P5.5 (2026-12-23), from the rules check of the board against `RULES.md` p. 9 (movement, later ascents, The Ledge and The Headwall) and p. 12 (The Trifecta). Code locations are lines at P5.5's last code commit, `f7523c8`. Nothing else disagreed.
+
+### R-33 Several climbers on a summit
+- **Rules:** p. 9: "You cannot climb the same Pitch twice, or a Pitch that another Climber is on, unless it is a summit Pitch. Summits can be shared by any number of Climbers."
+- **Code:** until P5.5 the client offered no Pitch with a climber on it, summits included, and the server sent the neighbours unchecked. Now `Model\Board::climbablePitches` (`modules/php/Model/Board.php:230`) sends what can be climbed. The server doesn't yet refuse another Pitch: P5.6's (D7).
+- **Outcome:** discrepancy.
+- **Status:** FIXED in `4a4fee9`.
+- **Answer (Jonathan, 2026-12-22, P5.5's decision 3):** any number of climbers can stand on a summit. The player can climb the neighbouring Pitches, minus those the player has climbed, minus those another climber is on unless it is a summit.
+
+### R-34 The previous Pitch after an earlier bail
+- **Rules:** no passage (the bail isn't in `RULES.md`: R-1).
+- **Code:** until P5.5 a bail took the last Pitch but one of the climbed Pitches, which an earlier bail doesn't change: a second bail could leave the climber where it was, or put it on the wrong Pitch. Now `Model\Board::previousPitch` (`:295`) follows the moves.
+- **Outcome:** suspected bug, confirmed.
+- **Status:** FIXED in `7d08c19`. For the rulebook revision, with R-1.
+- **Answer (Jonathan, 2026-12-22, P5.5's decision 4):** a bail steps back along the real route. After B → A, a second bail goes to the Pitch before A, or off the board. After B → A, then climbing C, a bail from C goes to A.
+
+### R-35 A bail onto a Pitch another climber is on
+- **Rules:** silent. The bail isn't in `RULES.md` (R-1); p. 9 forbids climbing a Pitch another Climber is on, unless it is a summit, but a bail isn't a climb.
+- **Code:** `Model\Board::bail` (`:279`) doesn't look at who is on the Pitch: the two share it, each with a spot of its own (seen in P5.5's playtest, table 1027006, B4).
+- **Outcome:** rules silent (implementation assumption).
+- **Status:** OPEN. To be decided by Jonathan and the publisher after the migration, in P8's planning.
+- **My view:** sharing, as today, is the simplest candidate: it needs no change, and the page shows both climbers.

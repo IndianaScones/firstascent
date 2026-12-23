@@ -4,6 +4,53 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-23 (P5.5, the board: the Board model, one rope record, the Board component, shared summits, the bail's real route, the hidden Headwall, ropes edge to edge: done)
+
+**Step:** P5.5 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a PHP harness and a browser harness, both with mutants), one gate, one session (continued from context summaries), two playtests. **Date:** 2026-12-22 and 2026-12-23. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-5.md`](../prompts/p5-5.md), saved as sent. Later messages, one line each: (1) the first playtest passed; ropes that share a place must abut and the rope animation must land where the rope lies, two more commits, (v) and (w), after his trial; the animation's rework goes to P8; (2) the second playtest passed, the two differences from the trial accepted; the docs.
+
+**The change** (23 code commits on `e463d87`, each staged by path from its reviewed diff and checked with `cmp`; then this `docs:` commit)
+- `struct:`, the server: `56ee5f5` `modules/php/Model/Board.php` (`$this->boardModel`), a verbatim move; `d813062` its `climb` and `bail`, every write of a route; `b099186` `tiles()`, which `view.php` prints; `19218f4` the post-state (`ropes`, `positions`, `climber`, `headwall`, `pitch_asset_tokens`).
+- `struct:`, the client: `226918e` the two executors awaited directly, `revealHeadwall` in the promise form; `73fed8d` the board in `ClientModel`; `e0a2a4f` `components/Board.js` (`this.gameBoard`); `f8e75b7` `notifications/Board.js` (`this.boardNotifications`).
+- `fix:` `44b04b8` every tab draws the ropes from the server's record; `8ed2942` the lower Ledge's ropes; `b6db620` a spot for each climber on a Pitch (T25); `4a4fee9` an occupied summit can be climbed (R-33); `7d08c19` a bail goes back along the real route (R-34), also off the board; `0728927` the face-down Headwall out of the page's data; `92d71b0` the Pitches' tooltips; `8cd041d` the route highlight (T29).
+- `struct:` `88ef6ff` the board data and globals nothing reads any more.
+- `tool:` `5a9c45b` `debug_setRoute`; `21277e0` the board in `faSnapshot()` and `faCheck()`; `59c2f98` `misc/tests/board.php`; `50d87a9` `misc/tests/board.html`.
+- `fix:`, after the first playtest: `b9c8e82` the rope animation lands where the settled rope lies; `f7523c8` ropes that share a place lie edge to edge.
+- `Game.js`: 10,814 → 10,464 editor lines (598 → 579 KB); `Utils.js`: 3,802 → 3,158 (175 → 141 KB); `Game.php`: 5,072 → 5,001; `UtilTrait.php`: 1,563 → 1,384; `Model/Board.php`: 446; `components/Board.js`: 518.
+
+**Checks** (scripts and outputs in `p5-5-harness\`, work folder; the full lists in `p5-5-review.md` and `p5-5-review-2.md`)
+- **Each commit's files,** as planned; `php -l` and `node --check` on every changed or new file at each commit: ok.
+- **Reverse maps:** (a) and (h) no residual; (b) one added line, and `updateResourceTracker` stays with the caller; (g) small residuals in the climber loop, `placeClimber`, `climb`, `moveClimber` and the reveal, all declared.
+- **(c):** the Pitches' HTML is byte-identical on 1,600 random boards, face down and revealed. **(i):** the server's rotation and short rope equal the old tables for every move, except the 31 forest moves the table lacked.
+- **Site counts,** code only: `new Promise(async` 25 → 23; `registerNotification(` 61 → 61, release 49 → 48, promise 12 → 13; none of the removed client names left. The board's globals are written only in `Model\Board`, `Rules\Setup` and two debug functions.
+- **The hidden Headwall,** by script and by reading: before the reveal, no state's args, notification, `getAllDatas` key or page HTML names a face-down Pitch.
+- **Names:** every `this.game.X` in the new files resolves. **T29:** no player-id length or prefix assumption. **The production path,** by reading: `debug_setRoute` and the dev tools don't run; the rest runs for everyone.
+- **The harnesses:** `board.php` 27/27, `board.html` 30/30. On the code before the fixes, 17 and 20 cases red (of 27 and the 25 there were then); before (v), both landing cases red. **Mutants,** not committed: 27 of 27 (PHP) and 36 of 36 (browser) red.
+- **The ropes:** landing at most 0.03 px off, for every kind of move; neighbours 0.93 of a rope's width apart in every mix of directions; 474 screenshots over a magenta board, 380 to 2,000 px wide, ratios 1 and 3: no pixel between the outer ropes shows more than about a third of the board's colour.
+- **The other harnesses** at the end: `starting_spread.php` 12/12, `drawing.php` 27/27, `portaledge.php` 38/38, `technique_matching.php` all passed; `portaledge.html` 36/36, `drawassets.html` 15/15, `characterselection.html` 12/12 (one line added to its stub), `statusbar.html` 12/12, `outsideclick.html` 16/16, `animations.html` 29/29, `notifications.html` 15/15.
+- **Jonathan's design partner** checked (v) and (w): the diffs equal the working tree, and the harnesses pass there too.
+
+**The lists:** `p5-5-playtest-v1.md` with `p5-5-coverage.md`; `p5-5-playtest-v2.md`, for (v) and (w), with `p5-5-coverage-2.md`. The routes were run on the real server code first.
+
+**The first playtest** (2026-12-22 (table A) and 2026-12-23 (tables B and C), list v1; results in `p5-5-playtest-v1-results\`, eleven consoles, the two replays included). **Pass.** Jonathan saw that ropes landed beside their place and snapped into it (A4, A6, A8–A10), which led to (v) and (w).
+- **Table A** (1020365, 4 players and a spectator; A IndianaScones2, B IndianaScones3, C IndianaScones1, D IndianaScones0): `pitch_identifier` undefined; a bail off the board, then F5; the reveal, 752 ms, no gap between frames above 50 ms, no long task; Ledge moves and 40 → 39; three climbers on hex 43, one leaving, another arriving; positions the same over each F5; `[FA check] no differences`.
+- **Table B** (1027006, 2 players; W IndianaScones0, Z IndianaScones1): two bails in a row, bail–climb–bail and a bail onto Z's Pitch, each as expected in both tabs; Risk It after a bail, with F5; `[FA check] no differences`.
+- **Table C** (1020206, 2 players; W IndianaScones0, Z IndianaScones1), to the end, then the replay from each seat: ropes, climbers and the reveal right, 0 Ropes and the final-round banner after W's last climb. The interface-lock message six times in each (`BGA_PITFALLS.md`, "Replays").
+
+**The second playtest** (2026-12-23, list v2; results in `p5-5-playtest-v2-results\`, six consoles). **Pass, with no code change.**
+- **Table A** (1024906, 4 players; A IndianaScones0, B IndianaScones3, C IndianaScones2, D IndianaScones1): five landings, up to four ropes on one edge with both directions mixed, at the usual and at half window width; the highlight, B's 7 ropes; positions the same over F5 (31); `[FA check] no differences`.
+- **Table B** (1023216, 2 players; W IndianaScones0, Z IndianaScones1): two landings, one in a narrow window; the Trifecta's button after F5; positions the same (14).
+- **Expected everywhere and seen, in both playtests:** no `[FA notif error]`, no `[FA notif backstop]`, no `[FA animation fallback]`, no D6 message, no red banner. `[FA missing element]` only in the replays (the known guards).
+- **Deviations:** v1, A2: POSITIONS pasted once with the console on `top` (the one uncaught error in the consoles); `debug_snapshot` answers only the tab that calls it, so v1 was wrong to expect its lines in the other tab too. v2: `debug_giveAssets` with card 1 in A5; `debug_setRoute` once during `drawAssets` in B1, refused as it should be.
+- **Not covered by a playtest:** (o)'s live path, a token added to a Pitch and then a climb of it with no reload between, is covered by the harness only (T1). Harness only, too: more than three climbers on a Pitch, five ropes in one place, a summit as the only Pitch left, a Pitch's tooltip in the log, player ids where one starts with the other, and a phone's page. The Trifecta's exposure (cards 55 and 68), moved verbatim, was checked by reading only. The other way round, the size of the highlight's glow is covered by the playtest only: R1 checks which ropes light up, not how.
+
+**Rules check** (§5): pp. 9 and 12, cards 55 and 68, and pp. 7 and 11 for the lists' steps. R-33 and R-34 (Jonathan's answers, fixed) and R-35 (OPEN: a bail onto a Pitch another climber is on). Nothing else disagreed.
+
+**The prompts:** every code line number checked is right; P6.2 starts at `MIGRATION_PLAN.md:1100`, not `:1099`. The first prompt didn't list the bail off the board that threw (fixed in (m)). Its check that only `Model\Board`, `Rules\Setup` and `debug_endGameSoon` write the board's globals leaves out `debug_setRoute`, which sets `headwall_revealed`, as its commit (r) asks.
+
+**Findings,** all in `TODO.md`: climbers drawn in front of The Portaledge (P8); the rope animation's rework (P8); R-35 (P8's planning); `onSelectPitch`'s leftover check for another climber (P5.6). Closed there: the stilted reveal, not reproduced.
+
+**Next:** P5.6 (climbing: requirements, risk it, bail, character abilities; `MIGRATION_PLAN.md`, Phase P5), in a new session with its own prompt. `Model\Board::climbablePitches` is ready for D7's check of the chosen Pitch. The next playtest with a replay counts the interface-lock message again.
+
 ## 2026-12-22 (P5.4 gate 2, the Portaledge's client: the component, its notification class, the JS state classes Resting and SelectPortaledge, and the client fixes: done; P5.4 done)
 
 **Step:** P5.4 gate 2 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a browser harness with mutants), one session (continued from context summaries). **Date:** 2026-12-22. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-4-gate-2.md`](../prompts/p5-4-gate-2.md), saved as sent. Later messages, one line each: (1) his review, before the playtest: a regression to fix (n5), the backstop at 30 s (n6, one more file in the gate), two surviving mutants to cover, list v2; (2) the results: pass, what to record, both ownerless findings to P5.8, and file sizes only in future lists.

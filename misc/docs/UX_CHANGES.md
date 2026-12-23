@@ -7,7 +7,7 @@ The register of proposed and decided UX changes (decision D10, 2026-10-21; forma
 - Exceptions, which are not UX items:
   - D6's failure message (P4.2);
   - fixes for visible `TODO.md` bugs (for example T6), which stay in their slices as `fix:` commits;
-  - the two D8 components adopted during the migration (PlayerCounter/TableCounter, Zone).
+  - the D8 component adopted during the migration (PlayerCounter/TableCounter; Zone was the second until P5.5, which fixed T25 without it).
 - If a decided item would change a component's structure, the owning slice notes it in the entry's "Affected component" field, so the component doesn't block the item later. The item itself is still implemented in P8.
 - An urgent item goes through the legacy hotfix path (`MIGRATION_PLAN.md` §10) instead.
 
@@ -31,7 +31,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** the bottom-left tooltip can still overlap the BGA footer. Please constrain tooltips within the usable game/page area.
 - **Decision:** none.
 - **Status:** proposed.
-- **Affected component:** tooltips (`core/Tooltips.js`, P5.13) **[inferred]**.
+- **Affected component:** tooltips (`core/Tooltips.js`, P5.13) **[inferred]**. **P5.5 (2026-12-23):** not blocked. The Pitches' tooltips on the board go through `Board.updateTooltip` (`components/Board.js`), and those in the log call the same `Utils.pitchTooltip`, which uses the framework's `addTooltipHtml`.
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -71,7 +71,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** the original note reads: "ref card says if climber rests, lay down their meeple". Its exact meaning for the digital interface isn't recorded; to be clarified when it is discussed.
 - **Decision:** none.
 - **Status:** proposed.
-- **Affected component:** reference cards (`components/ReferenceCards.js`) **[inferred]**.
+- **Affected component:** reference cards (`components/ReferenceCards.js`) **[inferred]**. **P5.5 (2026-12-23):** not blocked. The climber belongs to the `Board` component (`components/Board.js`).
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 
@@ -127,7 +127,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
   > When bailing, there should be a titlebar message that shows while the meeple is animating that says "Moving Climber".
 - **Decision:** Jonathan, 2026-12-02.
 - **Status:** decided; scheduled P8 (D10). Nothing is implemented now.
-- **Affected component or slice:** `notif_confirmBail` (`firstascent.js:8942`; the climber's animation from `:8962`, back to the previous Pitch or off the board when `bailed_pitch` is `'0'`, `:8956`) sets no title of its own today. Other animations set one with `this.utils.updateTitlebar(…)`, for example "Placing Rope and Climber" (`modules/utils.js:2443`). After the migration, such titles belong to P5.1's `StatusBar` (titles with an owner) **[inferred]**.
+- **Affected component or slice:** `notif_confirmBail` (`firstascent.js:8942`; the climber's animation from `:8962`, back to the previous Pitch or off the board when `bailed_pitch` is `'0'`, `:8956`) sets no title of its own today. Other animations set one with `this.utils.updateTitlebar(…)`, for example "Placing Rope and Climber" (`modules/utils.js:2443`). After the migration, such titles belong to P5.1's `StatusBar` (titles with an owner) **[inferred]**. **P5.5 (2026-12-23):** not blocked. The climber's move after a bail is one method, `Board.moveClimber` (`components/Board.js`), which `notif_confirmBail` awaits; a title fits just before it.
 - **Before and after:** before, no title is set for the climber's move **[inferred]**; after, "Moving Climber" while the climber moves.
 - **Playtest check:** a bail back to the previous Pitch and a bail off the board, watching the title bar in the bailing player's tab, then in another tab on a second bail.
 
