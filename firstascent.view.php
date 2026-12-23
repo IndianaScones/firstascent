@@ -55,45 +55,16 @@ class view_firstascent_firstascent extends game_view
 
         // Set up tiles
 
-        $tile_coords = $this->game->boardModel->tileCoords($player_count);
-        $pitch_order = $this->game->boardModel->pitchOrder();
-        $pitches_face_down = [44, 45, 46, 47, 48]; // CSS identifiers
-
         $this->page->begin_block("firstascent_firstascent", "pitch");
-
-        if ($this->game->getGlobalVariable('headwall_revealed')) {
-
-            $max_coord = $board === 'desert' ? 32 : 43;
-        }
-        else {
-            $max_coord = $board === 'desert' ? 20 : 26;
-        }
-        
-        for($i=0; $i<count($tile_coords); $i++) {
-            $pitch = $i+1;
-
-            if ($i <= $max_coord) {
-
-                $this->page->insert_block("pitch", array(
-                'X' => $pitch,
-                'PITCH' => $pitch_order[$pitch],
-                'BOTTOM' => $tile_coords[$i][0],
-                'LEFT' => $tile_coords[$i][1],
-                'PX' => $this->game->pitches[$pitch_order[$pitch]]['x_y'][0],
-                'PY' => $this->game->pitches[$pitch_order[$pitch]]['x_y'][1]
-                ) );
-
-            } elseif ($i > $max_coord) {
-
-                $this->page->insert_block("pitch", array(
-                'X' => $pitch,
-                'PITCH' => $pitches_face_down[$this->game->pitches[$pitch_order[$pitch]]['value']-1],
-                'BOTTOM' => $tile_coords[$i][0],
-                'LEFT' => $tile_coords[$i][1],
-                'PX' => ($this->game->pitches[$pitch_order[$pitch]]['value'] + 5) * 100,
-                'PY' => 300
-                ) );
-            }
+        foreach ($this->game->boardModel->tiles() as $hex => $tile) {
+            $this->page->insert_block("pitch", array(
+                'X' => $hex,
+                'PITCH' => $tile['css'],
+                'BOTTOM' => $tile['bottom'],
+                'LEFT' => $tile['left'],
+                'PX' => $tile['x'],
+                'PY' => $tile['y']
+            ) );
         }
 
         // Set up player area

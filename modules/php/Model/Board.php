@@ -10,6 +10,9 @@ use Bga\Games\FirstAscent\Game;
 // forest board; '0' is the ground); a pitch id is the tile that lies there.
 class Board
 {
+    // the first hex of the Headwall (the fourth, fifth and sixth rows)
+    private const HEADWALL = ['desert' => 22, 'forest' => 28];
+
     public function __construct(private Game $game)
     {
     }
@@ -48,6 +51,28 @@ class Board
     // hex => pitch id, the face-down Headwall included: never send it to a client before the reveal
     function pitchOrder() {
         return $this->game->getCollectionFromDb('SELECT pitch_location location, pitch_id id FROM board ORDER BY pitch_location', true);
+    }
+
+    // hex => the tile the page shows there: its place, its CSS number (the pitch id, or 44 to 48 for a face-down tile, by its
+    // value) and its background position. view.php prints it.
+    public function tiles(): array
+    {
+        $first_face_down = $this->game->getGlobalVariable('headwall_revealed') ? PHP_INT_MAX : self::HEADWALL[$this->game->getGlobalVariable('board')];
+        $pitch_order = $this->pitchOrder();
+        $tiles = [];
+        foreach ($this->tileCoords($this->game->getPlayersNumber()) as $i => [$bottom, $left]) {
+            $hex = $i + 1;
+            $pitch = $this->game->pitches[$pitch_order[$hex]];
+            $face_down = $hex >= $first_face_down;
+            $tiles[$hex] = [
+                'bottom' => $bottom,
+                'left' => $left,
+                'css' => $face_down ? 43 + $pitch['value'] : $pitch_order[$hex],
+                'x' => $face_down ? ($pitch['value'] + 5) * 100 : $pitch['x_y'][0],
+                'y' => $face_down ? 300 : $pitch['x_y'][1],
+            ];
+        }
+        return $tiles;
     }
 
     // the hexes next to a hex, The Ledge included; next to 0, the first row
