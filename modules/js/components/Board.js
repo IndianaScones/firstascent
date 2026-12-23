@@ -45,6 +45,7 @@ export class Board {
             this.placeClimber(player_id, this.climberParent(player_id));
             if (this.game.model.getRopes(player_id).length > 0) { this.listenHover(player_id); }
         }
+        for (const hex of new Set(player_ids.map(player_id => this.game.model.getPosition(player_id)))) { this.layoutHex(hex); }
     }
 
     // setup: the Asset tokens a Climbing Card put on Pitches
@@ -99,6 +100,49 @@ export class Board {
         return bailed && player_id == this.bga.players.getCurrentPlayerId() ? $('ref_row') : $(`${player_id}_water_and_psych`);
     }
 
+    // A Pitch's climbers, by the order they climbed it: the first in the centre, the next at over_meeple_1 to _4, so when
+    // one leaves, the others close up. The DOM keeps the same order. Not for '0'
+    layoutHex(hex) {
+        if (hex === '0') { return; }
+        const order = player_id => this.game.model.getRopes(player_id).find(rope => rope.to === hex).order;
+        const meeples = Object.keys(this.game.gamedatas.players)
+            .filter(player_id => this.game.model.getPosition(player_id) === hex)
+            .sort((a, b) => order(a) - order(b))
+            .map(player_id => $(`meeple_${player_id}`));
+        meeples.forEach((meeple, i) => {
+            this.resetSpot(meeple);
+            if (i > 0) { meeple.classList.add(`over_meeple_${i}`); }
+        });
+        const shown = [...$(`pitch_${hex}`).querySelectorAll('.meeple')];
+        if (meeples.some((meeple, i) => meeple !== shown[i])) { $(`pitch_${hex}_rope`).after(...meeples); }
+    }
+
+    resetSpot(meeple) {
+        meeple.classList.remove('over_meeple_1', 'over_meeple_2', 'over_meeple_3', 'over_meeple_4');
+    }
+
+    // The climber moves into its new place, where the page draws it, and is put back over where it was (origin, its rect before): the
+    // inline top and left, and the --d* properties its animation ends at. The others of both Pitches take their spots
+    startFlight(meeple, origin, destination, from, to) {
+        const temp_meeple = dojo.place('<div class="meeple"></div>', destination);
+        const { width, height } = temp_meeple.getBoundingClientRect();
+        temp_meeple.remove();
+
+        destination.append(meeple);
+        this.resetSpot(meeple);
+        this.layoutHex(from);
+        this.layoutHex(to);
+        const { top, left } = window.getComputedStyle(meeple);
+        const target = meeple.getBoundingClientRect();
+
+        meeple.style.setProperty('--dw', `${width}px`);
+        meeple.style.setProperty('--dh', `${height}px`);
+        meeple.style.setProperty('--dt', top);
+        meeple.style.setProperty('--dl', left);
+        meeple.style.top = `${parseFloat(top) + origin.top - target.top}px`;
+        meeple.style.left = `${parseFloat(left) + origin.left - target.left}px`;
+    }
+
     // the route highlight, from a climber's first Rope on
     listenHover(player_id) {
         const meeple = $(`meeple_${player_id}`);
@@ -142,8 +186,6 @@ export class Board {
         const destination_pitch_ele = $(`pitch_${rope.to}`);
         const rope_destination = $(`pitch_${rope.to}_rope`);
         const meeple = $(`meeple_${player_id}`);
-        // adjust meeple if overlapping at summit
-        const meeple_overlap = dojo.query(`#${destination_pitch_ele.id} .meeple`).length;
 
         if (this.game.utils.shouldAnimate()) {
 
@@ -227,44 +269,16 @@ export class Board {
             }
 
             // the climber
-            const temp_meeple = dojo.place(`<div id="meeple_${player_id}" class="meeple"></div>`, destination_pitch_ele);
-            const new_width = temp_meeple.getBoundingClientRect().width;
-            const new_height = temp_meeple.getBoundingClientRect().height;
-            temp_meeple.remove();
-            meeple.style.setProperty('--dw', `${new_width}px`);
-            meeple.style.setProperty('--dh', `${new_height}px`);
-
-            const meeple_origin_doc = meeple.getBoundingClientRect();
-            const meeple_origin_doc_top = meeple_origin_doc.top;
-            const meeple_origin_doc_left = meeple_origin_doc.left;
-            const meeple_origin_doc_width = meeple_origin_doc.width;
-            const meeple_origin_doc_height = meeple_origin_doc.height;
-
+            const origin = meeple.getBoundingClientRect();
             if (meeple_anim === 'meeple_panel_to_pitch' && mobile_version) {
                 const meeple_placeholder = meeple.cloneNode();
                 meeple_placeholder.id = 'meeple_placeholder';
-                meeple.after(meeple_placeholder);
                 meeple_placeholder.style.visibility = 'hidden';
+                meeple.after(meeple_placeholder);
             }
-            destination_pitch_ele.append(meeple);
-
-            if (meeple_overlap) { meeple.classList.add(`over_meeple_${meeple_overlap}`); }
-            const meeple_destination_style = window.getComputedStyle(meeple);
-            const meeple_destination_top = Number(meeple_destination_style.getPropertyValue('top').slice(0, -2));
-            const meeple_destination_left = Number(meeple_destination_style.getPropertyValue('left').slice(0, -2));
-            const meeple_destination_doc = meeple.getBoundingClientRect();
-            const meeple_destination_doc_top = meeple_destination_doc.top;
-            const meeple_destination_doc_left = meeple_destination_doc.left;
-
-            const meeple_top_diff = meeple_origin_doc_top - meeple_destination_doc_top;
-            const meeple_left_diff = meeple_origin_doc_left - meeple_destination_doc_left;
-
-            meeple.style.top = `${meeple_destination_top + meeple_top_diff}px`;
-            meeple.style.left = `${meeple_destination_left + meeple_left_diff}px`;
-            meeple.style.width = `${meeple_origin_doc_width}px`;
-            meeple.style.height = `${meeple_origin_doc_height}px`;
-            meeple.style.setProperty('--dt', `${meeple_destination_top}px`);
-            meeple.style.setProperty('--dl', `${meeple_destination_left}px`);
+            this.startFlight(meeple, origin, destination_pitch_ele, rope.from, rope.to);
+            meeple.style.width = `${origin.width}px`;
+            meeple.style.height = `${origin.height}px`;
 
             if (ledge) {
 
@@ -305,44 +319,21 @@ export class Board {
 
             this.renderRope(player_id, rope, rope_num);
             destination_pitch_ele.append(meeple);
+            this.layoutHex(rope.from);
         }
+        this.layoutHex(rope.to);
         this.listenHover(player_id);
     }
 
-    // a bail: the climber goes back to a Pitch, or off the board
-    async moveClimber(player_id) {
+    // a bail: the climber goes back from the hex it was on to a Pitch, or off the board
+    async moveClimber(player_id, from) {
+        const to = this.game.model.getPosition(player_id);
         const meeple = $(`meeple_${player_id}`);
         const destination = this.climberParent(player_id);
 
         if (this.game.utils.shouldAnimate()) {
-            const meeple_overlap = dojo.query(`#${destination.id} .meeple`).length;
-            const meeple_anim = this.game.model.getPosition(player_id) === '0' ? 'meeple_panel_to_pitch' : 'meeple_pitch_to_pitch';
-            const temp_meeple = dojo.place(`<div id="meeple_${player_id}" class="meeple"></div>`, destination);
-            const new_width = temp_meeple.getBoundingClientRect().width;
-            const new_height = temp_meeple.getBoundingClientRect().height;
-            temp_meeple.remove();
-            meeple.style.setProperty('--dw', `${new_width}px`);
-            meeple.style.setProperty('--dh', `${new_height}px`);
-            const meeple_origin_doc = meeple.getBoundingClientRect();
-            const meeple_origin_doc_top = meeple_origin_doc.top;
-            const meeple_origin_doc_left = meeple_origin_doc.left;
-            destination.append(meeple);
-            if (meeple_overlap) { meeple.classList.add(`over_meeple_${meeple_overlap}`); }
-            const meeple_destination_style = window.getComputedStyle(meeple);
-            const meeple_destination_top = Number(meeple_destination_style.getPropertyValue('top').slice(0, -2));
-            const meeple_destination_left = Number(meeple_destination_style.getPropertyValue('left').slice(0, -2));
-            const meeple_destination_doc = meeple.getBoundingClientRect();
-            const meeple_destination_doc_top = meeple_destination_doc.top;
-            const meeple_destination_doc_left = meeple_destination_doc.left;
-
-            const meeple_top_diff = meeple_origin_doc_top - meeple_destination_doc_top;
-            const meeple_left_diff = meeple_origin_doc_left - meeple_destination_doc_left;
-
-            meeple.style.top = `${meeple_destination_top + meeple_top_diff}px`;
-            meeple.style.left = `${meeple_destination_left + meeple_left_diff}px`;
-            meeple.style.setProperty('--dt', `${meeple_destination_top}px`);
-            meeple.style.setProperty('--dl', `${meeple_destination_left}px`);
-
+            const meeple_anim = to === '0' ? 'meeple_panel_to_pitch' : 'meeple_pitch_to_pitch';
+            this.startFlight(meeple, meeple.getBoundingClientRect(), destination, from, to);
             const args = [meeple, destination];
             await this.game.utils.animationPromise(meeple, meeple_anim, 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
             meeple.style.top = '';
@@ -350,7 +341,10 @@ export class Board {
         }
         else { // shouldn't animate
             destination.append(meeple);
+            this.resetSpot(meeple);
+            this.layoutHex(from);
         }
+        this.layoutHex(to);
     }
 
     getRopeDifferentials(destination_pitch_id, rotation, overlap, current_width) { // returns [top, left] differentials

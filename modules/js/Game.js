@@ -6323,12 +6323,13 @@ export class Game {
 
             this.gamedatas.pitch_sets = notif.args.pitch_sets;
             const player_id = notif.args.player_id;
+            const from = this.model.getPosition(player_id);
             this.model.setClimber(player_id, notif.args.climber);
             await this.utils.updateWaterPsych(player_id, -1, -1);
             
             const bailed_pitch = notif.args.bailed_pitch;
             this.gamedatas.bailed_pitch[player_id] = bailed_pitch;
-            await this.gameBoard.moveClimber(player_id);
+            await this.gameBoard.moveClimber(player_id, from);
             const bailing_pitch = document.querySelector('.bailing_pitch');
             if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
             release();
