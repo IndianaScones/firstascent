@@ -2,8 +2,8 @@
 // characters' domain. The registrations stay one table in Game.setupNotifications (core/Notifications.js, the wrapper
 // last). One instance, made in Game's constructor, kept as this.characterNotifications.
 //  - The pattern: the model writes (gamedatas) in the handler, the DOM through the components (components/Characters.js,
-//    components/PlayerPanels.js).
-//  - Still in the handler, for their own slices: the meeple placed in the panel (P5.5), the .playername and .name_span
+//    components/PlayerPanels.js, components/Board.js for the climber).
+//  - Still in the handler, for their own slices: the .playername and .name_span
 //    colours, the Crimper's spans (P5.7), and the selection's reset with its two [FA missing element] guards (C-5;
 //    P5.12).
 // $, dojo and _ are globals, as in Utils.js.
@@ -71,15 +71,7 @@ export class CharacterNotifications {
         this.game.playerPanels.addRopeCounter(player_id, character);
 
         // place meeple in player panel
-        const mx_y = character['mx_y'];
-        const meeple_destination = `${player_id}_water_and_psych`;
-        dojo.place(this.bga.gameui.format_block('jstpl_meeple', {
-            player_id : player_id,
-            mX : mx_y[0],
-            mY : mx_y[1]
-        }), meeple_destination);
-        const meeple_id = `meeple_${player_id}`;
-        this.bga.gameui.addTooltipHtml(meeple_id, _('Climber'), 500);
+        this.game.gameBoard.placeClimber(player_id, `${player_id}_water_and_psych`);
 
         // remove styling, move div, animate slide
         

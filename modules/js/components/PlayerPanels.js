@@ -3,10 +3,9 @@
 // token. One instance, made in Game's constructor; it keeps no DOM references between calls (an undo re-runs setup,
 // not the constructor).
 //  - The panel is #player_board_<id> itself, not bga.playerPanels.getElement(id), which returns a child of it
-//    (BGA_PITFALLS.md, "Client", fact (o)): the Water/Psych block goes at index 8 of the panel, and Utils.js'
-//    getCurrentPitch compares the meeple's grandparent with #player_board_<id> (TODO.md, owner P6.2).
-//  - The meeples and ropes are the Board's (P5.5): Game.setup places them in its own loop, right after setup()'s, so
-//    inside <id>_water_and_psych the order stays rope counter, hand counter, meeple.
+//    (BGA_PITFALLS.md, "Client", fact (o)): the Water/Psych block goes at index 8 of the panel (TODO.md, owner P6.2).
+//  - The climbers and ropes are the Board's (components/Board.js): Game.setup calls its setupClimbers right after setup()
+//    here, so inside <id>_water_and_psych the order stays rope counter, hand counter, meeple.
 // $, dojo and _ are globals, as in Utils.js.
 export class PlayerPanels {
     constructor(game) {

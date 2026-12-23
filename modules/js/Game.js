@@ -24,6 +24,7 @@ import { Characters } from './components/Characters.js';
 import { Spread } from './components/Spread.js';
 import { Hand } from './components/Hand.js';
 import { Portaledge } from './components/Portaledge.js';
+import { Board } from './components/Board.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { DrawingNotifications } from './notifications/Drawing.js';
@@ -52,6 +53,7 @@ export class Game {
             this.spread = new Spread(this);
             this.hand = new Hand(this);
             this.portaledge = new Portaledge(this);
+            this.gameBoard = new Board(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
             this.drawingNotifications = new DrawingNotifications(this);
@@ -209,24 +211,7 @@ export class Game {
             this.utils.updateTitlebarAddon(gamedatas.phase, 'phase');
 
             // Display the correct board for player count and set ledge pitches
-
-            if (this.player_count <= 3) {
-                $('board').classList.add('desert');
-                this.board = 'desert';
-                this.lower_ledge = ['16', '17', '18', '19', '20', '21'];
-                this.upper_ledge = ['22', '23', '24', '25', '26'];
-                this.ledge = [...this.lower_ledge, ...this.upper_ledge];
-            } else {
-                $('board').classList.add('forest');
-                dojo.query('.pitch_wrap').style({
-                    'height':'13.6%',
-                    'width':'7.81%',
-                });
-                this.board = 'forest';
-                this.lower_ledge = ['20', '21', '22', '23', '24', '25', '26', '27'];
-                this.upper_ledge = ['28', '29', '30', '31', '32', '33', '34'];
-                this.ledge = [...this.lower_ledge, ...this.upper_ledge];
-            }
+            this.gameBoard.setupBoard();
 
             // Spectator
             if (this.bga.players.isCurrentPlayerSpectator()) {
@@ -234,118 +219,10 @@ export class Game {
                 $('hand_title').remove();
             }
 
-            // Setting up player panels (components/PlayerPanels.js), then the meeples and ropes (the Board's, P5.5)
+            // Setting up player panels (components/PlayerPanels.js), then the climbers and the ropes (components/Board.js)
             this.playerPanels.setup(gamedatas);
-            for( const player_id in gamedatas.players )
-            {
-                const player = gamedatas.players[player_id];
-
-                // meeple and ropes in panel and/or on board
-                const pitch_tracker = gamedatas.pitch_tracker[player_id];
-                const pitch_sets = gamedatas.pitch_sets[player_id];
-                const rope_only_sets = this.utils.removeBacktrackPitchSets(pitch_sets);
-                const pitches_rope_order = gamedatas.pitches_rope_order;
-                const bailed_pitch = gamedatas.bailed_pitch[player_id];
-
-                if (player.character) { 
-                    const character_id = gamedatas.players[player_id]['character'];
-                    if (player_id == this.bga.players.getCurrentPlayerId()) { this.character_id = character_id; }
-                    const rope_color = gamedatas.characters[character_id]['rx_y']['board'];
-                    const mx_y = gamedatas.characters[player.character]['mx_y'];
-                    const meeple = this.bga.gameui.format_block('jstpl_meeple', {
-                        player_id : player_id,
-                        mX : mx_y[0],
-                        mY : mx_y[1]
-                    });
-
-                    if (pitch_tracker.length === 1) {
-                        const meeple_destination = `${player_id}_water_and_psych`;
-                        dojo.place(meeple, meeple_destination);
-                    }
-                    else { 
-                        const ledge_teleports = gamedatas.ledge_teleports[player_id];
-                        const rope_overlaps = gamedatas.rope_overlaps[player_id];
-
-                        for (let i=0; i<=rope_only_sets.length-1; i++) {
-                            const rope_num = i+1;
-                            const current_pitch_id = rope_only_sets[i][1];
-                            const previous_pitch_id = rope_only_sets[i][0];
-                            const current_pitch_rope_hub = `pitch_${current_pitch_id}_rope`;
-                            const rope_info = this.utils.getRope(previous_pitch_id, current_pitch_id, gamedatas.board);
-                            const rotation = rope_info['rotation'];
-                            const extra_class = rope_info['mini'] ? 'mini_rope' : '';
-
-                            // ledge teleportation rope
-                            let ledge = false;
-                            let overflow_ledge = '';
-                            let direction = '';
-                            let direction_for_overlap = '';
-                            if (this.lower_ledge.includes(current_pitch_id) && ledge_teleports.includes(current_pitch_id)) {
-                                ledge = true;
-                                overflow_ledge = 'lower_ledge_overflow';
-                                direction = 'lower_ledge_refresh';
-                                direction_for_overlap = 'lower';
-                            }
-                            else if (this.upper_ledge.includes(current_pitch_id) && ledge_teleports.includes(current_pitch_id)) {
-                                ledge = true;
-                                overflow_ledge = 'upper_ledge_overflow';
-                                direction = 'upper_ledge_refresh';
-                                direction_for_overlap = 'upper';
-                            }
-                            if (ledge) {
-                                const overflow_wrapper = dojo.place(
-                                    `<div id="overflow_wrapper_${current_pitch_id}_${player_id}" class="overflow_${rotation} rope_overflow ${overflow_ledge}">
-                                        <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation} ${direction}"></div>
-                                    </div>`, current_pitch_rope_hub);
-                            }
-
-                            // pitch to pitch rope
-                            else {
-                                const rope_wrapper = dojo.place(`<div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}"></div>`, current_pitch_rope_hub);
-                            }
-
-                            // overlapping rope
-
-                            if (Object.keys(rope_overlaps).includes(current_pitch_id)) {
-                                const rope_wrapper = $(`rope_wrapper_${player_id}_${rope_num}`);
-                                rope_wrapper.classList.add(`over_${rope_overlaps[current_pitch_id]}_${rotation}`, `over_${rope_overlaps[current_pitch_id]}`);
-                                if (ledge) { rope_wrapper.parentElement.classList.add(`over_${rope_overlaps[current_pitch_id]}_${direction_for_overlap}`); }
-                            }
-
-                            // add climber order
-                            const current_climber_order = pitches_rope_order[current_pitch_id].indexOf(player_id) + 1;
-                            $(`rope_wrapper_${player_id}_${rope_num}`).classList.add(`climber_${current_climber_order}`);
-
-                            const rope_i = dojo.place(this.bga.gameui.format_block('jstpl_rope', {
-                                player_id : player_id,
-                                rope_num : rope_num,
-                                extra_classes : extra_class,
-                                rX : rope_color[0],
-                                rY : rope_color[1]
-                            }), `rope_wrapper_${player_id}_${rope_num}`);
-
-                            if (i === rope_only_sets.length-1 && bailed_pitch === null) {
-                                dojo.place(meeple, `pitch_${current_pitch_id}`);
-                                const meeple_ele = $(`meeple_${player_id}`);
-                                meeple_ele.addEventListener('mouseover', this.utils.highlightRoute);
-                                meeple_ele.addEventListener('mouseout', this.utils.unHighlightRoute);
-                            }
-                        } 
-                    }
-                    const meeple_id = `meeple_${player_id}`;
-                    this.bga.gameui.addTooltipHtml(meeple_id, _('Climber'), 500);
-                    if (bailed_pitch) {
-                        if (bailed_pitch === '0') {
-                            if (player_id == this.bga.players.getCurrentPlayerId()) { dojo.place(meeple, $('ref_row')); }
-                            else { dojo.place(meeple, $(`${player_id}_water_and_psych`)); }
-                        }
-                        else { dojo.place(meeple, $(`pitch_${bailed_pitch}`)); }
-                        const meeple_ele = $(`meeple_${player_id}`);
-                        meeple_ele.addEventListener('mouseover', this.utils.highlightRoute);
-                        meeple_ele.addEventListener('mouseout', this.utils.unHighlightRoute);
-                    }
-                }
-            }
+            this.character_id = gamedatas.players[this.bga.players.getCurrentPlayerId()]?.character ?? this.character_id;
+            this.gameBoard.setupClimbers(gamedatas);
             // Add drawer button for The Trifecta
             const trifecta_ele = $('board').querySelector('.p36');
             const trifecta_button_html = `
@@ -394,25 +271,7 @@ export class Game {
 
         // Add asset tokens to pitches
 
-            if (gamedatas.pitch_asset_tokens != []) {
-                for (let [pitch_type_arg, token_type_array] of Object.entries(gamedatas.pitch_asset_tokens)) {
-                    const pitch = dojo.query(`.p${pitch_type_arg}`)[0];
-                    for (let type of token_type_array) {
-                        const wrapper = dojo.place(`<div id="${pitch_type_arg}_token_wrapper" class="pitch_token_wrapper"></div>`, pitch);
-                        switch (pitch.querySelectorAll('.pitch_token_wrapper').length) {
-                            case 2: 
-                                wrapper.id += '_2';
-                                wrapper.classList.add('pitch_token_wrapper_2');
-                                break;
-                            case 3:
-                                wrapper.id += '_3';
-                                wrapper.classList.add('pitch_token_wrapper_3');
-                                break;
-                        }
-                        const icon = dojo.place(`<div class="${type}_token symbol_token"></div>`, wrapper);
-                    }
-                }
-            }
+            this.gameBoard.setupTokens(gamedatas);
 
         // Place Summit Beta Token pile and discard
 
@@ -1164,17 +1023,7 @@ export class Game {
 
             // pitches
 
-            let pitches_num = null;
-            if (this.player_count <= 3) { pitches_num = 21; }
-            else if (this.player_count >= 4) { pitches_num = 27; }
-            if (gamedatas.headwall_revealed) { pitches_num = this.board === 'desert' ? 32: 43; }
-
-            for (let i=1; i<=pitches_num; i++) {
-                const current_pitch = dojo.attr(`pitch_${i}`, 'class').slice(-2).replace(/^\D+/g, '');
-                const skill_tokens = this.utils.getSkillTokens(current_pitch);
-                const rope_order = this.utils.getRopeOrder(i);
-                this.utils.pitchTooltip(`pitch_${i}_click`, current_pitch, skill_tokens, rope_order);
-            }
+            this.gameBoard.setupTooltips(gamedatas);
 
             // characters
 
@@ -6477,62 +6326,10 @@ export class Game {
             
             const bailed_pitch = notif.args.bailed_pitch;
             this.gamedatas.bailed_pitch[player_id] = bailed_pitch;
-            const meeple = $(`meeple_${player_id}`);
-            const origin = meeple.parentElement;
-            let destination, meeple_anim;
-            if (bailed_pitch === '0') { // bail out of entire board
-                destination = player_id == this.bga.players.getCurrentPlayerId() ? $('ref_row') : $(`${player_id}_water_and_psych`);
-            } else { // bail out to previous pitch
-                destination = $(`pitch_${bailed_pitch}`);
-            }
-
-            if (this.utils.shouldAnimate()) {
-                const meeple_overlap = dojo.query(`#${destination.id} .meeple`).length;
-                if (bailed_pitch === '0') { // bail out of entire board
-                    meeple_anim = 'meeple_panel_to_pitch';
-                } else { // bail out to previous pitch
-                    meeple_anim = 'meeple_pitch_to_pitch';
-                }
-                const temp_meeple = dojo.place(`<div id="meeple_${player_id}" class="meeple"></div>`, destination);
-                const new_width = temp_meeple.getBoundingClientRect().width;
-                const new_height = temp_meeple.getBoundingClientRect().height;
-                temp_meeple.remove();
-                meeple.style.setProperty('--dw', `${new_width}px`);
-                meeple.style.setProperty('--dh', `${new_height}px`);
-                const meeple_origin_doc = meeple.getBoundingClientRect();
-                const meeple_origin_doc_top = meeple_origin_doc.top;
-                const meeple_origin_doc_left = meeple_origin_doc.left;
-                destination.append(meeple);
-                if (meeple_overlap) { meeple.classList.add(`over_meeple_${meeple_overlap}`); }
-                const meeple_destination_style = window.getComputedStyle(meeple);
-                const meeple_destination_top = Number(meeple_destination_style.getPropertyValue('top').slice(0, -2));
-                const meeple_destination_left = Number(meeple_destination_style.getPropertyValue('left').slice(0, -2));
-                const meeple_destination_doc = meeple.getBoundingClientRect();
-                const meeple_destination_doc_top = meeple_destination_doc.top;
-                const meeple_destination_doc_left = meeple_destination_doc.left;
-
-                const meeple_top_diff = meeple_origin_doc_top - meeple_destination_doc_top;
-                const meeple_left_diff = meeple_origin_doc_left - meeple_destination_doc_left;
-
-                meeple.style.top = `${meeple_destination_top + meeple_top_diff}px`;
-                meeple.style.left = `${meeple_destination_left + meeple_left_diff}px`;
-                meeple.style.setProperty('--dt', `${meeple_destination_top}px`);
-                meeple.style.setProperty('--dl', `${meeple_destination_left}px`);
-
-                const args = [meeple, destination];
-                await this.utils.animationPromise(meeple, meeple_anim, 'anim', this.utils.moveToNewParent(), false, true, ...args);
-                meeple.style.top = '';
-                meeple.style.left = '';
-                const bailing_pitch = document.querySelector('.bailing_pitch');
-                if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
-                release();
-            }
-            else { // shouldn't animate
-                destination.append(meeple);
-                const bailing_pitch = document.querySelector('.bailing_pitch');
-                if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
-                release();
-            }
+            await this.gameBoard.moveClimber(player_id, bailed_pitch);
+            const bailing_pitch = document.querySelector('.bailing_pitch');
+            if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
+            release();
         }
 
         async notif_drawClimbingCard(notif, release) {
@@ -7997,17 +7794,7 @@ export class Game {
 
             this.gamedatas.pitches[pitch_type_arg]['requirements'][asset_type]++;
 
-            const wrapper = dojo.place(`<div id="${pitch_type_arg}_token_wrapper" class="pitch_token_wrapper"></div>`, selected_pitch.nextElementSibling);
-            switch (selected_pitch.nextElementSibling.querySelectorAll('.pitch_token_wrapper').length) {
-                case 2: 
-                    wrapper.id += '_2';
-                    wrapper.classList.add('pitch_token_wrapper_2');
-                    break;
-                case 3:
-                    wrapper.id += '_3';
-                    wrapper.classList.add('pitch_token_wrapper_3');
-                    break;
-            }
+            const wrapper = this.gameBoard.placeTokenWrapper(selected_pitch.nextElementSibling, pitch_type_arg);
 
             if (notif.args.player_id != this.bga.players.getCurrentPlayerId()) { await this.utils.retractClimbingCard(); }
             // F13 (replay fix): the click (onConfirmAssetType) retracted the climbing card on the adder's client; a client that didn't click retracts it here
@@ -8038,7 +7825,7 @@ export class Game {
             const pitch_click = selected_pitch.nextElementSibling.nextElementSibling;
             const tokens = Array.from(pitch_ele.children).filter(child => child.classList.contains('pitch_token_wrapper'));
             const hex_num = pitch_ele.id.slice(-2).replace(/^\D+/g, '');
-            const rope_order = this.utils.getRopeOrder(hex_num);
+            const rope_order = this.gameBoard.getRopeOrder(hex_num);
             this.utils.pitchTooltip(pitch_click, pitch_type, tokens, rope_order);
 
             const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -9759,86 +9546,7 @@ export class Game {
         async notif_revealHeadwall(notif) {
 
             this.model.setHeadwallRevealed(true);
-            const board = notif.args.board;
-            const tile_coords = notif.args.tile_coords;
-            let flip_anims = [];
-            const new_pitches = [];
-            const min_hex = this.board === 'desert' ? 22 : 28;
-            for (const [location, type_arg] of Object.entries(board)) {
-
-                if (location >= min_hex) {
-
-                    const pitch_ele = $(`pitch_${location}`);
-                    const wrapper = pitch_ele.parentElement;
-                    const pitch = this.gamedatas.pitches[type_arg];
-
-                    const coords = tile_coords[location-1];
-                    new_pitches.push([this.bga.gameui.format_block('jstpl_pitch', {
-                        location : location,
-                        pB : coords[0],
-                        pL : coords[1],
-                        type_arg : type_arg,
-                        pbX : pitch.x_y[0],
-                        pbY : pitch.x_y[1],
-                    }), wrapper, location, type_arg]);
-                }
-            }
-
-            if (this.utils.shouldAnimate()) {
-
-                this.utils.updateTitlebar(_('Revealing Headwall'));
-                for (const [location, type_arg] of Object.entries(board)) {
-
-                    if (location >= min_hex) {
-
-                        const pitch_ele = $(`pitch_${location}`);
-                        const wrapper = pitch_ele.parentElement;
-                        const pitch = this.gamedatas.pitches[type_arg];
-                        const background_pos = pitch_ele.style.backgroundPosition;
-
-                        dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
-
-                        const pitch_flip = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                            card_id : type_arg,
-                            extra_classes : '',
-                            back_type : 'pitch pitch_back_for_flip',
-                            front_type : 'pitch',
-                            cX : pitch.x_y[0],
-                            cY : pitch.x_y[1]
-                        }), wrapper);
-                        pitch_flip.firstElementChild.firstElementChild.style.backgroundPosition = background_pos;
-
-                        flip_anims.push(this.utils.animationPromise.bind(null, pitch_flip.firstElementChild, 'flip_transform', 'anim', null, false, false));
-                    }
-                }
-
-                await Promise.all(flip_anims.map((func) => { return func(); }));
-                new_pitches.map(pitch => {
-
-                    const wrapper = pitch[1];
-                    dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
-
-                    const pitch_ele = dojo.place(pitch[0], wrapper, 1);
-                    const location = pitch[2];
-                    const type_arg = pitch[3];
-
-                    this.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
-                });
-            }
-            else { // shouldn't animate
-
-                new_pitches.map(pitch => {
-
-                    const wrapper = pitch[1];
-                    dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
-
-                    const pitch_ele = dojo.place(pitch[0], wrapper, 1);
-                    const location = pitch[2];
-                    const type_arg = pitch[3];
-
-                    this.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
-                });
-            }
+            await this.gameBoard.revealHeadwall(notif.args.headwall);
         }
 
         async notif_confirmRerackPublic(notif, release) {

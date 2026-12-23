@@ -96,6 +96,7 @@ import { Game } from '../../modules/js/Game.js';
 import { StatusBar } from '../../modules/js/core/StatusBar.js';
 import { OutsideClick } from '../../modules/js/core/OutsideClick.js';
 import { PlayerPanels } from '../../modules/js/components/PlayerPanels.js';
+import { Board } from '../../modules/js/components/Board.js';
 import { Characters } from '../../modules/js/components/Characters.js';
 import { CharacterNotifications } from '../../modules/js/notifications/Characters.js';
 import { CharacterSelection } from '../../modules/js/states/CharacterSelection.js';
@@ -224,6 +225,7 @@ function makeGame({ role = 'active', zombies = [], offered = OFFERED } = {}) {
     game.outsideClick = new OutsideClick(game);
     game.playerPanels = new PlayerPanels(game);
     game.characters = new Characters(game);
+    game.gameBoard = new Board(game); // confirmCharacter places the climber through it (P5.5)
     game.characterNotifications = new CharacterNotifications(game);
     game.bga.states.register('characterSelection', new CharacterSelection(game, game.bga));
     const cls = game.bga.states.getStateClass('characterSelection');
