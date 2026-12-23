@@ -55,8 +55,8 @@ class view_firstascent_firstascent extends game_view
 
         // Set up tiles
 
-        $tile_coords = $this->game->getTileCoords($player_count);
-        $pitch_order = $this->game->getPitchOrder();
+        $tile_coords = $this->game->boardModel->tileCoords($player_count);
+        $pitch_order = $this->game->boardModel->pitchOrder();
         $pitches_face_down = [44, 45, 46, 47, 48]; // CSS identifiers
 
         $this->page->begin_block("firstascent_firstascent", "pitch");

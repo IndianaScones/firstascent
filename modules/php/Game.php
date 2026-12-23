@@ -27,6 +27,7 @@ class Game extends \Bga\GameFramework\Table
     // the services and models (MIGRATION_PLAN.md §3.1, from P5.2), built at the end of the constructor: the models, then the services
     public Model\Players $playersModel;
     public Model\Cards $cardsModel;
+    public Model\Board $boardModel;
     public Rules\Setup $setupRules;
     public Rules\Drawing $drawingRules;
     public Rules\Portaledge $portaledgeRules;
@@ -55,6 +56,7 @@ class Game extends \Bga\GameFramework\Table
 
         $this->playersModel = new Model\Players($this);
         $this->cardsModel = new Model\Cards($this);
+        $this->boardModel = new Model\Board($this);
         $this->setupRules = new Rules\Setup($this);
         $this->drawingRules = new Rules\Drawing($this);
         $this->portaledgeRules = new Rules\Portaledge($this);
@@ -579,7 +581,7 @@ class Game extends \Bga\GameFramework\Table
         foreach ($pitch_tracker as $player => $pitches) {
             if ($player != $player_id && count($pitches) > 1) {
 
-                if ($this->adjacentInArray($pitches, $previous_hex, $selected_hex)
+                if ($this->boardModel->adjacentInArray($pitches, $previous_hex, $selected_hex)
                     || ($ledge_teleports && in_array($selected_hex, $ledge_teleports[$player]))) {
                     $overlap++;
                 }
@@ -906,7 +908,7 @@ class Game extends \Bga\GameFramework\Table
         $pitch_tracker = $this->getGlobalVariable('pitch_tracker')->$player_id;
         $current_pitch = end($pitch_tracker);
         $board = $this->getGlobalVariable('board');
-        $risk_pitches = [$selected_hex, ...$this->getAvailablePitches($current_pitch, $board)];
+        $risk_pitches = [$selected_hex, ...$this->boardModel->neighbours($current_pitch, $board)];
         $this->setGlobalVariable('risk_pitches', $risk_pitches);
         $this->bga->playerStats->inc("risky_climbs", 1, $player_id);
 
@@ -4109,7 +4111,7 @@ class Game extends \Bga\GameFramework\Table
         $phase = $this->getGlobalVariable('phase');
 
         return array(
-            "available_pitches" => $this->getAvailablePitches($current_pitch, $board),
+            "available_pitches" => $this->boardModel->neighbours($current_pitch, $board),
             "pitch_tracker" => $pitch_tracker,
             "phase" => $phase,
             "round" => $round,
@@ -4388,7 +4390,7 @@ class Game extends \Bga\GameFramework\Table
             $this->setGlobalVariable('finished_climbing', []);
             $this->setGlobalVariable('phase', clienttranslate('Follow'));
 
-            if ($this->getGlobalVariable('headwall_revealed') === false) { $this->checkForHeadwall(); }
+            if ($this->getGlobalVariable('headwall_revealed') === false) { $this->boardModel->revealHeadwall(); }
 
             $starting_player = $this->getGlobalVariable('starting_player');
             $last_player = $this->getPlayerBefore($starting_player);
