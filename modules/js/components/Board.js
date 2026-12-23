@@ -412,11 +412,10 @@ export class Board {
 
         const meeple = event.target;
         const player_id = meeple.id.split('_').pop();
-        const player_id_length = player_id.length;
         const color = this.game.gamedatas.player_names_and_colors[player_id]['color'];
         dojo.query('.rope').forEach(ele => {
 
-            if (ele.id.slice(0, player_id_length) === player_id) {
+            if (ele.id.startsWith(`${player_id}_rope_`)) {
                 ele.style.boxShadow = `0 0 5px 2px ${color}`;
                 ele.style.zIndex = '50';
             }
@@ -428,10 +427,9 @@ export class Board {
 
         const meeple = event.target;
         const player_id = meeple.id.split('_').pop();
-        const player_id_length = player_id.length;
         dojo.query('.rope').forEach(ele => {
 
-            if (ele.id.slice(0, player_id_length) === player_id) {
+            if (ele.id.startsWith(`${player_id}_rope_`)) {
                 ele.style.boxShadow = '';
                 ele.style.zIndex = '';
             }
