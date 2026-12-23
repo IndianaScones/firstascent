@@ -5780,7 +5780,7 @@ export class Game {
 
             registerNotification('passStartingPlayer', (notif, release) => this.notif_passStartingPlayer(notif, release), 'release');
 
-            registerNotification('revealHeadwall', (notif, release) => this.notif_revealHeadwall(notif, release), 'release');
+            registerNotification('revealHeadwall', (args, notif) => this.notif_revealHeadwall(notif), 'promise');
 
             registerNotification('confirmRerackPublic', (notif, release) => this.notif_confirmRerackPublic(notif, release), 'release');
             registerNotification('confirmRerackPrivate', (notif, release) => this.notif_confirmRerackPrivate(notif, release), 'release');
@@ -9755,100 +9755,88 @@ export class Game {
             release();
         }
 
-        async notif_revealHeadwall(notif, release) {
+        async notif_revealHeadwall(notif) {
 
-            await (async () => {
+            const board = notif.args.board;
+            const tile_coords = notif.args.tile_coords;
+            let flip_anims = [];
+            const new_pitches = [];
+            const min_hex = this.board === 'desert' ? 22 : 28;
+            for (const [location, type_arg] of Object.entries(board)) {
 
-                return new Promise(async (resolve) => {
+                if (location >= min_hex) {
 
-                    const board = notif.args.board;
-                    const tile_coords = notif.args.tile_coords;
-                    let flip_anims = [];
-                    const new_pitches = [];
-                    const min_hex = this.board === 'desert' ? 22 : 28;
-                    for (const [location, type_arg] of Object.entries(board)) {
+                    const pitch_ele = $(`pitch_${location}`);
+                    const wrapper = pitch_ele.parentElement;
+                    const pitch = this.gamedatas.pitches[type_arg];
 
-                        if (location >= min_hex) {
+                    const coords = tile_coords[location-1];
+                    new_pitches.push([this.bga.gameui.format_block('jstpl_pitch', {
+                        location : location,
+                        pB : coords[0],
+                        pL : coords[1],
+                        type_arg : type_arg,
+                        pbX : pitch.x_y[0],
+                        pbY : pitch.x_y[1],
+                    }), wrapper, location, type_arg]);
+                }
+            }
 
-                            const pitch_ele = $(`pitch_${location}`);
-                            const wrapper = pitch_ele.parentElement;
-                            const pitch = this.gamedatas.pitches[type_arg];
+            if (this.utils.shouldAnimate()) {
 
-                            const coords = tile_coords[location-1];
-                            new_pitches.push([this.bga.gameui.format_block('jstpl_pitch', {
-                                location : location,
-                                pB : coords[0],
-                                pL : coords[1],
-                                type_arg : type_arg,
-                                pbX : pitch.x_y[0],
-                                pbY : pitch.x_y[1],
-                            }), wrapper, location, type_arg]);
-                        }
+                this.utils.updateTitlebar(_('Revealing Headwall'));
+                for (const [location, type_arg] of Object.entries(board)) {
+
+                    if (location >= min_hex) {
+
+                        const pitch_ele = $(`pitch_${location}`);
+                        const wrapper = pitch_ele.parentElement;
+                        const pitch = this.gamedatas.pitches[type_arg];
+                        const background_pos = pitch_ele.style.backgroundPosition;
+
+                        dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
+
+                        const pitch_flip = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
+                            card_id : type_arg,
+                            extra_classes : '',
+                            back_type : 'pitch pitch_back_for_flip',
+                            front_type : 'pitch',
+                            cX : pitch.x_y[0],
+                            cY : pitch.x_y[1]
+                        }), wrapper);
+                        pitch_flip.firstElementChild.firstElementChild.style.backgroundPosition = background_pos;
+
+                        flip_anims.push(this.utils.animationPromise.bind(null, pitch_flip.firstElementChild, 'flip_transform', 'anim', null, false, false));
                     }
+                }
 
-                    if (this.utils.shouldAnimate()) {
+                await Promise.all(flip_anims.map((func) => { return func(); }));
+                new_pitches.map(pitch => {
 
-                        this.utils.updateTitlebar(_('Revealing Headwall'));
-                        for (const [location, type_arg] of Object.entries(board)) {
+                    const wrapper = pitch[1];
+                    dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
 
-                            if (location >= min_hex) {
+                    const pitch_ele = dojo.place(pitch[0], wrapper, 1);
+                    const location = pitch[2];
+                    const type_arg = pitch[3];
 
-                                const pitch_ele = $(`pitch_${location}`);
-                                const wrapper = pitch_ele.parentElement;
-                                const pitch = this.gamedatas.pitches[type_arg];
-                                const background_pos = pitch_ele.style.backgroundPosition;
-
-                                dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
-
-                                const pitch_flip = dojo.place(this.bga.gameui.format_block('jstpl_flip_card', {
-                                    card_id : type_arg,
-                                    extra_classes : '',
-                                    back_type : 'pitch pitch_back_for_flip',
-                                    front_type : 'pitch',
-                                    cX : pitch.x_y[0],
-                                    cY : pitch.x_y[1]
-                                }), wrapper);
-                                pitch_flip.firstElementChild.firstElementChild.style.backgroundPosition = background_pos;
-
-                                flip_anims.push(this.utils.animationPromise.bind(null, pitch_flip.firstElementChild, 'flip_transform', 'anim', null, false, false));
-                            }
-                        }
-
-                        Promise.all(flip_anims.map((func) => { return func(); }))
-                        .then(() => {
-                            new_pitches.map(pitch => {
-
-                                const wrapper = pitch[1];
-                                dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
-
-                                const pitch_ele = dojo.place(pitch[0], wrapper, 1);
-                                const location = pitch[2];
-                                const type_arg = pitch[3];
-
-                                this.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
-                                resolve();
-                            });
-                        });
-                    }
-                    else { // shouldn't animate
-
-                        new_pitches.map(pitch => {
-
-                            const wrapper = pitch[1];
-                            dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
-
-                            const pitch_ele = dojo.place(pitch[0], wrapper, 1);
-                            const location = pitch[2];
-                            const type_arg = pitch[3];
-
-                            this.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
-                            resolve();
-                        });
-                    }
+                    this.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
                 });
-            })();
+            }
+            else { // shouldn't animate
 
-            release();
+                new_pitches.map(pitch => {
+
+                    const wrapper = pitch[1];
+                    dojo.query(`#${wrapper.id} *`).forEach(ele => { ele.remove(); });
+
+                    const pitch_ele = dojo.place(pitch[0], wrapper, 1);
+                    const location = pitch[2];
+                    const type_arg = pitch[3];
+
+                    this.utils.pitchTooltip(`pitch_${location}_click`, type_arg, false, 'Rope order:');
+                });
+            }
         }
 
         async notif_confirmRerackPublic(notif, release) {
