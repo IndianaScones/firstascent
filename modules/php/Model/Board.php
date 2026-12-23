@@ -444,18 +444,13 @@ class Board
 
         $pitch_tracker = $this->game->getGlobalVariable('pitch_tracker', true);
         $third_row_min = $this->game->getGlobalVariable('board') == 'desert' ? 16 : 20;
-        $player_count = $this->game->getPlayersNumber();
-        $tile_coords = $this->tileCoords($player_count);
 
         foreach($pitch_tracker as $player_id => $pitches) {
 
             $third_row = array_filter($pitches, function($pitch) use($third_row_min) { return $pitch >= $third_row_min; });
             if ($third_row) {
 
-                $board = $this->game->getCollectionFromDb("SELECT pitch_location location, pitch_id id FROM board", true);
                 $this->game->bga->notify->all('revealHeadwall', clienttranslate('The Headwall is revealed'), array(
-                    'board' => $board,
-                    'tile_coords' => $tile_coords,
                     'headwall' => $this->headwall(),
                 ));
                 $this->game->setGlobalVariable('headwall_revealed', true);

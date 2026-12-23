@@ -169,7 +169,6 @@ class Game extends \Bga\GameFramework\Table
         $result['rope_overlaps'] = $this->getGlobalVariable('rope_overlaps', true);
         $result['permanent_asset_tracker'] = $this->getGlobalVariable('permanent_asset_tracker', true);
         $result['asset_board_token_tracker'] = $this->getGlobalVariable('asset_board_token_tracker', true);
-        $result['pitch_identifier'] = $this->getGlobalVariable('pitch_identifier', true);
         $result['asset_identifier'] = $this->getGlobalVariable('asset_identifier', true);
         $result['token_identifier'] = $this->getGlobalVariable('token_identifier', true);
         $result['climbing_card_identifier'] = $this->getGlobalVariable('climbing_card_identifier', true);
