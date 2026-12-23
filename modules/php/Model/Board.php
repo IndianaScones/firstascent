@@ -190,7 +190,7 @@ class Board
         return $available_pitches;
     }
 
-    function adjacentInArray($arr, $val1, $val2) {
+    private function adjacentInArray($arr, $val1, $val2) {
 
         for ($i=0; $i<count($arr)-1; $i++) {
             if (($arr[$i] === $val1 && $arr[$i+1] === $val2) || ($arr[$i] === $val2 && $arr[$i+1] === $val1)) {
@@ -198,6 +198,86 @@ class Board
             }
         }
         return false;
+    }
+
+    // The player climbs a hex: the route, the hex's rope order, a Ledge move, the ropes already there, the bailed Pitch cleared.
+    // The caller has checked the climb and pays for it. $player_id is a string, as the rope order keeps it.
+    function climb($player_id, $selected_hex) {
+
+        // new pitch and rope
+        $pitch_tracker = $this->game->getGlobalVariable('pitch_tracker', true);
+        $player_tracker = $pitch_tracker[$player_id];
+        array_push($player_tracker, $selected_hex);
+        $pitch_tracker[$player_id] = $player_tracker;
+        $this->game->setGlobalVariable('pitch_tracker', $pitch_tracker);
+
+        $pitch_sets = $this->game->getGlobalVariable('pitch_sets', true);
+        $player_sets = $pitch_sets[$player_id];
+        $previous_hex = end($player_sets)[1] ?? '0';
+        $pitch_sets[$player_id][] = [$previous_hex, $selected_hex];
+        $this->game->setGlobalVariable('pitch_sets', $pitch_sets);
+
+        $pitches_rope_order = $this->game->getGlobalVariable('pitches_rope_order', true);
+        array_push($pitches_rope_order[$selected_hex], $player_id);
+        $this->game->setGlobalVariable('pitches_rope_order', $pitches_rope_order);
+
+        $board = $this->game->getGlobalVariable('board');
+        $ledge = $this->game->getGlobalVariable('ledge', true);
+        $cutoff_arr = $board === 'desert' ? ['21', '22'] : ['27', '28'];
+        $current_arr = [$previous_hex, $selected_hex];
+        sort($current_arr);
+        $ledge_teleports = false;
+
+        if (in_array($previous_hex, $ledge) 
+            && in_array($selected_hex, $ledge) 
+            && ( abs($selected_hex - $previous_hex) > 1 || $current_arr === $cutoff_arr) ) {
+
+                $ledge_teleports = $this->game->getGlobalVariable('ledge_teleports', true);
+                $ledge_teleports[$player_id][] = $selected_hex;
+                $this->game->setGlobalVariable('ledge_teleports', $ledge_teleports);
+        }
+
+        $overlap = 0;
+        foreach ($pitch_tracker as $player => $pitches) {
+            if ($player != $player_id && count($pitches) > 1) {
+
+                if ($this->adjacentInArray($pitches, $previous_hex, $selected_hex)
+                    || ($ledge_teleports && in_array($selected_hex, $ledge_teleports[$player]))) {
+                    $overlap++;
+                }
+            }
+        }
+        if ($overlap) {
+            $rope_overlaps = $this->game->getGlobalVariable('rope_overlaps', true);
+            $rope_overlaps[$player_id][$selected_hex] = $overlap;
+            $this->game->setGlobalVariable('rope_overlaps', $rope_overlaps);
+        }
+
+        // unset bailed pitch
+        $bailed_pitch = $this->game->getGlobalVariable('bailed_pitch', true);
+        $bailed_pitch[$player_id] = null;
+        $this->game->setGlobalVariable('bailed_pitch', $bailed_pitch);
+    }
+
+    // The player bails: back to the previous Pitch, or off the board. The caller takes the Water and the Psych.
+    function bail($player_id) {
+
+        $bailed_pitch = $this->game->getGlobalVariable('bailed_pitch', true);
+        $pitch_tracker = $this->game->getGlobalVariable('pitch_tracker')->$player_id;
+        $pitch_sets = $this->game->getGlobalVariable('pitch_sets', true);
+        $player_sets = $pitch_sets[$player_id];
+        $previous_hex = end($player_sets)[1];
+
+        if (count($pitch_tracker) < 3) {
+            $bailed_pitch[$player_id] = '0';
+        } else {
+            $bailed_pitch[$player_id] = $pitch_tracker[count($pitch_tracker)-2];
+        }
+        $this->game->setGlobalVariable('bailed_pitch', $bailed_pitch);
+
+        $player_sets[] = [$previous_hex, $bailed_pitch[$player_id]];
+        $pitch_sets[$player_id] = $player_sets;
+        $this->game->setGlobalVariable('pitch_sets', $pitch_sets);
     }
 
     // the pitch id of the Pitch the player is on: '0' before the first climb, null after a bail off the board

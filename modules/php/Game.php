@@ -301,21 +301,8 @@ class Game extends \Bga\GameFramework\Table
         $pitch_value = $this->pitches[$selected_pitch]['value'];
 
         // new pitch and rope
+        $this->boardModel->climb($player_id, $selected_hex);
         $pitch_tracker = $this->getGlobalVariable('pitch_tracker', true);
-        $player_tracker = $pitch_tracker[$player_id];
-        array_push($player_tracker, $selected_hex);
-        $pitch_tracker[$player_id] = $player_tracker;
-        $this->setGlobalVariable('pitch_tracker', $pitch_tracker);
-
-        $pitch_sets = $this->getGlobalVariable('pitch_sets', true);
-        $player_sets = $pitch_sets[$player_id];
-        $previous_hex = end($player_sets)[1] ?? '0';
-        $pitch_sets[$player_id][] = [$previous_hex, $selected_hex];
-        $this->setGlobalVariable('pitch_sets', $pitch_sets);
-
-        $pitches_rope_order = $this->getGlobalVariable('pitches_rope_order', true);
-        array_push($pitches_rope_order[$selected_hex], $player_id);
-        $this->setGlobalVariable('pitches_rope_order', $pitches_rope_order);
 
         // Trifecta
         if ($trifecta_arr !== ['']) {
@@ -562,37 +549,6 @@ class Game extends \Bga\GameFramework\Table
         $pitch_value_stat = 'climbed_' . $pitch_value_num . '_star';
         $this->bga->playerStats->inc($pitch_value_stat, 1, $player_id);
 
-        $ledge = $this->getGlobalVariable('ledge', true);
-        $cutoff_arr = $board === 'desert' ? ['21', '22'] : ['27', '28'];
-        $current_arr = [$previous_hex, $selected_hex];
-        sort($current_arr);
-        $ledge_teleports = false;
-
-        if (in_array($previous_hex, $ledge) 
-            && in_array($selected_hex, $ledge) 
-            && ( abs($selected_hex - $previous_hex) > 1 || $current_arr === $cutoff_arr) ) {
-
-                $ledge_teleports = $this->getGlobalVariable('ledge_teleports', true);
-                $ledge_teleports[$player_id][] = $selected_hex;
-                $this->setGlobalVariable('ledge_teleports', $ledge_teleports);
-        }
-
-        $overlap = 0;
-        foreach ($pitch_tracker as $player => $pitches) {
-            if ($player != $player_id && count($pitches) > 1) {
-
-                if ($this->boardModel->adjacentInArray($pitches, $previous_hex, $selected_hex)
-                    || ($ledge_teleports && in_array($selected_hex, $ledge_teleports[$player]))) {
-                    $overlap++;
-                }
-            }
-        }
-        if ($overlap) {
-            $rope_overlaps = $this->getGlobalVariable('rope_overlaps', true);
-            $rope_overlaps[$player_id][$selected_hex] = $overlap;
-            $this->setGlobalVariable('rope_overlaps', $rope_overlaps);
-        }
-
         // play required resources
         $requirement_titles = [];
         if ($selected_resources) {
@@ -753,10 +709,9 @@ class Game extends \Bga\GameFramework\Table
         $score_tracker[$player_id]['summit'] += $summit_points;
         $this->setGlobalVariable('score_tracker', $score_tracker);
 
-        // unset bailed pitch
+        $pitch_rope_order = $this->getGlobalVariable('pitches_rope_order', true)[$selected_hex];
         $bailed_pitch = $this->getGlobalVariable('bailed_pitch', true);
-        $bailed_pitch[$player_id] = null;
-        $this->setGlobalVariable('bailed_pitch', $bailed_pitch);
+        $pitch_sets = $this->getGlobalVariable('pitch_sets', true);
 
         $this->bga->notify->all("confirmOpponentRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
                 'player_name' => $this->getPlayerNameById(intval($player_id)),
@@ -774,7 +729,7 @@ class Game extends \Bga\GameFramework\Table
                 'selected_summit_betas' => $selected_summit_betas,
                 'new_points' => $new_points,
                 'shared_objectives_tracker' => $shared_objectives_tracker,
-                'pitch_rope_order' => $pitches_rope_order[$selected_hex],
+                'pitch_rope_order' => $pitch_rope_order,
                 'bailed_pitch' => $bailed_pitch,
                 'pitch_sets' => $pitch_sets,
                 'preserve' => ['player_id'],
@@ -799,7 +754,7 @@ class Game extends \Bga\GameFramework\Table
                 'selected_summit_betas' => $selected_summit_betas,
                 'new_points' => $new_points,
                 'shared_objectives_tracker' => $shared_objectives_tracker,
-                'pitch_rope_order' => $pitches_rope_order[$selected_hex],
+                'pitch_rope_order' => $pitch_rope_order,
                 'bailed_pitch' => $bailed_pitch,
                 'pitch_sets' => $pitch_sets,
                 'i18n' => $i18n_for_notif,
@@ -1079,30 +1034,14 @@ class Game extends \Bga\GameFramework\Table
     public function actConfirmBail(int $activePlayerId) {
         
         $player_id = $this->getActivePlayerId();
-        $bailed_pitch = $this->getGlobalVariable('bailed_pitch', true);
-        $pitch_tracker = $this->getGlobalVariable('pitch_tracker')->$player_id;
-        $pitch_sets = $this->getGlobalVariable('pitch_sets', true);
-        $player_sets = $pitch_sets[$player_id];
-        $previous_hex = end($player_sets)[1];
-
         $this->updateResourceTracker($player_id, 'subtract', 1, 1);
-
-        if (count($pitch_tracker) < 3) {
-            $bailed_pitch[$player_id] = '0';
-        } else {
-            $bailed_pitch[$player_id] = $pitch_tracker[count($pitch_tracker)-2];
-        }
-        $this->setGlobalVariable('bailed_pitch', $bailed_pitch);
-
-        $player_sets[] = [$previous_hex, $bailed_pitch[$player_id]];
-        $pitch_sets[$player_id] = $player_sets;
-        $this->setGlobalVariable('pitch_sets', $pitch_sets);
+        $this->boardModel->bail($player_id);
 
         $this->bga->notify->all('confirmBail', clienttranslate('${player_name} bails out. He loses 1 Water and 1 Psych and will not take any Assets during the next Rerack Phase'), [
             'player_name' => $this->getPlayerNameById($activePlayerId),
             'player_id' => $player_id,
-            'bailed_pitch' => $bailed_pitch[$player_id],
-            'pitch_sets' => $pitch_sets,
+            'bailed_pitch' => $this->getGlobalVariable('bailed_pitch', true)[$player_id],
+            'pitch_sets' => $this->getGlobalVariable('pitch_sets', true),
         ]);
 
         $this->gamestate->nextState('nextClimb');
