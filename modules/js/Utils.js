@@ -963,169 +963,6 @@ export class Utils {
 				return available_types.length > 0 ? available_types : false;
 			}
 
-	        includesDeep(array, value) {
-	        	return array.some(subArray => {
-	        		return subArray.every(
-	        			(subArrayElem, index) => subArrayElem === value[index]
-	        		);
-	        	});
-	        }
-
-			removeBacktrackPitchSets(pitch_sets) {
-				const seen_pairs = new Set();
-				const result = [];
-
-				for (const pair of pitch_sets) {
-					const canonical_pair = [...pair].sort((a, b) => a - b).join('-');
-
-					if (!seen_pairs.has(canonical_pair)) {
-						seen_pairs.add(canonical_pair);
-						result.push(pair);
-					}
-				}
-
-				return result;
-			}
-
-	        getRope(/*strings*/ previous_pitch, current_pitch, board) {
-	        	const path = [Number(previous_pitch), Number(current_pitch)];
-	        	let rotation;
-	        	let mini = false;
-
-	        	if (previous_pitch === '0') { rotation = '210'; mini = true; }
-
-	        	else {
-					const LL_mini = board === 'desert' ?
-					[
-						[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [16, 22], [17, 22], [18, 22], [19, 22], 
-						[20, 22], [21, 22], [24, 22], [25, 22], [26, 22], [16, 23], [17, 23], [18, 23], [19, 23], [20, 23], 
-						[21, 23], [25, 23], [26, 23], [16, 24], [17, 24], [18, 24], [19, 24], [20, 24], [21, 24], [22, 24], 
-						[26, 24], [16, 25], [17, 25], [18, 25], [19, 25], [20, 25], [21, 25], [22, 25], [23, 25], [16, 26], 
-						[17, 26], [18, 26], [19, 26], [20, 26], [21, 26], [22, 26], [23, 26], [24, 26]
-					] :
-					[			// board === 'forest
-						[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [20, 28], [20, 29],
-						[20, 30], [20, 31], [20, 32], [20, 33], [20, 34], [21, 28], [21, 29], [21, 30], [21, 31], [21, 32], 
-						[21, 33], [21, 34], [22, 28], [22, 29], [22, 30], [22, 31], [22, 32], [22, 33], [22, 34], [23, 28],
-						[23, 29], [23, 30], [23, 31], [23, 32], [23, 33], [23, 34], [24, 28], [24, 29], [24, 30], [24, 31],
-						[24, 32], [24, 33], [24, 34], [25, 28], [25, 29], [25, 30], [25, 31], [25, 32], [25, 33], [25, 34],
-						[26, 28], [26, 29], [26, 30], [26, 31], [26, 32], [26, 33], [26, 34], [27, 28], [27, 29], [27, 30],
-						[27, 31], [27, 32], [27, 33], [27, 34]
-					];
-					const UR_mini = board === 'desert' ?
-					[
-						[18, 16], [19, 16], [20, 16], [21, 16], [22, 16], [23, 16], [24, 16], [25, 16], [26, 16], [19, 17], [20, 17], 
-						[21, 17], [22, 17], [23, 17], [24, 17], [25, 17], [26, 17], [16, 18], [20, 18], [21, 18], [22, 18], [23, 18], 
-						[24, 18], [25, 18], [26, 18], [16, 19], [17, 19], [21, 19], [22, 19], [23, 19], [24, 19], [25, 19], [26, 19], 
-						[16, 20], [17, 20], [18, 20], [22, 20], [23, 20], [24, 20], [25, 20], [26, 20], [16, 21], [17, 21], [18, 21], 
-						[19, 21], [22, 21], [23, 21], [24, 21], [25, 21], [26, 21]
-					] :
-					[			// board === 'forest
-						[22, 20], [23, 20], [24, 20], [25, 20], [26, 20], [27, 20], [28, 20], [29, 20], [30, 20], [31, 20], [32, 20],
-						[33, 20], [34, 20], [23, 21], [24, 21], [25, 21], [26, 21], [27, 21], [28, 21], [29, 21], [30, 21], [31, 21],
-						[32, 21], [33, 21], [34, 21], [20, 22], [24, 22], [25, 22], [26, 22], [27, 22], [28, 22], [29, 22], [30, 22],
-						[31, 22], [32, 22], [33, 22], [34, 22], [20, 23], [21, 23], [25, 23], [26, 23], [27, 23], [28, 23], [29, 23],
-						[30, 23], [31, 23], [32, 23], [33, 23], [34, 23], [20, 24], [21, 24], [22, 24], [26, 24], [27, 24], [28, 24],
-						[29, 24], [30, 24], [31, 24], [32, 24], [33, 24], [34, 24], [20, 25], [21, 25], [22, 25], [23, 25], [27, 25],
-						[28, 25], [29, 25], [30, 25], [31, 25], [32, 25], [33, 25], [34, 25], [20, 26], [21, 26], [22, 26], [23, 26],
-						[24, 26], [28, 26], [29, 26], [30, 26], [31, 26], [32, 26], [33, 26], [34, 26], [20, 27], [21, 27], [22, 27],
-						[23, 27], [24, 27], [25, 27], [28, 27], [29, 27], [30, 27], [31, 27], [32, 27], [33, 27], [34, 27]
-					];
-					const LL = board === 'desert' ?
-					[
-						[9, 1], [10, 2], [11, 3], [12, 4], [13, 5], [14, 6], [15, 7], [16, 9], [17, 10], [18, 11], [19, 12], [20, 13], 
-						[21, 14], [27, 22], [28, 23], [29, 24], [30, 25], [31, 27], [32, 29]
-					] : 
-					[		// board === 'forest
-						[11, 1], [12, 2], [13, 3], [14, 4], [15, 5], [16, 6], [17, 7], [18, 8], [19, 9], [20, 11], [21, 12], [22, 13],
-						[23, 14], [24, 15], [25, 16], [26, 17], [27, 18], [35, 28], [36, 29], [37, 30], [38, 31], [39, 32], [40, 33],
-						[41, 35], [42, 37], [43, 39]
-					];
-					const L = board === 'desert' ?
-					[
-						[2, 1], [3, 2], [4, 3], [5, 4], [6, 5], [7, 6], [8, 7], [10, 9], [11, 10], [12, 11], [13, 12], [14, 13],
-						[15, 14], [17, 16], [18, 17], [19, 18], [20, 19], [21, 20], [23, 22], [24, 23], [25, 24], [26, 25],
-						[28, 27], [29, 28], [30, 29]
-					] :
-					[	   // board === 'forest
-						[2, 1], [3, 2], [4, 3], [5, 4], [6, 5], [7, 6], [8, 7], [9, 8], [10, 9], [12, 11], [13, 12], [14, 13], [15, 14],
-						[16, 15], [17, 16], [18, 17], [19, 18], [21, 20], [22, 21], [23, 22], [24, 23], [25, 24], [26, 25], [27, 26],
-						[29, 28], [30, 29], [31, 30], [32, 31], [33, 32], [34, 33], [36, 35], [37, 36], [38, 37], [39, 38], [40, 30]
-					];
-					const UL = board === 'desert' ?
-					[
-						[2, 9], [3, 10], [4, 11], [5, 12], [6, 13], [7, 14], [8, 15], [10, 16], [11, 17], [12, 18], [13, 19], [14, 20],
-						[15, 21], [23, 27], [24, 28], [25, 29], [26, 30], [28, 31], [30, 32]
-					] :
-					[		// board === 'forest
-						[2, 11], [3, 12], [4, 13], [5, 14], [6, 15], [7, 16], [8, 17], [9, 18], [10, 19], [12, 20], [13, 21], [14, 22],
-						[15, 23], [16, 24], [17, 25], [18, 26], [19, 27], [29, 35], [30, 36], [31, 37], [32, 38], [33, 39], [34, 40],
-						[36, 41], [38, 42], [40, 43]
-					];
-					const UR = board === 'desert' ?
-					[
-						[1, 9], [2, 10], [3, 11], [4, 12], [5, 13], [6, 14], [7, 15], [9, 16], [10, 17], [11, 18], [12, 19], [13, 20],
-						[14, 21], [22, 27], [23, 28], [24, 29], [25, 30], [27, 31], [29, 32]
-					] :
-					[		// board === 'forest
-						[1, 11], [2, 12], [3, 13], [4, 14], [5, 15], [6, 16], [7, 17], [8, 18], [9, 19], [11, 20], [12, 21], [13, 22],
-						[14, 23], [15, 24], [16, 25], [17, 26], [18, 27], [28, 35], [29, 36], [30, 37], [31, 38], [32, 39], [33, 40],
-						[35, 41], [37, 42], [39, 43]
-					];
-					const R  = board === 'desert' ?
-					[
-						[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], 
-						[14, 15], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [22, 23], [23, 24], [24, 25], [25, 26],
-						[27, 28], [28, 29], [29, 30]
-					] :
-					[		// board === 'forest
-						[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [11, 12], [12, 13], [13, 14], [14, 15],
-						[15, 16], [16, 17], [17, 18], [18, 19], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [26, 27],
-						[28, 29], [29, 30], [30, 31], [31, 32], [32, 33], [33, 34], [35, 36], [36, 37], [37, 38], [38, 39], [39, 40]
-					];
-					const LR = board === 'desert' ?
-					[
-						[9, 2], [10, 3], [11, 4], [12, 5], [13, 6], [14, 7], [15, 8], [16, 10], [17, 11], [18, 12], [19, 13], [20, 14],
-						[21, 15], [27, 23], [28, 24], [29, 25], [30, 26], [31, 28], [32, 30]
-					] :
-					[		// board === 'forest
-						[11, 2], [12, 3], [13, 4], [14, 5], [15, 6], [16, 7], [17, 8], [18, 9], [19, 10], [20, 12], [21, 13], [22, 14],
-						[23, 15], [24, 16], [25, 17], [26, 18], [27, 19], [35, 29], [36, 30], [37, 31], [38, 32], [39, 33], [40, 34],
-						[41, 36], [42, 38], [43, 40]
-					];
-
-					switch (true) {
-						case this.includesDeep(LL, path):
-							rotation = '30';
-							break;
-						case this.includesDeep(LL_mini, path):
-							rotation = '30';
-							mini = true;
-							break;
-						case this.includesDeep(L, path):
-							rotation = '90';
-							break;
-						case this.includesDeep(UL, path):
-							rotation = '150';
-							break;
-						case this.includesDeep(UR, path):
-							rotation = '210';
-							break;
-						case this.includesDeep(UR_mini, path):
-							rotation = '210';
-							mini = true;
-							break;
-						case this.includesDeep(R, path):
-							rotation = '270';
-							break;
-						case this.includesDeep(LR, path):
-							rotation = '330';
-							break;
-					}
-	        	}
-	        	return({rotation: rotation, mini: mini});
-	    	}
-
 	        // the title: core/StatusBar.js (P5.1 gate 2), so none of the callers changes; suffixHtml: see setGameTitle
 	        updateTitlebar(message, suffixHtml = '') {
 				game.statusBar.setGameTitle(message, suffixHtml);
@@ -1629,7 +1466,6 @@ export class Utils {
 					const destination_pitch_type_arg = notif.args.selected_pitch;
 		            game.model.setClimber(player_id, notif.args.climber);
 		            const pitch_tracker = game.model.getPitchTracker(player_id);
-					const pitch_rope_order = notif.args.pitch_rope_order;
 					const final_round = pitch_tracker.length === 9 ? true : false;
 
 					// final round message
@@ -1652,7 +1488,7 @@ export class Utils {
 		            const psych = -notif.args.water_psych_requirements['psych'];
 		            if (this.shouldAnimate()) { await this.updateWaterPsych(player_id, water, psych); }
 		            else { this.updateWaterPsych(player_id, water, psych); }
-		            await game.gameBoard.climb(player_id, destination_pitch_id, pitch_rope_order);
+		            await game.gameBoard.climb(player_id);
 
 					const current_pitch = dojo.attr(`pitch_${destination_pitch_id}`, 'class').slice(-2).replace(/^\D+/g, '');
 					const skill_tokens = game.gameBoard.getSkillTokens(current_pitch);
@@ -1699,23 +1535,6 @@ export class Utils {
 					}
 				}
 			}
-
-	        ledgeTeleportCheck(current_pitch_id, destination_pitch_id, cutoff_arr) {
-
-				const current_num = Number(current_pitch_id);
-				const dest_num = Number(destination_pitch_id);
-				const difference = Math.abs(dest_num - current_num);
-				const current_arr = JSON.stringify([current_pitch_id, destination_pitch_id].sort());
-				const co_arr = JSON.stringify(cutoff_arr);
-
-	        	if (game.gameBoard.ledge.includes(current_pitch_id) && game.gameBoard.ledge.includes(destination_pitch_id)) {
-					if ( (difference > 1 && current_arr !== co_arr)				// not adjacent
-					  || (difference ===1 && current_arr === co_arr) ) {		// on the cutoff
-						return true;
-					}
-				}
-            	else { return false; }
-	        }
 
 			moveClimbingSlotBehindPageTitle() {
 				const climbing_slot = $('climbing_slot');

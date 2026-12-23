@@ -6328,7 +6328,7 @@ export class Game {
             
             const bailed_pitch = notif.args.bailed_pitch;
             this.gamedatas.bailed_pitch[player_id] = bailed_pitch;
-            await this.gameBoard.moveClimber(player_id, bailed_pitch);
+            await this.gameBoard.moveClimber(player_id);
             const bailing_pitch = document.querySelector('.bailing_pitch');
             if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
             release();

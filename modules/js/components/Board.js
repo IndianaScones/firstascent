@@ -4,7 +4,8 @@
 //  - A hex is a Pitch's place, #pitch_<hex>; a pitch id is the tile there, class p<id>.
 //  - Inside a tile the order is: rope hub, climbers, The Trifecta's drawer, tokens (Game.setup calls the methods in that order).
 //  - Not here: The Trifecta's drawer and the Pitches' click path (P5.6), pitchTooltip in Utils.js (P5.13), and the climbs'
-//    costs. The model (model/ClientModel.js) holds the routes and the positions.
+//    costs. The model (model/ClientModel.js) holds the ropes and the positions as the server sends them: nothing about a
+//    rope is worked out here.
 // $, dojo and _ are globals, as in Utils.js.
 export class Board {
     constructor(game) {
@@ -17,14 +18,11 @@ export class Board {
 
     // ---- setup ----
 
-    // setup: the board's class, the forest's tile size, the Ledge's rows
+    // setup: the board's class and the forest's tile size
     setupBoard() {
         if (this.game.player_count <= 3) {
             $('board').classList.add('desert');
             this.game.board = 'desert';
-            this.lower_ledge = ['16', '17', '18', '19', '20', '21'];
-            this.upper_ledge = ['22', '23', '24', '25', '26'];
-            this.ledge = [...this.lower_ledge, ...this.upper_ledge];
         } else {
             $('board').classList.add('forest');
             dojo.query('.pitch_wrap').style({
@@ -32,114 +30,20 @@ export class Board {
                 'width':'7.81%',
             });
             this.game.board = 'forest';
-            this.lower_ledge = ['20', '21', '22', '23', '24', '25', '26', '27'];
-            this.upper_ledge = ['28', '29', '30', '31', '32', '33', '34'];
-            this.ledge = [...this.lower_ledge, ...this.upper_ledge];
         }
     }
 
-    // setup, after the player panels: each player's ropes and climber, on the board or in the panel
+    // setup, after the player panels: the ropes, a hub's in the order they were climbed, and the climbers
     setupClimbers(gamedatas) {
-        for( const player_id in gamedatas.players )
-        {
-            const player = gamedatas.players[player_id];
+        const player_ids = Object.keys(gamedatas.players).filter(player_id => gamedatas.players[player_id].character);
 
-            // meeple and ropes in panel and/or on board
-            const pitch_tracker = gamedatas.pitch_tracker[player_id];
-            const pitch_sets = gamedatas.pitch_sets[player_id];
-            const rope_only_sets = this.game.utils.removeBacktrackPitchSets(pitch_sets);
-            const pitches_rope_order = gamedatas.pitches_rope_order;
-            const bailed_pitch = gamedatas.bailed_pitch[player_id];
+        const ropes = player_ids.flatMap(player_id => this.game.model.getRopes(player_id).map((rope, i) => ({ player_id, rope, rope_num: i + 1 })));
+        ropes.sort((a, b) => a.rope.order - b.rope.order);
+        for (const { player_id, rope, rope_num } of ropes) { this.renderRope(player_id, rope, rope_num); }
 
-            if (player.character) { 
-                const character_id = gamedatas.players[player_id]['character'];
-                const rope_color = gamedatas.characters[character_id]['rx_y']['board'];
-
-                if (pitch_tracker.length === 1) {
-                    const meeple_destination = `${player_id}_water_and_psych`;
-                    this.placeClimber(player_id, meeple_destination);
-                }
-                else { 
-                    const ledge_teleports = gamedatas.ledge_teleports[player_id];
-                    const rope_overlaps = gamedatas.rope_overlaps[player_id];
-
-                    for (let i=0; i<=rope_only_sets.length-1; i++) {
-                        const rope_num = i+1;
-                        const current_pitch_id = rope_only_sets[i][1];
-                        const previous_pitch_id = rope_only_sets[i][0];
-                        const current_pitch_rope_hub = `pitch_${current_pitch_id}_rope`;
-                        const rope_info = this.game.utils.getRope(previous_pitch_id, current_pitch_id, gamedatas.board);
-                        const rotation = rope_info['rotation'];
-                        const extra_class = rope_info['mini'] ? 'mini_rope' : '';
-
-                        // ledge teleportation rope
-                        let ledge = false;
-                        let overflow_ledge = '';
-                        let direction = '';
-                        let direction_for_overlap = '';
-                        if (this.lower_ledge.includes(current_pitch_id) && ledge_teleports.includes(current_pitch_id)) {
-                            ledge = true;
-                            overflow_ledge = 'lower_ledge_overflow';
-                            direction = 'lower_ledge_refresh';
-                            direction_for_overlap = 'lower';
-                        }
-                        else if (this.upper_ledge.includes(current_pitch_id) && ledge_teleports.includes(current_pitch_id)) {
-                            ledge = true;
-                            overflow_ledge = 'upper_ledge_overflow';
-                            direction = 'upper_ledge_refresh';
-                            direction_for_overlap = 'upper';
-                        }
-                        if (ledge) {
-                            const overflow_wrapper = dojo.place(
-                                `<div id="overflow_wrapper_${current_pitch_id}_${player_id}" class="overflow_${rotation} rope_overflow ${overflow_ledge}">
-                                    <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation} ${direction}"></div>
-                                </div>`, current_pitch_rope_hub);
-                        }
-
-                        // pitch to pitch rope
-                        else {
-                            const rope_wrapper = dojo.place(`<div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}"></div>`, current_pitch_rope_hub);
-                        }
-
-                        // overlapping rope
-
-                        if (Object.keys(rope_overlaps).includes(current_pitch_id)) {
-                            const rope_wrapper = $(`rope_wrapper_${player_id}_${rope_num}`);
-                            rope_wrapper.classList.add(`over_${rope_overlaps[current_pitch_id]}_${rotation}`, `over_${rope_overlaps[current_pitch_id]}`);
-                            if (ledge) { rope_wrapper.parentElement.classList.add(`over_${rope_overlaps[current_pitch_id]}_${direction_for_overlap}`); }
-                        }
-
-                        // add climber order
-                        const current_climber_order = pitches_rope_order[current_pitch_id].indexOf(player_id) + 1;
-                        $(`rope_wrapper_${player_id}_${rope_num}`).classList.add(`climber_${current_climber_order}`);
-
-                        const rope_i = dojo.place(this.bga.gameui.format_block('jstpl_rope', {
-                            player_id : player_id,
-                            rope_num : rope_num,
-                            extra_classes : extra_class,
-                            rX : rope_color[0],
-                            rY : rope_color[1]
-                        }), `rope_wrapper_${player_id}_${rope_num}`);
-
-                        if (i === rope_only_sets.length-1 && bailed_pitch === null) {
-                            this.placeClimber(player_id, `pitch_${current_pitch_id}`);
-                            const meeple_ele = $(`meeple_${player_id}`);
-                            meeple_ele.addEventListener('mouseover', this.on_hover);
-                            meeple_ele.addEventListener('mouseout', this.on_hover_end);
-                        }
-                    } 
-                }
-                if (bailed_pitch) {
-                    if (bailed_pitch === '0') {
-                        if (player_id == this.bga.players.getCurrentPlayerId()) { this.placeClimber(player_id, $('ref_row')); }
-                        else { this.placeClimber(player_id, $(`${player_id}_water_and_psych`)); }
-                    }
-                    else { this.placeClimber(player_id, $(`pitch_${bailed_pitch}`)); }
-                    const meeple_ele = $(`meeple_${player_id}`);
-                    meeple_ele.addEventListener('mouseover', this.on_hover);
-                    meeple_ele.addEventListener('mouseout', this.on_hover_end);
-                }
-            }
+        for (const player_id of player_ids) {
+            this.placeClimber(player_id, this.climberParent(player_id));
+            if (this.game.model.getRopes(player_id).length > 0) { this.listenHover(player_id); }
         }
     }
 
@@ -186,103 +90,66 @@ export class Board {
         this.bga.gameui.addTooltipHtml(meeple_id, _('Climber'), 500);
     }
 
-    // A climb: the rope and the climber go to the Pitch, animated or placed. The caller awaits the Water and Psych cubes first.
-    async climb(player_id, destination_pitch_id, pitch_rope_order) {
-        const player = this.game.gamedatas.players[player_id];
-        const character_id = player.character;
-        const pitch_tracker = this.game.model.getPitchTracker(player_id);
-        const bailed_pitch = this.game.gamedatas.bailed_pitch[player_id];
-        const rope_overlaps = this.game.gamedatas.rope_overlaps[player_id];
-        const current_pitch_id = bailed_pitch || pitch_tracker[pitch_tracker.length-2];
-        const current_climber_order = pitch_rope_order.indexOf(player_id) + 1;
+    // where a player's climber belongs: on its Pitch; off the board in the panel, or, after a bail, in the current player's
+    // own row
+    climberParent(player_id) {
+        const hex = this.game.model.getPosition(player_id);
+        if (hex !== '0') { return $(`pitch_${hex}`); }
+        const bailed = this.game.model.getRopes(player_id).length > 0;
+        return bailed && player_id == this.bga.players.getCurrentPlayerId() ? $('ref_row') : $(`${player_id}_water_and_psych`);
+    }
 
-        const rope_num = pitch_tracker.length-1;
-        const current_pitch_ele = current_pitch_id > 0 ? $(`pitch_${current_pitch_id}`) : null;
-        const destination_pitch_ele = $(`pitch_${destination_pitch_id}`);
-        const rope_destination = $(`pitch_${destination_pitch_id}_rope`);
-        const rope_color = this.game.gamedatas.characters[character_id]['rx_y']['board'];
+    // the route highlight, from a climber's first Rope on
+    listenHover(player_id) {
         const meeple = $(`meeple_${player_id}`);
-        const meeple_origin = meeple.parentElement;
-        const character_name = this.game.gamedatas.characters[character_id]['name'];
+        meeple.addEventListener('mouseover', this.on_hover);
+        meeple.addEventListener('mouseout', this.on_hover_end);
+    }
 
-        const rope_info = this.game.utils.getRope(current_pitch_id, destination_pitch_id, this.game.gamedatas.board);
-        const extra_class = rope_info['mini'] ? 'mini_rope' : '';
-
-        const rope_block = this.bga.gameui.format_block('jstpl_rope', {
+    ropeHtml(player_id, rope, rope_num) {
+        const { players, characters } = this.game.gamedatas;
+        const rope_color = characters[players[player_id].character]['rx_y']['board'];
+        return this.bga.gameui.format_block('jstpl_rope', {
             player_id : player_id,
             rope_num : rope_num,
-            extra_classes : extra_class,
+            extra_classes : rope.mini ? 'mini_rope' : '',
             rX : rope_color[0],
             rY : rope_color[1],
         });
+    }
 
-        // check for ledge teleportation
-        let ledge = false;
-        let ledge_loc = null;
-        const cutoff_arr = this.game.board === 'desert' ? ['21', '22'] : ['27', '28'];
-        const divider = this.game.board === 'desert' ? 21 : 27;
-
-        if (this.game.utils.ledgeTeleportCheck(current_pitch_id, destination_pitch_id, cutoff_arr)) {
-
-                ledge = true;
-                ledge_loc = Number(destination_pitch_id) <= divider ? 'lower' : 'upper';
-        }
-        const overflow_ledge = ledge ? `${ledge_loc}_ledge_overflow` : ''
-        const direction = Number(destination_pitch_id) <= divider ? 'lower_ledge_refresh' : 'upper_ledge_refresh';
-
-        // Adjust if overlapping another rope
-        let overlap = 0;
-
+    // One settled rope, from the server's record (Model/Board.php, ropes): at setup, after a climb's animation, and in a tab
+    // that doesn't animate, so the page is the same in each. rope_num: its place in the player's list, from 1
+    renderRope(player_id, rope, rope_num) {
+        const { ledge, rotation, overlap } = rope;
+        const wrapper_classes = [`rope_wrapper r${rotation}`, ledge && `${ledge}_ledge_refresh`, overlap && `over_${overlap}_${rotation} over_${overlap}`, `climber_${rope.order}`];
+        let html = `<div id="rope_wrapper_${player_id}_${rope_num}" class="${wrapper_classes.filter(Boolean).join(' ')}">${this.ropeHtml(player_id, rope, rope_num)}</div>`;
         if (ledge) {
-
-            for (let player of Object.keys(this.game.gamedatas.players)) {
-                if (player != player_id) {
-
-                    const opponent_pitch_tracker = this.game.gamedatas.pitch_tracker[player];
-                    for (let i=0; i<opponent_pitch_tracker.length-1; i++) {
-
-                        const opponent_destination = opponent_pitch_tracker[i];
-                        const opponent_current = opponent_pitch_tracker[i-1] ? opponent_pitch_tracker[i-1]: 0;
-                        if (opponent_destination === destination_pitch_id
-                            && this.game.utils.ledgeTeleportCheck(opponent_current, opponent_destination, cutoff_arr)) {
-
-                            overlap++;
-                        }
-                    }
-                }
-            }
+            const overflow_classes = [`overflow_${rotation} rope_overflow ${ledge}_ledge_overflow`, overlap && `over_${overlap}_${ledge}`];
+            html = `<div id="overflow_wrapper_${rope.to}_${player_id}" class="${overflow_classes.filter(Boolean).join(' ')}">${html}</div>`;
         }
-        else {
+        $(`pitch_${rope.to}_rope`).insertAdjacentHTML('beforeend', html);
+    }
 
-            for (let player of Object.keys(this.game.gamedatas.players)) {
-                if (player != player_id) {
-
-                    const opponent_pitch_tracker = this.game.gamedatas.pitch_tracker[player];
-                    for (let i=0; i<opponent_pitch_tracker.length-1; i++) {
-
-                        if ((opponent_pitch_tracker[i] === current_pitch_id
-                            || opponent_pitch_tracker[i] === destination_pitch_id)
-                            &&
-                              (opponent_pitch_tracker[i+1] === current_pitch_id
-                            || opponent_pitch_tracker[i+1] === destination_pitch_id))
-                            {
-                                overlap++;
-                            }
-                    }
-                }
-            }
-        }
-        if (overlap) { this.game.gamedatas.rope_overlaps[player_id][destination_pitch_id] = overlap; }
-
+    // A climb, the player's last rope in the model: the rope and the climber go to the Pitch, animated or placed. The caller
+    // awaits the Water and Psych cubes first
+    async climb(player_id) {
+        const ropes = this.game.model.getRopes(player_id);
+        const rope_num = ropes.length;
+        const rope = ropes[rope_num - 1];
+        const { rotation, overlap, ledge } = rope;
+        const from_ground = rope.from === '0';
+        const destination_pitch_ele = $(`pitch_${rope.to}`);
+        const rope_destination = $(`pitch_${rope.to}_rope`);
+        const meeple = $(`meeple_${player_id}`);
         // adjust meeple if overlapping at summit
         const meeple_overlap = dojo.query(`#${destination_pitch_ele.id} .meeple`).length;
 
         if (this.game.utils.shouldAnimate()) {
 
-            const rotation = rope_info['rotation'];
-            const rope_origin = (rope_num > 1 && bailed_pitch !== '0') ? $(`pitch_${current_pitch_id}_rope`) : $(`${player_id}_rope_counter`);
-            let rope_anim = (rope_num > 1 && bailed_pitch !== '0') ? 'rope_pitch_to_pitch' : 'rope_counter_to_pitch';
-            const meeple_anim = (rope_num > 1 && bailed_pitch !== '0') ? 'meeple_pitch_to_pitch' : 'meeple_panel_to_pitch';
+            const rope_origin = from_ground ? $(`${player_id}_rope_counter`) : $(`pitch_${rope.from}_rope`);
+            const rope_anim = from_ground ? 'rope_counter_to_pitch' : 'rope_pitch_to_pitch';
+            const meeple_anim = from_ground ? 'meeple_panel_to_pitch' : 'meeple_pitch_to_pitch';
             const mobile_version = $('ebd-body').classList.contains('mobile_version') ? true : false;
             if (meeple_anim === 'meeple_panel_to_pitch' && mobile_version) {
                 $('board').style.zIndex = '1053';
@@ -291,12 +158,12 @@ export class Board {
 
             this.game.utils.updateTitlebar(_('Placing Rope and Climber'));
 
-            // Rope
+            // the rope, in a wrapper that clips it while it moves
             const overflow_wrapper = dojo.place(
-                `<div id="overflow_wrapper_${destination_pitch_id}_${player_id}" class="overflow_${rotation} rope_overflow ${overflow_ledge}">
-                    <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}"></div>
+                `<div id="overflow_wrapper_${rope.to}_${player_id}" class="overflow_${rotation} rope_overflow ${ledge ? `${ledge}_ledge_overflow` : ''}">
+                    <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}">${this.ropeHtml(player_id, rope, rope_num)}</div>
                 </div>`, rope_destination);
-            if (rope_num === 1 || bailed_pitch === '0') {
+            if (from_ground) {
                 overflow_wrapper.classList.remove(`overflow_${rotation}`);
                 overflow_wrapper.classList.add('overflow_counter');
                 const rope_counter_top = rope_origin.getBoundingClientRect().top;
@@ -306,12 +173,10 @@ export class Board {
             }
 
             const rope_wrapper = $(`rope_wrapper_${player_id}_${rope_num}`);
-            const rope_ele = dojo.place(rope_block, `rope_wrapper_${player_id}_${rope_num}`);
-            if (rope_overlaps.hasOwnProperty(current_pitch_id)) { overflow_wrapper.classList.add(`overflow_overlap_${overlap}_${rotation}`); }
-
             if (!ledge) {
 
                 if (overlap) { rope_wrapper.classList.add(`over_${overlap}_${rotation}`, `over_${overlap}`); }
+                if (ropes.some(({ to, overlap }) => to === rope.from && overlap > 0)) { overflow_wrapper.classList.add(`overflow_overlap_${overlap}_${rotation}`); }
 
                 const overflow_rect = overflow_wrapper.getBoundingClientRect();
                 const overflow_top = overflow_rect.top;
@@ -336,7 +201,7 @@ export class Board {
                 const rope_destination_top_diff = (rope_destination_top - overflow_top);
                 const rope_destination_left_diff = (rope_destination_left - overflow_left);
 
-                if (rope_num == 1 || bailed_pitch === '0') {
+                if (from_ground) {
                     // derive dynamic offsets relative to the origin element's size
                     const originRect = rope_origin.getBoundingClientRect();
                     const dynamicOffsetY = originRect.height * 1.7;
@@ -354,15 +219,14 @@ export class Board {
                     rope_wrapper.style.setProperty('--dlcounter', `${rope_origin_left_diff + dynamicOffsetX}px`);
                 }
 
-                const differential = this.getRopeDifferentials(destination_pitch_id, rotation, overlap, rope_wrapper.getBoundingClientRect().width);
+                const differential = this.getRopeDifferentials(rope.to, rotation, overlap, rope_wrapper.getBoundingClientRect().width);
 
                 // ensure the differential logic returns unscaled pixels; otherwise, scale it as well
                 rope_wrapper.style.setProperty('--dt', `${rope_destination_top_diff + differential[0]}px`);
                 rope_wrapper.style.setProperty('--dl', `${rope_destination_left_diff + differential[1]}px`);
             }
-            rope_wrapper.classList.add(`climber_${current_climber_order}`);
 
-            // Meeple
+            // the climber
             const temp_meeple = dojo.place(`<div id="meeple_${player_id}" class="meeple"></div>`, destination_pitch_ele);
             const new_width = temp_meeple.getBoundingClientRect().width;
             const new_height = temp_meeple.getBoundingClientRect().height;
@@ -404,28 +268,14 @@ export class Board {
 
             if (ledge) {
 
-                const ledge_rope_anim = destination_pitch_id <= divider ? 'lower_ledge_destination' : 'upper_ledge_destination';
-
-                let args = [meeple, destination_pitch_ele];
-                // meeple.remove(); // TESTING
+                const args = [meeple, destination_pitch_ele];
                 await this.game.utils.animationPromise(meeple, 'meeple_pitch_to_pitch', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
-                meeple.style.zIndex = '';
-                meeple.style.top = '';
-                meeple.style.left = '';
-                if (overlap) {
-                    overflow_wrapper.classList.add(`over_${overlap}_${ledge_loc}`);
-                    overflow_wrapper.firstElementChild.classList.add(`over_${overlap}`);
-                }
-
-                // FOR TESTING
-                // const overflow_clone = overflow_wrapper.cloneNode(true);
-                // rope_destination.append(overflow_clone);
-                // overflow_clone.firstElementChild.classList.add('upper_ledge_refresh');
+                Object.assign(meeple.style, { zIndex: '', top: '', left: '', width: '', height: '' });
+                if (overlap) { overflow_wrapper.classList.add(`over_${overlap}_${ledge}`); }
 
                 // temporarily elevate z-index during animation to prevent clipping
                 rope_wrapper.style.zIndex = '1050';
-                await this.game.utils.animationPromise(rope_wrapper, ledge_rope_anim, 'anim', null, false, false);
-                rope_wrapper.style.zIndex = '';
+                await this.game.utils.animationPromise(rope_wrapper, `${ledge}_ledge_destination`, 'anim', null, false, false);
             }
             else {
 
@@ -433,11 +283,9 @@ export class Board {
 
                 let args = [rope_wrapper, rope_destination];
                 rope_and_meeple_anim.push(this.game.utils.animationPromise.bind(null, rope_wrapper, rope_anim, 'anim', this.game.utils.moveToNewParent(), false, true, ...args));
-                // overflow_wrapper.remove(); // TESTING
 
                 args = [meeple, destination_pitch_ele];
                 rope_and_meeple_anim.push(this.game.utils.animationPromise.bind(null, meeple, meeple_anim, 'anim', this.game.utils.moveToNewParent(), false, true, ...args));
-                // meeple.remove(); // TESTING
 
                 await Promise.all(rope_and_meeple_anim.map(func => { return func(); }));
                 if (meeple_anim === 'meeple_panel_to_pitch' && mobile_version) {
@@ -445,92 +293,30 @@ export class Board {
                     $('starting_player').style.zIndex = '';
                     $('meeple_placeholder').remove();
                 }
-                rope_wrapper.parentElement.zIndex = '';
-                meeple.style.zIndex = '';
-                meeple.style.top = '';
-                meeple.style.left = '';
-                meeple.style.width = '';
-                meeple.style.height = '';
-                rope_wrapper.style.top = '';
-                rope_wrapper.style.left = '';
-
-                overflow_wrapper.remove();
-
-                if (rope_num == 1) {
-                    meeple.addEventListener('mouseover', this.on_hover);
-                    meeple.addEventListener('mouseout', this.on_hover_end);
-                }
-
-                // FOR TESTING
-                // const rope_clone = rope_wrapper.cloneNode(true);
-                // rope_destination.append(rope_clone);
-                // rope_clone.classList.remove('rope_pitch_to_pitch');
-                // rope_clone.style.top = '';
-                // rope_clone.style.left = '';
-                // const overflow_clone = overflow_wrapper.cloneNode(true);
-                // rope_destination.append(overflow_clone);
-
-                // const meeple_clone = meeple.cloneNode(true);
-                // meeple_clone.classList.remove('meeple_panel_to_pitch');
-                // destination_pitch_ele.append(meeple_clone);
+                Object.assign(meeple.style, { zIndex: '', top: '', left: '', width: '', height: '' });
             }
+
+            // the settled rope, the one a page load draws
+            rope_wrapper.remove();
+            overflow_wrapper.remove();
+            this.renderRope(player_id, rope, rope_num);
 
         } else { // shouldn't animate
 
-            const rotation = rope_info['rotation'];
-            let rope_wrapper = null;
-            if (ledge) {
-
-                const overflow_wrapper = dojo.place(
-                    `<div id="overflow_wrapper_${destination_pitch_id}_${player_id}" class="overflow_${rotation} rope_overflow ${overflow_ledge}">
-                        <div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation} ${direction}"></div>
-                    </div>`, rope_destination);
-                if (rope_num === 1) {
-                    overflow_wrapper.classList.remove(`overflow_${rotation}`);
-                    overflow_wrapper.classList.add('overflow_counter');
-                }
-                rope_wrapper = $(`rope_wrapper_${player_id}_${rope_num}`);
-
-                if (overlap) {
-                    overflow_wrapper.classList.add(`over_${overlap}_${ledge_loc}`);
-                    overflow_wrapper.firstElementChild.classList.add(`over_${overlap}`);
-                }
-            }
-            else {
-
-                rope_wrapper = dojo.place(`<div id="rope_wrapper_${player_id}_${rope_num}" class="rope_wrapper r${rotation}"></div>`, $(`pitch_${destination_pitch_id}_rope`));
-
-                if (overlap) { rope_wrapper.classList.add(`over_${overlap}_${rotation}`, `over_${overlap}`); }
-            }
-            rope_wrapper.classList.add(`climber_${current_climber_order}`);
-
-            const rope_ele = dojo.place(rope_block, rope_wrapper);
+            this.renderRope(player_id, rope, rope_num);
             destination_pitch_ele.append(meeple);
-            if (rope_num == 1) {
-                        meeple.addEventListener('mouseover', this.on_hover);
-                        meeple.addEventListener('mouseout', this.on_hover_end);
-                    }
         }
+        this.listenHover(player_id);
     }
 
-    // a bail: the climber goes back to a Pitch, or off the board ('0')
-    async moveClimber(player_id, bailed_pitch) {
+    // a bail: the climber goes back to a Pitch, or off the board
+    async moveClimber(player_id) {
         const meeple = $(`meeple_${player_id}`);
-        const origin = meeple.parentElement;
-        let destination, meeple_anim;
-        if (bailed_pitch === '0') { // bail out of entire board
-            destination = player_id == this.bga.players.getCurrentPlayerId() ? $('ref_row') : $(`${player_id}_water_and_psych`);
-        } else { // bail out to previous pitch
-            destination = $(`pitch_${bailed_pitch}`);
-        }
+        const destination = this.climberParent(player_id);
 
         if (this.game.utils.shouldAnimate()) {
             const meeple_overlap = dojo.query(`#${destination.id} .meeple`).length;
-            if (bailed_pitch === '0') { // bail out of entire board
-                meeple_anim = 'meeple_panel_to_pitch';
-            } else { // bail out to previous pitch
-                meeple_anim = 'meeple_pitch_to_pitch';
-            }
+            const meeple_anim = this.game.model.getPosition(player_id) === '0' ? 'meeple_panel_to_pitch' : 'meeple_pitch_to_pitch';
             const temp_meeple = dojo.place(`<div id="meeple_${player_id}" class="meeple"></div>`, destination);
             const new_width = temp_meeple.getBoundingClientRect().width;
             const new_height = temp_meeple.getBoundingClientRect().height;

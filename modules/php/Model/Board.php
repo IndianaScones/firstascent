@@ -224,19 +224,12 @@ class Board
         return $available_pitches;
     }
 
-    private function adjacentInArray($arr, $val1, $val2) {
-
-        for ($i=0; $i<count($arr)-1; $i++) {
-            if (($arr[$i] === $val1 && $arr[$i+1] === $val2) || ($arr[$i] === $val2 && $arr[$i+1] === $val1)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // The player climbs a hex: the route, the hex's rope order, a Ledge move, the ropes already there, the bailed Pitch cleared.
     // The caller has checked the climb and pays for it. $player_id is a string, as the rope order keeps it.
     function climb($player_id, $selected_hex) {
+
+        // before the new rope is written
+        $overlap = $this->ropesInPlace($this->position($player_id), $selected_hex);
 
         // new pitch and rope
         $pitch_tracker = $this->game->getGlobalVariable('pitch_tracker', true);
@@ -271,16 +264,6 @@ class Board
                 $this->game->setGlobalVariable('ledge_teleports', $ledge_teleports);
         }
 
-        $overlap = 0;
-        foreach ($pitch_tracker as $player => $pitches) {
-            if ($player != $player_id && count($pitches) > 1) {
-
-                if ($this->adjacentInArray($pitches, $previous_hex, $selected_hex)
-                    || ($ledge_teleports && in_array($selected_hex, $ledge_teleports[$player]))) {
-                    $overlap++;
-                }
-            }
-        }
         if ($overlap) {
             $rope_overlaps = $this->game->getGlobalVariable('rope_overlaps', true);
             $rope_overlaps[$player_id][$selected_hex] = $overlap;
@@ -369,6 +352,28 @@ class Board
             if ($to !== '0' && !in_array($to, array_column($climbs, 1), true)) { $climbs[] = [$from, $to]; }
         }
         return $climbs;
+    }
+
+    // how many ropes, any player's, lie where a rope of this climb goes
+    private function ropesInPlace(string $from, string $to): int
+    {
+        $place = $this->ropePlace($from, $to);
+        $count = 0;
+        foreach (array_keys($this->game->getGlobalVariable('pitch_sets', true)) as $player_id) {
+            foreach ($this->climbs($player_id) as [$rope_from, $rope_to]) {
+                if ($this->ropePlace($rope_from, $rope_to) === $place) { $count++; }
+            }
+        }
+        return $count;
+    }
+
+    // where a climb's rope lies: a Ledge move's and a first Rope's by the hex it arrives at, any other's between the two
+    // hexes, whichever way it was climbed
+    private function ropePlace(string $from, string $to): string
+    {
+        if ($this->ledge($from, $to) !== null) { return "ledge $to"; }
+        if ($from === '0') { return "ground $to"; }
+        return min((int)$from, (int)$to) . '-' . max((int)$from, (int)$to);
     }
 
     // 'lower' or 'upper' (the row it arrives in) for a move along The Ledge: between two Pitches of the third and fourth rows
