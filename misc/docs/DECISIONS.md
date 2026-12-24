@@ -16,7 +16,7 @@ Jonathan (BGA: IndianaScones) develops First Ascent for BGA; Garrett is the game
 
 The codebase uses the legacy framework (partly deprecated) and has no class structure. Migration and the class restructure are one effort: the current framework's class-based structure provides most of the restructuring. The plan is `MIGRATION_PLAN.md`; its decisions are D1–D14 in the next section.
 
-Resubmission to BGA waits until the full plan is done, including P8 (post-migration UX and components; D14). Sizing: about 67–80 Claude Code sessions for P0–P7 [estimate, revised under "A lighter step process" below; it was 80–100], plus P8 (not yet sized). There are no dates: Jonathan's playtests and reviews set the pace.
+Resubmission to BGA waits until the full plan is done, including P8 (post-migration UX and components; D14). Sizing: about 66–79 Claude Code sessions for P0–P7 [estimate, revised under "A lighter step process" below; it was 80–100], plus P8 (not yet sized). There are no dates: Jonathan's playtests and reviews set the pace.
 
 
 
@@ -532,6 +532,52 @@ Jonathan's decisions 1–11 of P5.5's prompt (`misc/prompts/p5-5.md`, 2026-12-22
 - **The harnesses:** `misc/tests/board.php` (27 cases, 27 mutants) and `misc/tests/board.html` (30 cases, 36 mutants); every mutant red.
 - **The UX hand-off:** nothing built here blocks UX-1, UX-5 or UX-9 (noted in each entry).
 - **The results (2026-12-22 and 2026-12-23):** both playtests pass; decisions 12 to 14 came from the first. **P5.5 is done.**
+
+## P5.6: two gates; the Climbing service; what a Pitch costs; one climb notification; D7; one check for the die; gate 2's decisions (2026-12-24)
+
+Jonathan's decisions 1–12 of P5.6 gate 1's prompt (`misc/prompts/p5-6-gate-1.md`, 2026-12-23), his answers of 2026-12-23 and 2026-12-24 (in the same file), and what was decided or declared during the gate.
+
+- **Decision 1, two gates:** gate 1 is the server, one session. Gate 2 is the client, probably two sessions and one playtest.
+- **Decision 2, the page's requirement selection is rewritten in gate 2, not moved.** **Why:** its state lives in CSS classes, and it undoes things by clicking every card again.
+- **Decision 3, the cost of a Pitch comes from the server,** in `climbOrRest`'s args (`costs`). The client works out "climb" or "risk it" itself from the hand. **Why:** the args go to every tab and must not reveal the hand. The server checks the result with its own code.
+- **Decision 4, R-19 spelled out (a rules decision):** a player can't Risk It when ignoring Assets on a Pitch climbed before, or their character's ability, lets them climb it safely. They may leave a Summit Beta token in their hand unused, even when it would make the climb safe.
+- **Decision 5:** the actions' arguments don't change in either gate.
+- **Decision 6, the four requirement tokens** (Borrowed Rack, Jumar, Extra Water, Guidebook): their click code and undo are P5.6 gate 2's, so T8, T11 and T28 close there. The rest of the token code stays P5.9's and P5.10's.
+- **Decision 7, one check decides whether a player can pay the die,** for the roll, Continue and Lucky Chalkbag; R-20 moved here from P5.10. The discard code stays P5.8's.
+- **Decision 8, "must use Cards" (p. 15; a rules decision, R-36):** Bold Brit's one Gear, The Dirtbag's substitute Gear and Bionic Woman's substitute Skill must be Cards, never Permanent Asset tokens, so Borrowed Rack and Guidebook don't stand in for a substitute either. Borrowed Rack does cover Bold Brit's one Gear (2026-12-24). **Why:** it is the Pitch's own Gear, not a substitute.
+- **Decision 9, Bold Brit on a Pitch climbed before (a rules decision, R-37):** ignoring his one Gear removes it.
+- **Decision 10, no D8 counter in P5.6.** **Why:** the Rope count follows from the route; a counter would be a second record of it.
+- **Decision 11:** personal objective 3 ("Call It Like You See It") goes to P5.12, with its tooltip and its scoring.
+- **Decision 12, no hotfix for the alpha:** it waits for the migrated build.
+- **Decided during the gate:**
+  - **The Dirtbag with Borrowed Rack (2026-12-23) is let through until gate 2,** though decision 8 forbids it. **Why:** today's page counts his substitute Gear as covered by the Rack, and disables "Climb" once he lays a Gear Card for it, so he couldn't send a legal climb with both.
+  - **Jumar on a Pitch climbed before (2026-12-23) stays refused** when the page skipped the ignore step. Undo Pitch leads to a legal climb.
+  - **The Trifecta without its options (2026-12-24) is rightly refused.** The page's fix is gate 2's.
+  - **R-38 (2026-12-24):** The Trifecta must not always count for Jolly Jammer (G2-9). **R-39:** Phil must leave one Asset unpaid when there is one to risk.
+- **Measured before the step** (Jonathan, on the real server methods and by clicks on the real client modules):
+  - The server accepted any cost, zero included; any hex with any pitch id; Trifecta options on any Pitch, and The Trifecta without them; `extra_water` without the token; a bail at any time.
+  - Trifecta options stuck: confirmed, then another Pitch climbed, they were still sent and recorded.
+  - Paying the die, 1,692 cases against `riskIt`'s own check: Continue said "can pay" wrongly in 561, Lucky Chalkbag in 264.
+  - 7,740 random turns by clicks sent 5,501 climbs; the new check would refuse about 100.
+- **Measured in the gate:** 32,262 random turns by clicks sent 23,628 climbs. The check refuses 263: 223 by Phil or The Overstoker with too many Assets missing, 32 with something laid that Jumar or Borrowed Rack already covers, 8 with Jumar and the skipped ignore step. Letting The Dirtbag's 108 through changed nothing for the others. The runs favour rare hands, so these aren't a real game's rates.
+- **As built:**
+  - **`ClimbCost::payment` tries every legal way to climb** (the cost, less what is ignored, with at most one ability) and takes one that fits the payment. It returns three findings, which the entries let through until gate 2: `SAFE_RISK` (R-19), `NO_CARD_WHERE_DUE` (R-36) and `PHIL_PAID_ALL` (R-39). A finding is reported only when no way without it fits.
+  - **`climb` itself checks nothing:** its other two callers replay arguments that were checked when the player sent them.
+  - **The tokens on a Pitch are added in one place,** `pitchRequirements`, which doesn't change `$this->pitches`. So `confirmAddTokenToPitch`'s `pitch_requirements` counts both tokens when a Pitch gets its second one. Nothing on the client reads it; accepted by Jonathan (2026-12-23).
+  - **Lucky Chalkbag's old check** took off the Pitch's printed requirements, not the cards laid, so it could also refuse a player who can pay; that is corrected too (`7fc56f0`). Accepted by Jonathan (2026-12-23).
+  - **Continue after a Climbing Card's roll** is unchanged (P5.10).
+- **Gate 2's decisions** (recorded here, not implemented):
+  - **G2-1, shape:** the client, about two sessions, one playtest. First §4.3.1's P5.6 rows in their own `struct:` commit; then the moves; then the rewrite; then the fixes.
+  - **G2-2, the pieces:** `components/Requirements.js`, `components/Trifecta.js`, `components/RiskDie.js`, `notifications/Climbing.js`, and the JS state class `ClimbOrRest`, which also takes the trade's click path.
+  - **G2-3, the rewrite (decision 2):** a pure cost module without DOM, driven by `costs` and the hand, checked against the server's case file (`misc/tests/climbing.php` prints it); the title bar is drawn from its state. The icons, texts, buttons and order of steps stay. It is one `fix:` commit, an exception to keeping moves and fixes apart. **Why:** the bugs are in how the state is kept.
+  - **G2-4:** the tokens of decision 6.
+  - **G2-5, the last commit:** the server refuses the three findings, the widened one (R-36) included, and only after gate 2's page asks The Dirtbag for a Gear Card when he uses the Rack.
+  - **G2-6, an illegal Permanent Asset token (decision 8):** until UX-15 is decided, the page treats it like any Asset that isn't needed, with today's "Unnecessary Asset/s selected".
+  - **G2-7, fixes with a known cause:** T14 (read `trifecta` from the payload); T16 (`modules/js/Utils.js:1940` leaves spectators out on purpose, and `#hand_ratio`, which it uses, isn't on their page); T11 (`#sb_skills_wrapper` stays after a retreat); T13 (undoing a substitution puts the Water/Psych border back without the class `requirement_border`); T27 (a trade after Confirm drops the Pitch and starts over: kept, close it); the traded cards' leftover `z-index: 10` (`modules/js/Game.js:2541`–`:2560`), then the discard snap checked in the playtest; `onSelectPitch`'s leftover check. T9 wasn't reproduced; T10 couldn't be reached because of the token bug.
+  - **G2-8, the characters live:** The Dirtbag, The Overstoker, Crag Mama, Buff Boulderer, Phil, Bionic Woman. Rope Gun, the Free Soloist and Bold Brit in the harness only.
+  - **G2-9 (2026-12-24), R-38:** Pitch 36 comes off the Crack list (`modules/php/Rules/Setup.php:493`), in its own `fix:` commit with a harness case. It applies to new tables only, because the list is stored at setup.
+- **The harness:** `misc/tests/climbing.php` (13 cases); 78 mutants, all red.
+- **The results (2026-12-24):** the playtest passes with no code change. **P5.6 gate 1 is done.**
 
 ## Most bugs are deferred to the migration
 

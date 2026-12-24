@@ -177,8 +177,18 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** in his words, "Extra Water can be selected, but there is no confirmation that the Water is no longer being asked for. This is an issue with the existing UI and must be ironed out during the UX changes after the migration." The token worked: the climb went through and A's Water didn't change. Show, once the token is selected, that the Pitch's Water is covered.
 - **Decision:** none (Jonathan's and Garrett's). Placed in P8.
 - **Status:** proposed.
-- **Affected component or slice:** `onSummitBetaExtraWater` (`Game.js`; the token flows are P5.9's), which removes the red border from the title bar's Water icons and gives them the class `fulfilled`. Why neither showed as a sign in A5 isn't traced. P5.4 gate 2 (2026-12-22): nothing it built touches or blocks this.
+- **Affected component or slice:** `onSummitBetaExtraWater` (`Game.js`; the token flows are P5.9's, but this one is P5.6 gate 2's since 2026-12-23), which removes the red border from the title bar's Water icons and gives them the class `fulfilled`. Why neither showed as a sign in A5 isn't traced. P5.4 gate 2 (2026-12-22): nothing it built touches or blocks this.
 - **Related, not the same:** `TODO.md`'s item on Phil also names Extra Water. That one is about using the token after the Pitch's Confirm, when it should turn a risk into a safe climb.
+- **Before and after:** to be written when decided.
+- **Playtest check:** to be written when decided.
+
+### UX-15 A warning for a Permanent Asset token that can't be used
+- **Date:** 2026-12-23.
+- **Source:** Jonathan, with P5.6's decision 8 (`RULES_CHECK.md`, R-36).
+- **Observation and proposal:** Bold Brit's one Gear, The Dirtbag's substitute Gear and Bionic Woman's substitute Skill must be Cards. Today the page takes a Permanent Asset token for them. When a player clicks a token that can't be used there, show a warning that says so, like "Unnecessary Asset/s selected".
+- **Decision:** none (Jonathan's and Garrett's). Placed in P8.
+- **Status:** proposed.
+- **Affected component or slice:** the `Requirements` component (P5.6 gate 2). Until this is decided, the page treats such a token like any Asset that isn't needed, with today's "Unnecessary Asset/s selected" (`DECISIONS.md`, "P5.6: …", G2-6).
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 

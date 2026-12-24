@@ -4,6 +4,47 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-24 (P5.6 gate 1, climbing on the server: the Climbing service, what a Pitch costs, one climb notification, the server's checks, paying the Risk Die: done)
+
+**Step:** P5.6 gate 1 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a PHP harness with mutants), one session (continued from context summaries), one playtest. **Date:** 2026-12-23 and 2026-12-24. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-6-gate-1.md`](../prompts/p5-6-gate-1.md), saved as sent, with the two later messages under it: (1) the answer to the stop below: let The Dirtbag's case through by widening a finding, keep refusing Jumar's; (2) the playtest passed, the code commits approved, R-38 and R-39 answered, what to record.
+
+**The stop** (2026-12-23, before the review point): today's page also sends climbs that commit (f) refuses and the prompt hadn't listed. The Dirtbag with Borrowed Rack and his ability (108 of 23,628 climbs) can't send a legal climb with both, so it is let through until gate 2; Jumar with the ignore step skipped (8) stays refused, with Undo Pitch as the way around. The causes of the 8 are in `TODO.md`; the red borders explain one of them.
+
+**The change** (11 code commits on `d9b4a56`, each staged by path from its reviewed diff and checked with `cmp`; then this `docs:` commit)
+- `struct:` `eda672a` `modules/php/Rules/Climbing.php` (`$this->climbingRules`), a verbatim move; `da17ae3` the climb split into one private method per concern; `a29858f` `modules/php/Rules/ClimbCost.php` (`$this->climbCost`) and `costs` in `climbOrRest`'s args; `5b899b1` one `confirmRequirements` notification with `_private`, and its dispatch in `Game.js`.
+- `fix:` `672ed99` The Trifecta's options only with The Trifecta; `af3f83a` the server refuses a climb, a Risk It or a bail the player can't make (D7); `e746793` only the Water and Psych really paid are logged and counted; `7fc56f0` one check for paying the die, one retreat (R-20); `e70aa59` a climb ends its risk; `810928d` Grand Traverse's statistic counts 4.
+- `tool:` `bc46fa6` `misc/tests/climbing.php`.
+- `Game.php`: 5,001 → 4,081 lines (283 → 233 KB); `Rules/Climbing.php`: 961; `Rules/ClimbCost.php`: 270; `Game.js`: 10,464, unchanged.
+- **Two values that changed beyond the prompt,** both accepted: `confirmAddTokenToPitch`'s `pitch_requirements` counts both tokens when a Pitch gets its second one (nothing reads it), and Lucky Chalkbag no longer refuses some players who can pay.
+
+**Checks** (scripts and outputs in `p5-6-g1-harness\`, work folder; the full lists in `p5-6-g1-review.md`)
+- **Each commit's files,** as planned; `php -l` and `node --check` at each commit: ok.
+- **Same behaviour, by running it:** 12,831 random actions on the base code, (a) and (b): writes, notifications and state changes identical; (c) differs only in the value above; (d) only in the merged notification. The check of (f) refused none of 6,729 random legal actions.
+- **The page, by random clicks** in a local browser: 32,262 turns, 23,628 climbs sent, 263 refused, all of the kinds listed in `TODO.md`.
+- **The harness:** 13/13 in 22 s; on the code at (d), 3/13. **Mutants,** not committed: 78 of 78 red.
+- **Site counts,** code only: `registerNotification(` 61 → 60 (47 release, 13 promise); `setIgnoreNotificationCheck(` 10 → 9. `Game.php` lost exactly the seven moved methods.
+- **Hidden information:** neither `costs` nor the public args say anything about a hand. **T29:** no player-id length or prefix assumption. **The production path:** nothing new depends on `dev`.
+- **The other harnesses** at the end: `starting_spread.php` 12/12, `drawing.php` 27/27, `portaledge.php` 38/38, `board.php` 27/27, `technique_matching.php` all passed; `board.html` 30/30, `portaledge.html` 36/36, `drawassets.html` 15/15, `characterselection.html` 12/12, `statusbar.html` 12/12, `outsideclick.html` 16/16, `animations.html` 29/29, `notifications.html` 15/15.
+- **Jonathan's design partner** reviewed the diffs and the logs.
+
+**The playtest** (2026-12-24, list `p5-6-g1-playtest-v1.md`, its coverage table inside; results in `p5-6-g1-playtest-v1-results\`, eleven consoles, the two replays included). **Pass, with no code change.**
+- **Table A** (1022036, 4 players and a spectator, the forest; A IndianaScones0, B IndianaScones3, C IndianaScones1, D IndianaScones2): The Dirtbag's, The Overstoker's, Crag Mama's and Buff Boulderer's abilities, second and third ascents, the log lines; The Trifecta's options and then another Pitch, with no Trifecta recorded.
+- **Table B** (1022556, 2 players, the desert; W IndianaScones1, Z IndianaScones0; Bionic Woman and Phil): a retreat from the roll; Continue with nothing to give, then F5; Continue with something to give; the Climbing Card's roll with Lucky Chalkbag after a Risk It; a bail; three refusals from the console, each "Unexpected error: Bad value for: …" (`bail`, `requirements`, `selected_hex`) with nothing changed.
+- **Table C** (1029656, 2 players; W IndianaScones1, Z IndianaScones0), to the end, then the replay from each seat. The interface-lock message seven times in each (`BGA_PITFALLS.md`, "Replays").
+- **Expected everywhere and seen:** no `[FA notif error]`, no `[FA notif backstop]`, no `[FA animation fallback]`, no D6 message, no red banner but the three asked for. `[FA missing element]` only in the replays.
+- **Front end:** table A ran on release 261223-1349; tables B and C and the replays on 261224-1324.
+- **Deviations:** `debug_giveAssets` was refused for cards that weren't free (24 and 23 in A7, 1 in A8); others were given.
+- **Also seen, not caused by this gate:** T16 again (A4); two ropes that jumped a couple of pixels on landing (A7, A8); in W's replay, a Risk It's cards without their slides (C3).
+- **Not covered by a playtest** (harness only): a missing Water or Psych in the log, Rope Gun, the Free Soloist, Bold Brit, the shared objectives one by one, Grand Traverse's statistic.
+
+**Rules check** (§5): pp. 7, 8, 9, 11, 12 and 15. R-36 to R-39 are new, all with Jonathan's answers; R-20 is fixed; R-19 is spelled out. Nothing else disagreed.
+
+**The prompts:** every line number checked is right. "Measured" didn't list three kinds of climb that today's page sends and (e) and (f) refuse or would have refused: The Dirtbag with Borrowed Rack, the ignore step skipped with Jumar, and The Trifecta without its options (after Extra Water or Jumar). The second message's red-border trigger explains one of the eight Jumar cases, not all. For C3, W's replay console shows no interface-lock message before the missing slides, so nothing there points to a locked interface.
+
+**Findings,** all in `TODO.md` for P5.6 gate 2 unless named: the requirement tokens that don't change "Risk it" to "Climb"; Phil's second missing Asset; Bold Brit's stuck "Climb"; The Dirtbag with the Rack; the skipped ignore step; The Trifecta without options; the click driver's page errors; C3's missing slides; Jolly Jammer (R-38). The two rope landings: P8, with the animation's rework. UX-15 is proposed (P8).
+
+**Next:** P5.6 gate 2 (climbing's client; `DECISIONS.md`, "P5.6: …", G2-1 to G2-9), in a new session with its own prompt. `php misc/tests/climbing.php --json=<path>` writes the case file its client harness needs. Its last commit makes the server refuse the three findings. The next playtest with a replay counts the interface-lock message again and looks at a Risk It's slides (C3).
+
 ## 2026-12-23 (P5.5, the board: the Board model, one rope record, the Board component, shared summits, the bail's real route, the hidden Headwall, ropes edge to edge: done)
 
 **Step:** P5.5 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a PHP harness and a browser harness, both with mutants), one gate, one session (continued from context summaries), two playtests. **Date:** 2026-12-22 and 2026-12-23. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-5.md`](../prompts/p5-5.md), saved as sent. Later messages, one line each: (1) the first playtest passed; ropes that share a place must abut and the rope animation must land where the rope lies, two more commits, (v) and (w), after his trial; the animation's rework goes to P8; (2) the second playtest passed, the two differences from the trial accepted; the docs.

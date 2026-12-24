@@ -23,6 +23,7 @@ All answers below are Jonathan's, recorded 2026-10-21 unless an item gives anoth
 - **Answer:** it's Garrett's rule, made in response to a scenario found during the digital implementation. It isn't in the printed rulebook. Garrett plans a revised printing that includes it.
 - **Note (2026-12-03, P2.3):** the ported code behaves as recorded. At table 1019164 (smoke v3, C5), round 3, Z, first in the round and stuck on P1, pressed Bail: the log read "IndianaScones0 bails out. He loses 1 Water and 1 Psych and will not take any Assets during the next Rerack Phase", Z's Water and Psych went from 5/6 to 4/5, Z's climber stood on P2, the previous Pitch, in both tabs, `actConfirmBail` moved the game 20 → 25 (`nextClimb`, then `climbOrRest`, with W next), and in the Rerack Z was not asked to draw (R-2 still as fixed). From P2.3 state 20 is `ClimbOrRest`, whose `actConfirmBail` calls the same `Game::actConfirmBail` (`Game.php:2015`).
 - **Note (2026-12-23, P5.5):** which Pitch is the previous one after an earlier bail: R-34. A previous Pitch that another climber is on: R-35.
+- **Note (2026-12-24, P5.6 gate 1):** the server refuses a bail while a Pitch can be climbed (`af3f83a`), as the page always did.
 
 ## Drawing and Rerack
 
@@ -203,12 +204,14 @@ Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 2
 - **Outcome:** rules silent: a decided rule that isn't in `RULES.md`.
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-03, from P2.3's smoke, table 1011854, B4):** "a rule that isn't in RULES.md, decided by Garrett and me: a player may not Risk It if ignoring Assets on a previously climbed Pitch, or their character ability, would let them climb it safely." His results file gives the case: "if I choose one of the two Gear requirements to ignore, the confirm button stays [Climb] instead of [Risk it] and stays disabled. Because the code knows I could have ignored the any skill in order to climb the pitch safely." There, P1 was Corrugation Corner (2 Gear, 1 Any Skill, 1 Water) and Z held 4 Gear. At table 1019164 (C4), an ordinary second ascent with Water ignored gave "Climb". Water and Psych count as Assets for the ignoring (`RULES.md` `:311`, `:389`, `:520`, `:543`; Jonathan, 2026-12-03).
+- **Answer spelled out (Jonathan, 2026-12-23, P5.6's decision 4), for the rulebook revision:** a player can't Risk It when ignoring Assets on a Pitch climbed before, or their character's ability, lets them climb it safely. They may leave a Summit Beta token in their hand unused, even when it would make the climb safe.
+- **Note (2026-12-24, P5.6 gate 1):** the server now works this out (`ClimbCost::payment`, the finding `SAFE_RISK`, and `fewestMissing`; `af3f83a`), but still lets such a Risk It through, because today's page offers it. P5.6 gate 2's last commit refuses it.
 
 ### R-20 The Psych check after a die roll of 3 leaves out the Pitch's own Psych
 - **Rules:** p. 7, Risk It: "`[Die: Lose Psych + Card]` You lose 1 Psych and 1 Card and give them to another player." "As long as you can pay what is on the die, you successfully climb the Pitch! … If you cannot pay what is on the die, you must retreat from the Pitch."
 - **Code:** `riskIt` counts the Psych the Pitch itself needs: `$resource_tracker['psych'] >= 1 + $requirements['psych']` (`Game.php:1914`, `:1992`). The same roll of 3 after a Summit Beta token checks only `psych >= 1`: `actConfirmRiskSummitBeta` (`:5195`) and `actConfirmLuckyChalkbag`'s risk-it branch (`$available_psych`, set at `:4933`, tested at `:5075`). The Pitch's Psych is not deducted yet at that point (`riskIt` checks before `confirmRequirements` runs) [inferred: read, not played].
 - **Outcome:** suspected bug, now confirmed by Jonathan's answer.
-- **Status:** ANSWERED. Fix in P5.10 with the other `riskSummitBeta` findings, in its own `fix:` commit (as R-13 does; `TODO.md`, "Server bugs"); then FIXED in `<commit>`.
+- **Status:** FIXED in `7fc56f0` (P5.6 gate 1; moved from P5.10 by Jonathan, 2026-12-23). One check, `Climbing::canPayDie` (`modules/php/Rules/Climbing.php:898`), for the roll, Continue and Lucky Chalkbag.
 - **Answer (Jonathan, 2026-12-03):** "Yes, that is correct. The psych for the pitch and for the die must be distinct and the player must have both to be able to successfully climb." What he confirmed: with a Summit Beta token in hand and a roll of 3, a player whose only Psych pays for the Pitch is sent to give an opponent 1 Psych and 1 Card, where `riskIt` alone would have made them retreat. The three checks should agree, with the Pitch's Psych counted (p. 7: a player who can't pay what is on the die retreats).
 
 ### R-21 Undoing a Climbing Card after the Crimper's choice
@@ -326,7 +329,7 @@ Added in P5.5 (2026-12-23), from the rules check of the board against `RULES.md`
 
 ### R-33 Several climbers on a summit
 - **Rules:** p. 9: "You cannot climb the same Pitch twice, or a Pitch that another Climber is on, unless it is a summit Pitch. Summits can be shared by any number of Climbers."
-- **Code:** until P5.5 the client offered no Pitch with a climber on it, summits included, and the server sent the neighbours unchecked. Now `Model\Board::climbablePitches` (`modules/php/Model/Board.php:230`) sends what can be climbed. The server doesn't yet refuse another Pitch: P5.6's (D7).
+- **Code:** until P5.5 the client offered no Pitch with a climber on it, summits included, and the server sent the neighbours unchecked. Now `Model\Board::climbablePitches` (`modules/php/Model/Board.php:230`) sends what can be climbed. Since P5.6 gate 1 (`af3f83a`) the server refuses any other Pitch.
 - **Outcome:** discrepancy.
 - **Status:** FIXED in `4a4fee9`.
 - **Answer (Jonathan, 2026-12-22, P5.5's decision 3):** any number of climbers can stand on a summit. The player can climb the neighbouring Pitches, minus those the player has climbed, minus those another climber is on unless it is a summit.
@@ -344,3 +347,36 @@ Added in P5.5 (2026-12-23), from the rules check of the board against `RULES.md`
 - **Outcome:** rules silent (implementation assumption).
 - **Status:** OPEN. To be decided by Jonathan and the publisher after the migration, in P8's planning.
 - **My view:** sharing, as today, is the simplest candidate: it needs no change, and the page shows both climbers.
+
+
+## Climbing: what pays for a Pitch
+
+Added in P5.6 gate 1 (2026-12-24), from the rules check of the climb against `RULES.md` p. 7 (Risk It), p. 8 (the requirement tokens and Spider Stick), p. 9, p. 11 (Permanent Assets), p. 12 (the shared objectives; The Trifecta) and p. 15 (the characters). Code locations are lines at gate 1's last code commit, `bc46fa6`. Nothing else disagreed.
+
+### R-36 "You must use Cards" for a substitution
+- **Rules:** p. 15. The Dirtbag: "You cannot use a Permanent Gear Token for this substitution; you must use Cards." Bionic Woman and Bold Brit have the same rule for theirs. Nothing says whether Borrowed Rack or Guidebook can stand in.
+- **Code:** the page lets a Permanent Asset token, or Borrowed Rack for The Dirtbag, pay for a substitute. `ClimbCost::payment` (`modules/php/Rules/ClimbCost.php:85`) reports it (`NO_CARD_WHERE_DUE`) but lets it through; `fewestMissing` (`:122`) counts such a substitute as missing.
+- **Outcome:** discrepancy (the tokens); rules silent (Borrowed Rack and Guidebook).
+- **Status:** ANSWERED. Fix in P5.6 gate 2: the page first, then the server's refusal in the last commit.
+- **Answer (Jonathan, 2026-12-23, P5.6's decision 8; 2026-12-24):** Bold Brit's one Gear, The Dirtbag's substitute Gear and Bionic Woman's substitute Skill must be Cards, never Permanent Asset tokens. So Borrowed Rack and Guidebook don't stand in for a substitute either. Borrowed Rack does cover Bold Brit's one Gear: that is the Pitch's own Gear, not a substitute.
+
+### R-37 Bold Brit on a Pitch climbed before
+- **Rules:** p. 15: "You must use only 1 `[Gear]` Card on each Pitch that requires Gear." p. 9, Second and Third Ascents: the second climber uses 1 less Asset, the third 2 less. Nothing says how the two combine.
+- **Code:** the page keeps asking for the Gear after he has ignored it, so "Climb" stays disabled, or he pays a Gear too many (`TODO.md`).
+- **Outcome:** rules silent.
+- **Status:** ANSWERED. The server applies it since `af3f83a`; the page's fix is P5.6 gate 2's. For the rulebook revision.
+- **Answer (Jonathan, 2026-12-23, P5.6's decision 9):** ignoring his one Gear removes it.
+
+### R-38 The Trifecta always counts for Jolly Jammer
+- **Rules:** p. 12: a player who climbs The Trifecta chooses one type of Pitch it counts as.
+- **Code:** `modules/php/Rules/Setup.php:493` lists The Trifecta (Pitch 36) among the Crack Pitches of shared objective 5, so it counts for Jolly Jammer whatever type was chosen. Run: Slab, Roof and Crack each add 1. The other type and exposure lists agree with the material.
+- **Outcome:** discrepancy.
+- **Status:** ANSWERED. Fix in P5.6 gate 2, in its own `fix:` commit with a harness case (`DECISIONS.md`, "P5.6: …", G2-9). New tables only: the list is stored at setup.
+- **Answer (Jonathan, 2026-12-24):** a deviation, to be fixed: Pitch 36 comes off the list.
+
+### R-39 Must Phil leave an Asset unpaid?
+- **Rules:** p. 15 says only that he rolls the Risk Die on every Pitch he climbs.
+- **Code:** the page makes him choose one Asset to risk when there is one. The server reports a payment for everything (`PHIL_PAID_ALL`) and lets it through.
+- **Outcome:** rules silent.
+- **Status:** ANSWERED. The server's refusal comes in P5.6 gate 2's last commit. For the rulebook revision.
+- **Answer (Jonathan, 2026-12-24):** Phil must leave one Asset unpaid when there is one to risk, as today's page makes him.

@@ -83,6 +83,7 @@ The session that runs a step writes the step's one playtest list, as `<step>-pla
 - Each step Jonathan acts on is a task-list item ("- [ ] …"), so he can tick it. Report blocks stay as they are.
 - Give the reason for any constraint on a setup, or leave the constraint out, and say only what the step needs. For example "W risks it and holds a card and 1 Psych for the die result", not which card types W may hold (Jonathan, P4.4–P4.6's U9, 2026-12-10).
 - Every phase a player acts in gets its instructions, the Rerack included (U9 had none).
+- Don't say which cards in Jonathan's hand to select unless the step needs those cards. Where it does, give them by name, not by number. Debug calls keep their numbers (Jonathan, P5.6 gate 1's A3, 2026-12-24).
 - Don't call an action a player's only choice when others exist (S12 called Bail B's only choice; B could also rest or trade).
 
 **Content.**
