@@ -3006,7 +3006,7 @@ class Game extends \Bga\GameFramework\Table
                     $rerack_1[] = $player_id;
                     $this->setGlobalVariable('rerack_1', $rerack_1);
 
-                    $this->bga->notify->all('riskReturnAssets', '', []);
+                    $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
                     $this->setGlobalVariable('risk_it_info', []);
 
                     $this->gamestate->nextState('nextClimb');
@@ -3027,7 +3027,7 @@ class Game extends \Bga\GameFramework\Table
                     $rerack_1[] = $player_id;
                     $this->setGlobalVariable('rerack_1', $rerack_1);
 
-                    $this->bga->notify->all('riskReturnAssets', '', []);
+                    $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
                     $this->setGlobalVariable('risk_it_info', []);
 
                     $this->gamestate->nextState('nextClimb');
@@ -3125,7 +3125,7 @@ class Game extends \Bga\GameFramework\Table
                 $rerack_1[] = $player_id;
                 $this->setGlobalVariable('rerack_1', $rerack_1);
 
-                $this->bga->notify->all('riskReturnAssets', '', []);
+                $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
                 $this->setGlobalVariable('risk_it_info', []);
 
                 $this->setGlobalVariable('face_rolled', null);
@@ -3148,7 +3148,7 @@ class Game extends \Bga\GameFramework\Table
                 $rerack_1[] = $player_id;
                 $this->setGlobalVariable('rerack_1', $rerack_1);
 
-                $this->bga->notify->all('riskReturnAssets', '', []);
+                $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
                 $this->setGlobalVariable('risk_it_info', []);
 
                 $this->setGlobalVariable('face_rolled', null);

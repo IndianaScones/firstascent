@@ -4,6 +4,7 @@ namespace Bga\Games\FirstAscent\Rules;
 
 use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
+use Bga\GameFramework\NotificationMessage;
 use Bga\Games\FirstAscent\Game;
 
 // The Climbing service (P5.6; MIGRATION_PLAN.md §3.1, Rules\Climbing): a climb, a risky climb up to the die's result, the
@@ -554,7 +555,7 @@ class Climbing
         return $new_points;
     }
 
-    // The climb's notifications, and the log line of The Trifecta's options
+    // The climb's notification, and the log line of The Trifecta's options
     private function notifyClimb($player_id, $requirements, $log, $selected_resources, $selected_resource_types, $selected_resources_db, $selected_summit_betas, $selected_pitch, $new_points, $shared_objectives_tracker, $trifecta_arr) {
 
         [$requirement_titles_for_log, $tokens_for_log, $pitch_for_log, $i18n_for_notif] = $log;
@@ -563,7 +564,13 @@ class Climbing
         $water_psych_requirements = array('water' => $requirements['water'], 'psych' => $requirements['psych']);
         $climber = $this->game->boardModel->climber($player_id);
 
-        $this->game->bga->notify->all("confirmOpponentRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
+        $trifecta = $trifecta_arr !== [''] ? ['exposure' => $trifecta_arr[0], 'type' => $trifecta_arr[1]] : null;
+
+        // P5.6: one notification for every tab, in place of confirmOpponentRequirements and confirmYourRequirements; the
+        // climber's private copy has the resources, the hand, the tokens held and the climber's personal objectives. Post-state,
+        // read by nothing until the client's half of P5.6: player_water_psych and trifecta in both copies, hand_assets and
+        // personal_objectives_tracker in the private one.
+        $this->game->bga->notify->all("confirmRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
                 'player_name' => $this->game->getPlayerNameById(intval($player_id)),
                 'board_assets' => $this->game->getGlobalVariable('board_assets', true),
                 'tokens_for_log' => $tokens_for_log,
@@ -580,30 +587,35 @@ class Climbing
                 'new_points' => $new_points,
                 'shared_objectives_tracker' => $shared_objectives_tracker,
                 'climber' => $climber,
+                'trifecta' => $trifecta,
                 'preserve' => ['player_id'],
                 'i18n' => $i18n_for_notif,
-        ));
-
-        $this->game->bga->notify->player($player_id, "confirmYourRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
-                'player_name' => $this->game->getPlayerNameById(intval($player_id)),
-                'board_assets' => $this->game->getGlobalVariable('board_assets', true),
-                'tokens_for_log' => $tokens_for_log,
-                'requirement_titles_for_log' => $requirement_titles_for_log,
-                'pitch_for_log' => $pitch_for_log,
-                'selected_pitch' => $selected_pitch,
-                'player_id' => $player_id,
-                'selected_resource_types' => $selected_resource_types,
-                'selected_resources' => $selected_resources,
-                'player_resources' => $player_resources,
-                'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
-                'hand_count' => count($this->game->getHandAssets($player_id)),
-                'water_psych_requirements' => $water_psych_requirements,
-                'selected_resources_db' => $selected_resources_db,
-                'selected_summit_betas' => $selected_summit_betas,
-                'new_points' => $new_points,
-                'shared_objectives_tracker' => $shared_objectives_tracker,
-                'climber' => $climber,
-                'i18n' => $i18n_for_notif,
+                '_private' => [$player_id => new NotificationMessage(clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
+                    'player_name' => $this->game->getPlayerNameById(intval($player_id)),
+                    'board_assets' => $this->game->getGlobalVariable('board_assets', true),
+                    'tokens_for_log' => $tokens_for_log,
+                    'requirement_titles_for_log' => $requirement_titles_for_log,
+                    'pitch_for_log' => $pitch_for_log,
+                    'selected_pitch' => $selected_pitch,
+                    'player_id' => $player_id,
+                    'selected_resource_types' => $selected_resource_types,
+                    'selected_resources' => $selected_resources,
+                    'player_resources' => $player_resources,
+                    'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
+                    'hand_count' => count($this->game->getHandAssets($player_id)),
+                    'water_psych_requirements' => $water_psych_requirements,
+                    'selected_resources_db' => $selected_resources_db,
+                    'selected_summit_betas' => $selected_summit_betas,
+                    'new_points' => $new_points,
+                    'shared_objectives_tracker' => $shared_objectives_tracker,
+                    'climber' => $climber,
+                    'player_water_psych' => $player_water_psych,
+                    'trifecta' => $trifecta,
+                    'hand_assets' => $this->game->getHandAssets($player_id),
+                    'personal_objectives_tracker' => $this->game->getGlobalVariable('personal_objectives_tracker', true)[$player_id],
+                    'i18n' => $i18n_for_notif,
+                ))],
+                '_merge_private' => true,
         ));
 
         // Trifecta selections for log
@@ -838,7 +850,7 @@ class Climbing
                 $rerack_1[] = $player_id;
                 $this->game->setGlobalVariable('rerack_1', $rerack_1);
                 $this->game->bga->playerStats->inc("times_retreated", 1, $player_id);
-                $this->game->bga->notify->all('riskReturnAssets', '', []);
+                $this->game->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
                 $this->game->setGlobalVariable('risked_assets', []);
                 $this->game->setGlobalVariable('risk_it_info', []);
 
@@ -871,7 +883,7 @@ class Climbing
                 $rerack_1[] = $player_id;
                 $this->game->setGlobalVariable('rerack_1', $rerack_1);
                 $this->game->bga->playerStats->inc("times_retreated", 1, $player_id);
-                $this->game->bga->notify->all('riskReturnAssets', '', []);
+                $this->game->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
                 $this->game->setGlobalVariable('risked_assets', []);
                 $this->game->setGlobalVariable('risk_it_info', []);
 
@@ -890,6 +902,7 @@ class Climbing
             'player_name' => $this->game->getPlayerNameById($activePlayerId),
             'player_id' => $player_id,
             'climber' => $this->game->boardModel->climber($player_id),
+            'player_water_psych' => $this->game->getGlobalVariable('water_psych_tracker')->$player_id,
         ]);
 
         $this->game->gamestate->nextState('nextClimb');

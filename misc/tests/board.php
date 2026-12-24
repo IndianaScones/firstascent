@@ -204,7 +204,7 @@ PHP;
         $each = fn(mixed $v) => array_combine($g->ids, array_fill(0, $n, $v));
         foreach (['board' => $board, 'headwall_revealed' => false, 'pitch_tracker' => $each(['0']), 'pitch_sets' => $each([]), 'rope_overlaps' => $each([]),
             'bailed_pitch' => $each(null), 'pitches_rope_order' => array_fill(1, $hexes, []), 'player_names_and_colors' => $each(['character' => '1']),
-            'pitch_asset_tokens' => [], 'round' => 3, 'phase' => 'Climb', 'finished_climbing' => [], 'starting_player' => A, 'next_climber' => null] as $k => $v) { $g->setGlobalVariable($k, $v); }
+            'pitch_asset_tokens' => [], 'water_psych_tracker' => $each(['water' => 3, 'psych' => 3]), 'round' => 3, 'phase' => 'Climb', 'finished_climbing' => [], 'starting_player' => A, 'next_climber' => null] as $k => $v) { $g->setGlobalVariable($k, $v); }
         $g->writes = [];
         return $g;
     }
@@ -337,7 +337,7 @@ PHP;
         $g = game(); route($g, A, [3, 4]); $g->writes = []; $g->bail((int)A);
         $sent = array_values(array_filter($g->writes, fn($w) => $w[0] === 'notify.all'));
         check($c, count($sent) === 1 && $sent[0][1][0] === 'confirmBail', 'one notification');
-        check($c, array_keys($sent[0][1][2]) === ['player_name', 'player_id', 'climber'], 'its keys: ' . j(array_keys($sent[0][1][2])));
+        check($c, array_keys($sent[0][1][2]) === ['player_name', 'player_id', 'climber', 'player_water_psych'], 'its keys: ' . j(array_keys($sent[0][1][2])));
         check($c, $sent[0][1][2]['climber'] === ['pitch_tracker' => ['0', '3', '4'], 'ropes' => $g->boardModel->ropes(A), 'position' => '3'], 'the climber after the bail: ' . j($sent[0][1][2]['climber']));
         check($c, $g->writes[0] === ['updateResourceTracker', [A, 'subtract', 1, 1]], '1 Water and 1 Psych');
     });

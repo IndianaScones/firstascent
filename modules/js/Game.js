@@ -5525,9 +5525,7 @@ export class Game {
 
             registerNotification('confirmTrade', (args, notif) => this.portaledgeNotifications.confirmTrade(notif), 'promise');
 
-            registerNotification('confirmOpponentRequirements', (notif, release) => this.notif_confirmOpponentRequirements(notif, release), 'release');
-            registerNotification('confirmYourRequirements', (notif, release) => this.notif_confirmYourRequirements(notif, release), 'release');
-            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('confirmOpponentRequirements', (notif) => (notif.args.player_id == this.bga.players.getCurrentPlayerId()));
+            registerNotification('confirmRequirements', (notif, release) => this.notif_confirmRequirements(notif, release), 'release');
 
             registerNotification('confirmBail', (notif, release) => this.notif_confirmBail(notif, release), 'release');
 
@@ -6021,6 +6019,12 @@ export class Game {
                 this.utils.clicksOn();
                 release();
             }
+        }
+
+        // confirmRequirements (P5.6): the climber's body in the climber's tab, the other players' body elsewhere
+        notif_confirmRequirements(notif, release) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourRequirements(notif, release); }
+            return this.notif_confirmOpponentRequirements(notif, release);
         }
 
         async notif_confirmOpponentRequirements(notif, release) {
