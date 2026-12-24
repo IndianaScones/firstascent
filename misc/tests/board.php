@@ -130,6 +130,7 @@ PHP,
     public $cards_and_tokens; public $bga; public $gamestate; public $pitches; public $summit_beta_tokens; public $shared_objectives;
     public $asset_cards; public $climbing_cards; public $personal_objectives; public $characters;
     public Model\Board $boardModel;
+    public Rules\ClimbCost $climbCost;
     public static string $environment = 'studio';
     public string $activePlayer = ''; public array $ids = []; public array $tiles = []; public array $writes = [];
     private static ?array $material = null; // loaded once: the cases build hundreds of games
@@ -144,6 +145,7 @@ PHP,
         $this->gamestate = new Harness\FakeGamestate($w);
         $this->cards_and_tokens = new Harness\FakeDeck();
         $this->boardModel = new Model\Board($this);
+        $this->climbCost = new Rules\ClimbCost($this);
     }
     public function write(string $what, array $args): void { $this->writes[] = [$what, $args]; }
 
@@ -156,6 +158,7 @@ PHP;
     if (!preg_match('/^\s+(\$risk_pitches = \[.*\];)$/m', $climbingSrc, $rm)) { $rm = [1 => "\$risk_pitches = 'the line is not in Climbing.php';"]; }
     $code .= "    public function riskPitches(string \$player_id, string \$selected_hex): mixed { {$rm[1]} return \$risk_pitches; }\n}\n";
     require $boardPath;
+    require 'modules/php/Rules/ClimbCost.php';
     eval($code);
 
     // ---------- the cases ----------
@@ -201,7 +204,7 @@ PHP;
         $each = fn(mixed $v) => array_combine($g->ids, array_fill(0, $n, $v));
         foreach (['board' => $board, 'headwall_revealed' => false, 'pitch_tracker' => $each(['0']), 'pitch_sets' => $each([]), 'rope_overlaps' => $each([]),
             'bailed_pitch' => $each(null), 'pitches_rope_order' => array_fill(1, $hexes, []), 'player_names_and_colors' => $each(['character' => '1']),
-            'round' => 3, 'phase' => 'Climb', 'finished_climbing' => [], 'starting_player' => A, 'next_climber' => null] as $k => $v) { $g->setGlobalVariable($k, $v); }
+            'pitch_asset_tokens' => [], 'round' => 3, 'phase' => 'Climb', 'finished_climbing' => [], 'starting_player' => A, 'next_climber' => null] as $k => $v) { $g->setGlobalVariable($k, $v); }
         $g->writes = [];
         return $g;
     }
@@ -371,7 +374,8 @@ PHP;
     run('C4 climbable after a bail: climbOrRestArgs and takeRisk', function ($c) {
         $g = game(); route($g, A, [3, 4, 'bail']);
         check($c, $g->boardModel->climbablePitches(A) === [2, 10, 11], 'from 3, without 4: ' . j($g->boardModel->climbablePitches(A)));
-        check($c, $g->climbOrRestArgs() === ['available_pitches' => [2, 10, 11], 'bail_pitch' => '0', 'phase' => 'Climb', 'round' => 3], 'climbOrRestArgs: ' . j($g->climbOrRestArgs()));
+        $args = $g->climbOrRestArgs();
+        check($c, array_diff_key($args, ['costs' => 0]) === ['available_pitches' => [2, 10, 11], 'bail_pitch' => '0', 'phase' => 'Climb', 'round' => 3] && array_keys($args['costs']) === [2, 10, 11], 'climbOrRestArgs, a cost per hex: ' . j($args));
         check($c, $g->riskPitches(A, '10') === ['10', 2, 11], 'risk_pitches, the selected Pitch first: ' . j($g->riskPitches(A, '10')));
         route($g, A, [11]);
         check($c, $g->climbOrRestArgs()['bail_pitch'] === '3', 'on 11: bail_pitch ' . $g->climbOrRestArgs()['bail_pitch']);

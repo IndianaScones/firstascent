@@ -899,9 +899,13 @@ class Climbing
         $current_player = $this->game->getActivePlayerId();
         $round = $this->game->getGlobalVariable('round');
         $phase = $this->game->getGlobalVariable('phase');
+        $available_pitches = $this->game->boardModel->climbablePitches($current_player);
+        $costs = []; // hex => what the Pitch costs the player; nothing about the hand, because the args go to every tab
+        foreach ($available_pitches as $hex) { $costs[$hex] = $this->game->climbCost->cost($current_player, $hex); }
 
         return array(
-            "available_pitches" => $this->game->boardModel->climbablePitches($current_player),
+            "available_pitches" => $available_pitches,
+            "costs" => $costs,
             "bail_pitch" => $this->game->boardModel->previousPitch($current_player),
             "phase" => $phase,
             "round" => $round,

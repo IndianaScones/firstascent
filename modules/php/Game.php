@@ -31,6 +31,7 @@ class Game extends \Bga\GameFramework\Table
     public Rules\Setup $setupRules;
     public Rules\Drawing $drawingRules;
     public Rules\Portaledge $portaledgeRules;
+    public Rules\ClimbCost $climbCost;
     public Rules\Climbing $climbingRules;
 
 	function __construct( )
@@ -61,6 +62,7 @@ class Game extends \Bga\GameFramework\Table
         $this->setupRules = new Rules\Setup($this);
         $this->drawingRules = new Rules\Drawing($this);
         $this->portaledgeRules = new Rules\Portaledge($this);
+        $this->climbCost = new Rules\ClimbCost($this);
         $this->climbingRules = new Rules\Climbing($this);
 	}
 
@@ -97,11 +99,8 @@ class Game extends \Bga\GameFramework\Table
         // !! We must only return informations visible by this player !!
         $current_player_id = (array_key_exists($this->getCurrentPlayerId(), $result['players'])) ? $this->getCurrentPlayerId() : null;
 
-        // Add asset tokens on pitches to materials and gamedatas
+        // the Asset tokens on the Pitches
         $pitch_asset_tokens = $this->getGlobalVariable('pitch_asset_tokens', true);
-        foreach($pitch_asset_tokens as $pitch_type_arg => $token_types_array) {
-            foreach($token_types_array as $type) { $this->pitches[ $pitch_type_arg ]['requirements'][ $type ]++; }
-        }
         $result['pitch_asset_tokens'] = $pitch_asset_tokens;
 
         // Player names, colors, and character
@@ -110,6 +109,8 @@ class Game extends \Bga\GameFramework\Table
         // Get materials
         $result['board'] = $this->getGlobalVariable('board');
         $result['pitches'] = $this->pitches;
+        // the requirements with the Asset tokens on the Pitch
+        foreach (array_keys($pitch_asset_tokens) as $pitch_type_arg) { $result['pitches'][$pitch_type_arg]['requirements'] = $this->climbCost->pitchRequirements((string)$pitch_type_arg); }
         $result['asset_cards'] = $this->asset_cards;
         $result['climbing_cards'] = $this->climbing_cards;
         $result['summit_beta_tokens'] = $this->summit_beta_tokens;
@@ -2208,7 +2209,6 @@ class Game extends \Bga\GameFramework\Table
         if (!preg_match('/^[0-9a-zA-Z_ ]*$/D', $selected_pitch_id)) {
             throw new \Bga\GameFramework\SystemException("Bad value for: selected_pitch_id");
         }
-        $this->pitches[$pitch_type_arg]['requirements'][$asset_token_type]++;
         $pitch_title = $this->pitches[$pitch_type_arg]['description'];
         $formatted_pitch_title = ['{' . $pitch_title . '(' . $pitch_type_arg . ')}'];
         $pitch_for_log = $this->formatLogTitles($formatted_pitch_title);
@@ -2228,7 +2228,7 @@ class Game extends \Bga\GameFramework\Table
             'pitch_for_log' => $pitch_for_log,
             'pitch_type_arg' => $pitch_type_arg,
             'selected_pitch_id' => $selected_pitch_id,
-            'pitch_requirements' => $this->pitches[$pitch_type_arg]['requirements'],
+            'pitch_requirements' => $this->climbCost->pitchRequirements($pitch_type_arg),
             'pitch_asset_tokens' => $pitch_asset_tokens,
             'i18n' => ['asset_type', 'pitch_for_log'],
         ));
