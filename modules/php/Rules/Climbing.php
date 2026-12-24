@@ -327,7 +327,7 @@ class Climbing
                         $shared_objective_points += 4;
                         $shared_objectives_tracker[$id] = $info;
                         $this->game->bga->playerStats->inc("shared_objectives_met", 1, $player_id);
-                        $this->game->bga->playerStats->inc("grand_traverse", 6, $player_id);
+                        $this->game->bga->playerStats->inc("grand_traverse", 4, $player_id);
                     }
                     break;
 
