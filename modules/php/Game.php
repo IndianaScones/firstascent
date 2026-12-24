@@ -2880,49 +2880,17 @@ class Game extends \Bga\GameFramework\Table
         if ($use_case === 'risk_it') {
 
             $risked_requirements = $this->getGlobalVariable('risked_requirements', true);
-            $selected_pitch = $risked_requirements[5];
-            
-            $resource_tracker['skills']['any_asset'] = array_sum($resource_tracker['skills']);
-            $resource_tracker['skills']['any_skill'] = array_sum($resource_tracker['skills']) - $resource_tracker['skills']['gear'] - $resource_tracker['skills']['any_asset'];
-            $pitch_requirements = $this->pitches[$selected_pitch]['requirements'];
-            
-            $requirements_num = 0;
-            foreach ($pitch_requirements as $type => $num) {
-
-                if (in_array($type, ['gear', 'face', 'crack', 'slab', 'any_skill', 'any_asset'])) {
-
-                    for ($i=1; $i<=$num; $i++) {
-                        if ($resource_tracker['skills'][$type] > 0) { $resource_tracker['skills'][$type]--; }
-                        if ($type != 'gear' && $resource_tracker['skills']['any_skill'] > 0) { $resource_tracker['skills']['any_skill']--; }
-                        if ($resource_tracker['skills']['any_asset'] > 0) { $resource_tracker['skills']['any_asset']--; }
-                        if ($type === 'any_skill' || $type === 'any_asset') {
-
-                            $arr = $type === 'any_skill' ? ['face', 'crack', 'slab'] : ['gear', 'face', 'crack', 'slab'];
-                            foreach ($arr as $skill) {
-                                if ($resource_tracker['skills'][$skill] > 0) {
-
-                                    $resource_tracker['skills'][$skill]--;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    $requirements_num++;
-                }
-            }
-            $hand_cards = array_sum($resource_tracker['skills']);
-            $board_cards = array_sum($resource_tracker['asset_board']['skills']);
-            $available_cards = $hand_cards + $board_cards;
+            $can_pay = $this->climbingRules->canPayDie($player_id, $face_rolled, $risked_requirements);
         }
 
         else if ($use_case === 'climbing_card') {
             
             $available_cards = count($this->getHandAssets($player_id)) + count($this->getBoardAssets($player_id));
+            $can_pay = $face_rolled === 2 ? $available_cards >= 2 : $available_cards >= 1 && $available_psych >= 1;
         }
 
         $player_name = $this->getPlayerNameById(intval($player_id));
-        function dieLog($face_rolled, $available_cards, $available_psych, $use_case, $player_name) {
+        function dieLog($face_rolled, $can_pay, $use_case, $player_name) {
 
             $die_log = [
                 'log' => '',
@@ -2937,7 +2905,7 @@ class Game extends \Bga\GameFramework\Table
                     else if ($use_case === 'climbing_card') { $die_log['log'] = clienttranslate('${player_name} uses +Lucky Chalkbag(11)+, rerolls a checkmark and will draw 3 cards from the Portaledge'); }
                     break;
                 case 2: 
-                    if ($available_cards >= 2) {
+                    if ($can_pay) {
                         $die_log['log'] = clienttranslate('${player_name} uses +Lucky Chalkbag(11)+, rerolls -2 Cards and will choose an opponent and give them 2 Asset Cards');
                     }
                     else {
@@ -2945,7 +2913,7 @@ class Game extends \Bga\GameFramework\Table
                     }
                     break;
                 case 3: 
-                    if ($available_cards >= 1 && $available_psych >= 1) {
+                    if ($can_pay) {
                         $die_log['log'] = clienttranslate('${player_name} uses +Lucky Chalkbag(11)+, rerolls -1 Card and -1 Psych and will choose an opponent and give them 1 Asset Card and 1 Psych');
                     }
                     else {
@@ -2978,7 +2946,7 @@ class Game extends \Bga\GameFramework\Table
             'lucky_chalkbag' => false,
         ));
 
-        $die_log = dieLog($face_rolled, $available_cards, $resource_tracker['psych'], $use_case, $player_name);
+        $die_log = dieLog($face_rolled, $can_pay, $use_case, $player_name);
         $this->bga->notify->all("log_only", '${die_log}', array(
             'die_log' => $die_log,
             'i18n' => ['die_log'],
@@ -2992,47 +2960,13 @@ class Game extends \Bga\GameFramework\Table
                 $this->climbingRules->climb(...$risked_requirements);
             }
 
-            else if ($face_rolled === 2) { // 2 cards
-                
-                if ($available_cards >= 2) {
+            else if ($can_pay) { // 2 cards, or 1 card and 1 psych
 
-                    $this->setGlobalVariable('risk_it_info', [2]);
-                    $this->gamestate->nextState('selectOpponent');
-                }
-
-                else {
-
-                    $rerack_1 = $this->getGlobalVariable('rerack_1', true);
-                    $rerack_1[] = $player_id;
-                    $this->setGlobalVariable('rerack_1', $rerack_1);
-
-                    $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
-                    $this->setGlobalVariable('risk_it_info', []);
-
-                    $this->gamestate->nextState('nextClimb');
-                }
+                $this->setGlobalVariable('risk_it_info', [$face_rolled]);
+                $this->gamestate->nextState('selectOpponent');
             }
 
-            else if ($face_rolled === 3) { // 1 card and 1 psych
-                
-                if ($available_cards >= 1 && $available_psych >= 1) {
-
-                    $this->setGlobalVariable('risk_it_info', [3]);
-                    $this->gamestate->nextState('selectOpponent');
-                }
-
-                else {
-
-                    $rerack_1 = $this->getGlobalVariable('rerack_1', true);
-                    $rerack_1[] = $player_id;
-                    $this->setGlobalVariable('rerack_1', $rerack_1);
-
-                    $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
-                    $this->setGlobalVariable('risk_it_info', []);
-
-                    $this->gamestate->nextState('nextClimb');
-                }
-            }
+            else { $this->climbingRules->retreat($player_id); }
         }
 
         else if ($use_case === 'climbing_card') {
@@ -3099,61 +3033,24 @@ class Game extends \Bga\GameFramework\Table
 
     public function actConfirmRiskSummitBeta() {
         $player_id = $this->getActivePlayerId();
-        $resource_tracker = $this->getGlobalVariable('resource_tracker', true)[$player_id];
-        $resource_tracker['skills']['any_asset'] = array_sum($resource_tracker['skills']);
-        $resource_tracker['skills']['any_skill'] = array_sum($resource_tracker['skills']) - $resource_tracker['skills']['gear'] - $resource_tracker['skills']['any_asset'];
-        $hand_cards = array_sum($resource_tracker['skills']);
-        $board_cards = array_sum($resource_tracker['asset_board']['skills']);
-        $available_cards = $hand_cards + $board_cards;
         $face_rolled = $this->getGlobalVariable('face_rolled');
 
         $this->bga->notify->all('retractRiskDie', '', []);
         $this->setGlobalVariable('riskSummitBetaFace', null);
 
-        if ($face_rolled === 2) {
+        // null after a Climbing Card's roll: Continue does nothing more there (P5.10)
+        if ($face_rolled) {
 
-            if ($available_cards >= 2) {
+            $can_pay = $this->climbingRules->canPayDie($player_id, $face_rolled, $this->getGlobalVariable('risked_requirements', true));
+            $this->setGlobalVariable('face_rolled', null);
 
-                $this->setGlobalVariable('risk_it_info', [2]);
-                $this->setGlobalVariable('face_rolled', null);
+            if ($can_pay) {
+
+                $this->setGlobalVariable('risk_it_info', [$face_rolled]);
                 $this->gamestate->nextState('selectOpponent');
             }
 
-            else if ($available_cards < 2) {
-
-                $rerack_1 = $this->getGlobalVariable('rerack_1', true);
-                $rerack_1[] = $player_id;
-                $this->setGlobalVariable('rerack_1', $rerack_1);
-
-                $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
-                $this->setGlobalVariable('risk_it_info', []);
-
-                $this->setGlobalVariable('face_rolled', null);
-                $this->gamestate->nextState('nextClimb');
-            }
-        }
-
-        else if ($face_rolled === 3) {
-
-            if ($available_cards >= 1 && $resource_tracker['psych'] >= 1) {
-
-                $this->setGlobalVariable('risk_it_info', [3]);
-                $this->setGlobalVariable('face_rolled', null);
-                $this->gamestate->nextState('selectOpponent');
-            }
-
-            else {
-
-                $rerack_1 = $this->getGlobalVariable('rerack_1', true);
-                $rerack_1[] = $player_id;
-                $this->setGlobalVariable('rerack_1', $rerack_1);
-
-                $this->bga->notify->all('riskReturnAssets', '', ['player_id' => $player_id]);
-                $this->setGlobalVariable('risk_it_info', []);
-
-                $this->setGlobalVariable('face_rolled', null);
-                $this->gamestate->nextState('nextClimb');
-            }
+            else { $this->climbingRules->retreat($player_id); }
         }
     }
 
