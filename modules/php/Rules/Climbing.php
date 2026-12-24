@@ -12,9 +12,10 @@ use Bga\Games\FirstAscent\Game;
 // The code moved out of Game.php keeps its text: $this-> became $this->game-> for Game's members, and calls between moved
 // methods stay on $this. Renamed: actConfirmRequirements -> confirmRequirements and actRiskIt -> riskIt (the player's
 // entries), their bodies confirmRequirements -> climb and riskIt -> takeRisk, actConfirmBail -> bail, argClimbOrRest ->
-// climbOrRestArgs. No declare(strict_types=1), as in Setup.php, Drawing.php and Portaledge.php: the moved code passes
-// strings to typed framework methods (giveExtraTime($player_id), playerStats->inc(..., $player_id) and
-// playerScore->inc($player_id, ...)), which strict types would refuse.
+// climbOrRestArgs. climb is split into private methods, one per concern, in its old order. No declare(strict_types=1), as in
+// Setup.php, Drawing.php and Portaledge.php: the moved code passes strings to typed framework methods
+// (giveExtraTime($player_id), playerStats->inc(..., $player_id) and playerScore->inc($player_id, ...)), which strict types
+// would refuse.
 class Climbing
 {
     public function __construct(private Game $game)
@@ -94,6 +95,34 @@ class Climbing
         $this->game->boardModel->climb($player_id, $selected_hex);
         $pitch_tracker = $this->game->getGlobalVariable('pitch_tracker', true);
 
+        $pitch_type = $this->recordTrifecta($player_id, $pitch_type, $trifecta_arr);
+        [$shared_objectives_tracker, $shared_objective_points] = $this->scoreSharedObjectives($player_id, $board, $selected_hex, $selected_pitch, $pitch_type, $trifecta_arr);
+        $this->trackPersonalObjectives($player_id, $selected_pitch);
+
+        // summit
+        $summit_points = 0;
+        $summit_hexes = $board === 'desert' ? ['31', '32'] : ['41', '42', '43'];
+        if (in_array($selected_hex, $summit_hexes)) {
+            $summit_points = 1;
+            $this->game->bga->playerStats->set("climbed_summit", true, $player_id);
+        }
+
+        $this->trackStats($player_id, $pitch_type, $pitch_value, $selected_resources);
+        [$requirement_titles, $selected_resources, $selected_resource_types, $selected_resources_db] = $this->layAssets($player_id, $character_id, $requirements, $selected_resources, $extra_water);
+        [$requirement_titles, $hand_sb_tokens] = $this->playSummitBetas($player_id, $selected_summit_betas, $requirement_titles);
+        $log = $this->climbLog($requirement_titles, $selected_tokens, $selected_pitch);
+        $new_points = $this->scorePoints($player_id, $players, $pitch_tracker, $selected_hex, $pitch_value, $shared_objective_points, $summit_points);
+        $this->notifyClimb($player_id, $requirements, $log, $selected_resources, $selected_resource_types, $selected_resources_db, $selected_summit_betas, $selected_pitch, $new_points, $shared_objectives_tracker, $trifecta_arr);
+        $this->resolveSpiderStick($player_id, $hand_sb_tokens, $selected_pitch);
+
+        $this->game->setGlobalVariable('risk_pitches', []);
+
+        $this->drawClimbingCard($player_id, $character_id);
+    }
+
+    // The Trifecta's exposure and type, as the player chose them: the Pitch's type for the objectives and the statistics
+    private function recordTrifecta($player_id, $pitch_type, $trifecta_arr) {
+
         // Trifecta
         if ($trifecta_arr !== ['']) {
             $trifecta_routes = $this->game->getGlobalVariable('trifecta_routes', true);
@@ -104,6 +133,12 @@ class Climbing
             $this->game->setGlobalVariable('trifecta_routes', $trifecta_routes);
             $pitch_type = $trifecta_arr[1];
         }
+
+        return $pitch_type;
+    }
+
+    // The shared objectives' tracker and the points this climb scores with them
+    private function scoreSharedObjectives($player_id, $board, $selected_hex, $selected_pitch, $pitch_type, $trifecta_arr) {
 
         // track shared objectives
         $shared_objectives_tracker = $this->game->getGlobalVariable('shared_objectives_tracker', true);
@@ -286,6 +321,11 @@ class Climbing
         $this->game->bga->playerStats->inc("shared_objectives_points", $shared_objective_points, $player_id);
         $this->game->setGlobalVariable('shared_objectives_tracker', $shared_objectives_tracker);
 
+        return [$shared_objectives_tracker, $shared_objective_points];
+    }
+
+    private function trackPersonalObjectives($player_id, $selected_pitch) {
+
         // track personal objectives
         $personal_objectives_tracker = $this->game->getGlobalVariable('personal_objectives_tracker', true);
         $current_personal_objectives = $personal_objectives_tracker[$player_id];
@@ -309,14 +349,9 @@ class Climbing
             }
         }
         $this->game->setGlobalVariable('personal_objectives_tracker', $personal_objectives_tracker);
+    }
 
-        // summit
-        $summit_points = 0;
-        $summit_hexes = $board === 'desert' ? ['31', '32'] : ['41', '42', '43'];
-        if (in_array($selected_hex, $summit_hexes)) {
-            $summit_points = 1;
-            $this->game->bga->playerStats->set("climbed_summit", true, $player_id);
-        }
+    private function trackStats($player_id, $pitch_type, $pitch_value, $selected_resources) {
 
         // track stats
         if ($pitch_type !== 'any') {
@@ -338,6 +373,10 @@ class Climbing
         }
         $pitch_value_stat = 'climbed_' . $pitch_value_num . '_star';
         $this->game->bga->playerStats->inc($pitch_value_stat, 1, $player_id);
+    }
+
+    // The cards laid go to the Asset Board, and the Water and Psych are paid. The titles are for the log.
+    private function layAssets($player_id, $character_id, $requirements, $selected_resources, $extra_water) {
 
         // play required resources
         $requirement_titles = [];
@@ -435,6 +474,12 @@ class Climbing
             $selected_resources_db = [];
         }
 
+        return [$requirement_titles, $selected_resources, $selected_resource_types, $selected_resources_db];
+    }
+
+    // The Summit Beta tokens played, discarded; returns the tokens held before, for Spider Stick
+    private function playSummitBetas($player_id, $selected_summit_betas, $requirement_titles) {
+
         $hand_sb_tokens = $this->game->getHandSummitBetaTokens($player_id);
         if ($selected_summit_betas) {
             $hand_token_tracker = $this->game->getGlobalVariable('hand_token_tracker', true);
@@ -452,6 +497,12 @@ class Climbing
                 $requirement_titles[] = $formatted_token_title;
             }
         }
+
+        return [$requirement_titles, $hand_sb_tokens];
+    }
+
+    private function climbLog($requirement_titles, $selected_tokens, $selected_pitch) {
+
         if (empty($requirement_titles)) { $requirement_titles_for_log = clienttranslate('nothing'); }
         else { $requirement_titles_for_log = $this->game->formatLogTitles($requirement_titles); }
 
@@ -478,9 +529,10 @@ class Climbing
         $formatted_pitch_title = ['{' . $pitch_title . '(' . $selected_pitch . ')}'];
         $pitch_for_log = $this->game->formatLogTitles($formatted_pitch_title);
 
-        $player_resources = $this->game->getGlobalVariable('resource_tracker', true)[$player_id];
-        $player_water_psych = $this->game->getGlobalVariable('water_psych_tracker')->$player_id;
-        $water_psych_requirements = array('water' => $requirements['water'], 'psych' => $requirements['psych']);
+        return [$requirement_titles_for_log, $tokens_for_log, $pitch_for_log, $i18n_for_notif];
+    }
+
+    private function scorePoints($player_id, $players, $pitch_tracker, $selected_hex, $pitch_value, $shared_objective_points, $summit_points) {
 
         // points
         $already_climbed = 0;
@@ -499,6 +551,16 @@ class Climbing
         $score_tracker[$player_id]['summit'] += $summit_points;
         $this->game->setGlobalVariable('score_tracker', $score_tracker);
 
+        return $new_points;
+    }
+
+    // The climb's notifications, and the log line of The Trifecta's options
+    private function notifyClimb($player_id, $requirements, $log, $selected_resources, $selected_resource_types, $selected_resources_db, $selected_summit_betas, $selected_pitch, $new_points, $shared_objectives_tracker, $trifecta_arr) {
+
+        [$requirement_titles_for_log, $tokens_for_log, $pitch_for_log, $i18n_for_notif] = $log;
+        $player_resources = $this->game->getGlobalVariable('resource_tracker', true)[$player_id];
+        $player_water_psych = $this->game->getGlobalVariable('water_psych_tracker')->$player_id;
+        $water_psych_requirements = array('water' => $requirements['water'], 'psych' => $requirements['psych']);
         $climber = $this->game->boardModel->climber($player_id);
 
         $this->game->bga->notify->all("confirmOpponentRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
@@ -560,6 +622,9 @@ class Climbing
                 'i18n' => ['trifecta_log_message']
             ]);
         }
+    }
+
+    private function resolveSpiderStick($player_id, $hand_sb_tokens, $selected_pitch) {
 
         // check for and resolve Spider Stick
         if (in_array('12', array_values($hand_sb_tokens)) && $this->game->pitches[$selected_pitch]['value'] < 3) {
@@ -593,8 +658,10 @@ class Climbing
                 'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
             ]);
         }
+    }
 
-        $this->game->setGlobalVariable('risk_pitches', []);
+    // The Climbing Card (two for the Cool-Headed Crimper), and the next state
+    private function drawClimbingCard($player_id, $character_id) {
 
         // Cool-Headed Crimper
         if ($character_id === '10') {
