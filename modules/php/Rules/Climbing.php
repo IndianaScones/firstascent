@@ -35,7 +35,9 @@ class Climbing
         #[IntArrayParam] ?array $selected_summit_betas = null,
         string $trifecta_selections = '',
     ) {
-        $this->climb(...$this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water));
+        $args = $this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water);
+        $this->checkTrifecta($args[5], $args[6]);
+        $this->climb(...$args);
     }
 
     public function riskIt(
@@ -48,7 +50,9 @@ class Climbing
         #[IntArrayParam] ?array $selected_summit_betas = null,
         string $trifecta_selections = '',
     ) {
-        $this->takeRisk(...$this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water));
+        $args = $this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water);
+        $this->checkTrifecta($args[5], $args[6]);
+        $this->takeRisk(...$args);
     }
 
     // The type rule (P1.6): each value reaches the body with the type and value action.php gave it.
@@ -80,6 +84,16 @@ class Climbing
             explode(' ', $trifecta_selections),
             $extra_water
         ];
+    }
+
+    // The Trifecta (Pitch 36) is climbed with one exposure and one type (RULES.md p. 12), any other Pitch with neither
+    private function checkTrifecta(string $selected_pitch, array $trifecta_arr): void
+    {
+        $valid = $selected_pitch === '36'
+            ? count($trifecta_arr) === 2 && in_array($trifecta_arr[0], ['sunny', 'shaded'], true)
+                && in_array($trifecta_arr[1], ['arete', 'corner', 'slab', 'flake', 'roof', 'crack'], true)
+            : $trifecta_arr === [''];
+        if (!$valid) { throw new \Bga\GameFramework\SystemException("Bad value for: trifecta_selections"); }
     }
 
     public function climb($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_arr, $extra_water) {

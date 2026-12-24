@@ -2861,12 +2861,6 @@ export class Game {
 
             this.ignore_types = [];
 
-            // Trifecta
-            let trifecta_selections = '';
-            if (this.utils.trifecta_selections[this.bga.players.getActivePlayerId()]) {
-                trifecta_selections = this.utils.trifecta_selections[this.bga.players.getActivePlayerId()];
-            }
-
             // Phil
             delete this.phil;
             const ignored = document.querySelector('.ignored');
@@ -2880,6 +2874,8 @@ export class Game {
             const length = selected_hex.classList.length;
             const selected_pitch_type = selected_hex.classList[length-1];
             const selected_pitch_id = selected_pitch_type.slice(-2).replace(/^\D+/g, '');
+            // the options confirmed for The Trifecta (Pitch 36) stay when the player picks another Pitch: they aren't sent with it
+            const trifecta_selections = (selected_pitch_id === '36' && this.utils.trifecta_selections[this.bga.players.getActivePlayerId()]) || '';
             const risk_it = $('risk_it_button') ? true : false;
             const extra_water = this.extra_water_requirements ? true : false;
 
