@@ -36,8 +36,7 @@ class Climbing
         string $trifecta_selections = '',
     ) {
         $args = $this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water);
-        $this->checkInput($args, false);
-        $this->climb(...$args);
+        $this->climb(...$this->checkedInput($args, false));
     }
 
     public function riskIt(
@@ -51,8 +50,7 @@ class Climbing
         string $trifecta_selections = '',
     ) {
         $args = $this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water);
-        $this->checkInput($args, true);
-        $this->takeRisk(...$args);
+        $this->takeRisk(...$this->checkedInput($args, true));
     }
 
     // The type rule (P1.6): each value reaches the body with the type and value action.php gave it.
@@ -88,8 +86,9 @@ class Climbing
 
     // D7 (P5.6): refuses, before any write, a climb or a Risk It that the player can't make. climb itself doesn't check: its two
     // other callers replay the arguments of a Risk It checked here. The findings of ClimbCost::payment are let through until the
-    // page can avoid them (P5.6's second gate).
-    private function checkInput(array $args, bool $risk): void
+    // page can avoid them (P5.6's second gate). Returns the arguments with the Water and the Psych really paid, so that the log, the
+    // statistics, the payload and the die's check agree: not a risked one, and no Water with Extra Water.
+    private function checkedInput(array $args, bool $risk): array
     {
         [$requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_arr, $extra_water] = $args;
         $refuse = fn(string $name) => throw new \Bga\GameFramework\SystemException("Bad value for: $name");
@@ -117,6 +116,8 @@ class Climbing
         if ($requirements['water'] < 0 || $requirements['psych'] < 0) { $refuse('requirements'); }
         $payment = $this->game->climbCost->payment($player_id, $selected_hex, $requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $risk);
         if ($payment === null) { $refuse('requirements'); }
+        $args[0] = array_replace($requirements, ['water' => $payment['water'], 'psych' => $payment['psych']]);
+        return $args;
     }
 
     // The Trifecta (Pitch 36) is climbed with one exposure and one type (RULES.md p. 12), any other Pitch with neither
