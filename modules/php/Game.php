@@ -2868,6 +2868,7 @@ class Game extends \Bga\GameFramework\Table
 
     public function actConfirmLuckyChalkbag() {
         $this->setGlobalVariable('riskSummitBetaFace', null);
+        $this->setGlobalVariable('face_rolled', null);
         
 
         $player_id = $this->getActivePlayerId();

@@ -164,6 +164,8 @@ class Climbing
         $this->notifyClimb($player_id, $requirements, $log, $selected_resources, $selected_resource_types, $selected_resources_db, $selected_summit_betas, $selected_pitch, $new_points, $shared_objectives_tracker, $trifecta_arr);
         $this->resolveSpiderStick($player_id, $hand_sb_tokens, $selected_pitch);
 
+        // the risk ends with the climb: a Risk Die rolled later in the turn is a Climbing Card's
+        $this->game->setGlobalVariable('risk_it', false);
         $this->game->setGlobalVariable('risk_pitches', []);
 
         $this->drawClimbingCard($player_id, $character_id);
