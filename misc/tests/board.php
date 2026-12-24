@@ -3,8 +3,8 @@
  * Board harness (P5.5; MIGRATION_PLAN.md P5.5).
  *
  * Drives Model\Board (the neighbours, the climbs and the bails, the rope record, the climbable Pitches, the previous Pitch,
- * the tiles, the Headwall's reveal), its callers in Game.php (argClimbOrRest, actConfirmBail, stNextClimb and riskIt's
- * risk_pitches line, copied from Game.php at run time) and debug_setRoute, through stubs on portaledge.php's pattern: the
+ * the tiles, the Headwall's reveal), its callers (Rules\Climbing's climbOrRestArgs, bail and takeRisk's risk_pitches line, and
+ * Game's stNextClimb, copied at run time) and debug_setRoute, through stubs on portaledge.php's pattern: the
  * fake Game has only methods that the real Game has, the UtilTrait and Model\Board are the real ones, and the globals go
  * through JSON as bga->globals' do. Any PHP warning or notice fails the case.
  *
@@ -149,9 +149,11 @@ PHP,
 
 PHP;
     foreach ($stubs as $name => $body) { if (isset($REAL[strtolower($name)])) $code .= $body . "\n"; }
-    foreach (['argClimbOrRest', 'actConfirmBail', 'stNextClimb'] as $name) { $code .= methodText($gameSrc, $name); }
-    // riskIt's line, as a method
-    if (!preg_match('/^\s+(\$risk_pitches = \[.*\];)$/m', $gameSrc, $rm)) { $rm = [1 => "\$risk_pitches = 'the line is not in Game.php';"]; }
+    $code .= methodText($gameSrc, 'stNextClimb');
+    // Rules\Climbing's two methods and takeRisk's line, as methods of the fake Game
+    $climbingSrc = str_replace(['$this->game->', "\r\n"], ['$this->', "\n"], file_get_contents('modules/php/Rules/Climbing.php'));
+    foreach (['climbOrRestArgs', 'bail'] as $name) { $code .= methodText($climbingSrc, $name); }
+    if (!preg_match('/^\s+(\$risk_pitches = \[.*\];)$/m', $climbingSrc, $rm)) { $rm = [1 => "\$risk_pitches = 'the line is not in Climbing.php';"]; }
     $code .= "    public function riskPitches(string \$player_id, string \$selected_hex): mixed { {$rm[1]} return \$risk_pitches; }\n}\n";
     require $boardPath;
     eval($code);
@@ -328,8 +330,8 @@ PHP;
         check($c, $g->boardModel->previousPitch(A) === '21', 'then to 21: ' . $g->boardModel->previousPitch(A));
         check($c, count($g->boardModel->ropes(A)) === 6, 'six ropes');
     });
-    run('B6 actConfirmBail', function ($c) {
-        $g = game(); route($g, A, [3, 4]); $g->writes = []; $g->actConfirmBail((int)A);
+    run('B6 the bail', function ($c) {
+        $g = game(); route($g, A, [3, 4]); $g->writes = []; $g->bail((int)A);
         $sent = array_values(array_filter($g->writes, fn($w) => $w[0] === 'notify.all'));
         check($c, count($sent) === 1 && $sent[0][1][0] === 'confirmBail', 'one notification');
         check($c, array_keys($sent[0][1][2]) === ['player_name', 'player_id', 'climber'], 'its keys: ' . j(array_keys($sent[0][1][2])));
@@ -366,13 +368,13 @@ PHP;
         check($c, $g->boardModel->climbablePitches(A) === [], 'nothing left: an empty list: ' . j($g->boardModel->climbablePitches(A)));
         check($c, array_is_list($g->boardModel->climbablePitches(A)) && j($g->boardModel->climbablePitches(B)) === j(array_values($g->boardModel->climbablePitches(B))), 'a list');
     });
-    run('C4 climbable after a bail: argClimbOrRest and riskIt', function ($c) {
+    run('C4 climbable after a bail: climbOrRestArgs and takeRisk', function ($c) {
         $g = game(); route($g, A, [3, 4, 'bail']);
         check($c, $g->boardModel->climbablePitches(A) === [2, 10, 11], 'from 3, without 4: ' . j($g->boardModel->climbablePitches(A)));
-        check($c, $g->argClimbOrRest() === ['available_pitches' => [2, 10, 11], 'bail_pitch' => '0', 'phase' => 'Climb', 'round' => 3], 'argClimbOrRest: ' . j($g->argClimbOrRest()));
+        check($c, $g->climbOrRestArgs() === ['available_pitches' => [2, 10, 11], 'bail_pitch' => '0', 'phase' => 'Climb', 'round' => 3], 'climbOrRestArgs: ' . j($g->climbOrRestArgs()));
         check($c, $g->riskPitches(A, '10') === ['10', 2, 11], 'risk_pitches, the selected Pitch first: ' . j($g->riskPitches(A, '10')));
         route($g, A, [11]);
-        check($c, $g->argClimbOrRest()['bail_pitch'] === '3', 'on 11: bail_pitch ' . $g->argClimbOrRest()['bail_pitch']);
+        check($c, $g->climbOrRestArgs()['bail_pitch'] === '3', 'on 11: bail_pitch ' . $g->climbOrRestArgs()['bail_pitch']);
     });
 
     run('R1 the reveal: at the third row and not before, once', function ($c) {

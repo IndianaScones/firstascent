@@ -12,8 +12,8 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\FirstAscent\Game;
 use Bga\Games\FirstAscent\States\Traits\AnyTimeSummitBetaActions;
 
-// State 20 (P2.3): thin; the work stays in Game.php, whose bodies keep their nextState calls; the trade and the rest are in the
-// Portaledge service (P5.4)
+// State 20 (P2.3): thin; the climb, the risky climb, the bail and the args are in the Climbing service (P5.6), the trade and the
+// rest in the Portaledge service (P5.4); their bodies keep their nextState calls
 class ClimbOrRest extends GameState
 {
     use AnyTimeSummitBetaActions;
@@ -41,7 +41,7 @@ class ClimbOrRest extends GameState
 
     public function getArgs(): array
     {
-        return $this->game->argClimbOrRest();
+        return $this->game->climbingRules->climbOrRestArgs();
     }
 
     #[PossibleAction]
@@ -55,7 +55,7 @@ class ClimbOrRest extends GameState
         #[IntArrayParam] ?array $selected_summit_betas = null,
         string $trifecta_selections = '',
     ): void {
-        $this->game->actConfirmRequirements($requirements, $selected_tokens, $selected_hex, $selected_pitch, $extra_water, $selected_resources, $selected_summit_betas, $trifecta_selections);
+        $this->game->climbingRules->confirmRequirements($requirements, $selected_tokens, $selected_hex, $selected_pitch, $extra_water, $selected_resources, $selected_summit_betas, $trifecta_selections);
     }
 
     #[PossibleAction]
@@ -69,7 +69,7 @@ class ClimbOrRest extends GameState
         #[IntArrayParam] ?array $selected_summit_betas = null,
         string $trifecta_selections = '',
     ): void {
-        $this->game->actRiskIt($requirements, $selected_tokens, $selected_hex, $selected_pitch, $extra_water, $selected_resources, $selected_summit_betas, $trifecta_selections);
+        $this->game->climbingRules->riskIt($requirements, $selected_tokens, $selected_hex, $selected_pitch, $extra_water, $selected_resources, $selected_summit_betas, $trifecta_selections);
     }
 
     #[PossibleAction]
@@ -87,7 +87,7 @@ class ClimbOrRest extends GameState
     #[PossibleAction]
     public function actConfirmBail(int $activePlayerId): void
     {
-        $this->game->actConfirmBail($activePlayerId);
+        $this->game->climbingRules->bail($activePlayerId);
     }
 
     public function zombie(int $playerId): string
