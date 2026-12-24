@@ -334,11 +334,11 @@ PHP;
         check($c, count($g->boardModel->ropes(A)) === 6, 'six ropes');
     });
     run('B6 the bail', function ($c) {
-        $g = game(); route($g, A, [3, 4]); $g->writes = []; $g->bail((int)A);
+        $g = game(3); route($g, B, [10]); route($g, C, [16]); route($g, A, [1, 2, 9]); $g->writes = []; $g->bail((int)A); // no Pitch left (C3)
         $sent = array_values(array_filter($g->writes, fn($w) => $w[0] === 'notify.all'));
         check($c, count($sent) === 1 && $sent[0][1][0] === 'confirmBail', 'one notification');
         check($c, array_keys($sent[0][1][2]) === ['player_name', 'player_id', 'climber', 'player_water_psych'], 'its keys: ' . j(array_keys($sent[0][1][2])));
-        check($c, $sent[0][1][2]['climber'] === ['pitch_tracker' => ['0', '3', '4'], 'ropes' => $g->boardModel->ropes(A), 'position' => '3'], 'the climber after the bail: ' . j($sent[0][1][2]['climber']));
+        check($c, $sent[0][1][2]['climber'] === ['pitch_tracker' => ['0', '1', '2', '9'], 'ropes' => $g->boardModel->ropes(A), 'position' => '2'], 'the climber after the bail: ' . j($sent[0][1][2]['climber']));
         check($c, $g->writes[0] === ['updateResourceTracker', [A, 'subtract', 1, 1]], '1 Water and 1 Psych');
     });
 

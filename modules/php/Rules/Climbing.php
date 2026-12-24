@@ -36,7 +36,7 @@ class Climbing
         string $trifecta_selections = '',
     ) {
         $args = $this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water);
-        $this->checkTrifecta($args[5], $args[6]);
+        $this->checkInput($args, false);
         $this->climb(...$args);
     }
 
@@ -51,7 +51,7 @@ class Climbing
         string $trifecta_selections = '',
     ) {
         $args = $this->requirementsEntryArgs($requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_selections, $extra_water);
-        $this->checkTrifecta($args[5], $args[6]);
+        $this->checkInput($args, true);
         $this->takeRisk(...$args);
     }
 
@@ -84,6 +84,39 @@ class Climbing
             explode(' ', $trifecta_selections),
             $extra_water
         ];
+    }
+
+    // D7 (P5.6): refuses, before any write, a climb or a Risk It that the player can't make. climb itself doesn't check: its two
+    // other callers replay the arguments of a Risk It checked here. The findings of ClimbCost::payment are let through until the
+    // page can avoid them (P5.6's second gate).
+    private function checkInput(array $args, bool $risk): void
+    {
+        [$requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $selected_hex, $selected_pitch, $trifecta_arr, $extra_water] = $args;
+        $refuse = fn(string $name) => throw new \Bga\GameFramework\SystemException("Bad value for: $name");
+        $player_id = $this->game->getActivePlayerId();
+
+        if (!in_array($selected_hex, array_map('strval', $this->game->boardModel->climbablePitches($player_id)), true)) { $refuse('selected_hex'); }
+        if ((string)$this->game->boardModel->pitchOrder()[$selected_hex] !== $selected_pitch) { $refuse('selected_pitch'); }
+
+        $hand = array_map('strval', array_keys($this->game->getHandAssets($player_id)));
+        if (count(array_unique($selected_resources)) < count($selected_resources) || array_diff($selected_resources, $hand)) { $refuse('selected_resources'); }
+
+        $permanent_tokens = $this->game->getGlobalVariable('resource_tracker', true)[$player_id]['permanent_skills'];
+        foreach ($selected_tokens as $type => $num) {
+            if ($num < 0 || $num > $permanent_tokens[$type]) { $refuse('selected_tokens'); }
+        }
+
+        $playable = array_intersect($this->game->getHandSummitBetaTokens($player_id), ['2', '3', '5', '8']); // the requirement tokens
+        if (count(array_unique($selected_summit_betas)) < count($selected_summit_betas) || array_diff($selected_summit_betas, $playable)) { $refuse('selected_summit_betas'); }
+        // Jumar only on a Pitch that another player has climbed
+        if (in_array('3', $selected_summit_betas, true) && $this->game->climbCost->cost($player_id, $selected_hex)['ignore'] === 0) { $refuse('selected_summit_betas'); }
+        if ($extra_water !== in_array('5', $selected_summit_betas, true)) { $refuse('extra_water'); }
+
+        $this->checkTrifecta($selected_pitch, $trifecta_arr);
+
+        if ($requirements['water'] < 0 || $requirements['psych'] < 0) { $refuse('requirements'); }
+        $payment = $this->game->climbCost->payment($player_id, $selected_hex, $requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $risk);
+        if ($payment === null) { $refuse('requirements'); }
     }
 
     // The Trifecta (Pitch 36) is climbed with one exposure and one type (RULES.md p. 12), any other Pitch with neither
@@ -909,6 +942,10 @@ class Climbing
     public function bail(int $activePlayerId) {
         
         $player_id = $this->game->getActivePlayerId();
+        // D7 (P5.6): a player bails only when there is no Pitch to climb
+        if ($this->game->boardModel->climbablePitches($player_id)) {
+            throw new \Bga\GameFramework\SystemException("Bad value for: bail");
+        }
         $this->game->updateResourceTracker($player_id, 'subtract', 1, 1);
         $this->game->boardModel->bail($player_id);
 
