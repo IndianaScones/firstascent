@@ -5516,14 +5516,14 @@ export class Game {
 
             registerNotification('confirmAssets', (args, notif) => this.drawingNotifications.confirmAssets(notif), 'promise');
 
-            registerNotification('riskShowAssets', (notif, release) => this.notif_riskShowAssets(notif, release), 'release');
-            registerNotification('riskReturnAssets', (notif, release) => this.notif_riskReturnAssets(notif, release), 'release');
+            registerNotification('riskShowAssets', (args, notif) => this.notif_riskShowAssets(notif), 'promise');
+            registerNotification('riskReturnAssets', (args, notif) => this.notif_riskReturnAssets(notif), 'promise');
 
             registerNotification('confirmTrade', (args, notif) => this.portaledgeNotifications.confirmTrade(notif), 'promise');
 
-            registerNotification('confirmRequirements', (notif, release) => this.notif_confirmRequirements(notif, release), 'release');
+            registerNotification('confirmRequirements', (args, notif) => this.notif_confirmRequirements(notif), 'promise');
 
-            registerNotification('confirmBail', (notif, release) => this.notif_confirmBail(notif, release), 'release');
+            registerNotification('confirmBail', (args, notif) => this.notif_confirmBail(notif), 'promise');
 
             registerNotification('drawClimbingCard', (notif, release) => this.notif_drawClimbingCard(notif, release), 'release');
 
@@ -5555,7 +5555,7 @@ export class Game {
 
             registerNotification('confirmAddTokenToPitch', (notif, release) => this.notif_confirmAddTokenToPitch(notif, release), 'release');
 
-            registerNotification('rollDie', (notif, release) => this.notif_rollDie(notif, release), 'release');
+            registerNotification('rollDie', (args, notif) => this.notif_rollDie(notif), 'promise');
 
             registerNotification('sunnyPitch', (notif, release) => this.notif_sunnyPitch(notif, release), 'release');
 
@@ -5602,7 +5602,7 @@ export class Game {
 
             registerNotification('discardJesusPiece', (notif, release) => this.notif_discardJesusPiece(notif, release), 'release');
 
-            registerNotification('retractRiskDie', (notif, release) => this.notif_retractRiskDie(notif, release), 'release');
+            registerNotification('retractRiskDie', (args, notif) => this.notif_retractRiskDie(notif), 'promise');
 
             registerNotification('useSpiderStick', (notif, release) => this.notif_useSpiderStick(notif, release), 'release');
 
@@ -5808,7 +5808,7 @@ export class Game {
             } else { release(); }
         }
 
-        async notif_riskShowAssets(notif, release) {
+        async notif_riskShowAssets(notif) {
             this.utils.clicksOff();
             dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
 
@@ -5889,12 +5889,9 @@ export class Game {
 
                 this.utils.updateTitlebar(_('Revealing played Assets'));
 
-                Promise.all(cards_to_anim.map(func => { return func(); }))
-                .then(() => {
-                    this.utils.clicksOn();
-                    if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
-                    release();
-                });
+                await Promise.all(cards_to_anim.map(func => { return func(); }));
+                this.utils.clicksOn();
+                if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
             }
 
             else { // shouldn't animate
@@ -5921,11 +5918,10 @@ export class Game {
                     }
                 }
                 this.utils.clicksOn();
-                release();
             }
         }
 
-        async notif_riskReturnAssets(notif, release) {
+        async notif_riskReturnAssets(notif) {
 
             const player_id = this.bga.players.getActivePlayerId();
             const risked_cards = dojo.query('#spread_draw .asset');
@@ -5978,18 +5974,13 @@ export class Game {
 
                 dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
 
-                Promise.all(cards_to_anim.map(func => { return func(); }))
-                .then(() => {
-                    if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
-                    dojo.query('#assets_wrap .asset').forEach(ele => { ele.style.width = ''; });
-                    $('spread_draw').style.display = '';
-                    this.risk_it = false;
-                    this.risky_climb = false;
-                })
-                .then(() => {
-                    this.utils.clicksOn();
-                    release();
-                });
+                await Promise.all(cards_to_anim.map(func => { return func(); }));
+                if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
+                dojo.query('#assets_wrap .asset').forEach(ele => { ele.style.width = ''; });
+                $('spread_draw').style.display = '';
+                this.risk_it = false;
+                this.risky_climb = false;
+                this.utils.clicksOn();
             }
 
             else { // shouldn't animate
@@ -6013,17 +6004,16 @@ export class Game {
                 this.risk_it = false;
                 this.risky_climb = false;
                 this.utils.clicksOn();
-                release();
             }
         }
 
         // confirmRequirements (P5.6): the climber's body in the climber's tab, the other players' body elsewhere
-        notif_confirmRequirements(notif, release) {
-            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourRequirements(notif, release); }
-            return this.notif_confirmOpponentRequirements(notif, release);
+        notif_confirmRequirements(notif) {
+            if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { return this.notif_confirmYourRequirements(notif); }
+            return this.notif_confirmOpponentRequirements(notif);
         }
 
-        async notif_confirmOpponentRequirements(notif, release) {
+        async notif_confirmOpponentRequirements(notif) {
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -6057,92 +6047,80 @@ export class Game {
                 trifecta_types_drawer.append(player_span);
             }
 
-            const playAssets = async () => {
-
-                return new Promise(async (resolve) => {
-
-                    const cards_for_playing = [];
-                    const selected_resources = notif.args.selected_resources;
-                    for (let i=0; i<=selected_resources.length-1; i++) {
-                        const id = selected_resources[i];
-                        const type_arg = this.gamedatas.asset_identifier[id];
-                        const asset = this.gamedatas.asset_cards[type_arg];
-                        cards_for_playing.push([this.bga.gameui.format_block('jstpl_asset_card', {
-                                                    CARD_ID : id,
-                                                    EXTRA_CLASSES : 'played_asset',
-                                                    acX : asset.x_y[0],
-                                                    acY : asset.x_y[1],
-                                                }), id]);
-                    }
-
-                    if (this.utils.shouldAnimate()) {
-
-                        const asset_counter_to_display = [];
-
-                        if (!this.risky_climb) {
-
-                            $('asset_deck_draw').style.display = 'flex';
-                            for (let i=1; i<=cards_for_playing.length; i++) {
-                                const card = cards_for_playing[i-1];
-                                const card_ele = dojo.place(card[0], `hand_counter_${player_id}`);
-                            }
-
-                            if ($('ebd-body').classList.contains('mobile_version') && this.utils.shouldAnimate()) { $('asset_deck_draw').style.zIndex = '1053'; }
-                    
-                            let i = 1;
-                            for (const card of $(`hand_counter_${player_id}`).children) {
-                                const deck_draw_slot = $(`deck_draw_${i}`);
-                                const next_sibling = card.nextSibling;
-                                deck_draw_slot.append(card);
-                                const new_width = card.getBoundingClientRect().width;
-                                const new_height = card.getBoundingClientRect().height;
-                                $(`hand_counter_${player_id}`).insertBefore(card, next_sibling);
-                                card.style.setProperty('--dw', new_width);
-                                card.style.setProperty('--dh', new_height);
-                                let args = [card, deck_draw_slot, null, false, true];
-                                asset_counter_to_display.push(this.utils.animationPromise.bind(null, card, 'asset_counter_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
-                                i++;
-                            }
-                        }
-
-                        if (!this.risky_climb) { this.utils.updateTitlebar(_('Revealing played Assets'));  }
-                        Promise.all(asset_counter_to_display.map(func => { return func(); }))
-                        .then(() => { if (!this.risky_climb) { return new Promise(resolve => setTimeout(resolve, 1000)) } }) 
-                        .then(async () => {
-                            this.utils.updateTitlebar(_('Placing played Asset/s on Asset Board'));
-                            $('asset_deck_draw').style.zIndex = '50';
-                            $('spread_draw').style.zIndex = '50';
-                            await this.utils.matchBoardAssets();
-                            $('asset_deck_draw').style.zIndex = '';
-                            $('spread_draw').style.zIndex = '';
-                            this.utils.sanitizeAssetBoards();
-                            this.risk_it = false;
-                            if (this.risky_climb) { this.risky_climb = false; }
-                            $('asset_deck_draw').style.display = '';
-                            $('spread_draw').style.display = '';
-                            if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
-                            resolve();
-
-                        });
-                        
-                    } else { // shouldn't animate
-
-                        if (!this.risky_climb) {
-                            for (let i=1; i<=cards_for_playing.length; i++) {
-                                const card = cards_for_playing[i-1];
-                                const card_ele = dojo.place(card[0], `hand_counter_${player_id}`);
-                            }
-                        }
-                        this.utils.matchBoardAssets();
-                        this.utils.sanitizeAssetBoards();
-                        $('spread_draw').style.display = '';
-                        this.risk_it = false;
-                        if (this.risky_climb) { this.risky_climb = false; }
-                        resolve();
-                    }
-                });
+            const cards_for_playing = [];
+            const selected_resources = notif.args.selected_resources;
+            for (let i=0; i<=selected_resources.length-1; i++) {
+                const id = selected_resources[i];
+                const type_arg = this.gamedatas.asset_identifier[id];
+                const asset = this.gamedatas.asset_cards[type_arg];
+                cards_for_playing.push([this.bga.gameui.format_block('jstpl_asset_card', {
+                                            CARD_ID : id,
+                                            EXTRA_CLASSES : 'played_asset',
+                                            acX : asset.x_y[0],
+                                            acY : asset.x_y[1],
+                                        }), id]);
             }
-            await playAssets();
+
+            if (this.utils.shouldAnimate()) {
+
+                const asset_counter_to_display = [];
+
+                if (!this.risky_climb) {
+
+                    $('asset_deck_draw').style.display = 'flex';
+                    for (let i=1; i<=cards_for_playing.length; i++) {
+                        const card = cards_for_playing[i-1];
+                        const card_ele = dojo.place(card[0], `hand_counter_${player_id}`);
+                    }
+
+                    if ($('ebd-body').classList.contains('mobile_version') && this.utils.shouldAnimate()) { $('asset_deck_draw').style.zIndex = '1053'; }
+
+                    let i = 1;
+                    for (const card of $(`hand_counter_${player_id}`).children) {
+                        const deck_draw_slot = $(`deck_draw_${i}`);
+                        const next_sibling = card.nextSibling;
+                        deck_draw_slot.append(card);
+                        const new_width = card.getBoundingClientRect().width;
+                        const new_height = card.getBoundingClientRect().height;
+                        $(`hand_counter_${player_id}`).insertBefore(card, next_sibling);
+                        card.style.setProperty('--dw', new_width);
+                        card.style.setProperty('--dh', new_height);
+                        let args = [card, deck_draw_slot, null, false, true];
+                        asset_counter_to_display.push(this.utils.animationPromise.bind(null, card, 'asset_counter_to_display', 'anim', this.utils.moveToNewParent(), false, true, ...args));
+                        i++;
+                    }
+                }
+
+                if (!this.risky_climb) { this.utils.updateTitlebar(_('Revealing played Assets'));  }
+                await Promise.all(asset_counter_to_display.map(func => { return func(); }));
+                if (!this.risky_climb) { await new Promise(resolve => setTimeout(resolve, 1000)); }
+                this.utils.updateTitlebar(_('Placing played Asset/s on Asset Board'));
+                $('asset_deck_draw').style.zIndex = '50';
+                $('spread_draw').style.zIndex = '50';
+                await this.utils.matchBoardAssets();
+                $('asset_deck_draw').style.zIndex = '';
+                $('spread_draw').style.zIndex = '';
+                this.utils.sanitizeAssetBoards();
+                this.risk_it = false;
+                if (this.risky_climb) { this.risky_climb = false; }
+                $('asset_deck_draw').style.display = '';
+                $('spread_draw').style.display = '';
+                if ($('ebd-body').classList.contains('mobile_version')) { $('asset_deck_draw').style.zIndex = ''; }
+
+            } else { // shouldn't animate
+
+                if (!this.risky_climb) {
+                    for (let i=1; i<=cards_for_playing.length; i++) {
+                        const card = cards_for_playing[i-1];
+                        const card_ele = dojo.place(card[0], `hand_counter_${player_id}`);
+                    }
+                }
+                this.utils.matchBoardAssets();
+                this.utils.sanitizeAssetBoards();
+                $('spread_draw').style.display = '';
+                this.risk_it = false;
+                if (this.risky_climb) { this.risky_climb = false; }
+            }
 
             this.utils.handCount(player_id, notif.args.hand_count);
 
@@ -6151,11 +6129,9 @@ export class Game {
             this.utils.cleanSummitBetaDiscardPile();
 
             await this.utils.notif_confirmRequirements(notif);
-
-            release();
         }
 
-        async notif_confirmYourRequirements(notif, release) {
+        async notif_confirmYourRequirements(notif) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -6212,58 +6188,49 @@ export class Game {
             selected_pitch_border?.classList.remove('selected_pitch');
             dojo.query('.gear_token_border').forEach(ele => { ele.remove(); });
 
-            const playAssets = async () => {
+            const selected_resources = notif.args.selected_resources;
+            dojo.query('.selectable').forEach(ele => { ele.classList.remove('selectable'); });
+            dojo.query('.selectable_wrap').forEach(ele => { ele.classList.remove('selectable_wrap'); });
+            dojo.query('.selected_token').forEach(ele => {
+                if (!ele.classList.contains('summit_beta')) {
+                    ele.classList.remove('selected_token');
+                }
+            });
+            dojo.query('.asset.selected_resource').forEach(ele => {
+                ele.classList.remove('selected_resource');
+                ele.classList.add('played_asset');
+            });
 
-                return new Promise(async (resolve) => {
+            for (let i=0; i<=selected_resources.length-1; i++) {
+                const id = selected_resources[i];
+                const type_arg = this.gamedatas.asset_identifier[id];
+                const asset = this.gamedatas.asset_cards[type_arg];
+                const type = this.utils.getAssetType(type_arg);
+                const technique = this.utils.getAssetTechnique(type_arg);
 
-                    const selected_resources = notif.args.selected_resources;
-                    dojo.query('.selectable').forEach(ele => { ele.classList.remove('selectable'); });
-                    dojo.query('.selectable_wrap').forEach(ele => { ele.classList.remove('selectable_wrap'); });
-                    dojo.query('.selected_token').forEach(ele => {
-                        if (!ele.classList.contains('summit_beta')) {
-                            ele.classList.remove('selected_token');
-                        }
-                    });
-                    dojo.query('.asset.selected_resource').forEach(ele => {
-                        ele.classList.remove('selected_resource');
-                        ele.classList.add('played_asset');
-                    });
-
-                    for (let i=0; i<=selected_resources.length-1; i++) {
-                        const id = selected_resources[i];
-                        const type_arg = this.gamedatas.asset_identifier[id];
-                        const asset = this.gamedatas.asset_cards[type_arg];
-                        const type = this.utils.getAssetType(type_arg);
-                        const technique = this.utils.getAssetTechnique(type_arg);
-                        
-                        delete this.gamedatas.hand_assets[id];
-                        this.gamedatas.resource_tracker['asset_board']['skills'][type]++;
-                        this.gamedatas.resource_tracker['asset_board']['techniques'][technique]++;
-                    }
-
-                    if (this.utils.shouldAnimate()) {
-
-                        this.utils.updateTitlebar(_('Placing played Asset/s on Asset Board'));
-                        await this.utils.matchBoardAssets();
-                        this.utils.sanitizeAssetBoards();
-                        this.risk_it = false;
-                        if (this.risky_climb) { this.risky_climb = false; }
-                        $('spread_draw').style.display = '';
-                        resolve(); 
-
-                    } else { // shouldn't animate
-
-                        this.utils.matchBoardAssets();
-                        $('assets_wrap').querySelectorAll('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
-                        this.utils.sanitizeAssetBoards();
-                        $('spread_draw').style.display = '';
-                        if (this.risky_climb) { this.risky_climb = false; }
-                        this.risk_it = false;
-                        resolve();
-                    }
-                });
+                delete this.gamedatas.hand_assets[id];
+                this.gamedatas.resource_tracker['asset_board']['skills'][type]++;
+                this.gamedatas.resource_tracker['asset_board']['techniques'][technique]++;
             }
-            await playAssets();
+
+            if (this.utils.shouldAnimate()) {
+
+                this.utils.updateTitlebar(_('Placing played Asset/s on Asset Board'));
+                await this.utils.matchBoardAssets();
+                this.utils.sanitizeAssetBoards();
+                this.risk_it = false;
+                if (this.risky_climb) { this.risky_climb = false; }
+                $('spread_draw').style.display = '';
+
+            } else { // shouldn't animate
+
+                this.utils.matchBoardAssets();
+                $('assets_wrap').querySelectorAll('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
+                this.utils.sanitizeAssetBoards();
+                $('spread_draw').style.display = '';
+                if (this.risky_climb) { this.risky_climb = false; }
+                this.risk_it = false;
+            }
             
             this.utils.updatePlayerResources(player_id, notif.args.player_resources);
             this.utils.handCount(player_id, notif.args.hand_count);
@@ -6275,11 +6242,9 @@ export class Game {
             this.utils.resizeHand();
             await this.utils.notif_confirmRequirements(notif);
             this.utils.clicksOn();
-
-            release();
         }
 
-        async notif_confirmBail(notif, release) {
+        async notif_confirmBail(notif) {
 
             this.utils.clicksOff();
             this.utils.disableSummitBetaTokens();
@@ -6291,7 +6256,6 @@ export class Game {
             await this.gameBoard.moveClimber(player_id, from);
             const bailing_pitch = document.querySelector('.bailing_pitch');
             if (bailing_pitch) { bailing_pitch.classList.remove('bailing_pitch'); }
-            release();
         }
 
         async notif_drawClimbingCard(notif, release) {
@@ -7801,7 +7765,7 @@ export class Game {
             release();
         }
 
-        async notif_rollDie(notif, release) {
+        async notif_rollDie(notif) {
 
             this.utils.clicksOff();
 
@@ -7847,7 +7811,6 @@ export class Game {
                     risk_die.style.display = '';
                 }
                 this.utils.clicksOn();
-                release();
             }
             else { // shouldn't animate
 
@@ -7863,7 +7826,6 @@ export class Game {
                 }
 
                 this.utils.clicksOn();
-                release();
             }
         }
 
@@ -9988,7 +9950,7 @@ export class Game {
             release();
         }
 
-        async notif_retractRiskDie(notif, release) {
+        async notif_retractRiskDie(notif) {
 
             this.statusBar.clear();
 
@@ -10007,8 +9969,6 @@ export class Game {
             die_face.remove();
             die_wrapper.style.display = '';
             risk_die.style.display = '';
-
-            release();
         }
 
         async notif_useSpiderStick(notif, release) {

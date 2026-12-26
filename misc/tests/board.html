@@ -309,7 +309,7 @@ function loadPage(g) {
 // ---- the notifications, in the order the client gets them, and the states' calls ----
 const climb = (g, id, hex) => { g.server.climb(id, hex); return g.game.utils.notif_confirmRequirements({ args: { player_id: String(id), selected_pitch: String(hex), climber: g.server.climber(id),
     selected_summit_betas: [], water_psych_requirements: { water: 1, psych: 0 }, new_points: 1, shared_objectives_tracker: {} } }); };
-const bail = (g, id) => { g.server.bail(id); return new Promise((resolve, reject) => { g.game.notif_confirmBail({ args: { player_id: String(id), climber: g.server.climber(id) } }, resolve).catch(reject); }); };
+const bail = (g, id) => { g.server.bail(id); return g.game.notif_confirmBail({ args: { player_id: String(id), climber: g.server.climber(id) } }); };
 const reveal = g => { const headwall = headwallOf(g.server); g.server.revealed = true; return g.game.boardNotifications.revealHeadwall({ args: { headwall } }); };
 const addToken = (g, hex, type) => {
     (g.server.tokens[hex] ??= []).push(type);

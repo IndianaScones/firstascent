@@ -1458,8 +1458,6 @@ export class Utils {
 			}
 
 	        async notif_confirmRequirements(notif) {
-	        	return new Promise(async (resolve) => {
-
 		            game.selected_pitch = dojo.query(`.p${notif.args.selected_pitch}`)[0];
 		            const player_id = notif.args.player_id;
 		            const destination_pitch_id = game.selected_pitch.id.slice(-2).replace(/^\D+/g, '');
@@ -1498,8 +1496,6 @@ export class Utils {
 					game.bga.playerPanels.getScoreCounter(player_id).incValue(notif.args.new_points);
 
 		            this.addTooltipsToLog();
-		            resolve();
-	        	});
 	        }
 
 			updatePersonalObjectivesTracker(destination_pitch_type_arg) {
