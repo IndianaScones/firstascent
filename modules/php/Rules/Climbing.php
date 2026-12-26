@@ -168,7 +168,7 @@ class Climbing
         $this->game->setGlobalVariable('risk_it', false);
         $this->game->setGlobalVariable('risk_pitches', []);
 
-        $this->drawClimbingCard($player_id, $character_id);
+        $this->game->climbingCardRules->draw($player_id, $character_id);
     }
 
     // The Trifecta's exposure and type, as the player chose them: the Pitch's type for the objectives and the statistics
@@ -718,44 +718,6 @@ class Climbing
             $this->game->bga->notify->player($player_id, "updatePlayerTokenTracker", '', [
                 'player_token_tracker' => $this->game->getGlobalVariable('hand_token_tracker', true)[$player_id],
             ]);
-        }
-    }
-
-    // The Climbing Card (two for the Cool-Headed Crimper), and the next state
-    private function drawClimbingCard($player_id, $character_id) {
-
-        // Cool-Headed Crimper
-        if ($character_id === '10') {
-
-            $climbing_card_info_1 = $this->game->cards_and_tokens->pickCardForLocation('climbing_deck', 'in_play');
-            $climbing_card_info_2 = $this->game->cards_and_tokens->pickCardForLocation('climbing_deck', 'in_play');
-            $this->game->setGlobalVariable('crimper_cards', [$climbing_card_info_1, $climbing_card_info_2]);
-            $this->game->bga->notify->all("crimperDrawsClimbingCards", '', [
-                    'climbing_card_info_1' => $climbing_card_info_1,
-                    'climbing_card_info_2' => $climbing_card_info_2,
-            ]);
-            $this->game->undoSavepoint();
-            if ($this->game->tableOptions->isRealTime()) { $this->game->giveExtraTime($player_id); }
-            $this->game->gamestate->nextState('crimperClimbingCards');
-        }
-
-        else { // non Cool-Headed Crimper characters
-
-            $climbing_card_info = $this->game->cards_and_tokens->pickCardForLocation('climbing_deck', 'in_play');
-            $this->game->setGlobalVariable('climbing_card_info', $climbing_card_info);
-            $this->game->bga->notify->all("drawClimbingCard", '', array(
-                    'climbing_card_info' => $climbing_card_info,
-            ));
-            $climbing_card_type_arg = $climbing_card_info['type_arg'];
-            $this->game->setGlobalVariable('risk_it_info', []);
-            $this->game->setGlobalVariable('risked_requirements', []);
-            $this->game->undoSavepoint();
-            if ($this->game->tableOptions->isRealTime()) { $this->game->giveExtraTime($player_id); }
-            if (in_array($climbing_card_type_arg, ['2', '6', '36', '41', '50', '54', '63'])) {
-
-                $this->game->gamestate->nextState('addTokenToPitch');
-
-            } else { $this->game->gamestate->nextState('drawClimbingCard'); }
         }
     }
 

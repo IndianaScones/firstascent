@@ -10,7 +10,7 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\FirstAscent\Game;
 use Bga\Games\FirstAscent\States\Traits\AnyTimeSummitBetaActions;
 
-// State 60 (P2.3): thin; the work stays in Game.php, whose body keeps its nextState calls
+// State 60 (P2.3): thin; the work is in Rules\ClimbingCards (P5.7), whose body keeps its nextState calls
 class CrimperClimbingCards extends GameState
 {
     use AnyTimeSummitBetaActions;
@@ -35,7 +35,7 @@ class CrimperClimbingCards extends GameState
     #[PossibleAction]
     public function actConfirmCrimperClimbingCard(#[StringParam(alphanum: true)] string $chosen_id, #[StringParam(alphanum: true)] string $discard_id): void
     {
-        $this->game->actConfirmCrimperClimbingCard($chosen_id, $discard_id);
+        $this->game->climbingCardRules->confirmCrimper($chosen_id, $discard_id);
     }
 
     public function zombie(int $playerId): string

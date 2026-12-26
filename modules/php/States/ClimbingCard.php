@@ -12,7 +12,8 @@ use Bga\Games\FirstAscent\Game;
 use Bga\Games\FirstAscent\States\Traits\AnyTimeSummitBetaActions;
 use Bga\Games\FirstAscent\States\Traits\UndoClimbingCardAction;
 
-// State 21 (P2.4–P2.5): thin; the work stays in Game.php, whose bodies keep their nextState calls
+// State 21 (P2.4–P2.5): thin; the choice stays in Game.php (P5.8), the pass is in Rules\ClimbingCards (P5.7); their bodies keep
+// their nextState calls
 class ClimbingCard extends GameState
 {
     use AnyTimeSummitBetaActions;
@@ -58,7 +59,7 @@ class ClimbingCard extends GameState
     #[PossibleAction]
     public function actPassClimbingCard(int $activePlayerId): void
     {
-        $this->game->actPassClimbingCard($activePlayerId);
+        $this->game->climbingCardRules->pass($activePlayerId);
     }
 
     public function zombie(int $playerId): string
