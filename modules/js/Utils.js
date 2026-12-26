@@ -1305,8 +1305,6 @@ export class Utils {
 			}
 
 	        async retractClimbingCard() {
-	        	return new Promise(async (resolve) => {
-
 					dojo.query('.choice').forEach(ele => { ele.style.pointerEvents = 'none'; });
 
 	        		const climbing_card_ele = $('climbing_slot').firstElementChild;
@@ -1331,21 +1329,15 @@ export class Utils {
 
 					this.climbingTooltip(climbing_card_ele.id, climbing_card_type_arg);
 					$('climbing_slot').style.display = '';
-		        	resolve();
-	        	});
 	        }
 
 			async discardClimbingCard() {
-				return new Promise(async (resolve) => {
-
 					const card_ele = $('climbing_discard_straightened').firstElementChild;
 					const destination = $('climbing_discard_90');
 					const args = [card_ele, destination, 3];
 					await this.animationPromise(card_ele, 'climbing_card_discard', 'anim', this.moveToNewParent(), false, true, ...args);
 					card_ele.classList.remove('drawn_climbing');
 					this.cleanClimbingDiscardPile();
-					resolve();
-				});
 			}
 
 	        // **** Climbing effects ****

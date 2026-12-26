@@ -3288,11 +3288,11 @@ export class Game {
 
             registerNotification('confirmBail', (args, notif) => this.climbingNotifications.confirmBail(notif), 'promise');
 
-            registerNotification('drawClimbingCard', (notif, release) => this.notif_drawClimbingCard(notif, release), 'release');
+            registerNotification('drawClimbingCard', (args, notif) => this.notif_drawClimbingCard(notif), 'promise');
 
-            registerNotification('crimperDrawsClimbingCards', (notif, release) => this.notif_crimperDrawsClimbingCards(notif, release), 'release');
+            registerNotification('crimperDrawsClimbingCards', (args, notif) => this.notif_crimperDrawsClimbingCards(notif), 'promise');
 
-            registerNotification('passedClimbingCard', (notif, release) => this.notif_passedClimbingCard(notif, release), 'release');
+            registerNotification('passedClimbingCard', (args, notif) => this.notif_passedClimbingCard(notif), 'promise');
 
             registerNotification('confirmClimbingChoice', (notif, release) => this.notif_confirmClimbingChoice(notif, release), 'release');
             registerNotification('confirmClimbingChoiceOpponent', (notif, release) => this.notif_confirmClimbingChoiceOpponent(notif, release), 'release');
@@ -3369,7 +3369,7 @@ export class Game {
 
             registerNotification('useSpiderStick', (notif, release) => this.notif_useSpiderStick(notif, release), 'release');
 
-            registerNotification('confirmCrimperClimbingCard', (notif, release) => this.notif_confirmCrimperClimbingCard(notif, release), 'release');
+            registerNotification('confirmCrimperClimbingCard', (args, notif) => this.notif_confirmCrimperClimbingCard(notif), 'promise');
 
             registerNotification('undoClimbingCleanup', (args, notif) => this.notif_undoClimbingCleanup(notif), 'promise');
 
@@ -3380,7 +3380,7 @@ export class Game {
             registerNotification('addZombie', (args, notif) => this.notif_addZombie(notif), 'promise');
             registerNotification('updatePlayerNamesAndColors', (args, notif) => this.playerNotifications.updatePlayerNamesAndColors(notif), 'promise');
 
-            registerNotification('cleanUpClimbOrRest', (notif, release) => this.notif_cleanUpClimbOrRest(notif, release), 'release');
+            registerNotification('cleanUpClimbOrRest', (args, notif) => this.notif_cleanUpClimbOrRest(notif), 'promise');
             
             registerNotification('preGameEnd', (notif, release) => this.notif_preGameEnd(notif, release), 'release');
 
@@ -3571,7 +3571,7 @@ export class Game {
             } else { release(); }
         }
 
-        async notif_drawClimbingCard(notif, release) {
+        async notif_drawClimbingCard(notif) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Card'));
             this.statusBar.clear();
@@ -3635,8 +3635,6 @@ export class Game {
                     }
                     $('climbing_deck').style.zIndex = '199';
                     this.utils.climbingTooltip(`climbing_card_${climbing_card_info.id}`, climbing_card_info.type_arg);
-
-                    release();
                 }
                 await animateClimbingCard();
 
@@ -3664,12 +3662,10 @@ export class Game {
                     choice_bottom.classList.add('cursor');
                 }
                 this.utils.climbingTooltip(`climbing_card_${climbing_card_info.id}`, climbing_card_info.type_arg);
-
-                release();
             }
         }
 
-        async notif_crimperDrawsClimbingCards(notif, release) {
+        async notif_crimperDrawsClimbingCards(notif) {
 
             this.utils.updateTitlebar(_('Drawing Climbing Cards'));
             this.statusBar.clear();
@@ -3757,8 +3753,6 @@ export class Game {
                 this.utils.climbingTooltip(`climbing_card_${card_2_info.id}`, card_2_info.type_arg);
                 
                 $('crimper_draw').style.display = '';
-
-                release();
             }
 
             else { // shouldn't animate
@@ -3783,12 +3777,10 @@ export class Game {
                 }), 'crimper_display_2');
                 $('climbing_deck').style.zIndex = '199';
                 $('climbing_dimmer').classList.add('dim_bg');
-
-                release();
             }
         }
 
-        async notif_passedClimbingCard(notif, release) {
+        async notif_passedClimbingCard(notif) {
 
             if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
             const climbing_div = $('climbing_discard_straightened').firstElementChild;
@@ -3804,7 +3796,6 @@ export class Game {
             }
             this.utils.cleanClimbingDiscardPile();
             if ($('pass_message')) { $('pass_message').remove(); }
-            release();
         }
 
         async notif_confirmClimbingChoiceOpponent(notif, release) {
@@ -7331,7 +7322,7 @@ export class Game {
             }
         }
 
-        async notif_confirmCrimperClimbingCard(notif, release) {
+        async notif_confirmCrimperClimbingCard(notif) {
 
             const chosen_id = notif.args.chosen_id;
             const discard_id = notif.args.discard_id;
@@ -7430,8 +7421,6 @@ export class Game {
 
                 // start listener
                 this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
-
-                release();
             }
             
             else { // shouldn't animate
@@ -7455,7 +7444,6 @@ export class Game {
                 }
 
                 if (!['2', '6', '36', '41', '50', '54', '63'].includes(chosen_type_arg)) { this.utils.checkClimbingChoices(); }
-                release();
             }
         }
 
@@ -7479,7 +7467,7 @@ export class Game {
             this.gamedatas.zombie_players = notif.args.zombies;
         }
 
-        async notif_cleanUpClimbOrRest(notif, release) {
+        async notif_cleanUpClimbOrRest(notif) {
 
             // close portaledge
             await this.portaledge.close();
@@ -7509,7 +7497,6 @@ export class Game {
             }
 
             this.climbing_card_info = [];
-            release();
         }
 
         notif_preGameEnd(notif, release) {
