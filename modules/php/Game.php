@@ -1725,10 +1725,6 @@ class Game extends \Bga\GameFramework\Table
                 case 43:
                 case 62:
                 case 64:
-                    if ($climbing_card_info['discard_num'] === 1 && array_key_exists('opponent_id', $climbing_card_info)) {
-                        $this->updateResourceTracker($player_id, 'subtract', null, 1);
-                        $this->updateResourceTracker($opponent_id, 'add', null, 1);
-                    }
                     $this->cards_and_tokens->insertCardOnExtremePosition($climbing_card_info['id'], 'climbing_discard', true);
                     $this->setGlobalVariable('climbing_card_info', array());
                     $this->gamestate->nextState('nextClimb');
