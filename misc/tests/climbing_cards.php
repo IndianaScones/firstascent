@@ -8,6 +8,9 @@
  * Water and Psych, Asset Cards in the hand and on the Asset Board, Technique tokens and Summit Beta tokens. It also compares
  * resource_tracker with the Cards really held, and the last Water and Psych sent to the page with the server's.
  *
+ * And since P5.7 the Cool-headed Crimper's draw (Rules\ClimbingCards): a climber who quits with one card or with two in play
+ * (N9), what the choice between the two refuses (N10), and that an undo only goes back to the savepoint (N11).
+ *
  * CARDS below is written from the printed cards (img/climbing_cards.jpg), never from their a_args and b_args, which are what
  * the server plays. effect_a and effect_b in material.inc.php say the same, except card 48 b's: it names a Gear Card where the
  * printed card has the Crack symbol.
@@ -326,6 +329,51 @@ namespace {
             $g = begin((int)$name, $o); $before = held($g); $t0 = trackers($g); $error = null;
             try { play($g, substr($name, -1), $o + ['before' => function ($g, string $state) use ($at) { if ($state === $at) { $g->writes = []; $g->gamestate->nextState($g->gamestate->class()->zombie((int)$g->activePlayer)); } }]); } catch (Throwable $e) { $error = $e->getMessage(); }
             $after = held($g); $psych = array_map(fn($x) => $x['psych'], $after); check($c, !$error && $psych === ['me' => 3, 'opp' => 3, 'other' => 3] && $g->activePlayer !== A, "$name, the climber quits at $at: Psych " . j($psych) . ($error ? ", $error" : ''));
+        }
+    });
+
+    // the Climbing Cards on the discard pile, the top one last, and those still in play
+    $pile = fn($g) => array_map(fn($id) => $g->cards_and_tokens->cards[$id]['type_arg'], $g->cards_and_tokens->order('climbing_discard'));
+    $in_play = fn($g) => count(array_filter($g->cards_and_tokens->cards, fn($c) => $c['location'] === 'in_play'));
+    $quit = function ($g) { $g->writes = []; $g->gamestate->nextState($g->gamestate->class()->zombie((int)$g->activePlayer)); };
+    // the Crimper with two cards drawn, the first one $first
+    $two = function (int $first, int $second) { $g = begin(1, ['character' => 10]); foreach ($g->cards_and_tokens->cards as $id => $x) if ($x['location'] === 'in_play') $g->cards_and_tokens->cards[$id]['location'] = 'climbing_deck'; stack($g, [$first, $second]); $g->gamestate->name = 'climbOrRest'; $g->climbingCardRules->draw(A, '10'); return $g; };
+    run('N9 a climber who quits with Climbing Cards in play', function ($c) use ($pile, $in_play, $quit, $two) {
+        // R-40: the Crimper while choosing. Both cards are discarded, the second one drawn on top, neither is resolved, and the turn passes
+        foreach ([[13, 29], [29, 13], [2, 41]] as [$first, $second]) {
+            $g = $two($first, $second); $under = count($pile($g)); $before = held($g); $state = $g->gamestate->name; $quit($g);
+            check($c, $state === 'crimperClimbingCards' && array_slice($pile($g), $under) === [(string)$first, (string)$second] && $in_play($g) === 0, "cards $first and $second: on the pile " . j(array_slice($pile($g), $under)) . ", {$in_play($g)} in play");
+            check($c, vars($g)['crimper_cards'] === null && held($g) === $before && vars($g)['pitch_asset_tokens'] === [], 'crimper_cards cleared, nothing resolved');
+            check($c, $g->gamestate->name === 'climbOrRest' && $g->activePlayer === B && count(sent($g, 'cleanUpClimbOrRest')) === 1, "the turn passes: {$g->gamestate->name}, player " . $g->activePlayer);
+        }
+        // one card, at the choice of an option and later; and the Crimper after the choice between the two
+        foreach ([['30a', 1, 'climbingCard'], ['24a', 1, 'climbingCard'], ['49a', 1, 'selectOpponent'], ['16b', 1, 'selectOpponent'], ['49a', 10, 'climbingCard'], ['49a', 10, 'selectOpponent']] as [$name, $char, $at]) {
+            $g = begin((int)$name, ['character' => $char]); $under = count($pile($g)); $done = false;
+            play($g, substr($name, -1), ['face' => 3, 'before' => function ($g, string $state) use ($at, &$done, $quit) { if ($state === $at && !$done) { $done = true; $quit($g); } }]);
+            check($c, $done && array_slice($pile($g), $under) === [(string)(int)$name] && $in_play($g) === 0 && $g->activePlayer === B, "card $name, character $char, the climber quits at $at: on the pile " . j(array_slice($pile($g), $under)));
+        }
+        // no card: a turn that ends without one
+        $g = begin(1, ['character' => 10]); foreach ($g->cards_and_tokens->cards as $id => $x) if ($x['location'] === 'in_play') $g->cards_and_tokens->cards[$id]['location'] = 'climbing_deck'; $was = $pile($g); $g->gamestate->name = 'climbOrRest'; $quit($g);
+        check($c, $pile($g) === $was && $g->activePlayer === B, 'no card in play: the pile stays as it was');
+    });
+    run("N10 the Crimper's choice is checked", function ($c) use ($pile, $in_play, $two) {
+        $g = $two(13, 2); $ids = array_column(vars($g)['crimper_cards'], 'id'); $deck = array_values(array_filter($g->cards_and_tokens->cards, fn($x) => $x['type'] === 'climbing' && $x['location'] === 'climbing_deck'))[0]['id']; $on_pile = $g->cards_and_tokens->order('climbing_discard')[0]; $start = snapshot($g);
+        foreach (['the same card twice' => [$ids[0], $ids[0], 'discard_id'], 'a discard from the deck' => [$ids[0], $deck, 'discard_id'], 'a discard already on the pile' => [$ids[1], $on_pile, 'discard_id'], 'a choice from the deck' => [$deck, $ids[1], 'chosen_id'], 'a choice from the pile' => [$on_pile, $ids[0], 'chosen_id'], 'two others' => [$deck, $on_pile, 'chosen_id'], 'an id that no card has' => ['99999', $ids[0], 'chosen_id'], 'an empty discard' => [$ids[0], '', 'discard_id'], 'an id written another way' => ['0' . $ids[0], $ids[1], 'chosen_id']] as $what => [$chosen, $discard, $name]) {
+            restore($g, $start); $error = ''; try { $g->gamestate->class()->actConfirmCrimperClimbingCard($chosen, $discard); } catch (\Bga\GameFramework\SystemException $e) { $error = $e->getMessage(); } catch (Throwable $e) { $error = get_class($e) . ' ' . $e->getMessage(); }
+            check($c, $error === "Bad value for: $name" && !$g->writes && snapshot($g) == $start, "$what: " . ($error ?: 'accepted') . ', ' . count($g->writes) . ' writes');
+        }
+        foreach ([[0, 'climbingCard', '13', '2'], [1, 'addTokenToPitch', '2', '13']] as [$i, $state, $chosen, $discard]) {
+            restore($g, $start); $under = count($pile($g)); $g->gamestate->class()->actConfirmCrimperClimbingCard($ids[$i], $ids[1 - $i]);
+            check($c, $g->gamestate->name === $state && vars($g)['climbing_card_info']['type_arg'] === $chosen && array_slice($pile($g), $under) === [$discard] && $in_play($g) === 1 && vars($g)['crimper_cards'] === null, "card $chosen chosen: {$g->gamestate->name}, card $discard on the pile");
+        }
+    });
+
+    run('N11 Undo Climbing Card', function ($c) {
+        // nothing but the savepoint: setup clears the page, and the states that offer it all do the same
+        foreach ([['13a', 'climbingCard'], ['13a', 'discardAssets'], ['2a', 'addTokenToPitch'], ['29b', 'selectPortaledge'], ['49a', 'selectOpponent']] as [$name, $at]) {
+            $g = begin((int)$name, ['character' => 10]); $writes = null;
+            play($g, substr($name, -1), ['before' => function ($g, string $state) use ($at, &$writes) { if ($state !== $at || $writes !== null) return; $was = $g->writes; $g->writes = []; $g->gamestate->class()->actUndoClimbingCard(); $writes = $g->writes; $g->writes = $was; }]);
+            check($c, $writes === [['undoRestorePoint', []]], "card $name, an undo at $at: " . j($writes));
         }
     });
 

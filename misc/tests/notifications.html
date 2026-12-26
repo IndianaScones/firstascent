@@ -51,7 +51,7 @@ import * as A from '../../modules/js/core/Animations.js';
 const STATE = 'stubState';
 const MSG = 'Something went wrong while showing that move. If the game looks wrong, refresh the page.';
 const BACKSTOP = 300;
-A.initAnimations({ gamedatas: { gamestate: { name: STATE } } });
+A.initAnimations({ gamedatas: { gamestate: { name: STATE } }, bga: { gameui: { instantaneousMode: false } } });
 
 // ---- console capture, per case ----
 let cur = null;
@@ -228,6 +228,25 @@ const CASES = [
                 [s.t >= 2 * BACKSTOP, `after both backstops (${Math.round(s.t)} ms)`], [last().outcome === 'backstop', 'registry outcome backstop']];
         } finally { delete document.hidden; }
     } },
+    { id: 'N6b', name: 'the tab shown again before the backstop: a call still in flight gets its full time again (P5.7)', timeout: 4000,
+        warn: [backstopRe('p', 'u-N6b', 26, 'promise', 'pending waits: none')], async run() {
+        let hidden = false;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        const turn = on => { hidden = on; document.dispatchEvent(new Event('visibilitychange')); };
+        try {
+            const s = track(callP({ run: () => new Promise(() => {}) }, notif('u-N6b', 26)));
+            await sleep(BACKSTOP / 2);
+            turn(true);
+            await sleep(BACKSTOP / 4);
+            turn(false);
+            const shown = performance.now();
+            await sleep(BACKSTOP * 3 / 4); // past the first timer, before the second
+            const early = s.done;
+            await until(s, 1000);
+            const t = performance.now() - shown;
+            return [[!early, 'not settled when the first timer would have fired'], [resolvedOk(s), 'resolves'], [t >= BACKSTOP - 5 && t < BACKSTOP + 250, `a full backstop after it was shown (${Math.round(t)} ms)`], [last().outcome === 'backstop', 'registry outcome backstop']];
+        } finally { delete document.hidden; }
+    } },
     { id: 'N7', name: 'release form: resolves at release(), not at the return; a second release() changes nothing', async run() {
         const before = M.mod.finishedNotifications().length;
         let returned_at = null;
@@ -385,7 +404,11 @@ function matchAll(lines, res) { // each expected regex matched by exactly one li
 }
 const rows = document.querySelector('#results tbody');
 const failed = [];
-for (const c of CASES) {
+// these look at an animation while it runs, or wait for the backstop of a tab that is shown
+const SHOWN = 'N5 N6b N9 N10 N11 N13 N14'.split(' ');
+const any_tab = document.hidden || new URLSearchParams(location.search).get('tab') === 'any';
+const TO_RUN = CASES.filter(c => !(any_tab && SHOWN.includes(c.id)));
+for (const c of TO_RUN) {
     cur = { logs: [], warns: [], errors: [], uncaught: [] };
     stage().innerHTML = '';
     const t0 = performance.now();
@@ -413,8 +436,8 @@ for (const c of CASES) {
     rows.appendChild(tr);
 }
 cur = null;
-const n = CASES.length;
-const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+const n = TO_RUN.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}${any_tab ? ` (${CASES.length - n} not run: they need a shown tab)` : ''}`;
 document.getElementById('summary').textContent = line;
 document.title = line;
 </script>

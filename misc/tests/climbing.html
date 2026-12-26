@@ -100,6 +100,8 @@ import { Board } from '../../modules/js/components/Board.js';
 import { Requirements } from '../../modules/js/components/Requirements.js';
 import { RiskDie } from '../../modules/js/components/RiskDie.js';
 import { Trifecta } from '../../modules/js/components/Trifecta.js';
+import { ClimbingSlot } from '../../modules/js/components/ClimbingSlot.js';
+import { CrimperDisplay } from '../../modules/js/components/CrimperDisplay.js';
 import { fewestMissing } from '../../modules/js/model/ClimbCost.js';
 import { ClimbingNotifications } from '../../modules/js/notifications/Climbing.js';
 import { ClimbOrRest } from '../../modules/js/states/ClimbOrRest.js';
@@ -272,7 +274,7 @@ function makeGame(o = {}) {
     bga.states = new FrameworkStates(game); game.bga = bga; g.bga = bga; game.utils = new Utils(game);
     Object.assign(game.utils, { shouldAnimate: () => g.animate, updateTitlebarAddon: () => {}, resizeTitlebar: () => {}, checkTitlebarSize: () => {}, assetTooltip: () => {}, summitBetaTooltip: () => {}, sanitizeAssetBoards: () => {}, updateSharedObjectivesDisplay: () => {}, updatePersonalObjectivesTracker: () => {}, addTooltipsToLog: () => {}, updatePlayerResources: (_p, r) => { g.resources = r; } });
     game.model = new ClientModel(game); game.statusBar = new StatusBar(game); game.outsideClick = new OutsideClick(game); last_game = game;
-    game.spread = new Spread(game); game.hand = new Hand(game); game.gameBoard = new Board(game); game.riskDie = new RiskDie(game); game.trifecta = new Trifecta(game); game.climbingNotifications = new ClimbingNotifications(game);
+    game.spread = new Spread(game); game.hand = new Hand(game); game.gameBoard = new Board(game); game.riskDie = new RiskDie(game); game.trifecta = new Trifecta(game); game.climbingSlot = new ClimbingSlot(game); game.crimperDisplay = new CrimperDisplay(game); game.climbingNotifications = new ClimbingNotifications(game);
     game.requirements = new Requirements(game);
     game.addTooltipHtml = () => {};
     // the trade's Portaledge is portaledge.html's

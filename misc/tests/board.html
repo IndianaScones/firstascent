@@ -263,9 +263,12 @@ function makeGame(server, { tab = A, active = A, animate = false, args = {}, cha
         updateTitlebar: title => { g.counts.titles.push(title); }, updateTitlebarAddon: () => {}, resizeTitlebar: () => {}, checkTitlebarSize: () => {},
         updateWaterPsych: async () => {}, updateSharedObjectivesDisplay: () => {}, updatePersonalObjectivesTracker: () => {}, tradeEnabled: () => false,
         getCurrentPlayerResources: () => ({}), sanitizeAssetBoards: () => {}, resizeHand: () => {},
-        retractClimbingCard: async () => { if ($('climbing_slot').firstElementChild) { $('climbing_discard_straightened').append($('climbing_slot').firstElementChild); } },
-        discardClimbingCard: async () => { $('climbing_discard_90').append($('climbing_discard_straightened').firstElementChild); }, cleanClimbingDiscardPile: () => {},
     });
+    game.climbingSlot = {
+        retract: async () => { if ($('climbing_slot').firstElementChild) { $('climbing_discard_straightened').append($('climbing_slot').firstElementChild); } },
+        discard: async () => { $('climbing_discard_90').append($('climbing_discard_straightened').firstElementChild); }, cleanPile: () => {}, enter: () => {}, leave: () => {}, addButton: () => {}, aside: () => {}, choose: () => {},
+    };
+    game.crimperDisplay = { aside: () => {}, build: () => {} };
     game.model = new ClientModel(game);
     game.statusBar = new StatusBar(game);
     game.outsideClick = new OutsideClick(game);

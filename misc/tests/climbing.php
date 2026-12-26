@@ -65,7 +65,7 @@ namespace Bga\GameFramework {
         }
         final public static function getCollectionFromDB(string $sql, bool $bSingleValue = false): array { $out = []; foreach (self::rows($sql) as $r) { $v = array_values($r); $out[$v[0]] = $bSingleValue ? $v[1] : $r; } return $out; }
         final public static function getObjectListFromDB(string $sql, bool $bUniqueValue = false): array { $r = self::rows($sql); return $bUniqueValue ? array_map(fn($x) => array_values($x)[0], $r) : $r; }
-        final public static function getUniqueValueFromDB(string $sql): mixed { $r = self::rows($sql); return $r ? array_values($r[0])[0] : null; }
+        final public static function getUniqueValueFromDB(string $sql): mixed { $r = self::rows($sql); if (count($r) > 1) throw new \LogicException('Expected unique value but got multiple rows: ' . $sql); return $r ? array_values($r[0])[0] : null; } // two rows: BGA throws
         final public function getActivePlayerId(): string { return $this->activePlayer; }
         final public function getCurrentPlayerId(bool $bReturnNullIfNotLogged = false): string { return $this->activePlayer; }
         private function turn(int $playerId, int $step): int { $ids = array_keys($this->db['player']); return (int)$ids[(array_search($playerId, $ids) + $step + count($ids)) % count($ids)]; }
@@ -81,6 +81,7 @@ namespace Bga\GameFramework {
         final public function getGameinfos(): array { return ['player_colors' => ['ff0000', '008000', '0000ff', 'ffa500', '773300']]; }
         final public static function getBgaEnvironment(): string { return self::$environment; }
         final public function giveExtraTime(int $playerId, ?int $specificTime = null): void { $this->writes[] = ['giveExtraTime', [$playerId]]; }
+        final public function undoRestorePoint(): void { $this->writes[] = ['undoRestorePoint', []]; }
         final public function undoSavepoint(): void { $this->writes[] = ['undoSavepoint', [json_encode($this->bga->globals->values['risk_it'] ?? null)]]; }
     }
 }

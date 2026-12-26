@@ -130,7 +130,7 @@ PHP,
     public $cards_and_tokens; public $bga; public $gamestate; public $pitches; public $summit_beta_tokens; public $shared_objectives;
     public $asset_cards; public $climbing_cards; public $personal_objectives; public $characters;
     public Model\Board $boardModel;
-    public Rules\ClimbCost $climbCost;
+    public Rules\ClimbCost $climbCost; public object $climbingCardRules; // stNextClimb's Climbing Cards: climbing_cards.php
     public static string $environment = 'studio';
     public string $activePlayer = ''; public array $ids = []; public array $tiles = []; public array $writes = [];
     private static ?array $material = null; // loaded once: the cases build hundreds of games
@@ -146,6 +146,7 @@ PHP,
         $this->cards_and_tokens = new Harness\FakeDeck();
         $this->boardModel = new Model\Board($this);
         $this->climbCost = new Rules\ClimbCost($this);
+        $this->climbingCardRules = new class { public function discardInPlay(): void {} };
     }
     public function write(string $what, array $args): void { $this->writes[] = [$what, $args]; }
 

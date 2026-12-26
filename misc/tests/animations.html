@@ -5,11 +5,13 @@
 <title>animations harness: running</title>
 <!--
   Browser harness for modules/js/core/Animations.js and Utils.js's two delegating methods (P4.1; MIGRATION_PLAN.md §4.2),
-  and since P4.2-P4.3 rule 7's dev-only warning and the dev tools' listener (C25-C29).
+  since P4.2-P4.3 rule 7's dev-only warning and the dev tools' listener (C25-C29), and since P5.7 rule 8: in a hidden
+  tab, and in instant mode, a wait goes straight to its end (C13, C30-C38).
   Serve the repo root (browsers block module imports from file://), then open misc/tests/animations.html:
       py -m http.server 8000        (in the repo root)
       http://localhost:8000/misc/tests/animations.html
-  The cases run one after another (about 10 s). The summary line ("PASS n/n" or "FAIL k/n: <ids>") goes into the
+  The cases run one after another (about 15 s). In a tab that is really hidden, or with ?tab=any, the
+  cases that look at an animation while it runs aren't run, and the summary says how many. The summary line ("PASS n/n" or "FAIL k/n: <ids>") goes into the
   page title and into <pre id="summary">; the table below it gives each case's checks and captured console lines.
   Not deployed to Studio.
 -->
@@ -33,6 +35,8 @@
     .a300 { animation: t_pulse 300ms linear; }
     .a400 { animation: t_pulse 400ms linear; }
     .ainf { animation: t_pulse 100ms linear infinite; }
+    @keyframes t_grow { from { width: 40px; } to { width: 90px; } }
+    .akeep { animation: t_grow 400ms linear forwards; }
     .noanim { outline: 1px solid red; }
     .c100 { animation: t_pulse 100ms linear; }
 </style>
@@ -54,7 +58,7 @@ import * as A from '../../modules/js/core/Animations.js';
 import { Utils } from '../../modules/js/Utils.js';
 
 const STATE = 'stubState', TITLE = 'Stub title';
-const stub_game = { gamedatas: { gamestate: { name: STATE } } };
+const stub_game = { gamedatas: { gamestate: { name: STATE } }, bga: { gameui: { instantaneousMode: false } } };
 const utils = new Utils(stub_game); // its constructor calls initAnimations(game)
 
 // ---- console capture, per case ----
@@ -107,6 +111,14 @@ function moveHooks(log) {
     return { before: (...a) => { log.before = performance.now(); return h.before(...a); },
         after: (...a) => { log.after = performance.now(); log.after_count = (log.after_count || 0) + 1; return h.after(...a); } };
 }
+// the page as a hidden or a shown tab reports itself; its animations still run, so a wait that isn't ended ends on its own
+function setHidden(on) {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => on ? 'hidden' : 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+}
+function realVisibility() { delete document.hidden; delete document.visibilityState; }
+const microtasks = async (n = 10) => { for (let i = 0; i < n; i++) { await null; } };
 const fallbackRe = reason => new RegExp(String.raw`^\[FA animation fallback\] ` + reason);
 
 // ---- the cases (expected results are for state (b) of P4.1) ----
@@ -214,22 +226,23 @@ const CASES = [
         await until(s, 2500);
         return [[!early, 'not settled by the end it never saw'], [okFalse(s), 'settled by the backstop, { ok: false }'], [s.t >= 1000, `after the backstop (${Math.round(s.t)} ms)`]];
     } },
-    { id: 'C13', name: 'hidden tab when the backstop fires, then visible', timeout: 6000, warn: [fallbackRe(String.raw`no animationend within 1000 ms \|`)], async run() {
-        const box = el('<div></div>'); const e = el('<div class="card"></div>', box);
-        box.addEventListener('animationend', ev => { if (ev.target === e) { ev.stopPropagation(); } }, true);
-        let hidden = true;
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    { id: 'C13', name: 'becomes hidden midway: settles at once, no warning, then or when the tab is shown (rule 8)', timeout: 6000, warn: [], async run() {
+        const f = moveFixture(); const log = {};
         try {
-            const s = track(A.animate(e, 'a100'));
-            await sleep(1600); // the first backstop (about 1.1 s) fired while hidden
-            const while_hidden = s.done;
-            hidden = false;
-            document.dispatchEvent(new Event('visibilitychange'));
-            await sleep(500);
-            const too_soon = s.done;
-            await until(s, 2500);
-            return [[!while_hidden, 'no settle while hidden'], [!too_soon, 'not settled at once on visible'], [okFalse(s), 'settled on the re-armed backstop, { ok: false }']];
-        } finally { delete document.hidden; }
+            const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+            await sleep(100);
+            const running = !s.done && f.card.parentElement === f.from;
+            setHidden(true);
+            const at_once = log.after_count === 1 && f.card.parentElement === f.to;
+            await microtasks();
+            const settled = s.done;
+            await sleep(100);
+            setHidden(false);
+            await sleep(1500); // past the animation and any backstop
+            return [[running, 'running before'], [at_once, 'after() ran in the same pass, in the destination'], [settled && okTrue(s), '{ ok: true }'],
+                [log.after_count === 1, 'after() ran once'], [!f.card.classList.contains('a300') && f.card.getAnimations().length === 0, 'class removed, nothing plays'],
+                [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker map empty (probe)']];
+        } finally { realVisibility(); }
     } },
     { id: 'C14', name: "the warning's format", warn: [/^\[FA animation fallback\] no animation started \| element: #fmt > span\.x\.y \| class: noanim \| state: stubState \| title: "Stub title"$/], async run() {
         const box = el('<div id="fmt"><span class="x y z"></span></div>');
@@ -406,6 +419,128 @@ const CASES = [
             [events.length === n && okTrue(s3), 'no listener: no event and no error'],
             [fallbackRe('element is not in the document').test(lastWarning.text || '') && typeof lastWarning.t === 'number', 'kept among the fallback warnings since load']];
     } },
+    // P5.7: rule 8 (a hidden tab and instant mode play no animation)
+    { id: 'C30', name: 'starts hidden: before(), then the end in a microtask, not at once', warn: [], async run() {
+        const f = moveFixture(); const log = {};
+        try {
+            setHidden(true);
+            const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+            const sync = log.before !== undefined && log.after_count === undefined && A.pendingAnimationWaits().length === 1;
+            await microtasks();
+            const settled = s.done;
+            await sleep(400);
+            return [[sync, 'before() ran and the wait is registered; after() not yet'], [settled && okTrue(s), '{ ok: true } a few microtasks later'], [log.after_count === 1, 'after() ran once'],
+                [f.card.parentElement === f.to && !f.card.classList.contains('a300'), 'in the destination, class removed'], [trackerFree(f), 'tracker map empty (probe)']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C31', name: 'two waits that start hidden: both before()s, then both after()s, in start order', warn: [], async run() {
+        const f = moveFixture(); const c2 = el('<div class="card" id="card2"></div>', f.from); const order = [];
+        const hooks = name => { const h = A.moveToNewParent(); return { before: (...a) => { order.push('before ' + name); return h.before(...a); }, after: (...a) => { order.push('after ' + name); return h.after(...a); } }; };
+        try {
+            setHidden(true);
+            const s1 = track(A.animate(f.card, 'a300', { hooks: hooks(1), params: [f.card, f.to], keepClass: false }));
+            const s2 = track(A.animate(c2, 'a100', { hooks: hooks(2), params: [c2, f.to], keepClass: false }));
+            await microtasks();
+            return [[okTrue(s1) && okTrue(s2), 'both { ok: true }'], [order.join(', ') === 'before 1, before 2, after 1, after 2', order.join(', ')],
+                [[...f.to.children].map(c => c.id).join() === 'card,card2', 'in the destination in start order'], [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker map empty (probe)']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C32', name: 'two running waits when the tab is hidden: both in one pass, in start order (not in end order)', warn: [], async run() {
+        const f = moveFixture(); const c2 = el('<div class="card" id="card2"></div>', f.from); const order = [];
+        const hooks = name => { const h = A.moveToNewParent(); return { before: h.before, after: (...a) => { order.push(name); return h.after(...a); } }; };
+        try {
+            const s1 = track(A.animate(f.card, 'a400', { hooks: hooks(1), params: [f.card, f.to], keepClass: false }));
+            const s2 = track(A.animate(c2, 'a250', { hooks: hooks(2), params: [c2, f.to], keepClass: false }));
+            await sleep(60);
+            const none = order.length === 0;
+            setHidden(true);
+            const one_pass = order.join() === '1,2';
+            await microtasks();
+            return [[none, 'both running before'], [one_pass, `in one pass, in start order (${order.join()})`], [okTrue(s1) && okTrue(s2), 'both { ok: true }'],
+                [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker map empty (probe)']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C33', name: 'a kept class: the element stands at its end, and nothing plays when the tab is shown', warn: [], async run() {
+        const e1 = el('<div class="card"></div>'), e2 = el('<div class="card"></div>'), e3 = el('<div class="card"></div>'), f = moveFixture();
+        const still = e => e.classList.contains('akeep') && getComputedStyle(e).width === '90px' && e.getAnimations().every(a => a.playState === 'finished');
+        try {
+            const s1 = track(A.animate(e1, 'akeep'));
+            const inf1 = track(A.animate(e3, 'ainf'));
+            await sleep(80);
+            setHidden(true);
+            const s2 = track(A.animate(e2, 'akeep'));
+            const s3 = track(A.animate(f.card, 'akeep', { hooks: A.moveToNewParent(), params: [f.card, f.to] })); // moved by after()
+            await microtasks();
+            const hidden = [e1, e2, f.card].map(still);
+            setHidden(false);
+            await sleep(80);
+            const shown = [e1, e2, f.card].map(still);
+            return [[[s1, s2, s3].every(okTrue), 'all { ok: true }'], [hidden.every(x => x), `at the end while hidden (midway, from the start, moved: ${hidden})`], [shown.every(x => x), `and when shown (${shown})`],
+                [okTrue(inf1) && e3.classList.contains('ainf'), 'an infinite one settles too, without a throw']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C34', name: 'destroy, hidden from the start and midway', warn: [], async run() {
+        const e1 = el('<div class="card"></div>'), e2 = el('<div class="card"></div>');
+        try {
+            const s1 = track(A.animate(e1, 'a300', { destroy: true, keepClass: false }));
+            await sleep(60);
+            const mid = e1.isConnected;
+            setHidden(true);
+            const s2 = track(A.animate(e2, 'a300', { destroy: true }));
+            const sync = !e1.isConnected && e2.isConnected;
+            await microtasks();
+            return [[mid && sync, 'removed when the tab is hidden; the new one not yet'], [okTrue(s1) && okTrue(s2), 'both { ok: true }'], [!e2.isConnected, 'the second one removed too']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C35', name: 'instant mode: as in a hidden tab', warn: [], async run() {
+        const f = moveFixture(); const log = {};
+        stub_game.bga.gameui.instantaneousMode = true;
+        try {
+            const off = !A.shouldAnimate() && !utils.shouldAnimate();
+            const s = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+            const sync = log.after_count === undefined;
+            await microtasks();
+            const settled = okTrue(s) && f.card.parentElement === f.to;
+            stub_game.bga.gameui.instantaneousMode = false;
+            return [[off, 'shouldAnimate() is false, on Utils too'], [sync && settled, 'the end in a microtask, { ok: true }'], [trackerFree(f), 'tracker map empty (probe)']];
+        } finally { stub_game.bga.gameui.instantaneousMode = false; }
+    } },
+    { id: 'C36', name: 'hidden: a throw in before()', warn: [], error: [/^\[FA animation error\] a100 Error: boom-hidden$/], async run() {
+        const e = el('<div class="card"></div>'); let after = 0;
+        try {
+            setHidden(true);
+            const s = track(A.animate(e, 'a100', { hooks: { before: () => { throw new Error('boom-hidden'); }, after: () => { after++; } } }));
+            await microtasks();
+            return [[okFalse(s), '{ ok: false, reason }'], [!e.classList.contains('a100') && after === 0, 'class not added, no after()'], [A.pendingAnimationWaits().length === 0, 'not in the registry']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C37', name: 'hidden: an element that left the document stays out (rule 4)', warn: [], async run() {
+        const f = moveFixture(), c2 = el('<div class="card"></div>', f.from); const log = {}, log2 = {};
+        try {
+            const s1 = track(A.animate(f.card, 'a300', { hooks: moveHooks(log), params: [f.card, f.to], keepClass: false }));
+            await sleep(60);
+            f.card.remove(); // and the tab is hidden before the cancel's frame
+            setHidden(true);
+            const s2 = track(A.animate(c2, 'a300', { hooks: moveHooks(log2), params: [c2, f.to], keepClass: false }));
+            c2.remove();
+            await microtasks();
+            return [[okTrue(s1) && okTrue(s2), 'both { ok: true }, no warning'], [log.after_count === 1 && log2.after_count === 1, 'after() cleanup ran'],
+                [!f.card.isConnected && !c2.isConnected && f.to.childElementCount === 0, 'neither attached at the destination'], [f.a.style.zIndex === '' && f.from.style.zIndex === '', 'root and origin restored'], [trackerFree(f), 'tracker map empty (probe)']];
+        } finally { realVisibility(); }
+    } },
+    { id: 'C38', name: "the listener's settle event says that the wait was skipped", warn: [], async run() {
+        const events = [];
+        A.setAnimationListener(e => events.push(e));
+        try {
+            const s1 = track(A.animate(el('<div class="card"></div>'), 'a100'));
+            await until(s1, 1500);
+            setHidden(true);
+            const s2 = track(A.animate(el('<div class="card"></div>'), 'a100'));
+            await microtasks();
+            const settles = events.filter(e => e.kind === 'animation-settle');
+            return [[okTrue(s1) && okTrue(s2), 'both { ok: true }'], [settles.length === 2 && !('skipped' in settles[0]) && settles[1].skipped === true, 'only the second one: skipped']];
+        } finally { A.setAnimationListener(null); realVisibility(); }
+    } },
 ];
 
 // ---- runner ----
@@ -417,7 +552,11 @@ function matchAll(lines, res) { // each expected regex matched by exactly one li
 }
 const rows = document.querySelector('#results tbody');
 const failed = [];
-for (const c of CASES) {
+// these look at an animation while it runs, or wait for the backstop of a tab that is shown
+const SHOWN = 'C5 C6 C7 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C20 C24 C25 C26 C27 C29 C32 C34 C38'.split(' ');
+const any_tab = document.hidden || new URLSearchParams(location.search).get('tab') === 'any';
+const TO_RUN = CASES.filter(c => !(any_tab && SHOWN.includes(c.id)));
+for (const c of TO_RUN) {
     cur = { warns: [], errors: [], uncaught: [] };
     stage().innerHTML = '';
     const t0 = performance.now();
@@ -443,8 +582,8 @@ for (const c of CASES) {
     rows.appendChild(tr);
 }
 cur = null;
-const n = CASES.length;
-const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+const n = TO_RUN.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}${any_tab ? ` (${CASES.length - n} not run: they need a shown tab)` : ''}`;
 document.getElementById('summary').textContent = line;
 document.title = line;
 </script>

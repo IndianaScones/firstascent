@@ -211,6 +211,7 @@ PHP,
     public $cards_and_tokens; public $bga; public $gamestate; public $pitches; public $summit_beta_tokens; public $shared_objectives;
     public $asset_cards; public $climbing_cards; public $personal_objectives; public $characters;
     public Model\Cards $cardsModel; public Rules\Portaledge $portaledgeRules;
+    public object $climbingCardRules; // stNextClimb's Climbing Cards: climbing_cards.php
     public string $activePlayer = ''; public int $playersNumber = 2; public array $writes = [];
     public function __construct() {
         require 'material.inc.php';
@@ -222,6 +223,7 @@ PHP,
         $this->gamestate = new \Bga\Games\FirstAscent\Harness\FakeGamestate($w);
         $this->cardsModel = new Model\Cards($this);
         $this->portaledgeRules = new Rules\Portaledge($this);
+        $this->climbingCardRules = new class { public function discardInPlay(): void {} };
     }
     public function write(string $what, array $args): void { $this->writes[] = [$what, $args]; }
     // the cards_and_tokens rows of a SELECT, in card_id order (the table's primary key); locations compare without case

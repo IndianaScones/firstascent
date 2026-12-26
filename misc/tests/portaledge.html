@@ -96,7 +96,10 @@ import { ClientModel } from '../../modules/js/model/ClientModel.js';
 import { Spread } from '../../modules/js/components/Spread.js';
 import { Hand } from '../../modules/js/components/Hand.js';
 import { Portaledge } from '../../modules/js/components/Portaledge.js';
+import { ClimbingSlot } from '../../modules/js/components/ClimbingSlot.js';
+import { CrimperDisplay } from '../../modules/js/components/CrimperDisplay.js';
 import { PortaledgeNotifications } from '../../modules/js/notifications/Portaledge.js';
+import { ClimbingCardNotifications } from '../../modules/js/notifications/ClimbingCards.js';
 import { DrawAssets } from '../../modules/js/states/DrawAssets.js';
 import { ClimbOrRest } from '../../modules/js/states/ClimbOrRest.js';
 import { Resting } from '../../modules/js/states/Resting.js';
@@ -157,7 +160,7 @@ function speed(on) {
 
 let last_game = null;
 let trace = [], onStep = null;
-setAnimationListener(e => { if (e.kind === 'animation-start') { trace.push(e.className.replace(/^portaledge_reshuffle_[LR]$/, 'shuffle')); onStep?.(e.className); } });
+setAnimationListener(e => { if (e.kind === 'animation-settle' && e.skipped && last_game.bga.gameui.instantaneousMode) { trace.splice(trace.indexOf(e.className), 1); } if (e.kind === 'animation-start') { trace.push(e.className.replace(/^portaledge_reshuffle_[LR]$/, 'shuffle')); onStep?.(e.className); } });
 // the trace, repeats counted, without the flip that goes with each card
 const steps = () => {
     const out = [];
@@ -244,6 +247,7 @@ function makeGame({ tab = A, state = 'resting', args = {}, players = 4, characte
             performAction: (action, a) => { counts.performAction.push([action, a]); return Promise.resolve(); },
         },
         gameui: {
+            get instantaneousMode() { return !g.animate; },
             format_block: (name, a) => { if (!(name in TEMPLATES)) { throw new Error(`no template ${name}`); } return dojo.string.substitute(TEMPLATES[name], a); },
             addTooltipHtml: () => {},
             disconnect: () => {},
@@ -267,12 +271,14 @@ function makeGame({ tab = A, state = 'resting', args = {}, players = 4, characte
         summitBetaTooltip: () => {},
         tradeEnabled: () => false,
         sanitizeAssetBoards: () => {},
-        // the retract ends when the case says so (g.retract)
-        retractClimbingCard: () => {
-            counts.retracts++;
-            return new Promise(resolve => { g.retract = () => { $('climbing_discard_straightened').append($('climbing_slot').firstElementChild); resolve(); }; });
-        },
     });
+    game.climbingSlot = new ClimbingSlot(game);
+    game.crimperDisplay = new CrimperDisplay(game);
+    // the retract's flight ends when the case says so (g.retract)
+    game.climbingSlot.flyToSide = () => {
+        counts.retracts++;
+        return new Promise(resolve => { g.retract = () => { $('climbing_discard_straightened').append($('climbing_slot').firstElementChild); resolve(); }; });
+    };
     game.model = new ClientModel(game);
     game.statusBar = new StatusBar(game);
     game.outsideClick = new OutsideClick(game);
@@ -399,7 +405,7 @@ function closed(g, checks, when) {
     checks.push([same(s.controls, {}) && same(s.picks, {}), `${when}: no control, no pick ${show([s.controls, s.picks])}`]);
 }
 const notify = (g, type, args) => g.game.portaledgeNotifications[type]({ args });
-const cleanUp = g => new Promise((resolve, reject) => { g.game.notif_cleanUpClimbOrRest({ args: {} }, resolve).catch(reject); });
+const cleanUp = g => new ClimbingCardNotifications(g.game).cleanUpClimbOrRest({ args: {} });
 
 // ---- the payloads (Rules/Portaledge.php, Game.php), as the recipient's tab gets them ----
 const COUNTS = { gear: 4, face: 5, crack: 5, slab: 5 };

@@ -230,9 +230,9 @@ function makeGame({ role = 'active', players = 4, x_cards = 2, spread_draw = fal
         initSummitBetaToken: () => {},
         updatePlayerResources: () => {},
         tradeEnabled: () => false,
-        discardClimbingCard: async () => {},
-        cleanClimbingDiscardPile: () => {},
     });
+    game.climbingSlot = { discard: async () => {}, cleanPile: () => {}, aside: () => {} };
+    game.crimperDisplay = { aside: () => {} };
     game.model = new ClientModel(game);
     game.statusBar = new StatusBar(game);
     game.outsideClick = new OutsideClick(game);
