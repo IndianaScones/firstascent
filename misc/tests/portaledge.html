@@ -98,6 +98,7 @@ import { Hand } from '../../modules/js/components/Hand.js';
 import { Portaledge } from '../../modules/js/components/Portaledge.js';
 import { PortaledgeNotifications } from '../../modules/js/notifications/Portaledge.js';
 import { DrawAssets } from '../../modules/js/states/DrawAssets.js';
+import { ClimbOrRest } from '../../modules/js/states/ClimbOrRest.js';
 import { Resting } from '../../modules/js/states/Resting.js';
 import { SelectPortaledge } from '../../modules/js/states/SelectPortaledge.js';
 
@@ -619,7 +620,7 @@ const CASES = [
         const g = makeGame({ trade: true, animate: true, counts: { gear: 0, face: 5, crack: 5, slab: 5 } });
         g.game.gamedatas.gamestate.name = 'climbOrRest';
         for (const id of [141, 142, 143]) { $(`asset_card_${id}`).classList.add('selected_resource'); $(`asset_card_${id}`).parentElement.classList.add('selected_resource_wrap'); }
-        await g.game.onConfirmTradeResources({ preventDefault() {}, stopPropagation() {} });
+        await new ClimbOrRest(g.game, g.bga).onConfirmTradeResources({ preventDefault() {}, stopPropagation() {} });
         await sleep(450);
         let s = summary(g);
         checks.push([s.popup === 'open' && same(s.bar, ['confirm_button(disabled)', 'my_undo_button', 'draw_counter']) && s.counter === '0/1' && same(s.controls, ALL_CONTROLS), `the trade's pick ${show([s.popup, s.bar, s.counter, s.controls])}`]);

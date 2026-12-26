@@ -6,8 +6,8 @@
 <!--
   Browser harness for the board's client (P5.5): the component modules/js/components/Board.js and the notification classes
   notifications/Board.js and Climbing.js (climb, confirmBail), with the real core/*, model/ClientModel.js, Utils (the unrelated calls stubbed on the instance),
-  dev/DevTools.js' board check and the real Game.prototype methods the flows call (climbOrRest's enter, bar and leave,
-  confirmAddTokenToPitch; Game.js is imported, its constructor and setup don't run: loadPage makes setup's
+  states/ClimbOrRest.js, dev/DevTools.js' board check and the real Game.prototype methods the flows call
+  (confirmAddTokenToPitch; Game.js is imported, its constructor and setup don't run: loadPage makes setup's
   board calls). Serve the repo root (browsers block module imports from file://), then open misc/tests/board.html:
       py -m http.server 8000        (in the repo root)
   The verdict is in #summary and in the page title; the details are in #results.
@@ -94,6 +94,7 @@ import { ClientModel } from '../../modules/js/model/ClientModel.js';
 import { Board } from '../../modules/js/components/Board.js';
 import { PlayerPanels } from '../../modules/js/components/PlayerPanels.js';
 import { Characters } from '../../modules/js/components/Characters.js';
+import { ClimbOrRest } from '../../modules/js/states/ClimbOrRest.js';
 import { BoardNotifications } from '../../modules/js/notifications/Board.js';
 import { Trifecta } from '../../modules/js/components/Trifecta.js';
 import { ClimbingNotifications } from '../../modules/js/notifications/Climbing.js';
@@ -280,6 +281,7 @@ function makeGame(server, { tab = A, active = A, animate = false, args = {}, cha
     // the click path is P5.6's: here only which Pitch a click reaches
     game.onSelectPitch = evt => { g.counts.selects.push(evt.target.id); };
     g.game = game;
+    g.climb_or_rest = new ClimbOrRest(game, bga);
     loadPage(g);
     return g;
 }
@@ -326,8 +328,9 @@ function enter(g) {
     g.game.bga.statusBar.removeActionButtons();
     g.game.onUpdateActionButtons(s.name, s.args);
     g.game.onEnteringState(s.name, s);
+    if (s.name === 'climbOrRest') { g.climb_or_rest.onEnteringState(s.args); }
 }
-const leave = g => g.game.onLeavingState(g.game.gamedatas.gamestate.name);
+const leave = g => { g.game.onLeavingState(g.game.gamedatas.gamestate.name); if (g.game.gamedatas.gamestate.name === 'climbOrRest') { g.climb_or_rest.onLeavingState(); } };
 
 // ---- the page: every rope and every climber, where it is, its classes, its inline style and its place on the screen ----
 const cls = e => [...e.classList].sort().join(' ');

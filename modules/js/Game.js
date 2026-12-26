@@ -35,6 +35,7 @@ import { BoardNotifications } from './notifications/Board.js';
 import { ClimbingNotifications } from './notifications/Climbing.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
 import { DrawAssets } from './states/DrawAssets.js';
+import { ClimbOrRest } from './states/ClimbOrRest.js';
 import { Resting } from './states/Resting.js';
 import { SelectPortaledge } from './states/SelectPortaledge.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
@@ -70,6 +71,7 @@ export class Game {
             // the JS state classes (BGA_PITFALLS.md, "Client", facts (d), (i)-(m)): registered here, once per page
             this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
             this.bga.states.register('drawAssets', new DrawAssets(this, this.bga));
+            this.bga.states.register('climbOrRest', new ClimbOrRest(this, this.bga));
             this.bga.states.register('resting', new Resting(this, this.bga));
             this.bga.states.register('selectPortaledge', new SelectPortaledge(this, this.bga));
         }
@@ -1041,41 +1043,6 @@ export class Game {
             const zombie_players = this.gamedatas.zombie_players;
 
             switch( stateName ) {
-                case 'climbOrRest':
-
-                    if (args.args.round) {
-                        const current_round = $('round_tracker').innerHTML.slice(7);
-                        if (args.args.round != current_round) { this.utils.updateTitlebarAddon(args.args.round, 'round'); }
-                    }
-                    if (args.args.phase) {
-                        const current_phase = $('phase_tracker').innerHTML.slice(7);
-                        if (args.args.phase != current_phase) { this.utils.updateTitlebarAddon(args.args.phase, 'phase'); }
-                    }
-                    if (this.bga.players.isCurrentPlayerActive()) {
-
-                        this.utils.enableSummitBetaTokens();
-
-                        const available_pitches = args.args.available_pitches;
-                        this.ignore_types = [];
-                        if (available_pitches.length === 0) { // bailing
-                            const bail_pitch = args.args.bail_pitch;
-                            if (bail_pitch !== '0') { $(`pitch_${bail_pitch}_border`).classList.add('bailing_pitch'); }
-                            this.statusBar.message('bailing_message', _('No available<br>Pitches'))
-                        } else {
-                            for (let pitch_num of available_pitches) {
-                                const border_ele = $(`pitch_${pitch_num}_border`);
-                                const click_ele = $(`pitch_${pitch_num}_click`);
-                                border_ele.classList.add('available_pitch');
-                                click_ele.classList.add('cursor');
-                                const bound_handler = this.onSelectPitch.bind(this);
-                                click_ele.onclick = bound_handler;
-                                this.pitch_handlers.push(click_ele);
-                            }
-                        }
-                        this.resources = this.utils.getCurrentPlayerResources();
-                    }
-                    break;
-
                 case 'climbingCard': { // create an explicit scope due to duplicated closePopup() from case crimperClimbingCards
 
                     if (this.bga.players.isCurrentPlayerActive()) {
@@ -1369,39 +1336,6 @@ export class Game {
             this.outsideClick.closeAll();
             
             switch( stateName ) {
-                case 'climbOrRest':
-                    for (const ele of this.resource_handlers) { ele.onclick = null; }
-                    this.resource_handlers = [];
-                    for (const ele of this.pitch_handlers) { ele.onclick = null; }
-                    this.pitch_handlers = [];
-
-                    if (!this.risky_climb) {
-
-                        dojo.query('.selected_pitch').forEach(ele => { ele.classList.remove('selected_pitch'); });
-                        dojo.query('.selected_token').forEach(ele => { ele.classList.remove('selected_token'); });
-                        dojo.query('.selected_token_wrap').forEach(ele => { ele.classList.remove('selected_token_wrap'); });
-                        dojo.query('.available_pitch').forEach(ele => { ele.classList.remove('available_pitch'); })
-                        dojo.query('.asset.cursor').forEach(ele => {
-                            ele.classList.remove('cursor', 'selectable');
-                            ele.parentElement.classList.remove('selectable_wrap');
-                        });
-                        dojo.query('.permanent_asset.cursor').forEach(ele => { ele.classList.remove('cursor', 'selectable'); });
-                        dojo.query('.pitch_click').forEach(ele => { ele.classList.remove('cursor'); });
-                    }
-
-                    this.requirements_met = true;
-
-                    if (this.borrowed_rack_requirements) { delete this.borrowed_rack_requirements; }
-                    if (this.jumar_requirements) { delete this.jumar_requirements; }
-                    if (this.extra_water_requirements) { delete this.extra_water_requirements; }
-                    if (this.guidebook_requirements) {
-                        delete this.guidebook_requirements;
-                        delete this.guidebook_token;
-                        delete this.guidebook_type;
-                        delete this.border_removed;
-                    }
-                    break;
-
                 case 'climbingCard':
                     dojo.query('.cursor').forEach((ele) => { if (!ele.classList.contains('summit_beta_click')) { ele.classList.remove('cursor'); }});
                     if (this.bga.players.isCurrentPlayerActive()) {
@@ -1465,18 +1399,6 @@ export class Game {
             if( this.bga.players.isCurrentPlayerActive() )
             {            
                 switch( stateName ) {
-                    case 'climbOrRest':
-                        if (args.available_pitches.length > 0) {
-                            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmPitch(evt), { id: 'confirm_button', color: 'primary' });
-                            $('confirm_button').classList.add('disabled');
-                        } else {
-                            this.statusBar.button(_('Bail'), (evt) => this.onConfirmBail(evt), { id: 'confirm_button', color: 'primary' });
-                        }
-                        this.statusBar.button(_('Rest'), (evt) => this.onRest(evt), { id: 'rest_button', color: 'primary' });
-                        this.statusBar.button(_('Trade'), (evt) => this.onTrade(evt), { id: 'trade_button', color: 'primary' });
-                        if (!this.utils.tradeEnabled()) { $('trade_button').classList.add('disabled'); }
-                        break;
-
                     case 'climbingCard':
                         this.statusBar.button(_('Confirm'), (evt) => this.onConfirmClimbingCardChoice(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
@@ -2151,297 +2073,6 @@ export class Game {
                     }
                 }
             }
-        }
-
-        onConfirmBail(evt) {
-            dojo.stopEvent(evt);
-
-            const player_id = this.bga.players.getCurrentPlayerId();
-            this.utils.clicksOff('hard_off');
-            this.bga.dialogs.confirmation('').then(confirmed => (confirmed ?
-                () => {
-                    this.utils.clicksOn('hard_on');
-                    this.bga.actions.performAction('actConfirmBail');
-                } :
-                () => { this.utils.clicksOn('hard_on'); }
-            )());
-            const confirmation = document.querySelector('.standard_popin > .clear').firstElementChild;
-            const msg_wrapper = document.createElement('div');
-            msg_wrapper.id = 'msg_wrapper';
-            confirmation.append(msg_wrapper);
-            const msg = document.createElement('p');
-            msg.classList.add('confirmation_msg');
-            msg.innerHTML = _('You will lose<br>and won\'t gain any Assets during the next Rerack Phase');
-            msg_wrapper.append(msg);
-            msg.style.lineHeight = '3.6vmin';
-            const buttons = msg_wrapper.previousElementSibling;
-            buttons.style.marginTop = '3vmin';
-            buttons.style.marginBottom = '-2vmin';
-            // the water and psych icons in the text's flow, after "You will lose" (before the line break, or at the end
-            // of a translation that has none), sized with the text (firstascent.css); vmin offsets moved with the frame
-            const water_icon = document.createElement('span');
-            water_icon.classList.add('water_psych', 'water');
-            const psych_icon = document.createElement('span');
-            psych_icon.classList.add('water_psych', 'psych');
-            const line_break = msg.querySelector('br');
-            if (line_break) { line_break.before(' ', water_icon, psych_icon); }
-            else { msg.append(' ', water_icon, psych_icon); }
-        }
-
-        onRest(evt) {
-            dojo.stopEvent(evt);
-
-            dojo.query('#generalactions > .requirement_wrap').forEach(ele => { ele.remove(); });
-            dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-            dojo.query('.selected_pitch').forEach(ele => {
-                ele.classList.remove('selected_pitch');
-                ele.classList.add('available_pitch');
-            });
-            if (!$('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.add('disabled'); }
-
-            this.trifecta.reset();
-
-            this.utils.clicksOff('hard_off');
-            this.bga.dialogs.confirmation(_('You will not climb a Pitch this round.')).then(confirmed => (confirmed ?
-                () => {
-                    this.utils.disableSummitBetaTokens();
-                    this.utils.clicksOn('hard_on');
-                    this.bga.actions.performAction('actRest');
-                } :
-                () => { this.utils.clicksOn('hard_on'); }
-            )());
-        }
-
-        onTrade(evt) {
-            dojo.stopEvent(evt);
-
-            dojo.query('#generalactions > .requirement_wrap').forEach(ele => { ele.remove(); });
-            dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-            dojo.query('.selected_pitch').forEach(ele => {
-                ele.classList.remove('selected_pitch');
-                ele.classList.add('available_pitch');
-            });
-            for (const ele of this.resource_handlers) { ele.onclick = null; }
-            this.resource_handlers = [];
-            dojo.query('.selected_resource').forEach(ele => {
-                ele.classList.remove('selected_resource');
-                ele.parentElement.classList.remove('selected_resource_wrap');
-            });
-            dojo.query('.permanent_assets_wrapper > .selected_token').forEach(ele => {
-                ele.classList.remove('selected_token', 'selectable', 'cursor');
-            });
-            this.unnecessary_requirements = 0;
-            
-            this.statusBar.clear();
-            this.trifecta.reset();
-            this.utils.updateTitlebar(_('You must choose 3 Assets of the same type'));
-
-            const player_id = this.bga.players.getActivePlayerId();
-
-            this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTradeResources(evt), { id: 'confirm_button', color: 'primary' });
-            $('confirm_button').classList.add('disabled');
-
-            this.statusBar.button(_('Undo Trade'), dojo.hitch(this, function() {
-                dojo.query('.selected_resource').forEach(ele => { ele.classList.remove('selected_resource'); });
-                dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
-                this.utils.clicksOn('pitches');
-                for (const ele of this.trade_handlers) { ele.onclick = null; }
-                this.trade_handlers = [];
-                this.restoreActionBar();
-                $('trade_button').classList.remove('disabled');
-            }), { id: 'my_undo_button', color: 'alert' });
-
-            // put counter in the titlebar
-            this.statusBar.counter('draw_counter', '0/3');
-
-            const available_types = this.utils.tradeEnabled();
-            dojo.query('#assets_wrap .asset').forEach(ele => {
-                const id = ele.id.slice(-3).replace(/^\D+/g, '');
-                const type_arg = this.gamedatas.asset_identifier[id];
-                const type = this.utils.getAssetType(type_arg);
-                if (available_types.includes(type)) {
-                    ele.classList.add('cursor', 'selectable');
-                    ele.parentElement.classList.add('selectable_wrap');
-                    const bound_handler = this.onSelectTrade.bind(this);
-                    ele.onclick = bound_handler;
-                    this.trade_handlers.push(ele);
-                }
-            });
-            this.utils.clicksOff('pitches');
-        }
-
-        onSelectTrade(evt) {
-            dojo.stopEvent(evt);
-
-            const asset_ele = evt.target;
-            const id = asset_ele.id.slice(-3).replace(/^\D+/g, '');
-            const type_arg = this.gamedatas.asset_identifier[id];
-            const asset_type = this.utils.getAssetType(type_arg);
-            const draw_counter = $('draw_counter');
-
-            dojo.query('#bad_selection_message').forEach(ele => { ele.remove(); });
-
-            if (asset_ele.classList.contains('selected_resource')) {
-                asset_ele.classList.remove('selected_resource');
-                asset_ele.parentElement.classList.remove('selected_resource_wrap');
-                if ($('assets_wrap').querySelectorAll('.selected_resource').length === 0) {
-                    const available_types = this.utils.tradeEnabled();
-                    dojo.query('#assets_wrap .asset').forEach(ele => {
-                        const id = ele.id.slice(-3).replace(/^\D+/g, '');
-                        const type_arg = this.gamedatas.asset_identifier[id];
-                        const type = this.utils.getAssetType(type_arg);
-                        if (available_types.includes(type)) {
-                            ele.classList.add('cursor', 'selectable');
-                            ele.parentElement.classList.add('selectable_wrap');
-                            const bound_handler = this.onSelectTrade.bind(this);
-                            ele.onclick = bound_handler;
-                            if (!this.trade_handlers.includes(ele)) {
-                                this.trade_handlers.push(ele);
-                            }
-                        }
-                    });
-                }
-            }
-            else {
-                asset_ele.classList.add('selected_resource');
-                asset_ele.parentElement.classList.add('selected_resource_wrap');
-                dojo.query('#assets_wrap .asset').forEach(ele => {
-                    const id = ele.id.slice(-3).replace(/^\D+/g, '');
-                    const type_arg = this.gamedatas.asset_identifier[id];
-                    const type = this.utils.getAssetType(type_arg);
-                    if (type !== asset_type) {
-                        ele.onclick = null;
-                        ele.classList.remove('cursor', 'selectable');
-                        ele.parentElement.classList.remove('selectable_wrap');
-                        const ele_idx = this.trade_handlers.indexOf(ele);
-                        if (ele_idx !== -1) {
-                            this.trade_handlers.splice(ele_idx, 1);
-                        }
-                    }
-                });
-            }
-
-            const selected_cards = dojo.query('.selected_resource');
-            let trade_requirements = selected_cards.length === 3 ? true : false;
-            let trade_type = '';
-            selected_cards.forEach(ele => {
-
-                const id = ele.id.slice(-3).replace(/^\D+/g, '');
-                const type_arg = this.gamedatas.asset_identifier[id];
-                const asset_type = this.utils.getAssetType(type_arg);
-
-                if (!trade_type) { trade_type = asset_type; }
-                if (trade_type != asset_type) { trade_requirements = false; }
-            });
-
-            draw_counter.innerHTML = `${selected_cards.length}/3`;
-
-            const confirm_button = $('confirm_button');
-            if (trade_requirements && confirm_button.classList.contains('disabled')) {
-                confirm_button.classList.remove('disabled');
-                draw_counter.style.color = 'blue';
-            } else if (!confirm_button.classList.contains('disabled')) {
-                confirm_button.classList.add('disabled');
-                draw_counter.style.color = '';
-            }
-        }
-
-        async onConfirmTradeResources(evt) {
-            dojo.stopEvent(evt);
-
-            this.utils.clicksOff();
-            for (const ele of this.trade_handlers) { ele.onclick = null; }
-            this.trade_handlers = [];
-            let cards_to_discard = [];
-            let original_z_indices = [];
-            const discard_pile = $('asset_discard');
-
-            this.selected_cards = dojo.query('.selected_resource');
-            dojo.query('#assets_wrap .asset').forEach(ele => {
-                ele.classList.remove('cursor', 'selectable', 'selected_resource');
-                ele.parentElement.classList.remove('selectable_wrap');
-            });
-
-            this.statusBar.clear();
-            const draw_counter = $('draw_counter');
-            if (draw_counter) { draw_counter.remove(); }
-
-            this.selected_cards.forEach(ele => {
-
-                const asset_id = ele.id.slice(-3).replace(/^\D+/g, '');
-                original_z_indices.push([ele, ele.style.zIndex]);
-                original_z_indices.push([ele.parentElement, ele.parentElement.style.zIndex]);
-                ele.style.zIndex = '10';
-                ele.parentElement.style.zIndex = '10';
-                const origin_ele = ele.parentElement;
-                discard_pile.append(ele);
-                const destination_box = ele.getBoundingClientRect();
-                const destination_width = destination_box.height; // account for rotation at destination
-                const destination_height = destination_box.width;
-                ele.style.setProperty('--dw', `${destination_width}px`);
-                ele.style.setProperty('--dh', `${destination_height}px`);
-                origin_ele.append(ele);
-                const args = [ele, discard_pile, 3];
-                cards_to_discard.push(this.utils.animationPromise.bind(null, ele, 'asset_hand_to_discard', 'anim', this.utils.moveToNewParent(), false, true, ...args));
-            });
-
-            this.utils.updateTitlebar(_('Discarding Asset/s'));
-            Promise.all(cards_to_discard.map(func => { return func(); })).then( async () => {
-
-                this.portaledge.portaledge_num = 1;
-
-                this.portaledge.placeControls();
-
-                this.utils.updateTitlebar(_('You must take 1 card from the Portaledge'));
-                await this.portaledge.open();
-                this.portaledge.listenOutside();
-
-                this.statusBar.button(_('Confirm'), (evt) => this.onConfirmTrade(evt), { id: 'confirm_button', color: 'primary' });
-                $('confirm_button').classList.add('disabled');
-                this.statusBar.button(_('Undo Trade'), dojo.hitch(this, async function() {
-                    dojo.query('.selected_resource').forEach(ele => { ele.classList.remove('selected_resource'); });
-                    dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
-                    dojo.query('.pitch_click').forEach(ele => { ele.style.display = 'block'; });
-                    const selected_ids = this.selected_cards.map(ele => ele.id.slice(-3).replace(/^\D+/g, ''));
-                    const hand_slots = this.utils.resizeHand('asset', selected_ids);
-                    selected_ids.forEach(id => {
-                        $(`hand_asset_${hand_slots[id]}`).append($(`asset_card_${id}`)); 
-                    });
-                    this.selected_cards = null;
-                    this.portaledge.portaledge_num = null;
-                    this.portaledge.unbindControls();
-                    await this.portaledge.close(); // and the pick: a later rest would send it
-                    this.restoreActionBar();
-                    $('trade_button').classList.remove('disabled');
-                    this.utils.clicksOn();
-                }), { id: 'my_undo_button', color: 'alert' });
-                
-                this.statusBar.counter('draw_counter', '0/1');
-            });
-        }
-
-        onConfirmTrade(evt) {
-            dojo.stopEvent(evt);
-
-            this.portaledge.portaledge_num = null;
-
-            const portaledge_to_draw = ['gear', 'face', 'crack', 'slab'][this.portaledge.readPicks().indexOf(1)] || '';
-            this.portaledge.clearPicks();
-
-            const traded_resources = [];
-            this.selected_cards.forEach(ele => {
-                const id = ele.id.slice(-3).replace(/^\D+/g, '');
-                traded_resources.push(id);                
-            });
-            this.selected_cards = null;
-
-            this.utils.clicksOn();
-            this.utils.clicksOn('pitches');
-
-            this.bga.actions.performAction('actConfirmTrade', {
-                traded_resources : traded_resources,
-                portaledge_to_draw : portaledge_to_draw
-            });
         }
 
         onSelectResource(evt) {
