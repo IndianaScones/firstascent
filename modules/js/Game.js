@@ -6489,8 +6489,6 @@ export class Game {
                 }
             }
 
-            if (this.gamedatas.gamestate.name === 'climbingCard') { this.utils.checkClimbingChoices(); }
-
             this.utils.clicksOn();
             this.onUndoSummitBeta();
             release();

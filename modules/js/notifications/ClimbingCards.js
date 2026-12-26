@@ -38,15 +38,13 @@ export class ClimbingCardNotifications {
         if ($('pass_message')) { $('pass_message').remove(); }
     }
 
-    // the Crimper's choice between the two
+    // the Crimper's choice between the two; what each option needs is worked out by state 21's enter, for the active player
     async confirmCrimperClimbingCard(notif) {
         const chosen = { id: notif.args.chosen_id, type_arg: notif.args.chosen_type_arg };
         const adds_token = ['2', '6', '36', '41', '50', '54', '63'].includes(chosen.type_arg); // an asset token on a Pitch: state 27
         this.game.gamedatas.current_state = adds_token ? 'addTokenToPitch' : 'climbingCard';
 
         await this.game.crimperDisplay.confirmChoice(chosen, notif.args.discard_id);
-
-        if (!adds_token) { this.game.utils.checkClimbingChoices(); }
     }
 
     undoClimbingCleanup(notif) {
