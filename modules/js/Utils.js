@@ -1457,47 +1457,6 @@ export class Utils {
 				}
 			}
 
-	        async notif_confirmRequirements(notif) {
-		            game.selected_pitch = dojo.query(`.p${notif.args.selected_pitch}`)[0];
-		            const player_id = notif.args.player_id;
-		            const destination_pitch_id = game.selected_pitch.id.slice(-2).replace(/^\D+/g, '');
-					const destination_pitch_type_arg = notif.args.selected_pitch;
-		            game.model.setClimber(player_id, notif.args.climber);
-		            const pitch_tracker = game.model.getPitchTracker(player_id);
-					const final_round = pitch_tracker.length === 9 ? true : false;
-
-					// final round message
-					if (final_round && !$('bga-last-turn-banner')) {
-						game.bga.gameArea.addLastTurnBanner(
-							_('This is the final round!')
-						);
-					}
-
-					// update shared objectives tracker
-					this.updateSharedObjectivesDisplay(notif.args.shared_objectives_tracker);
-
-					// update personal_objectives_tracker
-					if (game.bga.players.isCurrentPlayerActive()) {
-						this.updatePersonalObjectivesTracker(destination_pitch_type_arg);
-					}
-
-		            // update water and psych cubes, then the rope and the climber (components/Board.js)
-		            const water = notif.args.selected_summit_betas.includes('5') ? null : -notif.args.water_psych_requirements['water'];
-		            const psych = -notif.args.water_psych_requirements['psych'];
-		            if (this.shouldAnimate()) { await this.updateWaterPsych(player_id, water, psych); }
-		            else { this.updateWaterPsych(player_id, water, psych); }
-		            await game.gameBoard.climb(player_id);
-
-					game.gameBoard.updateTooltip(destination_pitch_id);
-		            const rope_num = game.gamedatas.pitch_tracker[player_id].length-1;
-		            $(`rope_num_${player_id}`).innerHTML = `${8 - rope_num}`;
-
-					// points tracker
-					game.bga.playerPanels.getScoreCounter(player_id).incValue(notif.args.new_points);
-
-		            this.addTooltipsToLog();
-	        }
-
 			updatePersonalObjectivesTracker(destination_pitch_type_arg) {
 
 				const personal_objectives_tracker = game.gamedatas.personal_objectives_tracker;

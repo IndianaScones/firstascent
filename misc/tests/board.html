@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>board harness: running</title>
 <!--
-  Browser harness for the board's client (P5.5): the component modules/js/components/Board.js and the notification class
-  notifications/Board.js, with the real core/*, model/ClientModel.js, Utils (the unrelated calls stubbed on the instance),
+  Browser harness for the board's client (P5.5): the component modules/js/components/Board.js and the notification classes
+  notifications/Board.js and Climbing.js (climb, confirmBail), with the real core/*, model/ClientModel.js, Utils (the unrelated calls stubbed on the instance),
   dev/DevTools.js' board check and the real Game.prototype methods the flows call (climbOrRest's enter, bar and leave,
-  confirmBail, confirmAddTokenToPitch; Game.js is imported, its constructor and setup don't run: loadPage makes setup's
+  confirmAddTokenToPitch; Game.js is imported, its constructor and setup don't run: loadPage makes setup's
   board calls). Serve the repo root (browsers block module imports from file://), then open misc/tests/board.html:
       py -m http.server 8000        (in the repo root)
   The verdict is in #summary and in the page title; the details are in #results.
@@ -95,6 +95,7 @@ import { Board } from '../../modules/js/components/Board.js';
 import { PlayerPanels } from '../../modules/js/components/PlayerPanels.js';
 import { Characters } from '../../modules/js/components/Characters.js';
 import { BoardNotifications } from '../../modules/js/notifications/Board.js';
+import { ClimbingNotifications } from '../../modules/js/notifications/Climbing.js';
 import { CharacterNotifications } from '../../modules/js/notifications/Characters.js';
 import { installDevTools } from '../../modules/js/dev/DevTools.js';
 
@@ -272,6 +273,7 @@ function makeGame(server, { tab = A, active = A, animate = false, args = {}, cha
     game.characterNotifications = new CharacterNotifications(game);
     game.gameBoard = new Board(game);
     game.boardNotifications = new BoardNotifications(game);
+    game.climbingNotifications = new ClimbingNotifications(game);
     for (const list of ['resource_handlers', 'pitch_handlers']) { game[list] = []; }
     // the click path is P5.6's: here only which Pitch a click reaches
     game.onSelectPitch = evt => { g.counts.selects.push(evt.target.id); };
@@ -307,9 +309,9 @@ function loadPage(g) {
 }
 
 // ---- the notifications, in the order the client gets them, and the states' calls ----
-const climb = (g, id, hex) => { g.server.climb(id, hex); return g.game.utils.notif_confirmRequirements({ args: { player_id: String(id), selected_pitch: String(hex), climber: g.server.climber(id),
+const climb = (g, id, hex) => { g.server.climb(id, hex); return g.game.climbingNotifications.climb({ args: { player_id: String(id), selected_pitch: String(hex), climber: g.server.climber(id),
     selected_summit_betas: [], water_psych_requirements: { water: 1, psych: 0 }, new_points: 1, shared_objectives_tracker: {} } }); };
-const bail = (g, id) => { g.server.bail(id); return g.game.notif_confirmBail({ args: { player_id: String(id), climber: g.server.climber(id) } }); };
+const bail = (g, id) => { g.server.bail(id); return g.game.climbingNotifications.confirmBail({ args: { player_id: String(id), climber: g.server.climber(id) } }); };
 const reveal = g => { const headwall = headwallOf(g.server); g.server.revealed = true; return g.game.boardNotifications.revealHeadwall({ args: { headwall } }); };
 const addToken = (g, hex, type) => {
     (g.server.tokens[hex] ??= []).push(type);
