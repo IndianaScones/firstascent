@@ -4,8 +4,8 @@
 // a state change, on page load and on a client-side restore (BGA_PITFALLS.md, "Client", facts (d), (i), (j)).
 //  - Re-entered by restoreActionBar: Undo Pitch, a token's Undo, the four any-time tokens' notifications, both Undo Trades
 //    and confirmTrade.
-//  - After a Risk It (risky_climb) the leave keeps the selection's classes on the page: the next states show and read them,
-//    until the climb or riskReturnAssets.
+//  - What the player pays for a climb is in components/Requirements.js. After a Risk It (risky_climb) the leave keeps the
+//    selection's classes on the page: the next states show and read them, until the climb or riskReturnAssets.
 //  - trade_handlers stays on the game: resetStateOnSummitBeta clears it too.
 //  - No field named args: the framework writes the class's args on every enter (fact (l)).
 // $, dojo and _ are globals, as in Utils.js.
@@ -21,7 +21,7 @@ export class ClimbOrRest {
         // the action bar
         if (this.bga.players.isCurrentPlayerActive()) {
             if (args.available_pitches.length > 0) {
-                this.game.statusBar.button(_('Confirm'), (evt) => this.game.onConfirmPitch(evt), { id: 'confirm_button', color: 'primary' });
+                this.game.statusBar.button(_('Confirm'), (evt) => this.game.requirements.onConfirmPitch(evt), { id: 'confirm_button', color: 'primary' });
                 $('confirm_button').classList.add('disabled');
             } else {
                 this.game.statusBar.button(_('Bail'), (evt) => this.onConfirmBail(evt), { id: 'confirm_button', color: 'primary' });
@@ -45,7 +45,7 @@ export class ClimbOrRest {
             this.game.utils.enableSummitBetaTokens();
 
             const available_pitches = args.available_pitches;
-            this.game.ignore_types = [];
+            this.game.requirements.setCosts(args.costs);
             if (available_pitches.length === 0) { // bailing
                 const bail_pitch = args.bail_pitch;
                 if (bail_pitch !== '0') { $(`pitch_${bail_pitch}_border`).classList.add('bailing_pitch'); }
@@ -56,46 +56,28 @@ export class ClimbOrRest {
                     const click_ele = $(`pitch_${pitch_num}_click`);
                     border_ele.classList.add('available_pitch');
                     click_ele.classList.add('cursor');
-                    const bound_handler = this.game.onSelectPitch.bind(this.game);
-                    click_ele.onclick = bound_handler;
+                    click_ele.onclick = (evt) => { this.game.requirements.onSelectPitch(evt); };
                     this.game.pitch_handlers.push(click_ele);
                 }
             }
-            this.game.resources = this.game.utils.getCurrentPlayerResources();
         }
     }
 
     onLeavingState() {
-        for (const ele of this.game.resource_handlers) { ele.onclick = null; }
-        this.game.resource_handlers = [];
         for (const ele of this.game.pitch_handlers) { ele.onclick = null; }
         this.game.pitch_handlers = [];
 
-        if (!this.game.risky_climb) {
+        if (this.game.risky_climb) { this.game.requirements.release(); return; }
 
-            dojo.query('.selected_pitch').forEach(ele => { ele.classList.remove('selected_pitch'); });
-            dojo.query('.selected_token').forEach(ele => { ele.classList.remove('selected_token'); });
-            dojo.query('.selected_token_wrap').forEach(ele => { ele.classList.remove('selected_token_wrap'); });
-            dojo.query('.available_pitch').forEach(ele => { ele.classList.remove('available_pitch'); })
-            dojo.query('.asset.cursor').forEach(ele => {
-                ele.classList.remove('cursor', 'selectable');
-                ele.parentElement.classList.remove('selectable_wrap');
-            });
-            dojo.query('.permanent_asset.cursor').forEach(ele => { ele.classList.remove('cursor', 'selectable'); });
-            dojo.query('.pitch_click').forEach(ele => { ele.classList.remove('cursor'); });
-        }
-
-        this.game.requirements_met = true;
-
-        if (this.game.borrowed_rack_requirements) { delete this.game.borrowed_rack_requirements; }
-        if (this.game.jumar_requirements) { delete this.game.jumar_requirements; }
-        if (this.game.extra_water_requirements) { delete this.game.extra_water_requirements; }
-        if (this.game.guidebook_requirements) {
-            delete this.game.guidebook_requirements;
-            delete this.game.guidebook_token;
-            delete this.game.guidebook_type;
-            delete this.game.border_removed;
-        }
+        this.game.requirements.clear();
+        dojo.query('.selected_token').forEach(ele => { ele.classList.remove('selected_token'); }); // an any-time token's
+        dojo.query('.selected_token_wrap').forEach(ele => { ele.classList.remove('selected_token_wrap'); });
+        dojo.query('.available_pitch').forEach(ele => { ele.classList.remove('available_pitch'); })
+        dojo.query('.asset.cursor').forEach(ele => { // a trade's
+            ele.classList.remove('cursor', 'selectable');
+            ele.parentElement.classList.remove('selectable_wrap');
+        });
+        dojo.query('.pitch_click').forEach(ele => { ele.classList.remove('cursor'); });
     }
 
     // ---- the bail, the rest, the trade ----
@@ -138,15 +120,9 @@ export class ClimbOrRest {
     onRest(evt) {
         dojo.stopEvent(evt);
 
-        dojo.query('#generalactions > .requirement_wrap').forEach(ele => { ele.remove(); });
-        dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-        dojo.query('.selected_pitch').forEach(ele => {
-            ele.classList.remove('selected_pitch');
-            ele.classList.add('available_pitch');
-        });
-        if (!$('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.add('disabled'); }
-
-        this.game.trifecta.reset();
+        this.game.requirements.clear();
+        this.game.requirements.setChooseTitle();
+        $('confirm_button').classList.add('disabled');
 
         this.game.utils.clicksOff('hard_off');
         this.bga.dialogs.confirmation(_('You will not climb a Pitch this round.')).then(confirmed => (confirmed ?
@@ -162,25 +138,8 @@ export class ClimbOrRest {
     onTrade(evt) {
         dojo.stopEvent(evt);
 
-        dojo.query('#generalactions > .requirement_wrap').forEach(ele => { ele.remove(); });
-        dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-        dojo.query('.selected_pitch').forEach(ele => {
-            ele.classList.remove('selected_pitch');
-            ele.classList.add('available_pitch');
-        });
-        for (const ele of this.game.resource_handlers) { ele.onclick = null; }
-        this.game.resource_handlers = [];
-        dojo.query('.selected_resource').forEach(ele => {
-            ele.classList.remove('selected_resource');
-            ele.parentElement.classList.remove('selected_resource_wrap');
-        });
-        dojo.query('.permanent_assets_wrapper > .selected_token').forEach(ele => {
-            ele.classList.remove('selected_token', 'selectable', 'cursor');
-        });
-        this.game.unnecessary_requirements = 0;
-
+        this.game.requirements.clear();
         this.game.statusBar.clear();
-        this.game.trifecta.reset();
         this.game.utils.updateTitlebar(_('You must choose 3 Assets of the same type'));
 
         const player_id = this.bga.players.getActivePlayerId();

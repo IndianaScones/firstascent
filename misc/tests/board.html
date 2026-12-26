@@ -277,9 +277,9 @@ function makeGame(server, { tab = A, active = A, animate = false, args = {}, cha
     game.trifecta = new Trifecta(game);
     game.boardNotifications = new BoardNotifications(game);
     game.climbingNotifications = new ClimbingNotifications(game);
-    for (const list of ['resource_handlers', 'pitch_handlers']) { game[list] = []; }
+    game.pitch_handlers = [];
     // the click path is P5.6's: here only which Pitch a click reaches
-    game.onSelectPitch = evt => { g.counts.selects.push(evt.target.id); };
+    game.requirements = { setCosts: () => {}, clear: () => {}, onSelectPitch: evt => { g.counts.selects.push(evt.target.id); } };
     g.game = game;
     g.climb_or_rest = new ClimbOrRest(game, bga);
     loadPage(g);

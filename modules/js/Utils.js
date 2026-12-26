@@ -1086,9 +1086,6 @@ export class Utils {
 
 	        	let temp_resources = structuredClone(resources);
 
-				const gamestate = game.gamedatas.gamestate.name;
-				const self = this;
-
 	        	if (!others && requirements != []) {
 	        		Object.keys(requirements).forEach(function(type) {
 
@@ -1107,30 +1104,14 @@ export class Utils {
 
 		                    const non_skills = ['water', 'psych', 'any_skill', 'any_asset'];
 		                    let type_availability = (non_skills.includes(type)) ? temp_resources[type] : temp_resources['skills'][type];
-							if (gamestate === 'climbOrRest' && !non_skills.includes(type)) {
-								type_availability += temp_resources['permanent_skills'][type];
-							}
-							if ((type === 'any_skill' || type === 'any_asset') && !in_hand && gamestate === 'climbOrRest') {
-								type_availability += Object.values(temp_resources['permanent_skills']).reduce((acc, num) => {
-									return acc += num;
-								}, 0);
-								if (type === 'any_skill') { type_availability -= temp_resources['permanent_skills']['gear']; }
-							}
-
 							if (type === 'any_asset' && in_hand) { type_availability = Number($(`hand_num_${game.bga.players.getCurrentPlayerId()}`).innerHTML); }
 		                    if (type === 'give_assets') { type_availability = temp_resources['any_asset']; }
-							if (type === 'gear' && in_hand === 'gear' && gamestate === 'climbOrRest') {
-								type_availability -= temp_resources['permanent_skills']['gear'];
-							}
 
 		                    if (1 <= type_availability) {
 								
 		                    	if (non_skills.includes(type)) { temp_resources[type]--; }
 		                    	else {
-		                    		if (gamestate === 'climbOrRest' && temp_resources['permanent_skills'][type] > 0) {
-		                    			temp_resources['permanent_skills'][type]--;
-		                    		}
-		                    		else { temp_resources['skills'][type]--; }
+		                    		temp_resources['skills'][type]--;
 		                    		if (type != 'gear') { temp_resources['any_skill']--; }
 		                    		temp_resources['any_asset']--;
 		                    	}
@@ -1163,61 +1144,6 @@ export class Utils {
 		            });
 	        	}
 	        }
-
-			addRequirementBorder(evt) {
-
-				const icon = evt.currentTarget;
-				const type = icon.classList[1].slice(0, -5);
-				const requirement_border = document.createElement('div');
-				switch (type) {
-					case 'gear': requirement_border.classList.add('gear_border', 'requirement_border', 'ignored'); break;
-					case 'face': case 'crack': case 'slab': case 'any_skill': requirement_border.classList.add('skill_border', 'requirement_border', 'ignored'); break;
-					case 'water': case 'psych': requirement_border.classList.add('water_psych_border', 'requirement_border', 'ignored'); break;
-				}
-				icon.prepend(requirement_border);
-
-				document.querySelectorAll('.requirement_wrap').forEach(ele => {
-					ele.classList.remove('selectable', 'cursor');
-					ele.style.borderRadius = '';
-				});
-				document.querySelectorAll('.gear_token_border').forEach(ele => {
-					ele.remove();
-				});
-				game.utils.clicksOn('hard_on');
-				game.onConfirmPitch(evt);
-			}
-
-			checkForRequirementBorder(icon) {
-
-				const type = icon.classList[1].slice(0, -5);
-				const requirement_border = document.createElement('div');
-				switch (type) {
-
-					case 'gear':
-						if (game.resources['gear'] < game.pitch_requirements['gear']) {
-							requirement_border.classList.add('gear_border', 'requirement_border');
-							icon.prepend(requirement_border);
-						}
-						break;
-					case 'psych':
-						if (game.resources['psych'] < game.pitch_requirements['psych']) {
-							requirement_border.classList.add('water_psych_border', 'requirement_border');
-							icon.prepend(requirement_border);
-						}
-						break;
-					case 'any_skill':
-						if (game.resources['any_skill'] < (
-															  game.pitch_requirements['face'] +
-															  game.pitch_requirements['crack'] +
-															  game.pitch_requirements['slab'] +
-															  game.pitch_requirements['any_skill']
-						)) {
-							requirement_border.classList.add('skill_border', 'requirement_border');
-							icon.prepend(requirement_border);
-						}
-						break;
-				}
-			}
 
 			toggleSharedObjectives() {
 
@@ -2014,10 +1940,9 @@ export class Utils {
 					case '9': ele.firstElementChild.onclick = game.onSummitBetaBomberAnchor.bind(game); break;
 
 					// specific time tokens
-					case '2': ele.firstElementChild.onclick = game.onSummitBetaBorrowedRack.bind(game); break;
-					case '3': ele.firstElementChild.onclick = game.onSummitBetaJumar.bind(game); break;
-					case '5': ele.firstElementChild.onclick = game.onSummitBetaExtraWater.bind(game); break;
-					case '8': ele.firstElementChild.onclick = game.onSummitBetaGuidebook.bind(game); break;
+					case '2': case '3': case '5': case '8': // played for a climb
+						ele.firstElementChild.onclick = (evt) => { game.requirements.onSummitBeta(evt, type_arg); };
+						break;
 					case '10': ele.firstElementChild.onclick = game.onSummitBetaJesusPiece.bind(game); break;
 					case '11': ele.firstElementChild.onclick = game.onSummitBetaLuckyChalkbag.bind(game); break;
 				}
@@ -2047,60 +1972,11 @@ export class Utils {
 
 							case 'climb_pitch':
 
-								// Borrowed Rack
-								if (type_arg == 2 && game.character_id === '2' && document.querySelector('.any_skill_wrap')) {
-									const pitch_num = document.querySelector('.selected_pitch').nextElementSibling.classList[1].slice(1);
-                    				const pitch = game.gamedatas.pitches[pitch_num];
-									if (pitch.requirements.gear > 0) {
-										ele.firstElementChild.style.display = 'inline-block';
-										ele.classList.add('selectable_token');
-										enabled++;
-										break;
-									}
-								}
-								else if (type_arg == 2 && document.querySelector('.gear_wrap')) {
+								// Borrowed Rack, Jumar, Extra Water & Guidebook
+								if (['2', '3', '5', '8'].includes(type_arg) && game.requirements.offers(type_arg)) {
 									ele.firstElementChild.style.display = 'inline-block';
 									ele.classList.add('selectable_token');
 									enabled++;
-									break;
-								}
-
-								// Jumar
-								if (type_arg == 3) {
-									let already_climbed = false;
-									let selected_pitch = dojo.query('.selected_pitch')[0].nextElementSibling;
-									let selected_hex = selected_pitch.id.slice(-2).replace(/^\D+/g, '');
-									for (const [player, pitch_list] of Object.entries(game.gamedatas.pitch_tracker)) {
-										if (player != this.player_id && pitch_list.includes(`${selected_hex}`)) {
-											already_climbed = true;
-										}
-									}
-									if (already_climbed) {
-										ele.firstElementChild.style.display = 'inline-block';
-										ele.classList.add('selectable_token');
-										enabled++;
-									}
-									else {
-										ele.firstElementChild.style.display = 'none';
-										ele.classList.remove('selectable_token');
-									}
-									break;
-								}
-
-								// Extra Water
-								if (type_arg == 5 && dojo.query('.water_wrap').length != 0) {
-									ele.firstElementChild.style.display = 'inline-block';
-									ele.classList.add('selectable_token');
-									enabled++;
-									break;
-								}
-
-								// Guidebook
-								if (type_arg == 8) {
-									ele.firstElementChild.style.display = 'inline-block';
-									ele.classList.add('selectable_token');
-									enabled++;
-									break;
 								}
 								break;
 
@@ -2229,10 +2105,7 @@ export class Utils {
 				
 				switch (current_state) {
 					case 'climbOrRest':
-						dojo.query('.selected_pitch').forEach(ele => {
-							ele.classList.remove('selected_pitch');
-							ele.classList.add('available_pitch');
-						});
+						game.requirements.clear();
 						dojo.query('.selected_token').forEach(ele => {
 							if (ele !== sb_token) {
 								ele.classList.remove('selected_token', 'selectable_token');
@@ -2259,7 +2132,6 @@ export class Utils {
 				game.asset_selection_handlers = [];
 				for (const ele of game.asset_handlers) { ele.onclick = null; }
 				game.asset_handlers = [];
-				game.unnecessary_requirements = 0;
 			}
 
 			getHandSummitBetaTokens(asArray = false) {
@@ -2402,353 +2274,6 @@ export class Utils {
 
 				const discard_pile = $('summit_discard');
 				while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
-			}
-
-			updateRequirementsForSB() {
-
-				const check_requirements = this.checkRequirements();
-				const pitch_requirements = check_requirements[1];
-				game.pitch_requirements = pitch_requirements;
-				const requirements_met = this.checkPotential();
-
-				let button = null;
-				if ($('confirm_button')) { button = $('confirm_button'); }
-				else if ($('confirm_requirements_button')) { button = $('confirm_requirements_button'); }
-				else if ($('risk_it_button')) { button = $('risk_it_button'); }
-
-				if (button.id === 'confirm_requirements_button' && requirements_met === 1) {
-
-					$('confirm_requirements_button').remove();
-					game.statusBar.button(_('Risk it'), (evt) => game.onConfirmRequirements(evt), { id: 'risk_it_button', color: 'primary' });
-					button = $('risk_it_button');
-					button.classList.add('disabled');
-					$('generalactions').insertBefore(button, $('generalactions').firstChild);
-					if (!$('risk_it_message')) { game.statusBar.message('risk_it_message', _('You may<br>risk it')); }
-				}
-
-				else if (button.id === 'risk_it_button' && requirements_met === true && game.character_id != '8') {
-
-					$('risk_it_button').remove();
-					if ($('risk_it_message')) { $('risk_it_message').remove(); }
-					game.statusBar.button(_('Climb'), (evt) => game.onConfirmRequirements(evt), { id: 'confirm_requirements_button', color: 'primary' });
-					const button = $('confirm_requirements_button');
-					button.classList.add('disabled');
-					$('generalactions').insertBefore(button, $('generalactions').firstChild);
-				}
-
-				else if (button.id === 'confirm_button') {
-					if (requirements_met === true) {
-						button.classList.remove('disabled');
-						dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-                   		dojo.query('#risk_it_message').forEach(ele => { ele.remove(); });
-						return true;
-					}
-					else if (requirements_met === 1) {
-						button.classList.remove('disabled');
-						dojo.query('#requirements_message').forEach(ele => { ele.remove(); });
-						if (!$('risk_it_message')) { game.statusBar.message('risk_it_message', _('You may<br>risk it')); }
-						return false;
-					}					
-				}
-				else if (game.extra_water_requirements && $('confirm_requirements_button') && missing_requirements > 1) { return true; }
-			}
-
-			checkRequirements() {
-
-				const selected_pitch = dojo.query('.selected_pitch')[0].nextElementSibling;
-				const pitch_num = selected_pitch.classList[selected_pitch.classList.length-1].slice(-2).replace(/^\D+/g, '');
-				const pitch_requirements = JSON.parse(JSON.stringify(game.gamedatas.pitches[pitch_num]['requirements']));
-
-				for (let type of game.ignore_types) {
-					pitch_requirements[type]--;
-				}
-
-				// character conversions
-
-				// Rope Gun
-				if (game.character_id === '1' && pitch_requirements.water > 0) { pitch_requirements.water--; }
-
-				// Free Soloist
-				if (game.character_id === '2') {
-					const gear = pitch_requirements.gear;
-					for (let i=1; i<=gear; i++) {
-						pitch_requirements.gear--;
-						pitch_requirements.any_skill++;
-					}
-				}
-
-				// Bold Brit
-				if (game.character_id === '7' && pitch_requirements.gear > 1) { pitch_requirements['gear'] = 1; }
-
-				// Dirtbag
-				if (document.querySelector('.dirtbag_converted')) {
-					const converted_icon = document.querySelector('.dirtbag_converted');
-					const classlist = converted_icon.classList;
-					const has_border = classlist[classlist.length-1] === 'has_border' ? true : false;
-					const type = has_border ? classlist[classlist.length-2].slice(4) : classlist[classlist.length-1].slice(4);
-					pitch_requirements[type]--;
-					pitch_requirements['gear']++;
-				}
-
-				// Overstoker
-				if (document.querySelector('.overstoker_converted')) {
-					const converted_icon = document.querySelector('.overstoker_converted');
-					const classlist = converted_icon.classList;
-					const has_border = classlist[classlist.length-1] === 'has_border' ? true : false;
-					const type = has_border ? classlist[classlist.length-2].slice(4) : classlist[classlist.length-1].slice(4);
-					pitch_requirements[type]--;
-					pitch_requirements['psych']++;
-				}
-
-				// Crag Mama
-				if (document.querySelector('.crag_mama_selected') && document.querySelector('.crag_mama_selected').classList.length > 2) {
-					const button = document.querySelector('.crag_mama_selected');
-					const classlist = button.classList;
-					const has_border = classlist[classlist.length-1] === 'has_border' ? true : false;
-					const type = has_border ? classlist[classlist.length-3].slice(4) : classlist[classlist.length-2].slice(4);
-					pitch_requirements[type]--;
-				}
-
-				// Bionic Woman
-				if (document.querySelector('.bionic_woman_converted')) {
-					const converted_icon = document.querySelector('.bionic_woman_converted');
-					const classlist = converted_icon.classList;
-					const has_border = classlist[classlist.length-1] === 'has_border' ? true : false;
-					const type = has_border ? classlist[classlist.length-2].slice(4) : classlist[classlist.length-1].slice(4);
-					pitch_requirements[type]--;
-					pitch_requirements['any_skill']++;
-				}
-
-				this.sanitizeHand();
-				const selected_resources = {
-					'gear' : 0,
-					'face' : 0,
-					'crack' : 0,
-					'slab' : 0,
-					'any_skill' : 0,
-				};
-
-				if (game.resources['water'] >= pitch_requirements['water']) { selected_resources['water'] = pitch_requirements['water']; }
-				else if (pitch_requirements['water'] > 0) { selected_resources['water'] = game.resources['water']; }
-				else selected_resources['water'] = 0;
-				if (game.resources['psych'] >= pitch_requirements['psych']) { selected_resources['psych'] = pitch_requirements['psych']; }
-				else if (pitch_requirements['psych'] > 0) { selected_resources['psych'] = game.resources['psych']; }
-				else selected_resources['psych'] = 0;
-
-				dojo.query('.selected_resource').forEach(ele => {
-					const id = ele.id.slice(-3).replace(/^\D+/g, '');
-					const type_arg = game.gamedatas.asset_identifier[id];
-					const type = this.getAssetType(type_arg);
-					if (selected_resources[type] >= pitch_requirements[type] && type != 'gear') { selected_resources['any_skill']++; }
-					else { selected_resources[type]++; }
-				});
-
-				dojo.query('.selected_token').forEach(ele => {
-
-					if (!ele.classList.contains('summit_beta')) {
-
-						const type = ele.id.slice(0, 5).replace(/_/g, '');
-						if (selected_resources[type] >= pitch_requirements[type] && type != 'gear') { selected_resources['any_skill']++; }
-						else { selected_resources[type]++; }
-					}
-				});
-
-				dojo.query('.selected_gear_border').forEach(ele => { selected_resources['gear']++; });
-
-				// Summit Beta tokens
-
-				if (game.borrowed_rack_requirements) { // Borrowed Rack
-					if (game.character_id === '2') { selected_resources['any_skill'] += game.gamedatas.pitches[pitch_num]['requirements']['gear']; }
-					else { selected_resources['gear'] += pitch_requirements['gear']; }
-				}
-
-				if (game.extra_water_requirements) { selected_resources['water'] = pitch_requirements['water']; } // Extra Water
-
-				if (game.jumar_requirements) { // Jumar
-					selected_resources['face'] += pitch_requirements['face'];
-					selected_resources['crack'] += pitch_requirements['crack'];
-					selected_resources['slab'] += pitch_requirements['slab'];
-					selected_resources['any_skill'] += pitch_requirements['any_skill'];
-				}
-
-				if (dojo.query('.selected_skill').length === 1) { // Guidebook
-
-					const skill_type = dojo.query('.selected_skill')[0].id.slice(3);
-					const idx = skill_type === game.guidebook_requirements ? game.guidebook_requirements : skill_type;
-					if (selected_resources[idx] >= pitch_requirements[idx]) { selected_resources['any_skill']++; }
-					else { selected_resources[idx]++; }
-				}
-
-				return [selected_resources, pitch_requirements];
-			}
-
-			checkPotential() {
-
-				const pitch = $('pitches').querySelector('.selected_pitch').nextElementSibling;
-				const pitch_num = pitch.classList[pitch.classList.length-1].slice(-2).replace(/^\D+/g, '');
-				const pitch_requirements = game.pitch_requirements;
-
-				const available_face = game.resources['skills']['face'] + game.resources['permanent_skills']['face'];
-				const available_crack = game.resources['skills']['crack'] + game.resources['permanent_skills']['crack'];
-				const available_slab = game.resources['skills']['slab'] + game.resources['permanent_skills']['slab'];
-
-				let requirements_met = 0;
-				const all_skills = available_face + available_crack + available_slab;
-				const skill_requirements = pitch_requirements['face'] + pitch_requirements['crack'] + pitch_requirements['slab'] + pitch_requirements['any_skill'];
-				for (const [type, value] of Object.entries(pitch_requirements)) {
-
-					if (type == 'any_skill' && value > 0) {
-
-						let extra_skills = 0;
-						const extra_face = available_face - pitch_requirements['face'];
-						const extra_crack = available_crack - pitch_requirements['crack'];
-						const extra_slab = available_slab - pitch_requirements['slab'];
-						for (const extra of [extra_face, extra_crack, extra_slab]) {
-							if (extra > 0) { extra_skills += extra; }
-						}
-						const missing_requirements = extra_skills - value;
-						if (missing_requirements < 0) { requirements_met += Math.abs(missing_requirements); }
-					}
-
-					else if (['gear', 'face', 'crack', 'slab'].includes(type) && value > 0) {
-
-						const missing_requirements = (game.resources['skills'][type] + game.resources['permanent_skills'][type]) - value;
-						if (missing_requirements < 0) { requirements_met += Math.abs(missing_requirements); }
-					}
-
-					else if (type === 'water' && value > 0) {
-						const missing_requirements = game.resources['water'] - pitch_requirements.water; 
-						if (missing_requirements < 0) { requirements_met += Math.abs(missing_requirements); }
-					}
-					else if (type === 'psych' && value > 0) {
-						const missing_requirements = game.resources['psych'] - pitch_requirements.psych; 
-						if (missing_requirements < 0) { requirements_met += Math.abs(missing_requirements); }
-					}
-				}
-
-				// Dirtbag
-				if (game.character_id === '3' && requirements_met > 0 && game.resources['skills']['gear'] + game.resources['permanent_skills']['gear'] > pitch_requirements['gear']) {
-					requirements_met--;
-				}
-
-				// Overstoker
-				if (game.character_id === '5' && game.resources['psych'] > pitch_requirements['psych']) {
-					requirements_met--;
-				}
-
-				// Phil
-				if (game.character_id === '8' && requirements_met === 0) {
-					requirements_met = 1;
-					game.phil = true;
-				}
-
-				// Crag Mama
-				if (game.character_id === '9') {
-					const cutoff = game.board === 'desert' ? 21 : 27;
-            		const hex_num = pitch.id.slice(-2).replace(/^\D+/g, '');
-					if (hex_num <= cutoff) {
-						const face = game.resources['skills']['face'] + game.resources['permanent_skills']['face'] - pitch_requirements['face'];
-						const crack = game.resources['skills']['crack'] + game.resources['permanent_skills']['crack'] - pitch_requirements['crack'];
-						const slab = game.resources['skills']['slab'] + game.resources['permanent_skills']['crack'] - pitch_requirements['slab'];
-
-						if ([face, crack, slab].some(num => num < 0)) {
-							requirements_met--;
-						}
-					}
-				}
-
-				// Bionic Woman
-				if (game.character_id === '11') {
-
-					const face = game.resources['skills']['face'] + game.resources['permanent_skills']['face'] - pitch_requirements['face'];
-					const crack = game.resources['skills']['crack'] + game.resources['permanent_skills']['crack'] - pitch_requirements['crack'];
-					const slab = game.resources['skills']['slab'] + game.resources['permanent_skills']['crack'] - pitch_requirements['slab'];
-					const total = face + crack + slab - pitch_requirements['any_skill'];
-
-					if (total >= 0 && [face, crack, slab].some(num => num < 0)) {
-						requirements_met--;
-					}
-				}
-
-				// Buff Boulderer
-				if (game.character_id === '12') {
-
-					const value = game.gamedatas.pitches[pitch_num]['value'];
-					if (value === 4) { requirements_met--; }
-					else if (value === 5) { requirements_met -= 2; }
-				}
-
-				// If the pitch has been previously climbed by other players
-				let already_climbed = 0;
-				let selected_pitch = dojo.query('.selected_pitch')[0].nextElementSibling;
-				let selected_hex = selected_pitch.id.slice(-2).replace(/^\D+/g, '');
-				for (const [player, pitch_list] of Object.entries(game.gamedatas.pitch_tracker)) {
-					if (player != game.bga.players.getCurrentPlayerId() && pitch_list.includes(`${selected_hex}`)) {
-						already_climbed++;
-					}
-				}
-				requirements_met -= already_climbed;
-
-				if (requirements_met <= 0) { requirements_met = true; }
-				else if (requirements_met > 1) { requirements_met = false; }
-				if (game.character_id === '8' && requirements_met === true) { requirements_met = 1; } // Phil
-
-				return requirements_met;
-			}
-
-			checkConfirmButton(selected_resources, pitch_requirements) {
-
-				const confirm_button = $('confirm_requirements_button') ? $('confirm_requirements_button') : $('risk_it_button');
-
-                if ($('confirm_requirements_button')) {
-
-                    let fulfilled = Object.keys(pitch_requirements).every(key => pitch_requirements[key] === selected_resources[key]);
-                    if (!fulfilled || game.unnecessary_requirements) { confirm_button.classList.add('disabled'); }
-					else if (fulfilled) { confirm_button.classList.remove('disabled'); }
-                }
-                if ($('risk_it_button')) {
-
-                    const resources_copy = JSON.parse(JSON.stringify(selected_resources));
-                    let fulfilled = true;
-                    let minus_1 = false;
-                    for (const [type, val] of Object.entries(pitch_requirements)) {
-
-                        for (let i=1; i<=val; i++) {
-
-                            if (resources_copy[type] > 0) { resources_copy[type]--; }
-                            else if (resources_copy[type] === 0 && minus_1 === false) { minus_1 = true; }
-                            else if (resources_copy[type] === 0 && minus_1 === true) { fulfilled = false; }
-                        }
-                    }
-
-                    if (!fulfilled || game.unnecessary_requirements) { confirm_button.classList.add('disabled'); }
-					else if (fulfilled) { confirm_button.classList.remove('disabled'); }
-                }
-			}
-
-			enableRequirementButtons(elements, action) {
-
-				elements.forEach(icon => {
-
-					const type = icon.classList[1].slice(0, -5);
-                        switch (type) {
-                            case 'face': case 'crack': case 'slab': case 'any_skill':
-                                icon.style.borderRadius = '50%';
-                            case 'water': case 'psych':
-                                icon.classList.add('selectable', 'cursor');
-								if (action === 'addRequirementBorder') { icon.onclick = (evt) => { this.addRequirementBorder(evt); } }
-								else if (action === 'onSelectConversion') { icon.onclick = (evt) => { game.onSelectConversion(evt); } }
-                                break;
-                            case 'gear':
-                                const gear_token_border = document.createElement('div');
-                                gear_token_border.classList.add('gear_token_border');
-                                icon.append(gear_token_border);
-                                icon.classList.add('cursor');
-                                if (action === 'addRequirementBorder') { icon.onclick = (evt) => { this.addRequirementBorder(evt); } }
-								else if (action === 'onSelectConversion') { icon.onclick = (evt) => { game.onSelectConversion(evt); } }
-                                break;
-                        }
-				});
 			}
 
 			async sbReshuffle() {

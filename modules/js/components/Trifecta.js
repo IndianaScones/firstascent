@@ -1,7 +1,8 @@
 // The Trifecta (P5.6 gate 2; MIGRATION_PLAN.md §3.2, Phase P5), Pitch 36, whose climber chooses its exposure and type: the
 // option box and its popup, the chosen options and their Undo, and the drawer on the tile that lists who climbed it as
 // what. One instance, made in Game's constructor, kept as this.trifecta.
-//  - selections: player id -> "sunny slab", from the box's Confirm until the climb.
+//  - selections: player id -> "sunny slab", from the box's Confirm until the climb, the box's Undo or another Pitch.
+//  - components/Requirements.js opens and clears it, and draws the Confirm button that it changes.
 //  - The box is made once per page: an undo's second setup finds it (setupBox). The tile and its drawer are new each time.
 //  - The popup's outside-click registration is 'trifecta' (core/OutsideClick.js).
 // $, dojo and _ are globals, as in Utils.js.
@@ -154,7 +155,6 @@ export class Trifecta {
         this.selections[this.game.bga.players.getActivePlayerId()] = `${exposure} ${type}`;
         this.unmark();
         trifecta_box.style.display = '';
-        $('confirm_button').classList.remove('disabled');
         const trifecta_selected_box = $('trifecta_selected_box');
         trifecta_selected_box.style.display = 'block';
         const chosen = (button, id, name) => {
@@ -166,12 +166,15 @@ export class Trifecta {
         };
         trifecta_selected_box.append(chosen(exposure_button, 'selected_exposure', exposure), chosen(type_button, 'selected_type', type));
         this.game.outsideClick.close('trifecta');
+        this.game.requirements.render();
     }
 
     undo() {
+        this.forget();
         this.clearChosen();
         $('trifecta_confirm_button').style.backgroundColor = '';
         this.open();
+        this.game.requirements.render();
     }
 
     // ---- what the rest of the climb asks for ----
@@ -191,22 +194,35 @@ export class Trifecta {
         trifecta_selected_box.style.display = '';
     }
 
-    // Pitch 36 is deselected, or another Pitch selected
-    deselect() {
-        this.unmark();
-        $('trifecta_box').style.display = '';
-        this.game.utils.updateTitlebar(_('You must choose a Pitch, Rest, or Trade Assets'));
-        if ($('trifecta_show_button')) { $('trifecta_show_button').remove(); }
-        this.clearChosen();
+    // the current player's confirmed options, or ''
+    chosen() {
+        return this.selections[this.game.bga.players.getActivePlayerId()] || '';
     }
 
-    // Rest, Trade, Undo Pitch and the any-time tokens, whatever the Pitch
+    forget() {
+        delete this.selections[this.game.bga.players.getActivePlayerId()];
+    }
+
+    // the Pitch is confirmed: Undo Pitch replaces the box's own Undo
+    lock() {
+        $('trifecta_undo_button').style.display = 'none';
+    }
+
+    // off the title bar: the box, the chosen options and "Show options"
+    clear() {
+        this.unmark();
+        $('trifecta_box').style.display = '';
+        $('trifecta_confirm_button').style.backgroundColor = '';
+        $('trifecta_show_button')?.remove();
+        this.game.outsideClick.close('trifecta');
+        this.clearChosen();
+        $('trifecta_undo_button').style.display = '';
+    }
+
+    // the any-time tokens, whatever the Pitch
     reset() {
         this.game.utils.updateTitlebar(_('You must choose a Pitch, Rest, or Trade Assets'));
         if ($('risk_it_message')) { $('risk_it_message').remove(); }
-        this.unmark();
-        $('trifecta_box').style.display = '';
-        this.clearChosen();
-        $('trifecta_undo_button').style.display = '';
+        this.clear();
     }
 }

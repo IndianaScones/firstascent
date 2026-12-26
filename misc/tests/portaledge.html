@@ -284,7 +284,8 @@ function makeGame({ tab = A, state = 'resting', args = {}, players = 4, characte
     bga.states.register('resting', new Resting(game, bga));
     bga.states.register('selectPortaledge', new SelectPortaledge(game, bga));
     bga.states.register('drawAssets', new DrawAssets(game, bga));
-    for (const list of ['asset_handlers', 'trade_handlers', 'asset_selection_handlers', 'simul_climb_handlers', 'bomber_anchor_selection_handlers', 'resource_handlers', 'pitch_handlers']) { game[list] = []; }
+    for (const list of ['asset_handlers', 'trade_handlers', 'asset_selection_handlers', 'simul_climb_handlers', 'bomber_anchor_selection_handlers', 'pitch_handlers']) { game[list] = []; }
+    game.requirements = { clear: () => {} };
     game.bomber_anchor = false;
     game.onUndoClimbingCard = () => { counts.undoClimbingCard++; };
     // the trade is made in climbOrRest, whose own bar and enter aren't this harness's

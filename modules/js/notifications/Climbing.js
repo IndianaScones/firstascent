@@ -130,11 +130,6 @@ export class ClimbingNotifications {
 
             document.querySelectorAll('.available_pitch').forEach(ele => { ele.classList.remove('available_pitch'); });
             this.game.utils.queryOrWarn('.selected_pitch', 'riskReturnAssets')?.classList.remove('selected_pitch');
-            const asset_board = $(`asset_board_${player_id}`);
-            asset_board.querySelectorAll('.permanent_asset').forEach(ele => {
-                ele.classList.remove('selectable', 'cursor', 'selected_token', 'unnecessary_resource');
-            });
-            asset_board.querySelectorAll('.gear_token_border').forEach(ele => { ele.remove(); });
 
             for (let ele of risked_cards) {
 
@@ -146,6 +141,10 @@ export class ClimbingNotifications {
                 cards_to_place.push(args);
             }
             this.game.utils.disableSummitBetaTokens();
+            // released first: a retreat in the same action as the roll comes before the state is left, and clear() would lay
+            // out the hand again, without the empty places that the risked Cards go back to
+            this.game.requirements.release();
+            this.game.requirements.clear();
         }
         else {
 
