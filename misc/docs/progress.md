@@ -4,6 +4,52 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-26 (P5.7, the Climbing Card display and the Crimper, one rule for animations in hidden tabs, a safe Undo Climbing Card: done)
+
+**Step:** P5.7 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus browser and PHP harnesses and mutants), one gate, one session (continued from context summaries), one playtest. **Date:** 2026-12-25 and 2026-12-26. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-7.md`](../prompts/p5-7.md), saved as sent, with one later message (2026-12-26): the playtest passed, no code changes; two older findings go to P5.8 as its first two fixes; undo must not take back hidden information (R-41); two additions to "Playtest lists".
+
+**The change** (14 code commits on `335baa5`, then this `docs:` commit)
+- `struct:` `4361d4b` `modules/php/Rules/ClimbingCards.php` (`$this->climbingCardRules`): the draw, the Crimper's choice, the pass, the undo; `b2a91e4` the Climbing Card's handlers in the promise form; `78dfedb` `notifications/ClimbingCards.js`; `457e851` the state classes `states/ClimbingCard.js` (21) and `states/CrimperClimbingCards.js` (60).
+- `fix:` `383e1d6` an animation in a hidden tab, or in instant mode, goes straight to its end; `350b9e6` the backstop restarts when the tab is shown; `9258962` a Crimper who quits while choosing (R-40); `dfb75d3` the server checks the Crimper's choice (D7); `35b4bbd` `components/ClimbingSlot.js`, `CrimperDisplay.js` and `CardPopup.js`: the display is drawn from one record (T18; the cards come back after a token); `334c86e` only the active player's tab works out the options; `85e008a` an undo leaves a whole page; `7b5fcb7` the cards appear before they move (T21) and land where they stay; `6a580db` a quit puts away every card that is up.
+- `tool:` `3970b3a` `misc/tests/climbingcards.html`, and the other harnesses' new cases and stubs.
+- `Game.js`: 7,651 → 6,897 lines; `Utils.js`: 2,441 → 2,314; `Game.php`: 4,081 → 4,013. The notification `undoClimbingCleanup` is gone.
+
+**Checks** (scripts and outputs in `p5-7-harness\`; the callers and the fields that survive an undo in `p5-7-callers.md` and `p5-7-surviving-fields.md`, work folder)
+- **PHP harnesses:** `climbing_cards.php` 12/12 (three new), `climbing.php` 13/13, `portaledge.php` 38/38, `board.php` 27/27, `drawing.php` 27/27, `starting_spread.php` 12/12, `technique_matching.php` all passed.
+- **Page harnesses, tab shown:** `climbingcards.html` 78/78, `animations.html` 38/38, `notifications.html` 16/16, `statusbar.html` 12/12, `outsideclick.html` 16/16, `characterselection.html` 12/12, `drawassets.html` 15/15, `board.html` 30/30, `climbing.html` 61/61, `portaledge.html` 39/39.
+- **In a really hidden tab:** the eight cases the prompt names fail, because they watch an animation (`board.html` B2, K1 to K3; `climbing.html` Z9; `portaledge.html` P1, H4, I4), and `statusbar.html` S9, which fails hidden at `335baa5` too. The three harnesses this step changed don't run such cases there: `climbingcards.html` 66/66, `animations.html` 16/16, `notifications.html` 9/9. With the tab hidden and shown again and again, more cases that need a steadily shown tab fail; the rest pass.
+- **The real page, hidden at 492 moments** (164 in each of three kinds of tab): 478 end like the visible page. The other 14, all hidden from the start, are three older faults (`TODO.md`).
+- **Mutants,** not committed: 31 of 31 red. One was first replaced: it changed nothing a player can reach.
+- **Site counts,** code only: `registerNotification(` 60 → 59 (release 41 → 36, promise 19 → 23); `setIgnoreNotificationCheck(` 9; `new Promise(async` 20 → 18; code that clicks the Hide/Show button 16 → 0; comparisons with its text 6 → 0. Each commit has the planned files; `php -l` and `node --check` at each commit: ok.
+- **The playtest's setups on the real server code:** table A 793 of 800 random tables, table B 400 of 400.
+- **The production path:** nothing new depends on `dev`. `DevTools.js` is unchanged.
+
+**The playtest** (2026-12-26, list `p5-7-playtest-v1.md`, its coverage table inside; results in `p5-7-playtest-v1-results\`, eight consoles, two of them replays). **Pass, with no code change.** All on front end 261224-1324.
+- **Table A** (1029437, 2 players; W IndianaScones1, Z IndianaScones0): the pass; Hide and Show; the Crimper's choice; tokens while the cards are up; the undo from the card and from The Portaledge; a card that adds a token to a Pitch; a hidden tab; a quit.
+- **Table B** (1028637, 3 players and a spectator; A IndianaScones0, B IndianaScones2, C IndianaScones1): the spectator's tab at the Crimper's choices and after an undo; a hidden tab; the Crimper quits while choosing. Both cards went to the pile, Found a kneebar rest on top in every tab, and it was C's turn.
+- **Table C** (1028737, 2 players; W IndianaScones1, Z IndianaScones0): to the end, then the replay from each seat. Five Climbing Cards: Second wind, Sandbagged, Snake on the ledge, That breeze tho, Mountain goat blocks the route.
+- **In every console:** no `[FA notif error]`, `[FA notif backstop]` or `[FA animation fallback]`, no D6 message, no uncaught error. No hidden tab held a call.
+- **The replays:** the interface-lock message fourteen times in each, at the same points (ten in P5.6 gate 2; `BGA_PITFALLS.md`). Both reached the end. Jonathan noted one of them at a different log line in Z's replay; the two consoles agree.
+- **Not covered by the playtest** (harness only): the backstop's restart; the server's refusal of a wrong Crimper's choice (the page can't send one); "Hide card" in another language; a Jesus Piece selected before an undo.
+- **Deviations and gaps:** in A4 the list asked "where the title bar's text stands", which wasn't clear; he reported that everything in the title bar appears correct. No Crimper was offered on table C, so **the Crimper in a replay isn't shown** (harness only, in a tab without animations). Table C's live consoles weren't saved; only the replays' exist.
+
+**Rules check:** pp. 7, 8 and 15 against the moved code: no rules finding beyond R-40, which Jonathan had decided. R-41 is new, from the playtest.
+
+**The prompt:** what turned out otherwise:
+- T7 wasn't fixed by P5.1 gate 2 alone: the action bar's buttons leave the popup open since `c99e7d7` (2026-09-01); P5.1 gate 2 (`c009624`) did the rest of the title bar.
+- Decision 6 says the page offers neither move. It offers one: the Jesus Piece taken back in state 21 leaves Confirm enabled for an option that can't be paid.
+- Two faults weren't named: an Energy Drink's error in a spectator's tab, and the card from the middle of the board that lands off the pile. Both fixed here.
+- The code that clicks the Hide/Show button: 16 places, not 17.
+- The last message says seven logs; there are eight.
+
+**Findings,** all in `TODO.md`:
+- **Closed:** T7, T18, T21's Crimper half, the cards hidden after Simul Climb, the spectator's error at the Crimper's choice, the page after an undo, the hidden-tab holds, the backstop's edge, the unchosen card's landing, the Crimper's spans.
+- **Open, P5.8, its first two fixes:** a Card gained from a Climbing Card's option isn't shown (since `23241ba`, P5.4 gate 2); an undo gives back Simul Climb or Bomber Anchor after its Cards were seen (R-41). Then the server's check of the pass and of the option, with the Jesus Piece taken back in state 21.
+- **Open, others:** three small faults of a tab hidden from the start (P5.9, P5.11, P7); the un-awaited enters of states 22, 23, 28 and 29 (P5.8); the images that load late (a note).
+- **To know:** "Playtest lists" in `PROCEDURES.md` still says that a hidden tab runs an animation once it is shown. Since `383e1d6` it doesn't: switching away ends it. The advice there still holds.
+
+**Next:** P5.8 (the Climbing Cards' effects; `MIGRATION_PLAN.md`, Phase P5), gate 1, in a new session with its own prompt, starting with the two fixes above. The next playtest with a replay counts the interface-lock message again, and should show a Crimper in the replay if one is offered.
+
 ## 2026-12-25 (P5.6 gate 2, climbing's client: the requirement selection rewritten, the last fixes, the server's refusals, three Climbing Cards' Psych: done; P5.6 done)
 
 **Step:** P5.6 gate 2 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a side-by-side comparison of the old and the new page, browser and PHP harnesses, and mutants), two sessions (continued from context summaries), two playtests. This entry replaces session 1's interim one. **Date:** 2026-12-24 and 2026-12-25. **Machine:** desktop. **Model and effort:** Opus 5.6, High.

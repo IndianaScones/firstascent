@@ -157,7 +157,7 @@ UX-1 to UX-5 were moved here from `TODO.md` on 2026-10-21 (Q-P1). Moving them de
 - **Observation and proposal:** in his words: "The 'deck' visual effect needs to be adjusted when there are very few cards in the pile, so it doesn't (for example) appear that there are at least 3 cards in the deck when there is only one. Also, some sort of deck effect should be added when there are more than 1 card in the discard pile, but since those are face up I'm not sure yet how that should look. The same for the Climbing card discard pile."
 - **Decision:** none (Jonathan's and Garrett's). Placed in P8. Jonathan will ask for a suggestion in that step, not before.
 - **Status:** proposed.
-- **Affected component or slice:** the Asset deck and discard pile (P5.3 gate 2's `Spread`) and the Climbing Card discard pile. P5.3 gate 2 (2026-12-21): nothing in `Spread` blocks it: `Spread` places the deck and the pile's top card at setup, and moves cards on and off them in `refill` and `deckReshuffle`.
+- **Affected component or slice:** the Asset deck and discard pile (P5.3 gate 2's `Spread`) and the Climbing Card discard pile. P5.3 gate 2 (2026-12-21): nothing in `Spread` blocks it: `Spread` places the deck and the pile's top card at setup, and moves cards on and off them in `refill` and `deckReshuffle`. P5.7 (2026-12-26): nothing blocks it for the Climbing Card pile either. `ClimbingSlot` (`modules/js/components/ClimbingSlot.js`) owns the pile and keeps only its top card on the page.
 - **Before and after:** to be written when decided.
 - **Playtest check:** to be written when decided.
 

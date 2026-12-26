@@ -624,6 +624,29 @@ Jonathan's eleven decisions of gate 2's first prompt (`misc/prompts/p5-6-gate-2-
 - **`misc/tests/climbing_cards.php` (`ca804a9`)** plays every Climbing Card, both options and every die face on the real server code, and compares Water, Psych, Cards and tokens with the printed cards. **Why:** nothing compared the server with the cards before. What it found and this gate doesn't fix is in `TODO.md`, owner P5.8.
 - **The results (2026-12-25):** both playtests pass, the second with no code change. **P5.6 is done.**
 
+## P5.7: the Climbing Card display and the Crimper; one rule for animations in hidden tabs; Undo Climbing Card repaired (2026-12-26)
+
+Jonathan's six decisions of P5.7's prompt (`misc/prompts/p5-7.md`, 2026-12-25), what was built, and his message after the playtest (same file, 2026-12-26).
+
+- **Decision 1, one gate:** one session, one stop, one playtest; the animation rule is the first commit. **Why:** the server part is small, and a server-only playtest would show almost nothing.
+- **Decision 2, one central rule in `core/Animations.js`** (`383e1d6`): an animation that starts while the tab is hidden, or whose tab becomes hidden, goes straight to its end; the same in instant mode. No guard at each call site. **Why:** a hidden tab otherwise waits until it is shown.
+- **Decision 3, Undo Climbing Card keeps BGA's savepoint** (`85e008a`); the page is repaired so that `setup()` can run again. **Why:** every fault found was on the page. A bespoke undo would have to reverse Cards, seven trackers and a statistic, and still redraw the page. For the Crimper, an undo from any state goes back to the choice between the two cards (R-21).
+- **Decision 4, a Crimper who quits while choosing** (`9258962`; R-40): both cards are discarded, the second one drawn on top, neither is resolved, and the turn passes.
+- **Decision 5, the card comes back after a Summit Beta token (visible;** `35b4bbd`**):** when a token has been used or undone in state 21, 27 or 60, the card, or the Crimper's two, is shown again, in every tab.
+- **Decision 6, the server's check of a pass is P5.8's,** together with checking that the chosen option can be paid. **Why:** both need the same calculation. The check of the Crimper's own choice is here (`dfb75d3`).
+- **Measured before the step:** in a hidden tab, card 1 a was still held after 7 s; with a prototype of the rule it took 9 ms, and a tab hidden in mid-handler ended with the same page as a visible one. Two waits that settle together gave the same page in any order. After an undo, until F5: the faults listed in `TODO.md`, all on the page.
+- **As built:**
+  - **The rule** settles the open waits in the order in which they started when the tab is hidden. The backstop starts again when the tab is shown (`350b9e6`).
+  - **The display is one plain record** (`CardPopup`, `ClimbingSlot`, `CrimperDisplay`), like `Requirements` in P5.6. **Why:** its state was in the button's text and in styles, and code clicked the button to change it. That was the cause of T18 and of the cards that stayed hidden.
+  - **What the undo needs from `setup`:** it puts away what the last run left outside the game area, forgets the undone moment's fields, and adds the page's listeners once. An enter that is still waiting stops when `setup` has run again. `undoClimbingCleanup` and its notification had nothing left to do and are gone.
+- **Changes beyond the prompt, all accepted by Jonathan (2026-12-26):** an Energy Drink had the spectator's error too (`334c86e`); a card that flies to the pile from the middle of the board also landed off, by half its popup's width (`7b5fcb7`); one `[FA animation fallback]` can come if Undo is pressed while The Portaledge opens.
+- **Measured after it:** the real page, hidden at 492 different moments or from the start, against the visible page: 478 the same; the other 14, all hidden from the start, are three older faults (`TODO.md`).
+- **Jonathan's decisions of 2026-12-26:**
+  - **An undo must not take back hidden information** (R-41): "Any summit beta token that reveals hidden information (like cards on the top of the Asset deck) must not be undoable." Done in P5.8, as its second fix. Decision 3 stands; what changes is that a second savepoint is taken after Simul Climb or Bomber Anchor.
+  - **A Card gained from a Climbing Card's option that isn't shown** (since P5.4 gate 2) is P5.8's first fix, not a correction to P5.7.
+  - **The Jesus Piece taken back in state 21,** which leaves Confirm enabled, is P5.8's, with the server's check of the option.
+- **The result (2026-12-26):** the playtest passes with no code change. **P5.7 is done.**
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).

@@ -186,6 +186,7 @@ Added in P2.2 (2026-12-02), from the rules check of states 10 (`drawAssets`), 11
 - **Outcome:** implementation-only feature.
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-02):** "Your view is correct in all three points for the rules items." The view he accepted: "Undo Climbing Card" during card 57 b's Spread draw is accepted, for consistency with the nine other states that offer it.
+- **Exception (2026-12-26):** a Summit Beta token that revealed hidden information isn't taken back: R-41.
 
 ### R-18 A player who leaves after character selection
 - **Rules:** no passage. A player who leaves is a BGA "zombie" (R-14 covers character selection).
@@ -220,6 +221,8 @@ Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 2
 - **Outcome:** implementation-only feature.
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-03):** "an Undo Climbing Card clicked at any point should, for the Crimper, go back to the selection between the two drawn cards." The code agrees where it was played: an undo from `climbingCard` restored `crimperClimbingCards` (P2.3's smoke, table 1016034, A4). Whether every state that offers the Crimper the undo restores the same way is read from the code, not played **[inferred]**: the Crimper's savepoint is taken in `confirmRequirements` (`Game.php:1806`, before `crimperClimbingCards`), and `actUndoClimbingCard` (`:4760–4764`) restores the last savepoint from whichever state it is clicked in; no other call takes one (`undoSavepoint` appears only at `:1806` and `:1821`).
+- **Note (2026-12-26, P5.7):** kept, with BGA's savepoint (`DECISIONS.md`, "P5.7: …", decision 3); the savepoint is taken in `Rules\ClimbingCards::draw` now. Played from `climbingCard` and from `selectPortaledge` (table 1029437, A4).
+- **Exception (2026-12-26):** after a Summit Beta token that revealed hidden information, the undo stops at the moment after the token: R-41.
 
 ### R-22 A player who leaves during a Climb Phase turn
 - **Rules:** no passage. A player who leaves is a BGA "zombie" (R-14, R-18).
@@ -227,6 +230,7 @@ Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 2
 - **Outcome:** implementation-only feature.
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-03):** "Agreed." He accepted it under R-14's "minimal disruption", as R-18 does.
+- **Note (2026-12-26, P5.7):** the two cards of a Crimper who quits while choosing: R-40.
 
 
 ## The Climbing Card flow: the leaving player and the undo
@@ -382,3 +386,22 @@ Added in P5.6 gate 1 (2026-12-24), from the rules check of the climb against `RU
 - **Outcome:** rules silent.
 - **Status:** FIXED in `788edf4` (P5.6 gate 2, 2026-12-25): the server refuses it. For the rulebook revision.
 - **Answer (Jonathan, 2026-12-24):** Phil must leave one Asset unpaid when there is one to risk, as today's page makes him.
+
+
+## The Climbing Card: the Crimper who leaves, and what an undo may take back
+
+Added in P5.7 (2026-12-26), from the rules check of the Climbing Card's draw, the pass, the undo and the Crimper's choice against `RULES.md` p. 7 (Step 3), p. 8 (choosing an option, passing) and p. 15 (Cool-headed Crimper), and from its playtest. Code locations are lines at P5.7's last code commit, `3970b3a`. Nothing else disagreed.
+
+### R-40 A Crimper who leaves while choosing between two Climbing Cards
+- **Rules:** p. 15 has the Crimper draw two Climbing Cards, choose one and discard the other. Silent on a player who leaves before choosing.
+- **Code:** until P5.7 the clean-up after the turn asked for the one card in play, got two, and threw. Now `ClimbingCards::discardInPlay` (`modules/php/Rules/ClimbingCards.php:128`) discards both.
+- **Outcome:** rules silent.
+- **Status:** FIXED in `9258962` (the server) and `6a580db` (the page). Played in P5.7's playtest (table 1028637, B5).
+- **Answer (Jonathan, 2026-12-25, P5.7's decision 4):** in line with R-22: both cards are discarded, the second one drawn on top, neither is resolved, and the turn passes.
+
+### R-41 An undo must not take back hidden information
+- **Rules:** no passage. Undo is a BGA feature (R-17, R-21).
+- **Code:** the only savepoint is the one at the Climbing Card's draw (`modules/php/Rules/ClimbingCards.php:33`, `:48`), so "Undo Climbing Card" also gives back a Summit Beta token used while the card was up. After Simul Climb, the player has seen the Cards from the Asset deck. Bomber Anchor is the same. The page hides the button after a die roll and for Climbing Card 19; the server doesn't check (`undo`, `:138`).
+- **Outcome:** implementation-only feature.
+- **Status:** ANSWERED. Not implemented yet: owner P5.8, its second fix.
+- **Answer (Jonathan, 2026-12-26, from P5.7's playtest, table 1029437, A4):** "Any summit beta token that reveals hidden information (like cards on the top of the Asset deck) must not be undoable." **What it means for the code:** when Simul Climb or Bomber Anchor is used while a Climbing Card is up, Undo Climbing Card goes back only to the moment after the token, and the button is hidden while there is nothing to take back. Energy Drink and Rerack stay undoable. The server follows the same rule as the page, also after a die roll and for card 19. This is the exception to R-17 and R-21.
