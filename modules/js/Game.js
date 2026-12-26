@@ -1801,7 +1801,6 @@ export class Game {
 
             const pitch = evt.target.previousElementSibling;
             const pitch_border = pitch.previousElementSibling;
-            const hex_num = pitch.id.slice(-2).replace(/^\D+/g, '');
             const pitch_num = pitch.classList[pitch.classList.length-1].slice(-2).replace(/^\D+/g, '');
 
             if (pitch_border.classList.contains('selected_pitch')) {
@@ -1816,60 +1815,53 @@ export class Game {
                 }
             }
             else {
-                const unoccupied = pitch.querySelector('.meeple') == null ? true : false;
-                const summit_arr = this.board === 'desert' ? ['31', '32'] : ['41', '42', '43'];
-                const summit = summit_arr.includes(hex_num);
-                if (unoccupied || this.gamedatas.gamestate.name === 'addTokenToPitch' || summit) { 
-                    dojo.query('#generalactions .requirement_wrap').forEach(ele => { ele.remove(); });
-                    if (!$('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.add('disabled'); }
-                    if ($('requirements_message')) { $('requirements_message').remove(); }
-                    if ($('risk_it_message')) { $('risk_it_message').remove(); }
-                    const selected_pitch = dojo.query('.selected_pitch')[0];
-                    if (selected_pitch) { 
-                        selected_pitch.classList.remove('selected_pitch');
-                        selected_pitch.classList.add('available_pitch');
-                        if (selected_pitch.nextElementSibling.classList.contains('p36')) {
-                            this.trifecta.deselect();
-                        }
+                dojo.query('#generalactions .requirement_wrap').forEach(ele => { ele.remove(); });
+                if (!$('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.add('disabled'); }
+                if ($('requirements_message')) { $('requirements_message').remove(); }
+                if ($('risk_it_message')) { $('risk_it_message').remove(); }
+                const selected_pitch = dojo.query('.selected_pitch')[0];
+                if (selected_pitch) { 
+                    selected_pitch.classList.remove('selected_pitch');
+                    selected_pitch.classList.add('available_pitch');
+                    if (selected_pitch.nextElementSibling.classList.contains('p36')) {
+                        this.trifecta.deselect();
                     }
-                    pitch_border.classList.remove('available_pitch');
-                    pitch_border.classList.add('selected_pitch');
-
-                    if (this.gamedatas.gamestate.name === 'climbOrRest') {
-                        const check_requirements = this.utils.checkRequirements();
-                        const pitch_requirements = check_requirements[1];
-                        this.pitch_requirements = pitch_requirements;
-                        const requirements_met = this.utils.checkPotential();
-
-                        this.utils.displayRequirements(this.resources, pitch_requirements);
-
-                        const hand_summit_beta_tokens = this.utils.getHandSummitBetaTokens();
-                        for (let type_arg of ['2', '3', '5', '8']) {
-                            if (Object.values(hand_summit_beta_tokens).includes(type_arg)) {
-                                const id = Object.keys(this.gamedatas.token_identifier).find(key => this.gamedatas.token_identifier[key] === type_arg);
-                                const token = $(`summit_beta_${id}`);
-                                this.onUndoSummitBetaPassive(token, Number(type_arg));
-                            }
-                        }
-                        this.utils.enableSummitBetaTokens('climb_pitch');
-
-                        const missing_water_psych = dojo.query('.water_psych_border').length;
-                        const missing_gears = dojo.query('.gear_border').length;
-                        const missing_skills = dojo.query('.skill_border').length;
-
-                        if (requirements_met) { $('confirm_button').classList.remove('disabled'); }
-                        if (requirements_met === 1 && !$('risk_it_message')) { this.statusBar.message('risk_it_message', _('You may<br>risk it')); }
-                        if (!requirements_met && !$('requirements_message')) { this.statusBar.message('requirements_message', _('Can\'t fulfill<br>requirements')); }
-
-                        if (pitch_num === '36' && requirements_met) { // The Trifecta
-                            this.utils.updateTitlebar(_('You must choose Pitch exposure and type'));
-                            $('confirm_button').classList.add('disabled');
-                            this.trifecta.open();
-                        }
-
-                        this.requirements_met = requirements_met;
-                    } else { $('confirm_button').classList.remove('disabled'); }
                 }
+                pitch_border.classList.remove('available_pitch');
+                pitch_border.classList.add('selected_pitch');
+
+                const check_requirements = this.utils.checkRequirements();
+                const pitch_requirements = check_requirements[1];
+                this.pitch_requirements = pitch_requirements;
+                const requirements_met = this.utils.checkPotential();
+
+                this.utils.displayRequirements(this.resources, pitch_requirements);
+
+                const hand_summit_beta_tokens = this.utils.getHandSummitBetaTokens();
+                for (let type_arg of ['2', '3', '5', '8']) {
+                    if (Object.values(hand_summit_beta_tokens).includes(type_arg)) {
+                        const id = Object.keys(this.gamedatas.token_identifier).find(key => this.gamedatas.token_identifier[key] === type_arg);
+                        const token = $(`summit_beta_${id}`);
+                        this.onUndoSummitBetaPassive(token, Number(type_arg));
+                    }
+                }
+                this.utils.enableSummitBetaTokens('climb_pitch');
+
+                const missing_water_psych = dojo.query('.water_psych_border').length;
+                const missing_gears = dojo.query('.gear_border').length;
+                const missing_skills = dojo.query('.skill_border').length;
+
+                if (requirements_met) { $('confirm_button').classList.remove('disabled'); }
+                if (requirements_met === 1 && !$('risk_it_message')) { this.statusBar.message('risk_it_message', _('You may<br>risk it')); }
+                if (!requirements_met && !$('requirements_message')) { this.statusBar.message('requirements_message', _('Can\'t fulfill<br>requirements')); }
+
+                if (pitch_num === '36' && requirements_met) { // The Trifecta
+                    this.utils.updateTitlebar(_('You must choose Pitch exposure and type'));
+                    $('confirm_button').classList.add('disabled');
+                    this.trifecta.open();
+                }
+
+                this.requirements_met = requirements_met;
             }
         }
 
@@ -2771,7 +2763,7 @@ export class Game {
                 const click_ele = $(`pitch_${pitch_num}_click`);
                 border_ele.classList.add('available_pitch');
                 click_ele.classList.add('cursor');
-                const bound_handler = this.onSelectPitch.bind(this);
+                const bound_handler = this.onSelectTokenPitch.bind(this);
                 click_ele.onclick = bound_handler;
                 this.pitch_handlers.push(click_ele);
             }
@@ -2779,6 +2771,23 @@ export class Game {
             this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAddTokenToPitch(evt), { id: 'confirm_button', color: 'primary' });
             this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
             $('confirm_button').classList.add('disabled');
+        }
+
+        // a Pitch to put the Asset token on, state 27 (P5.6 gate 2: its own handler, until P5.8)
+        onSelectTokenPitch(evt) {
+            dojo.stopEvent(evt);
+
+            const pitch_border = evt.currentTarget.previousElementSibling.previousElementSibling;
+            const deselected = pitch_border.classList.contains('selected_pitch');
+            document.querySelectorAll('.selected_pitch').forEach(ele => {
+                ele.classList.remove('selected_pitch');
+                ele.classList.add('available_pitch');
+            });
+            if (!deselected) {
+                pitch_border.classList.remove('available_pitch');
+                pitch_border.classList.add('selected_pitch');
+            }
+            $('confirm_button').classList.toggle('disabled', deselected);
         }
 
         onConfirmAddTokenToPitch(evt) {
