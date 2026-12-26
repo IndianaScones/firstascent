@@ -316,7 +316,7 @@ function setup({ game, s }) {
     game.spread.setup(game.gamedatas);
     game.gameBoard.setupBoard(); game.gameBoard.setupClimbers(game.gamedatas);
     if (Object.values(MATERIAL.pitches).length && $('board').querySelector('.p36')) { game.trifecta.setupDrawer(game.gamedatas); }
-    if (s.tab !== SPECTATOR) { game.hand.setup(game.gamedatas); }
+    game.hand.setup(game.gamedatas); // a spectator's page loses #hand_ratio here
     RISK_AFTER_LOAD.call(game, game.gamedatas);
     game.riskDie.setup(game.gamedatas);
 }
@@ -848,6 +848,31 @@ const CASES = [
                 }
                 if (clicks) { checks.push([!$('summit_beta_202') || $('summit_beta_202').parentElement.id === 'summit_discard', `${when}: Borrowed Rack discarded`]); }
             }
+        }
+        return checks;
+    } },
+    { id: 'N3', name: 'a spectator sees the laid Cards slide to the Asset Board, after a climb and after a Risk It (T16); the page is then as without animation, and as another player\'s', run: async () => {
+        const checks = [], climb = { requirements: [1, 1, 0, 0, 1, 1, 0], selected_resources: ['101', '104', '110'], selected_summit_betas: [], selected_hex: '1', selected_pitch: '5' };
+        // the Cards' places, every z-index, what is shown
+        const page = () => show([[...document.querySelectorAll('#game_area .asset')].map(e => `${e.parentElement.id || e.parentElement.className} ${e.id}`).filter(x => /asset_board|_\d |draw/.test(x)), [...document.querySelectorAll('#game_play_area [style*="z-index"]')].map(e => `${e.id || e.className} ${e.style.zIndex}`), $('spread_draw').style.display, $('asset_deck_draw').style.display]);
+        for (const risk of [false, true]) {
+            const pages = [];
+            for (const [tab, animate] of [[SPECTATOR, true], [SPECTATOR, false], [B, true]]) {
+                const g = makeGame({ tab, animate }), when = `${risk ? 'a Risk It' : 'a climb'}, tab ${tab}`, slides = [], { animationPromise } = g.game.utils;
+                checks.push([!!$('hand_ratio') === (tab !== SPECTATOR), `${when}: ${$('hand_ratio') ? 'a' : 'no'} hand on the page`]);
+                g.game.utils.animationPromise = (ele, name, ...rest) => { slides.push(`${name} ${ele.id}`); return animationPromise.call(g.game.utils, ele, name, ...rest); };
+                if (risk) {
+                    await notify(g, 'riskShowAssets', { player_id: String(ME), selected_resources: climb.selected_resources });
+                    await notify(g, 'rollDie', { face_rolled: 1, risk_summit_beta: false, risky_climb: true, climbing_card_info: [] });
+                }
+                await notify(g, 'confirmRequirements', climbArgs(g, climb));
+                const to_board = slides.filter(x => x.startsWith('asset_board_to_board')).map(x => x.slice(-3)).join(' ');
+                checks.push([to_board === (animate ? '101 104 110' : ''), `${when}: slid to the Asset Board "${to_board}"`]);
+                checks.push([['gear_1', 'face_1', 'slab_1'].every((slot, i) => document.querySelector(`#asset_board_${ME} .${slot} .asset`)?.id === `asset_card_${climb.selected_resources[i]}`), `${when}: the Cards on the Asset Board`]);
+                pages.push(page());
+            }
+            checks.push([pages[0] === pages[1], `animated or not, the same page: ${pages[0]}${pages[0] === pages[1] ? '' : `, not ${pages[1]}`}`]);
+            checks.push([pages[0] === pages[2], `as another player's: ${pages[2]}`]);
         }
         return checks;
     } },

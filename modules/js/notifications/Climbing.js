@@ -3,7 +3,7 @@
 // instance, made in Game's constructor, kept as this.climbingNotifications.
 //  - confirmRequirements is one notification with _private (P5.6 gate 1): the climber's body in the climber's tab, the other
 //    players' body elsewhere, then climb(), which both share.
-//  - An animation that isn't awaited here wasn't before P5.6 either (matchBoardAssets in a tab that doesn't animate, T16).
+//  - matchBoardAssets isn't awaited in a tab that doesn't animate, as before P5.6: it does its work at once there.
 //  - Read from the payload by nothing yet: personal_objectives_tracker (P5.12).
 // $, dojo and _ are globals, as in Utils.js.
 export class ClimbingNotifications {

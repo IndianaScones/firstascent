@@ -1679,15 +1679,16 @@ export class Utils {
 
 				const board_assets = game.gamedatas.board_assets;
 
-				if (this.shouldAnimate() && !game.bga.players.isCurrentPlayerSpectator()) {
+				if (this.shouldAnimate()) {
 
 					let anims = [];
 					// arrange root z-indices for proper front/back appearance during animation
 					let changed_z_indices = [];
-					const hand_ratio = $('hand_ratio');
-					const hand_ratio_original_zIndex = hand_ratio.style.zIndex;
-					hand_ratio.style.zIndex = '20';
-					changed_z_indices.push([hand_ratio, hand_ratio_original_zIndex]);
+					const hand_ratio = $('hand_ratio'); // not on a spectator's page (components/Hand.js)
+					if (hand_ratio) {
+						changed_z_indices.push([hand_ratio, hand_ratio.style.zIndex]);
+						hand_ratio.style.zIndex = '20';
+					}
 					const board_ratio = $('game_play_area').querySelector('.board_ratio');
 					const board_ratio_original_zIndex = board_ratio.style.zIndex;
 					board_ratio.style.zIndex = '21';
