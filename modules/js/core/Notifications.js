@@ -174,13 +174,10 @@ function runCall(type, handler, form, args, notif) {
             }
         };
 
-        // the backstop; like the animation backstop it waits while the tab is hidden, and re-arms once it's visible
+        // the backstop; it waits while the tab is hidden, and starts again whenever the tab is shown: a call still in
+        // flight then gets its full time
         const onBackstop = () => {
-            if (outcome !== null) { return; }
-            if (document.hidden) {
-                document.addEventListener('visibilitychange', onVisible);
-                return;
-            }
+            if (outcome !== null || document.hidden) { return; }
             const elapsed = Math.round(performance.now() - entry.start);
             console.warn(`[FA notif backstop] ${type} | uid: ${entry.uid} | move: ${entry.move_id} | form: ${form}`
                 + ` | still pending after ${elapsed} ms | ${pendingWaitsText(origin)}`);
@@ -188,9 +185,10 @@ function runCall(type, handler, form, args, notif) {
         };
         const onVisible = () => {
             if (document.hidden || outcome !== null) { return; }
-            document.removeEventListener('visibilitychange', onVisible);
+            clearTimeout(timer);
             timer = setTimeout(onBackstop, backstop_ms);
         };
+        document.addEventListener('visibilitychange', onVisible);
         timer = setTimeout(onBackstop, backstop_ms);
 
         try {
