@@ -25,6 +25,7 @@ import { Spread } from './components/Spread.js';
 import { Hand } from './components/Hand.js';
 import { Portaledge } from './components/Portaledge.js';
 import { Board } from './components/Board.js';
+import { RiskDie } from './components/RiskDie.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { DrawingNotifications } from './notifications/Drawing.js';
@@ -56,6 +57,7 @@ export class Game {
             this.hand = new Hand(this);
             this.portaledge = new Portaledge(this);
             this.gameBoard = new Board(this);
+            this.riskDie = new RiskDie(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
             this.drawingNotifications = new DrawingNotifications(this);
@@ -784,19 +786,8 @@ export class Game {
                 }
             }
 
-                // riskSummitBeta state refresh
-            if (gamedatas.riskSummitBetaFace) {
-
-                const risk_die = $('risk_die');
-                risk_die.style.display = 'none';
-                const die_wrapper = $('die_wrapper');
-                die_wrapper.style.display = 'block';
-                die_wrapper.style.marginRight = '-51.2vmin';
-                let die_face = null;
-                if (gamedatas.riskSummitBetaFace === 2) { die_face = dojo.place(`<div id="die_face_2" class="risk_face risk_cards"></div>`, 'die_wrapper'); }
-                else if (gamedatas.riskSummitBetaFace === 3) { die_face = dojo.place(`<div id="die_face_3" class="risk_face risk_card_and_psych"></div>`, 'die_wrapper'); }
-                die_face.style.transform = 'none';
-            }
+                // riskSummitBeta state refresh (components/RiskDie.js)
+            this.riskDie.setup(gamedatas);
 
                 // crimperClimbingCards
             if (gamedatas.crimper_cards) {
@@ -5604,7 +5595,7 @@ export class Game {
 
             registerNotification('discardJesusPiece', (notif, release) => this.notif_discardJesusPiece(notif, release), 'release');
 
-            registerNotification('retractRiskDie', (args, notif) => this.climbingNotifications.retractRiskDie(notif), 'promise');
+            registerNotification('retractRiskDie', (args, notif) => this.climbingNotifications.retractRiskDie(), 'promise');
 
             registerNotification('useSpiderStick', (notif, release) => this.notif_useSpiderStick(notif, release), 'release');
 

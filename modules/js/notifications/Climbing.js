@@ -508,84 +508,20 @@ export class ClimbingNotifications {
 
         this.game.utils.clicksOff();
 
-        const face_rolled = notif.args.face_rolled;
         this.game.risky_climb = notif.args.risky_climb;
         if (notif.args.risky_climb) { this.game.risk_it = true; }
-        const risk_summit_beta = notif.args.risk_summit_beta;
-        const risk_die = $('risk_die');
-        const die_wrapper = $('die_wrapper');
 
         if (this.game.utils.shouldAnimate()) {
             if (Object.keys(notif.args.climbing_card_info).length > 0) { await this.game.utils.retractClimbingCard(); }
             this.game.utils.updateTitlebar(_('Rolling Risk Die'));
-
-            die_wrapper.style.display = 'block';
-            this.game.utils.animationPromise(die_wrapper, 'roll_die_wrapper', 'anim', null, false, false);
-            let die_face_class = null;
-            switch (face_rolled) {
-                case 1:
-                    die_face_class = 'risk_checkmark';
-                    break;
-                case 2:
-                    die_face_class = 'risk_cards';
-                    break;
-                case 3:
-                    die_face_class = 'risk_card_and_psych';
-                    break;
-            }
-
-            const die_face = dojo.place(`<div id="die_face_${face_rolled}" class="risk_face ${die_face_class} risk_face_reveal"></div>`, 'die_wrapper');
-            die_face.style.transform = 'none';
-
-            await this.game.utils.animationPromise(risk_die, 'roll_die', 'anim', {
-                after: () => { risk_die.style.display = 'none'; }
-            }, false, true);
-
-            if (!(risk_summit_beta && [2, 3].includes(face_rolled))) {
-                await (async function() { return new Promise(resolve => setTimeout(resolve, 1500)) })();
-                await this.game.utils.animationPromise(die_wrapper, 'remove_die', 'anim', null, false, true);
-                die_face.remove();
-                die_wrapper.style.display = '';
-                die_wrapper.classList.remove('roll_die_wrapper');
-                risk_die.style.display = '';
-            }
-            this.game.utils.clicksOn();
         }
-        else { // shouldn't animate
-
-            if (risk_summit_beta && [2, 3].includes(face_rolled)) {
-                const die_wrapper = $('die_wrapper');
-                die_wrapper.style.display = 'block';
-                die_wrapper.style.marginRight = '-51.2vmin';
-                risk_die.style.display = 'none';
-                let die_face = null;
-                if (face_rolled === 2) { die_face = dojo.place(`<div id="die_face_2" class="risk_face risk_cards"></div>`, 'die_wrapper'); }
-                else if (face_rolled ===3) { die_face = dojo.place(`<div id="die_face_3" class="risk_face risk_card_and_psych"></div>`, 'die_wrapper'); }
-                die_face.style.transform = 'none';
-            }
-
-            this.game.utils.clicksOn();
-        }
+        await this.game.riskDie.roll(notif.args.face_rolled, notif.args.risk_summit_beta);
+        this.game.utils.clicksOn();
     }
 
-    async retractRiskDie(notif) {
+    async retractRiskDie() {
 
         this.game.statusBar.clear();
-
-        const die_wrapper = $('die_wrapper');
-        const risk_die = $('risk_die');
-        const die_face = die_wrapper.lastElementChild;
-
-        if (this.game.utils.shouldAnimate()) {
-            await this.game.utils.animationPromise(die_wrapper, 'remove_die', 'anim', null, false, true);
-            die_wrapper.classList.remove('roll_die_wrapper');
-            die_wrapper.style = '';
-        }
-
-        else { die_wrapper.style.marginRight = '-77.8vmin'; }
-
-        die_face.remove();
-        die_wrapper.style.display = '';
-        risk_die.style.display = '';
+        await this.game.riskDie.retract();
     }
 }
