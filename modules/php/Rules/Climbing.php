@@ -85,8 +85,8 @@ class Climbing
     }
 
     // D7 (P5.6): refuses, before any write, a climb or a Risk It that the player can't make. climb itself doesn't check: its two
-    // other callers replay the arguments of a Risk It checked here. The findings of ClimbCost::payment are let through until the
-    // page can avoid them (P5.6's second gate). Returns the arguments with the Water and the Psych really paid, so that the log, the
+    // other callers replay the arguments of a Risk It checked here. A payment with one of ClimbCost::payment's findings is refused
+    // like one that fits no way to climb. Returns the arguments with the Water and the Psych really paid, so that the log, the
     // statistics, the payload and the die's check agree: not a risked one, and no Water with Extra Water.
     private function checkedInput(array $args, bool $risk): array
     {
@@ -115,7 +115,7 @@ class Climbing
 
         if ($requirements['water'] < 0 || $requirements['psych'] < 0) { $refuse('requirements'); }
         $payment = $this->game->climbCost->payment($player_id, $selected_hex, $requirements, $selected_resources, $selected_tokens, $selected_summit_betas, $risk);
-        if ($payment === null) { $refuse('requirements'); }
+        if ($payment === null || $payment['findings'] !== []) { $refuse('requirements'); }
         $args[0] = array_replace($requirements, ['water' => $payment['water'], 'psych' => $payment['psych']]);
         return $args;
     }
@@ -618,8 +618,7 @@ class Climbing
 
         // P5.6: one notification for every tab, in place of confirmOpponentRequirements and confirmYourRequirements; the
         // climber's private copy has the resources, the hand, the tokens held and the climber's personal objectives. Post-state,
-        // read by nothing until the client's half of P5.6: player_water_psych and trifecta in both copies, hand_assets and
-        // personal_objectives_tracker in the private one.
+        // read by nothing yet: player_water_psych in both copies and personal_objectives_tracker (P5.12) in the private one.
         $this->game->bga->notify->all("confirmRequirements", clienttranslate('${player_name} ${tokens_for_log}spends ${requirement_titles_for_log} and climbs ${pitch_for_log}'), array(
                 'player_name' => $this->game->getPlayerNameById(intval($player_id)),
                 'board_assets' => $this->game->getGlobalVariable('board_assets', true),

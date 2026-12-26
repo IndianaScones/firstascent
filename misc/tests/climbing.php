@@ -375,7 +375,7 @@ namespace {
         }
         ksort($found); return array_keys($found);
     }
-    // the verdict on a payment: null refused, or [the findings that the entries let through until P5.6's second gate, the Assets missing]
+    // the verdict on a payment: null refused, or [the findings, for which the entries refuse it all the same, the Assets missing]
     function verdict($g, int $pitch, int $char, bool $above, int $others, array $held, array $paid, array $sb, bool $risk): ?array {
         if ($char === 8 && !$risk) return null;
         [$cards, $tokens, $water, $psych] = $paid; $water = in_array(5, $sb) ? 0 : min($water, $held[2]); $psych = min($psych, $held[3]); $max = $risk ? 1 : 0;
@@ -486,7 +486,7 @@ namespace {
                 // the same through the player's action
                 if ($i % 4 === 0) {
                     $s = snapshot($g); $refused = ($risk ? 'risk' : 'climb')($g, ['requirements' => [0, 0, 0, 0, 0, $w, $p], 'ids' => $ids, 'tokens' => $t, 'sb' => $sb, 'hex' => $hex, 'pitch' => $pitch, 'trifecta' => $pitch === 36 ? 'sunny roof' : '']); $writes = count($g->writes);
-                    $name = in_array(3, $sb) && !$others ? 'Bad value for: selected_summit_betas' : ($want === null ? 'Bad value for: requirements' : null); @$seen['entry'][$name ?? 'climbs']++;
+                    $name = in_array(3, $sb) && !$others ? 'Bad value for: selected_summit_betas' : ($want === null || $want[0] ? 'Bad value for: requirements' : null); @$seen['entry'][$name ?? 'climbs']++;
                     if ($refused !== $name || ($refused === null) !== ($writes > 0)) $bad[] = "$what: the action answers " . j($refused) . " after $writes writes, not " . j($name);
                     restore($g, $s);
                 }
@@ -530,7 +530,7 @@ namespace {
             ['Crag Mama above The Ledge', 1, 9, 0, true, [0, 0, 0, 2], [0, 0, 0, 0], 1, 0, [], [0, 0, 0, 2], [0, 0, 0, 0], 1, 0, true],
             ['The Dirtbag, a Gear for a Water', 1, 3, 0, false, [1, 1, 0, 2], [0, 0, 0, 0], 0, 0, [], [1, 1, 0, 2], [0, 0, 0, 0], 0, 0, false],
             ['The Dirtbag, two Gear for two Assets', 1, 3, 0, false, [2, 1, 0, 2], [0, 0, 0, 0], 0, 0, [], [2, 0, 0, 2], [0, 0, 0, 0], 0, 0, true],
-            ['The Dirtbag, Borrowed Rack for the substitute (let through until gate 2: K4)', 1, 3, 0, false, [0, 1, 0, 2], [0, 0, 0, 0], 0, 0, [2], [0, 1, 0, 2], [0, 0, 0, 0], 0, 0, false],
+            ['The Dirtbag, Borrowed Rack for the substitute (R-36)', 1, 3, 0, false, [0, 1, 0, 2], [0, 0, 0, 0], 0, 0, [2], [0, 1, 0, 2], [0, 0, 0, 0], 0, 0, true],
             ['The Dirtbag, Borrowed Rack for the substitute, a Card less', 1, 3, 0, false, [0, 1, 0, 2], [0, 0, 0, 0], 0, 0, [2], [0, 1, 0, 1], [0, 0, 0, 0], 0, 0, true],
             ['The Dirtbag, Borrowed Rack for two substitutes', 1, 3, 0, false, [0, 0, 0, 2], [0, 0, 0, 0], 0, 0, [2], [0, 0, 0, 2], [0, 0, 0, 0], 0, 0, true],
             ['The Overstoker, a Psych for a Water', 1, 5, 0, false, [0, 1, 0, 2], [0, 0, 0, 0], 0, 1, [], [0, 1, 0, 2], [0, 0, 0, 0], 0, 1, false],
@@ -556,7 +556,7 @@ namespace {
         }
     });
 
-    run('K4 the findings let through', function ($c) {
+    run('K4 the findings are refused', function ($c) {
         $g = newGame([4, 2, 3, 8, 5]); gather($g); $start = snapshot($g);
         foreach ([
             ['a safe Risk It: the hand has it all', 'safe_risk', 1, 4, 0, [0, 1, 0, 2], [0, 0, 0, 0], 1, 0, [], [0, 0, 0, 2], [0, 0, 0, 0], 1, 0],
@@ -578,8 +578,8 @@ namespace {
                 $got = $g->climbCost->payment(A, $hex, ['water' => 1, 'psych' => 0], array_map('strval', cardIds($g, $pc)), array_combine(TYPES, $pt), [], false); check($c, $got !== null && $got['findings'] === [], "$what: the any-Skill takes the token, the Face Card is the substitute: " . j($got));
                 hold($g, [0, 0, 0, 1], [0, 1, 1, 0], 1, 0); $pc = [0, 0, 0, 1]; $pt = [0, 1, 1, 0]; $got = $g->climbCost->payment(A, $hex, ['water' => 1, 'psych' => 0], array_map('strval', cardIds($g, $pc)), array_combine(TYPES, $pt), [], false); }
             check($c, $got !== null && in_array($finding, $got['findings'], true), "$what: reported " . j($got['findings'] ?? null));
-            $refused = ($risk ? 'risk' : 'climb')($g, ['cards' => $pc, 'tokens' => $pt, 'water' => $pw, 'psych' => $pp, 'sb' => $sb, 'hex' => $hex, 'pitch' => $pitch]);
-            check($c, $refused === null && count(sent($g, 'confirmRequirements')) === 1, "$what: let through " . j($refused));
+            set($g, 'forced_die_face', 1); $before = snapshot($g); $refused = ($risk ? 'risk' : 'climb')($g, ['cards' => $pc, 'tokens' => $pt, 'water' => $pw, 'psych' => $pp, 'sb' => $sb, 'hex' => $hex, 'pitch' => $pitch]);
+            check($c, $refused === 'Bad value for: requirements' && $g->writes === [] && snapshot($g) === $before, "$what: refused, nothing written " . j($refused));
         }
         // no finding, and it goes through: a legal way without it fits
         foreach ([
@@ -595,14 +595,17 @@ namespace {
         // no finding: a fair Risk It, and a token left in the hand that would make it safe (R-19)
         restore($g, $start); $hex = place($g, 3); character($g, 4); hold($g, [1, 1, 0, 0], [0, 0, 0, 0], 1, 0, [2]);
         check($c, $g->climbCost->payment(A, $hex, ['water' => 1, 'psych' => 0], array_map('strval', cardIds($g, [1, 1, 0, 0])), array_combine(TYPES, [0, 0, 0, 0]), [], true)['findings'] === [], 'Borrowed Rack stays in the hand: no finding');
+        $refused = risk($g, ['cards' => [1, 1, 0, 0], 'water' => 1, 'hex' => $hex, 'pitch' => 3]); check($c, $refused === null && count(sent($g, 'confirmRequirements')) === 1, 'Borrowed Rack stays in the hand: goes through ' . j($refused));
     });
 
     run('K5 the other refusals', function ($c) {
         $g = newGame([4, 2, 3, 8, 5]); gather($g); $start = snapshot($g); $legal = ['cards' => [0, 1, 0, 2], 'water' => 1, 'pitch' => 1];
-        $try = function (string $what, ?string $name, array $pay, ?callable $setup = null) use ($c, $g, $start, $legal) {
+        // each payment as a climb and as a Risk It. The Risk It is a fair one, one Asset short (R-19): the same without any Water,
+        // or with what $fair sets up and $fair_pay changes. So what is wrong with the payment is the only thing to refuse
+        $try = function (string $what, ?string $name, array $pay, ?callable $setup = null, ?callable $fair = null, array $fair_pay = []) use ($c, $g, $start, $legal) {
             foreach (['climb', 'risk'] as $how) {
-                restore($g, $start); $hex = place($g, $pay['pitch'] ?? 1); hold($g, [1, 2, 1, 3], [1, 0, 0, 0], 2, 2, [2, 5, 1]); if ($setup) $setup($hex);
-                $full = array_replace($legal + ['hex' => $hex], $pay); if ($how === 'risk') set($g, 'forced_die_face', 1); $before = snapshot($g); $got = act($g, 'climbOrRest', $how === 'climb' ? 'actConfirmRequirements' : 'actRiskIt', climbArgs($g, $full));
+                restore($g, $start); $hex = place($g, $pay['pitch'] ?? 1); hold($g, [1, 2, 1, 3], [1, 0, 0, 0], $how === 'risk' ? 0 : 2, 2, [2, 5, 1]); if ($setup) $setup($hex); if ($fair && $how === 'risk') $fair($hex);
+                $full = array_replace($legal + ['hex' => $hex], $how === 'risk' ? ['water' => 0] : [], $pay, $how === 'risk' ? $fair_pay : []); if ($how === 'risk') set($g, 'forced_die_face', 1); $before = snapshot($g); $got = act($g, 'climbOrRest', $how === 'climb' ? 'actConfirmRequirements' : 'actRiskIt', climbArgs($g, $full));
                 check($c, $got === ($name === null ? null : "Bad value for: $name") && ($name === null || $g->writes === [] && snapshot($g) === $before), "$what ($how): " . ($got ?? 'goes through'));
             }
         };
@@ -622,18 +625,19 @@ namespace {
         $try('a token not held', 'selected_summit_betas', ['sb' => [8]]);
         $try('Rerack', 'selected_summit_betas', ['sb' => [1]]);
         $try('Jumar on a Pitch nobody has climbed', 'selected_summit_betas', ['sb' => [3], 'cards' => [0, 0, 0, 0]], fn() => hold($g, [1, 2, 1, 3], [0, 0, 0, 0], 2, 2, [3]));
-        $try('Jumar on a Pitch that another player has climbed', null, ['sb' => [3], 'cards' => [0, 0, 0, 0], 'water' => 0], function ($hex) use ($g) { hold($g, [1, 2, 1, 3], [0, 0, 0, 0], 2, 2, [3]); earlier($g, $hex, 1); });
+        $try('Jumar on a Pitch that another player has climbed', null, ['sb' => [3], 'cards' => [0, 0, 0, 0], 'water' => 0], function ($hex) use ($g) { hold($g, [1, 2, 1, 3], [0, 0, 0, 0], 2, 2, [3]); earlier($g, $hex, 1); }, function () use ($g) { hold($g, [0, 2, 1, 3], [0, 0, 0, 0], 0, 2, [3]); set($g, 'pitch_asset_tokens', [1 => ['gear']]); }); // the added Gear and the Water due, one ignored
         $try('extra_water without the token', 'extra_water', ['extra' => true]);
         $try('Extra Water without extra_water', 'extra_water', ['sb' => [5], 'extra' => false]);
-        $try('Extra Water', null, ['sb' => [5], 'water' => 0]);
+        $try('Extra Water', null, ['sb' => [5], 'water' => 0], null, fn() => hold($g, [0, 1, 0, 1], [0, 0, 0, 0], 0, 2, [5]), ['cards' => [0, 1, 0, 1]]);
         $try('a Summit Beta token that covers nothing', null, ['sb' => [2]]);
         $try('nothing paid', 'requirements', ['cards' => [0, 0, 0, 0], 'water' => 0]);
         $try('a negative Water', 'requirements', ['water' => -1]);
-        foreach (['water', 'psych'] as $t) $try("a negative $t on a Pitch that asks for none", 'requirements', ['pitch' => 23, 'cards' => [1, 1, 1, 1], 'tokens' => [1, 0, 0, 0], 'water' => 0, $t => -1]);
+        $none = [null, fn() => hold($g, [1, 1, 1, 0], [1, 0, 0, 0], 2, 2), ['cards' => [1, 1, 1, 0]]]; $try('a Pitch that asks for no Water and no Psych', null, ['pitch' => 23, 'cards' => [1, 1, 1, 1], 'tokens' => [1, 0, 0, 0], 'water' => 0], ...$none);
+        foreach (['water', 'psych'] as $t) $try("a negative $t on a Pitch that asks for none", 'requirements', ['pitch' => 23, 'cards' => [1, 1, 1, 1], 'tokens' => [1, 0, 0, 0], 'water' => 0, $t => -1], ...$none);
         foreach (['sunny roof', 'sunny', 'roof', 'x y', ' '] as $t) $try("options '$t' on Dinkus Dog", 'trifecta_selections', ['trifecta' => $t]);
-        $full = ['pitch' => 36, 'cards' => [2, 2, 1, 1], 'water' => 1, 'psych' => 1]; $rich = fn() => hold($g, [2, 2, 1, 3], [0, 0, 0, 0], 2, 2);
-        foreach (['', 'sunny', 'roof', 'roof sunny', 'sunny roof crack', 'sunny any', 'dark roof', 'sunny  roof'] as $t) $try("The Trifecta with '$t'", 'trifecta_selections', ['trifecta' => $t] + $full, $rich);
-        $try('The Trifecta with options', null, ['trifecta' => 'shaded flake'] + $full, $rich);
+        $full = ['pitch' => 36, 'cards' => [2, 2, 1, 1], 'water' => 1, 'psych' => 1]; $rich = fn() => hold($g, [2, 2, 1, 3], [0, 0, 0, 0], 2, 2); $dry = [$rich, fn() => hold($g, [2, 2, 1, 3], [0, 0, 0, 0], 0, 2), ['water' => 0]];
+        foreach (['', 'sunny', 'roof', 'roof sunny', 'sunny roof crack', 'sunny any', 'dark roof', 'sunny  roof'] as $t) $try("The Trifecta with '$t'", 'trifecta_selections', ['trifecta' => $t] + $full, ...$dry);
+        $try('The Trifecta with options', null, ['trifecta' => 'shaded flake'] + $full, ...$dry);
         restore($g, $start); $hex = place($g, 1); character($g, 8); hold($g, [0, 1, 0, 2], [0, 0, 0, 0], 1, 0); check($c, climb($g, ['hex' => $hex] + $legal) === 'Bad value for: requirements' && $g->writes === [], 'Phil climbs without the die: refused');
         // climb itself doesn't check: a stored Risk It is replayed after its cards or Psych have changed
         restore($g, $start); $hex = place($g, 1); $g->climbingRules->climb(array_combine(SEVEN, [0, 0, 0, 0, 0, 0, 0]), [], array_combine(TYPES, [0, 0, 0, 0]), [], $hex, '1', [''], false); check($c, count(sent($g, 'confirmRequirements')) === 1, 'climb itself does not check');

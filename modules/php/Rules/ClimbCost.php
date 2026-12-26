@@ -14,8 +14,8 @@ class ClimbCost
     // the first hex above The Ledge (Model\Board's HEADWALL, which is private)
     private const HEADWALL = ['desert' => 22, 'forest' => 28];
 
-    // payment()'s findings: illegal, but let through by Climbing's entries until P5.6's second gate, because today's page can't
-    // avoid them.
+    // payment()'s findings: what makes a payment that fits a way to climb illegal all the same. Climbing's entries refuse it, and
+    // the page never sends it.
     // a Risk It although the player can climb safely without playing another Summit Beta token (R-19)
     public const SAFE_RISK = 'safe_risk';
     // something other than a Card where a Card is due (R-36): a Permanent Asset token as Bold Brit's Gear or as The Dirtbag's or
@@ -78,7 +78,7 @@ class ClimbCost
     // - water, psych: what is really paid, at most what the player holds, and no Water with Extra Water
     // - missing: the Assets not covered, the fewest over the ways it fits (those with a Card wherever one is due, if there are
     //   any): always 0 for a climb, 0 or 1 for a Risk It
-    // - findings: the illegal payments that the entries still let through (the three constants above). A payment that also fits
+    // - findings: what is illegal about it all the same (the three constants above), [] when it's legal. A payment that also fits
     //   a way with a Card wherever one is due has no NO_CARD_WHERE_DUE.
     // $requirements is what the client sent (its Water and Psych count), $tokens the Permanent Asset tokens per type,
     // $summit_betas the type args of the Summit Beta tokens played. The caller has checked that the player holds them all.
