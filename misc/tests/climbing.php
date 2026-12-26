@@ -803,8 +803,8 @@ namespace {
         foreach (['crack' => [5, 'jolly_jammer'], 'slab' => [6, 'smear_campaign'], 'corner' => [7, 'star_stemmer'], 'arete' => [8, 'exposure_junkie'], 'flake' => [13, 'flake_freak'], 'roof' => [14, 'pull-up_champion']] as $type => [$id, $stat]) {
             $own = $of(fn($p) => $p['type'] === $type); $own[3] ??= $own[2]; $other = $of(fn($p) => $p['type'] !== $type)[0];
             $expect("three of a type, $type", $id, $stat, $pitches([$own[0], $other, $own[1], $own[2], $own[3]]), [0, 0, 0, 4, 0]); $expect("$type with The Trifecta", $id, $stat, [...$pitches([$own[0], $own[1]]), [null, 36, "sunny $type"]], [0, 0, 4]);
-            // Setup lists The Trifecta among the Cracks, so Jolly Jammer counts it with any type (RULES_CHECK.md R-38, open): not asserted
-            if ($type !== 'crack') $expect("$type, The Trifecta as another type", $id, $stat, [...$pitches([$own[0], $own[1]]), [null, 36, 'sunny crack']], [0, 0, 0], 0);
+            // The Trifecta counts only as the type its climber chose (R-38)
+            $expect("$type, The Trifecta as another type", $id, $stat, [...$pitches([$own[0], $own[1]]), [null, 36, $type === 'crack' ? 'sunny slab' : 'sunny crack']], [0, 0, 0], 0);
         }
         $expect('Grand Traverse', 9, 'grand_traverse', $hexes([1, 2, 3, 4, 5], [1, 2, 3, 4, 5]), [0, 0, 0, 4, 0]);
         $expect('Grand Traverse, not across two rows', 9, 'grand_traverse', $hexes([6, 7, 8, 9, 10], [8, 9, 10, 11, 12]), [0, 0, 0, 0, 0], 0);

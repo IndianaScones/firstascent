@@ -490,7 +490,7 @@ class Setup
 
         $this->game->setGlobalVariable('current_shared_objectives', $current_shared_objectives);
 
-        $crack_pitches = ['6', '11', '22', '23', '27', '30', '36', '43'];
+        $crack_pitches = ['6', '11', '22', '23', '27', '30', '43'];
         $slab_pitches = ['1', '9', '14', '15', '25', '33', '38'];
         $corner_pitches = ['3', '10', '18', '19', '26', '37', '41'];
         $arete_pitches = ['4', '8', '16', '17', '31', '34', '40'];
