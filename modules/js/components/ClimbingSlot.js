@@ -188,6 +188,25 @@ export class ClimbingSlot extends CardPopup {
         this.cleanPile();
     }
 
+    // moveToNewParent measures without the popup's own transform. The slot is centred by one (translateX(-50%)), so its part
+    // is added back: without it the card lands half its popup's width off.
+    toPile(ele) {
+        const { before, after } = this.game.utils.moveToNewParent();
+        return {
+            before: (...params) => {
+                const result = before(...params);
+                const popup = ele.parentElement;
+                const left = ele.getBoundingClientRect().left;
+                popup.style.transform = 'none';
+                const shift = ele.getBoundingClientRect().left - left;
+                popup.style.transform = '';
+                ele.style.setProperty('--dx', `${parseFloat(ele.style.getPropertyValue('--dx')) + shift}px`);
+                return result;
+            },
+            after,
+        };
+    }
+
     // a card goes straight from a popup to the pile
     async flyToPile(ele) {
         const climbing_discard_90 = $('climbing_discard_90');
@@ -199,7 +218,7 @@ export class ClimbingSlot extends CardPopup {
         ele.style.setProperty('--dh', size.height + 'px');
 
         const args = [ele, climbing_discard_90, 3];
-        await this.game.utils.animationPromise(ele, 'climbing_card_slot_to_discard', 'anim', this.game.utils.moveToNewParent(), false, true, ...args);
+        await this.game.utils.animationPromise(ele, 'climbing_card_slot_to_discard', 'anim', this.toPile(ele), false, true, ...args);
         ele.classList.remove('drawn_climbing');
         this.cleanPile();
     }

@@ -869,8 +869,8 @@ body:not(.mobile_version) .fixed-page-title {
 }
 
 .climbing_card_slot_to_discard { animation: climbing_card_slot_to_discard var(--anim-750ms) ease-in-out 1; }
-@keyframes climbing_card_slot_to_discard {
-    100% { transform: translateX(var(--dx)) translateY(var(--dy)) rotate(-90deg); width: var(--dh); height: var(--dw); }
+@keyframes climbing_card_slot_to_discard { /* the card turns around its centre and --dx and --dy are between corners: half the difference of its sides */
+    100% { transform: translateX(calc(var(--dx) + (var(--dw) - var(--dh)) / 2)) translateY(calc(var(--dy) - (var(--dw) - var(--dh)) / 2)) rotate(-90deg); width: var(--dh); height: var(--dw); }
 }
 
 .portaledge_open { animation: portaledge_open var(--anim-1000ms) linear; animation-fill-mode: forwards; }

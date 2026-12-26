@@ -103,7 +103,8 @@ export class CrimperDisplay extends CardPopup {
         const chosen_ele = this.cardElement(chosen);
         const discard_ele = this.cardElement({ id: discard_id });
         this.onSelect = null;
-        Object.assign(this.state, { moving: true, chosen: null, ready: false });
+        // cards hidden by the player appear before they move: a hidden card has no place to fly from
+        Object.assign(this.state, { shown: true, moving: true, chosen: null, ready: false });
         this.render();
 
         if (this.game.utils.shouldAnimate()) {
