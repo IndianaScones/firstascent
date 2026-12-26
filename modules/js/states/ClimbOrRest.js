@@ -293,6 +293,11 @@ export class ClimbOrRest {
         this.game.utils.updateTitlebar(_('Discarding Asset/s'));
         Promise.all(cards_to_discard.map(func => { return func(); })).then( async () => {
 
+            // the slides end in the order the Cards' elements were made, not the hand's: on the pile in the hand's order, the
+            // last on top, as during the slide and as the server puts them (it gets them in this order, onConfirmTrade)
+            for (const [ele, zIndex] of original_z_indices) { ele.style.zIndex = zIndex; }
+            discard_pile.append(...this.selected_cards);
+
             this.game.portaledge.portaledge_num = 1;
 
             this.game.portaledge.placeControls();

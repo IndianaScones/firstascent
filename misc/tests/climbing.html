@@ -808,6 +808,32 @@ const CASES = [
         checks.push([same(g.sent, [['actConfirmTrade', { traded_resources: ['face1', 'face2', 'face3'].map(k => String(g.card[k])), portaledge_to_draw: 'face' }]]), `sent ${show(g.sent)}`]);
         return checks;
     } },
+    { id: 'Z9', name: 'a trade: the last of the three Cards in the hand is on top during the slide, on the pile after it, and is the last one sent, in whatever order the Cards were drawn or clicked; the z-indices are as before', run: async () => {
+        const checks = [], z = () => [...document.querySelectorAll('#asset_discard .asset, #assets_wrap .asset, #assets_wrap .hand_asset_wrap')].filter(e => e.style.zIndex !== '').map(e => `${e.id} ${e.style.zIndex}`).sort().join(', ');
+        // elementsFromPoint passes over what can't be clicked
+        const style = Object.assign(document.createElement('style'), { textContent: '.asset { pointer-events: auto !important; }' }); document.head.append(style);
+        for (const [made, clicked] of [['face1 face2 face3', 'face3 face1 face2'], ['face3 face2 face1', 'face1 face2 face3'], ['face2 face3 face1', 'face2 face3 face1'], ['face3 face1 face2', 'face3 face2 face1']]) {
+            const g = makeGame({ animate: true }), when = `drawn ${made}, clicked ${clicked}`, name = Object.fromEntries(Object.entries(g.card).map(([k, v]) => [`asset_card_${v}`, k]));
+            // the slides end in the order the elements were made: the same hand, its Faces made anew in this order
+            for (const k of made.split(' ')) { const old = $(`asset_card_${g.card[k]}`), e = document.createElement('div'); for (const { name: n, value } of [...old.attributes]) { e.setAttribute(n, value); } old.replaceWith(e); }
+            $('asset_discard').innerHTML = '<div id="asset_card_199" class="asset"></div>'; $('asset_discard').scrollIntoView({ block: 'center' }); const before = z();
+            await click(g, 'trade', ...clicked.split(' '), 'confirm');
+            // near the end of the slide, where the three Cards overlap
+            const slides = document.getAnimations().filter(a => a.animationName === 'asset_hand_to_discard'); for (const a of slides) { a.pause(); a.currentTime = a.effect.getComputedTiming().endTime * 0.97; }
+            const boxes = ['face1', 'face2', 'face3'].map(k => $(`asset_card_${g.card[k]}`).getBoundingClientRect()), [l, r, t, b] = [Math.max(...boxes.map(x => x.left)), Math.min(...boxes.map(x => x.right)), Math.max(...boxes.map(x => x.top)), Math.min(...boxes.map(x => x.bottom))];
+            const top = () => name[document.elementsFromPoint((l + r) / 2, (t + b) / 2).find(e => e.classList.contains('asset'))?.id];
+            checks.push([slides.length === 3 && l < r && t < b && top() === 'face3', `${when}: on top during the slide ${top()}, ${slides.length} Cards slide`]);
+            for (const a of slides) { a.play(); }
+            await until(() => $('confirm_button')); const pile = () => [...$('asset_discard').children].map(e => name[e.id] ?? e.id).join(' ');
+            checks.push([pile() === 'asset_card_199 face1 face2 face3' && top() === 'face3', `${when}: after it ${top()}, the pile ${pile()}`]);
+            checks.push([z() === before, `${when}: the z-indices "${z()}"${z() === before ? '' : `, not "${before}"`}`]);
+            await click(g, 'undo'); await until(() => $('trade_button')); checks.push([z() === before && handNow(g) === Object.keys(g.card).join(' ') && pile() === 'asset_card_199', `${when}, Undo Trade: the hand ${handNow(g)}, the z-indices as before: ${z() === before}`]);
+            await click(g, 'trade', ...clicked.split(' '), 'confirm'); await until(() => $('confirm_button')); $('confirm_button').classList.remove('disabled'); await click(g, 'confirm');
+            checks.push([same(g.sent[0][1].traded_resources, ['face1', 'face2', 'face3'].map(k => String(g.card[k]))), `${when}: sent ${show(g.sent)}`]);
+        }
+        style.remove();
+        return checks;
+    } },
     { id: 'Z4', name: 'Rest: cancelled with a Pitch selected and tokens on, confirmed', run: async () => {
         const checks = await play({ sb: ['5'] }, ['pitch sb5 rest', 'cancelled', { bar: 'confirm- rest trade', title: 'choose', on: '', pitch: '' }]), { g } = checks;
         checks.push([g.sent.length === 0, 'nothing sent']); await click(g, 'pitch'); check(g, checks, 'the Pitch again', { bar: FULL + ' [tokens?]' });
