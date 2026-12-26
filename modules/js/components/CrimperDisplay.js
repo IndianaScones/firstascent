@@ -113,10 +113,25 @@ export class CrimperDisplay extends CardPopup {
             if (run !== this.run) { return; }
 
         } else {
-            $('climbing_discard_90').append(discard_ele);
+            slot.layOnPile(discard_ele);
             slot.cleanPile();
         }
         await slot.receive(chosen, chosen_ele);
+        if (run !== this.run) { return; }
+
+        Object.assign(this.state, { cards: [], shown: false, moving: false });
+        this.render();
+    }
+
+    // the end of a turn: the Crimper quit while choosing. Both cards go to the pile, the second one on top (R-40), also from
+    // a display that the player hid
+    async putAway() {
+        const cards = this.state.cards.map(card => this.cardElement(card));
+        if (cards.length === 0) { return; }
+        const run = this.run;
+        Object.assign(this.state, { shown: true, moving: true, closable: false, chosen: null, ready: false });
+        this.render();
+        await this.game.climbingSlot.flyToPile(...cards);
         if (run !== this.run) { return; }
 
         Object.assign(this.state, { cards: [], shown: false, moving: false });

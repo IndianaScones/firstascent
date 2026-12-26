@@ -25,7 +25,7 @@ export class ClimbingSlot extends CardPopup {
         this.reset();
         titlebar_extras_wrapper.append($('climbing_slot'));
 
-        if (gamedatas.climbing_discard_top_card) { this.placeCard(gamedatas.climbing_discard_top_card, 'climbing_discard_90'); }
+        if (gamedatas.climbing_discard_top_card) { this.layOnPile(this.placeCard(gamedatas.climbing_discard_top_card, 'climbing_discard_90')); }
         if (Object.keys(gamedatas.climbing_in_play).length > 0 && gamedatas.current_state != 'crimperClimbingCards') {
             const [id, type_arg] = Object.entries(gamedatas.climbing_in_play)[0];
             this.placeCard({ id, type_arg }, 'climbing_discard_straightened');
@@ -207,20 +207,31 @@ export class ClimbingSlot extends CardPopup {
         };
     }
 
-    // a card goes straight from a popup to the pile
-    async flyToPile(ele) {
+    // cards go straight from a popup to the pile, together; the last one ends on top
+    async flyToPile(...cards) {
+        const run = this.run;
         const climbing_discard_90 = $('climbing_discard_90');
-        const origin = ele.parentElement;
-        climbing_discard_90.append(ele);
-        const size = ele.getBoundingClientRect();
-        origin.append(ele);
-        ele.style.setProperty('--dw', size.width + 'px');
-        ele.style.setProperty('--dh', size.height + 'px');
+        for (const ele of cards) {
+            const origin = ele.parentElement;
+            climbing_discard_90.append(ele);
+            const size = ele.getBoundingClientRect();
+            origin.append(ele);
+            ele.style.setProperty('--dw', size.width + 'px');
+            ele.style.setProperty('--dh', size.height + 'px');
+        }
+        await Promise.all(cards.map(ele => {
+            const args = [ele, climbing_discard_90, 3];
+            return this.game.utils.animationPromise(ele, 'climbing_card_slot_to_discard', 'anim', this.toPile(ele), false, true, ...args);
+        }));
+        if (run !== this.run) { return; }
 
-        const args = [ele, climbing_discard_90, 3];
-        await this.game.utils.animationPromise(ele, 'climbing_card_slot_to_discard', 'anim', this.toPile(ele), false, true, ...args);
-        ele.classList.remove('drawn_climbing');
+        for (const ele of cards) { this.layOnPile(ele); }
         this.cleanPile();
+    }
+
+    layOnPile(ele) {
+        $('climbing_discard_90').append(ele);
+        ele.classList.remove('drawn_climbing');
     }
 
     // only the pile's top card stays on the page
@@ -229,24 +240,18 @@ export class ClimbingSlot extends CardPopup {
         while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
     }
 
-    // the end of a turn: whatever is still there goes to the pile (a player who quit)
+    // the end of a turn: a card still there goes to the pile (a player who quit), also from a popup the player hid
     async putAway() {
-        const climbing_discard_straightened = $('climbing_discard_straightened');
-        if ($('climbing_slot').firstElementChild) {
-            this.state.moving = true;
+        await this.retracting;
+        const card_ele = $('climbing_slot').firstElementChild;
+        if (card_ele) {
+            Object.assign(this.state, { shown: true, moving: true, closable: false, chosen: null, ready: false });
             this.render();
-            await this.flyToPile($('climbing_slot').firstElementChild);
-            Object.assign(this.state, { cards: [], shown: false, moving: false });
-            this.render();
-
-        } else if (climbing_discard_straightened.firstElementChild) {
-            if (this.game.utils.shouldAnimate()) { await this.discard(); }
-            else { // shouldn't animate
-                const climbing_div = climbing_discard_straightened.firstElementChild;
-                $('climbing_discard_90').append(climbing_div);
-                climbing_div.classList.remove('drawn_climbing');
-                this.cleanPile();
-            }
+            await this.flyToPile(card_ele);
         }
+        else if ($('climbing_discard_straightened').firstElementChild) { await this.discard(); }
+
+        Object.assign(this.state, { cards: [], shown: false, moving: false });
+        this.render();
     }
 }

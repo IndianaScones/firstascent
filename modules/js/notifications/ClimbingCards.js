@@ -47,9 +47,10 @@ export class ClimbingCardNotifications {
         await this.game.crimperDisplay.confirmChoice(chosen, notif.args.discard_id);
     }
 
-    // the end of a turn
+    // the end of a turn: The Portaledge closes, and a Climbing Card that a player who quit left behind goes to the pile
     async cleanUpClimbOrRest() {
         await this.game.portaledge.close();
+        await this.game.crimperDisplay.putAway();
         await this.game.climbingSlot.putAway();
         this.game.climbing_card_info = [];
     }

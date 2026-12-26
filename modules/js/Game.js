@@ -4341,6 +4341,7 @@ export class Game {
                 this.utils.summitBetaTooltip(summit_beta_div.id, summit_beta_from_db.type_arg);
                 if (climbing_div) {
                     card_destination.append(climbing_div);
+                    climbing_div.classList.remove('drawn_climbing');
                     this.climbingSlot.cleanPile();
                 }
             }
