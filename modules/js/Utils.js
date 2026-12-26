@@ -297,45 +297,15 @@ export class Utils {
 							ele.style.top = '13%';
 							ele.style.left = '14%';
 						});
-						const confirm_button = document.getElementById('confirm_button');
-						if (confirm_button && !confirm_button.classList.contains('disabled')) {
-							confirm_button.classList.add('disabled');
-							this.confirm_button = true;
-						}
-						const confirm_requirements_button = document.getElementById('confirm_requirements_button');
-						if (confirm_requirements_button && !confirm_requirements_button.classList.contains('disabled')) {
-							confirm_requirements_button.classList.add('disabled');
-							this.confirm_requirements_button = true;
-						}
-						const risk_button = document.getElementById('risk_it_button');
-						if (risk_button && !risk_button.classList.contains('disabled')) {
-							risk_button.classList.add('disabled');
-							this.risk_button = true;
-						}
-						const trade_button = document.getElementById('trade_button');
-						if (trade_button && !trade_button.classList.contains('disabled')) {
-							trade_button.classList.add('disabled');
-							this.trade_button = true;
-						}
-						const rest_button = document.getElementById('rest_button');
-						if (rest_button && !rest_button.classList.contains('disabled')) {
-							rest_button.classList.add('disabled');
-							this.rest_button = true;
-						}
-						const continue_button = document.getElementById('continue_button');
-						if (continue_button && !continue_button.classList.contains('disabled')) {
-							continue_button.classList.add('disabled');
-							this.continue_button = true;
-						}
-						this.token_buttons = [];
-						if (document.querySelector('.token_button')) {
-							document.querySelectorAll('.token_button').forEach(button => {
-								if (!button.classList.contains('disabled')) {
-									button.classList.add('disabled');
-									this.token_buttons.push(button); 
-								}
-							});
-						}
+						// the enabled buttons themselves: clicksOn enables these again and no others, because by then a button may
+						// be gone and another one may have its id
+						this.disabled_buttons ??= [];
+						document.querySelectorAll('#confirm_button, #confirm_requirements_button, #risk_it_button, #trade_button, #rest_button, #continue_button, .token_button').forEach(button => {
+							if (!button.classList.contains('disabled')) {
+								button.classList.add('disabled');
+								this.disabled_buttons.push(button);
+							}
+						});
 					
 					case 'default':
 						document.querySelectorAll('.cursor').forEach(ele => {
@@ -382,36 +352,8 @@ export class Utils {
 						this.selectable_wraps = [];
 						this.selectable_gears = [];
 
-						if (this.confirm_button) {
-							document.getElementById('confirm_button').classList.remove('disabled');
-							delete this.confirm_button;
-						}
-						if (this.confirm_requirements_button) {
-							document.getElementById('confirm_requirements_button').classList.remove('disabled');
-							delete this.confirm_requirements_button;
-						}
-						if (this.risk_button) {
-							document.getElementById('risk_it_button').classList.remove('disabled');
-							delete this.risk_button;
-						}
-						if (this.trade_button) {
-							document.getElementById('trade_button').classList.remove('disabled');
-							delete this.trade_button;
-						}
-						if (this.rest_button) {
-							document.getElementById('rest_button').classList.remove('disabled');
-							delete this.rest_button;
-						}
-						if (this.continue_button) {
-							document.getElementById('continue_button').classList.remove('disabled');
-							delete this.continue_button;
-						}
-						if (this.token_buttons) {
-							this.token_buttons.forEach(button => {
-								if (button) { button.classList.remove('disabled'); }
-							});
-							delete this.token_buttons;
-						}
+						for (const button of this.disabled_buttons ?? []) { button.classList.remove('disabled'); }
+						this.disabled_buttons = [];
 						break;
 
 					case 'pitches':

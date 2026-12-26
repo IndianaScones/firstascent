@@ -814,6 +814,29 @@ const CASES = [
         g.dialog = true; await click(g, 'rest'); checks.push([g.sent.length === 1 && g.sent[0][0] === 'actRest', `sent ${show(g.sent)}`]);
         return checks;
     } },
+    { id: 'Z7', name: 'clicksOff(\'hard_off\') and clicksOn(\'hard_on\'): the buttons that were enabled are enabled again, and no others (N1, decision 6)', run: async () => {
+        const checks = [], ids = ['confirm_button', 'confirm_requirements_button', 'risk_it_button', 'trade_button', 'rest_button', 'continue_button'];
+        const enabled = () => [...bar().children].filter(e => !e.classList.contains('disabled')).map(e => e.id).join(' ');
+        const make = (g, id, disabled = false) => { g.game.statusBar.button(id, () => {}, { id }); $(id).classList.toggle('disabled', disabled); return $(id); };
+        const start = (off = []) => { const g = makeGame({}); bar().textContent = ''; for (const id of ids) { make(g, id, off.includes(id)); } make(g, 'gear_token', false).classList.add('token_button'); return g; };
+        for (const off of [[], ids, ['confirm_button', 'risk_it_button', 'rest_button'], ['confirm_requirements_button', 'trade_button', 'continue_button']]) {
+            const g = start(off), before = enabled(); g.game.utils.clicksOff('hard_off'); checks.push([enabled() === '', `off: "${enabled()}"`]);
+            g.game.utils.clicksOn('hard_on'); checks.push([enabled() === before, `on again: "${enabled()}"${enabled() === before ? '' : `, not "${before}"`}`]);
+        }
+        for (const id of ids) { // gone while the clicks were off: nothing thrown, the others are back; its id on another button, which isn't touched
+            for (const again of [false, true]) {
+                const g = start(), others = [...ids.filter(x => x !== id), 'gear_token'].join(' '); g.game.utils.clicksOff('hard_off'); $(id).remove(); if (again) { make(g, id, true); }
+                g.game.utils.clicksOn('hard_on'); checks.push([enabled() === others, `${id} ${again ? 'is another button now' : 'gone'}: "${enabled()}"`]);
+                if (again) { continue; }
+                const kept = $(others.split(' ')[0]); kept.classList.add('disabled'); g.game.utils.clicksOff('hard_off'); g.game.utils.clicksOn('hard_on'); checks.push([kept.classList.contains('disabled'), `${kept.id}, disabled since: not remembered from the last time`]);
+            }
+        }
+        const g = start(); g.game.utils.clicksOff('hard_off'); const late = make(g, 'late'); late.id = 'rest_button'; g.game.utils.clicksOff('hard_off'); g.game.utils.clicksOn('hard_on');
+        checks.push([![...bar().children].some(e => e.classList.contains('disabled')), 'off twice, on once: every button is back']);
+        // on the page: an ability pressed with Climb enabled, Undo Pitch, then a Rest is sent
+        const p = makeGame({ character: '3' }); await click(p, ...'pitch confirm gear1 face1 slab1 dirtbag undo'.split(' ')); p.dialog = true; await click(p, 'rest'); checks.push([same(p.sent.map(x => x[0]), ['actRest']), `the Rest sent ${show(p.sent)}`]);
+        return checks;
+    } },
     { id: 'Z5', name: 'no Pitch to climb: Bail, cancelled and confirmed, then its notification in the player\'s tab and another\'s', run: async () => {
         const checks = [];
         for (const tab of [ME, B, SPECTATOR]) {
