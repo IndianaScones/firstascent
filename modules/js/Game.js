@@ -26,6 +26,7 @@ import { Hand } from './components/Hand.js';
 import { Portaledge } from './components/Portaledge.js';
 import { Board } from './components/Board.js';
 import { RiskDie } from './components/RiskDie.js';
+import { Trifecta } from './components/Trifecta.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
 import { DrawingNotifications } from './notifications/Drawing.js';
@@ -58,6 +59,7 @@ export class Game {
             this.portaledge = new Portaledge(this);
             this.gameBoard = new Board(this);
             this.riskDie = new RiskDie(this);
+            this.trifecta = new Trifecta(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
             this.drawingNotifications = new DrawingNotifications(this);
@@ -229,45 +231,8 @@ export class Game {
             this.playerPanels.setup(gamedatas);
             this.character_id = gamedatas.players[this.bga.players.getCurrentPlayerId()]?.character ?? this.character_id;
             this.gameBoard.setupClimbers(gamedatas);
-            // Add drawer button for The Trifecta
-            const trifecta_ele = $('board').querySelector('.p36');
-            const trifecta_button_html = `
-                <div id="trifecta_drawer_toggle" class="corner_toggle">
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-                        <path d="M 100 0 L 100 100 L 0 100 Z" fill="rgba(0,0,0,0.7)" />
-                        <path d="M 65 60 L 85 60 L 75 85 Z" fill="white" />
-                    </svg>
-                </div>
-                <div id="trifecta_types_drawer">
-                    <span id="trifecta_drawer_title">Trifecta types:</span>
-                </div>
-            `;
-            trifecta_ele.insertAdjacentHTML('beforeend', trifecta_button_html);
-            trifecta_ele.onclick = (evt) => { this.utils.toggleTrifectaTypesDrawer(evt); }
-            const trifecta_hex = trifecta_ele.id.slice('pitch_'.length);
-            if (Object.keys(gamedatas.players).some(player_id => this.model.getRopes(player_id).some(rope => rope.to === trifecta_hex))) {
-                $('trifecta_drawer_toggle').style.display = 'block';
-            }
-            const trifecta_types_drawer = $('trifecta_types_drawer');
-            const trifecta_routes = gamedatas.trifecta_routes;
-            for (const [player_id, info] of Object.entries(trifecta_routes)) {
-                const player = gamedatas.players[player_id];
-                const name_span = this.bga.gameui.format_block('jstpl_colored_name', {
-                    player_id : player_id,
-                    color : `#${player.color}`,
-                    player_name : player.name,
-                });
-                const trifecta_types_lower = `: ${info['exposure']} ${info['type']}`;
-                const trifecta_types_string = trifecta_types_lower.replace(/\b\w/g, char => char.toUpperCase());
-                const new_types_span = document.createElement('span');
-                new_types_span.classList.add('trifecta_types_span');
-                new_types_span.innerHTML = trifecta_types_string;
-                const player_span = document.createElement('div');
-                player_span.classList.add('trifecta_drawer_row');
-                player_span.insertAdjacentHTML('afterbegin', name_span);
-                player_span.append(new_types_span);
-                trifecta_types_drawer.append(player_span);
-            }
+            // The Trifecta's drawer (components/Trifecta.js)
+            this.trifecta.setupDrawer(gamedatas);
 
             // Starting player token
             this.playerPanels.setupStartingPlayer(gamedatas);
@@ -378,111 +343,8 @@ export class Game {
             titlebar_extras_wrapper.append(reference_popup);
 
 
-        // Trifecta type selection box
-            if (!$('trifecta_box')) {
-                const trifecta_box = document.createElement('div');
-                trifecta_box.id = 'trifecta_box';
-                titlebar_extras_wrapper.append(trifecta_box);
-
-                const trifecta_title = document.createElement('div');
-                trifecta_title.id = 'trifecta_title';
-                trifecta_title.innerHTML = _('The Trifecta');
-                trifecta_box.append(trifecta_title);
-
-                const exposure_title = document.createElement('span');
-                exposure_title.id = 'exposure_title';
-                exposure_title.innerHTML = _('Exposure:');
-                trifecta_box.append(exposure_title);
-
-                const sunny_button = document.createElement('div');
-                sunny_button.id = 'sunny_button';
-                sunny_button.innerHTML = _('Sunny');
-                sunny_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                sunny_button.classList.add('trifecta_button', 'always_cursor', 'tri_exposure');
-                trifecta_box.append(sunny_button);
-
-                const shaded_button = document.createElement('div');
-                shaded_button.id = 'shaded_button';
-                shaded_button.innerHTML = _('Shaded');
-                shaded_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                shaded_button.classList.add('trifecta_button', 'always_cursor', 'tri_exposure');
-                trifecta_box.append(shaded_button);
-
-                const type_title = document.createElement('span');
-                type_title.id = 'type_title';
-                type_title.innerHTML = _('Type:');
-                trifecta_box.append(type_title);
-
-                const arete_button = document.createElement('div');
-                arete_button.id = 'arete_button';
-                arete_button.innerHTML = _('Arete');
-                arete_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                arete_button.classList.add('trifecta_button', 'always_cursor', 'tri_type');
-                trifecta_box.append(arete_button);
-
-                const corner_button = document.createElement('div');
-                corner_button.id = 'corner_button';
-                corner_button.innerHTML = _('Corner');
-                corner_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                corner_button.classList.add('trifecta_button', 'always_cursor', 'tri_type');
-                trifecta_box.append(corner_button);
-
-                const slab_button = document.createElement('div');
-                slab_button.id = 'slab_button';
-                slab_button.innerHTML = _('Slab');
-                slab_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                slab_button.classList.add('trifecta_button', 'always_cursor', 'tri_type');
-                trifecta_box.append(slab_button);
-
-                const flake_button = document.createElement('div');
-                flake_button.id = 'flake_button';
-                flake_button.innerHTML = _('Flake');
-                flake_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                flake_button.classList.add('trifecta_button', 'always_cursor', 'tri_type');
-                trifecta_box.append(flake_button);
-
-                const roof_button = document.createElement('div');
-                roof_button.id = 'roof_button';
-                roof_button.innerHTML = _('Roof');
-                roof_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                roof_button.classList.add('trifecta_button', 'always_cursor', 'tri_type');
-                trifecta_box.append(roof_button);
-
-                const crack_button = document.createElement('div');
-                crack_button.id = 'crack_button';
-                crack_button.innerHTML = _('Crack');
-                crack_button.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                crack_button.classList.add('trifecta_button', 'always_cursor', 'tri_type');
-                trifecta_box.append(crack_button);
-
-                const trifecta_confirm = document.createElement('div');
-                trifecta_confirm.id = 'trifecta_confirm_button';
-                trifecta_confirm.innerHTML = _('Confirm');
-                trifecta_confirm.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                trifecta_confirm.classList.add('trifecta_button', 'always_cursor');
-                trifecta_box.append(trifecta_confirm);
-
-                const trifecta_hide = document.createElement('div');
-                trifecta_hide.id = 'trifecta_hide_button';
-                trifecta_hide.innerHTML = 'X';
-                trifecta_hide.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                trifecta_hide.classList.add('trifecta_button', 'always_cursor');
-                trifecta_box.append(trifecta_hide);
-
-                const trifecta_selected_box = document.createElement('div');
-                trifecta_selected_box.id = 'trifecta_selected_box';
-                const trifecta_title_clone = trifecta_title.cloneNode(true);
-                trifecta_title_clone.id = 'trifecta_title_clone';
-                trifecta_selected_box.append(trifecta_title_clone);
-                titlebar_extras_wrapper.append(trifecta_selected_box);
-                
-                const trifecta_undo = document.createElement('div');
-                trifecta_undo.id = 'trifecta_undo_button';
-                trifecta_undo.innerHTML = _('Undo');
-                trifecta_undo.onclick = (evt) => { this.utils.chooseTrifectaOption(evt); }
-                trifecta_undo.classList.add('trifecta_button', 'always_cursor');
-                trifecta_selected_box.append(trifecta_undo);
-            }
+        // Trifecta type selection box (components/Trifecta.js)
+            this.trifecta.setupBox(titlebar_extras_wrapper);
 
         // Set up the asset deck and spread
 
@@ -2028,17 +1890,7 @@ export class Game {
                 if ($('requirements_message')) { $('requirements_message').remove(); }
                 $('confirm_button').classList.add('disabled');
                 if (pitch_num === '36') {
-                    document.querySelectorAll('.trifecta_selected').forEach(ele => { ele.classList.remove('trifecta_selected'); });
-                    $('trifecta_box').style.display = '';
-                    this.utils.updateTitlebar(_('You must choose a Pitch, Rest, or Trade Assets'));
-                    if ($('trifecta_show_button')) { $('trifecta_show_button').remove(); }
-                    const trifecta_selected_box = $('trifecta_selected_box');
-                    Array.from(trifecta_selected_box.children).forEach(ele => {
-                        if (ele.id !== 'trifecta_title_clone' && ele.id !== 'trifecta_undo_button') {
-                            ele.remove();
-                        }
-                    });
-                    trifecta_selected_box.style.display = '';
+                    this.trifecta.deselect();
                 }
             }
             else {
@@ -2055,17 +1907,7 @@ export class Game {
                         selected_pitch.classList.remove('selected_pitch');
                         selected_pitch.classList.add('available_pitch');
                         if (selected_pitch.nextElementSibling.classList.contains('p36')) {
-                            document.querySelectorAll('.trifecta_selected').forEach(ele => { ele.classList.remove('trifecta_selected'); });
-                            $('trifecta_box').style.display = '';
-                            this.utils.updateTitlebar(_('You must choose a Pitch, Rest, or Trade Assets'));
-                            if ($('trifecta_show_button')) { $('trifecta_show_button').remove(); }
-                            const trifecta_selected_box = $('trifecta_selected_box');
-                            Array.from(trifecta_selected_box.children).forEach(ele => {
-                                if (ele.id !== 'trifecta_title_clone' && ele.id !== 'trifecta_undo_button') {
-                                    ele.remove();
-                                }
-                            });
-                            trifecta_selected_box.style.display = '';
+                            this.trifecta.deselect();
                         }
                     }
                     pitch_border.classList.remove('available_pitch');
@@ -2099,28 +1941,8 @@ export class Game {
 
                         if (pitch_num === '36' && requirements_met) { // The Trifecta
                             this.utils.updateTitlebar(_('You must choose Pitch exposure and type'));
-                            const titlebar_addon = $('titlebar_addon');
-                            const trifecta_box = $('trifecta_box');
                             $('confirm_button').classList.add('disabled');
-                            trifecta_box.style.display = 'block';
-
-                            // set popup to close if user clicks x or outside of element
-                            const closePopup = () => {
-                                trifecta_box.style.display = 'none';
-                                this.statusBar.button(_('Show options'), () => this.utils.chooseTrifectaOption('show_trifecta'), {
-                                    id: 'trifecta_show_button',
-                                    tooltip: _('Show Trifecta options'),
-                                });
-
-                                this.outsideClick.close('trifecta');
-                            };
-
-                            // attach close logic to X button
-                            const close_button = $('trifecta_hide_button');
-                            if (close_button) { close_button.onclick = () => closePopup(); }
-
-                            // start listener
-                            this.outsideClick.open('trifecta', trifecta_box, closePopup);
+                            this.trifecta.open();
                         }
 
                         this.requirements_met = requirements_met;
@@ -2377,7 +2199,7 @@ export class Game {
             });
             if (!$('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.add('disabled'); }
 
-            this.utils.undoTrifecta();
+            this.trifecta.reset();
 
             this.utils.clicksOff('hard_off');
             this.bga.dialogs.confirmation(_('You will not climb a Pitch this round.')).then(confirmed => (confirmed ?
@@ -2411,7 +2233,7 @@ export class Game {
             this.unnecessary_requirements = 0;
             
             this.statusBar.clear();
-            this.utils.undoTrifecta();
+            this.trifecta.reset();
             this.utils.updateTitlebar(_('You must choose 3 Assets of the same type'));
 
             const player_id = this.bga.players.getActivePlayerId();
@@ -2868,7 +2690,7 @@ export class Game {
             const selected_pitch_type = selected_hex.classList[length-1];
             const selected_pitch_id = selected_pitch_type.slice(-2).replace(/^\D+/g, '');
             // the options confirmed for The Trifecta (Pitch 36) stay when the player picks another Pitch: they aren't sent with it
-            const trifecta_selections = (selected_pitch_id === '36' && this.utils.trifecta_selections[this.bga.players.getActivePlayerId()]) || '';
+            const trifecta_selections = (selected_pitch_id === '36' && this.trifecta.selections[this.bga.players.getActivePlayerId()]) || '';
             const risk_it = $('risk_it_button') ? true : false;
             const extra_water = this.extra_water_requirements ? true : false;
 
@@ -3691,7 +3513,7 @@ export class Game {
                 token.firstElementChild.style.border = 'unset';
                 token.firstElementChild.style.boxShadow = 'unset';
 
-                this.utils.undoTrifecta();
+                this.trifecta.reset();
                 this.utils.updateTitlebar(_('Use Rerack?'));
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaRerack(evt), { id: 'confirm_button', color: 'primary' });
@@ -3797,7 +3619,7 @@ export class Game {
                 token.firstElementChild.style.border = 'unset';
                 token.firstElementChild.style.boxShadow = 'unset';
 
-                this.utils.undoTrifecta();
+                this.trifecta.reset();
                 this.utils.updateTitlebar(_('Use Energy Drink?'));
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaEnergyDrink(evt), { id: 'confirm_button', color: 'primary' });
@@ -3846,7 +3668,7 @@ export class Game {
                 token.firstElementChild.style.border = 'unset';
                 token.firstElementChild.style.boxShadow = 'unset';
 
-                this.utils.undoTrifecta();
+                this.trifecta.reset();
                 this.utils.updateTitlebar(_('Use Simul Climb?'));
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaSimulClimb(evt), { id: 'confirm_button', color: 'primary' });
@@ -3984,7 +3806,7 @@ export class Game {
                 token.firstElementChild.style.border = 'unset';
                 token.firstElementChild.style.boxShadow = 'unset';
 
-                this.utils.undoTrifecta();
+                this.trifecta.reset();
                 this.utils.updateTitlebar(_('Use Bomber Anchor?'));
 
                 this.statusBar.button(_('Confirm'), (evt) => this.onConfirmSummitBetaBomberAnchor(evt), { id: 'confirm_button', color: 'primary' });
@@ -4751,7 +4573,7 @@ export class Game {
                 }
             }
             // Trifecta
-            this.utils.undoTrifecta();
+            this.trifecta.reset();
 
             this.onUndoSummitBeta();
             this.utils.disableSummitBetaTokens();

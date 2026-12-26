@@ -232,13 +232,13 @@ function makeGame({ role = 'active', players = 4, x_cards = 2, spread_draw = fal
         tradeEnabled: () => false,
         discardClimbingCard: async () => {},
         cleanClimbingDiscardPile: () => {},
-        undoTrifecta: () => {},
     });
     game.model = new ClientModel(game);
     game.statusBar = new StatusBar(game);
     game.outsideClick = new OutsideClick(game);
     game.spread = new Spread(game);
     game.hand = new Hand(game);
+    game.trifecta = { reset: () => {} };
     game.drawingNotifications = new DrawingNotifications(game);
     game.bga.states.register('drawAssets', new DrawAssets(game, game.bga));
     game.asset_handlers = [];

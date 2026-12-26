@@ -95,6 +95,7 @@ import { Board } from '../../modules/js/components/Board.js';
 import { PlayerPanels } from '../../modules/js/components/PlayerPanels.js';
 import { Characters } from '../../modules/js/components/Characters.js';
 import { BoardNotifications } from '../../modules/js/notifications/Board.js';
+import { Trifecta } from '../../modules/js/components/Trifecta.js';
 import { ClimbingNotifications } from '../../modules/js/notifications/Climbing.js';
 import { CharacterNotifications } from '../../modules/js/notifications/Characters.js';
 import { installDevTools } from '../../modules/js/dev/DevTools.js';
@@ -272,6 +273,7 @@ function makeGame(server, { tab = A, active = A, animate = false, args = {}, cha
     game.characters = new Characters(game);
     game.characterNotifications = new CharacterNotifications(game);
     game.gameBoard = new Board(game);
+    game.trifecta = new Trifecta(game);
     game.boardNotifications = new BoardNotifications(game);
     game.climbingNotifications = new ClimbingNotifications(game);
     for (const list of ['resource_handlers', 'pitch_handlers']) { game[list] = []; }
@@ -688,10 +690,7 @@ const CASES = [
         return checks;
     } },
     { id: 'D1', name: 'The Trifecta\'s drawer button after a load: shown once someone has climbed it, from wherever they came', run: async () => {
-        // setup's own lines: setup itself doesn't run here
-        const source = Game.prototype.setup.toString(), start = source.indexOf('// Add drawer button for The Trifecta'), end = source.indexOf('const trifecta_types_drawer', start);
-        if (start < 0 || end < 0) { throw new Error('setup\'s lines for The Trifecta not found'); }
-        const drawer = new Function('gamedatas', source.slice(start, end)), checks = [];
+        const checks = [];
         for (const [board, hex, routes] of [
             ['desert', 5, [['from below', s => s.climb(B, 5), true], ['from the left', s => s.go(B, [4, 5]), true], ['from the right', s => s.go(B, [6, 5]), true], ['from above, left', s => s.go(B, [4, 12, 5]), true], ['from above, right', s => s.go(B, [6, 13, 5]), true], ['no one', s => s.go(B, [4, 12, 13, 6]), false]]],
             ['forest', 6, [['from below', s => s.climb(B, 6), true], ['from the left', s => s.go(B, [5, 6]), true], ['from the right', s => s.go(B, [7, 6]), true], ['from above, left', s => s.go(B, [5, 15, 6]), true], ['from above, right', s => s.go(B, [7, 16, 6]), true], ['no one', s => s.go(B, [5, 15, 16, 7]), false]]],
@@ -699,7 +698,7 @@ const CASES = [
             for (const [what, route, shown] of routes) {
                 const s = new Server(board, ids(board)); route(s);
                 const g = makeGame(s); $(`pitch_${hex}`).classList.replace(`p${hex}`, 'p36'); // the tile on that hex is The Trifecta
-                drawer.call(g.game, g.game.gamedatas);
+                g.game.trifecta.setupDrawer({ ...g.game.gamedatas, trifecta_routes: {} });
                 const display = $('trifecta_drawer_toggle').style.display;
                 checks.push([$('trifecta_drawer_toggle').closest('.pitch').id === `pitch_${hex}` && (display === 'block') === shown, `${board}, ${what}: ${display || 'hidden'}`]);
             }

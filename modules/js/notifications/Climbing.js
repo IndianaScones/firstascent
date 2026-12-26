@@ -20,13 +20,7 @@ export class ClimbingNotifications {
         if (this.bga.players.isCurrentPlayerActive()) {
             const selected_pitch = this.game.utils.queryOrWarn('.selected_pitch', 'riskShowAssets')?.nextElementSibling;
             if (selected_pitch?.classList.contains('p36')) {
-                const trifecta_selected_box = $('trifecta_selected_box');
-                Array.from(trifecta_selected_box.children).forEach(ele => {
-                    if (ele.id !== 'trifecta_title_clone' && ele.id !== 'trifecta_undo_button') {
-                        ele.remove();
-                    }
-                });
-                trifecta_selected_box.style.display = '';
+                this.game.trifecta.clearChosen();
             }
         }
 
@@ -228,27 +222,7 @@ export class ClimbingNotifications {
 
         // Trifecta
         if (notif.args.selected_pitch === '36') {
-            const trifecta_drawer_toggle = $('trifecta_drawer_toggle');
-            if (trifecta_drawer_toggle.style.display !== 'block') {
-                trifecta_drawer_toggle.style.display = 'block';
-            }
-            const trifecta_types_drawer = $('trifecta_types_drawer');
-            const player = this.game.gamedatas.players[player_id];
-            const name_span = this.bga.gameui.format_block('jstpl_colored_name', {
-                player_id : player_id,
-                color : `#${player.color}`,
-                player_name : player.name,
-            });
-            const trifecta_types_lower = `: ${this.game.utils.trifecta_selections[player_id]}`;
-            const trifecta_types_string = trifecta_types_lower.replace(/\b\w/g, char => char.toUpperCase());
-            const new_types_span = document.createElement('span');
-            new_types_span.classList.add('trifecta_types_span');
-            new_types_span.innerHTML = trifecta_types_string;
-            const player_span = document.createElement('div');
-            player_span.classList.add('trifecta_drawer_row');
-            player_span.insertAdjacentHTML('afterbegin', name_span);
-            player_span.append(new_types_span);
-            trifecta_types_drawer.append(player_span);
+            this.game.trifecta.climbed(player_id);
         }
 
         const cards_for_playing = [];
@@ -351,36 +325,9 @@ export class ClimbingNotifications {
 
         // Trifecta
         if (notif.args.selected_pitch === '36') {
-            const trifecta_selected_box = $('trifecta_selected_box');
-            Array.from(trifecta_selected_box.children).forEach(ele => {
-                if (ele.id !== 'trifecta_title_clone' && ele.id !== 'trifecta_undo_button') {
-                    ele.remove();
-                }
-            });
-            trifecta_selected_box.style.display = '';
-
-            const trifecta_drawer_toggle = $('trifecta_drawer_toggle');
-            if (trifecta_drawer_toggle.style.display !== 'block') {
-                trifecta_drawer_toggle.style.display = 'block';
-            }
-            const trifecta_types_drawer = $('trifecta_types_drawer');
-            const player = this.game.gamedatas.players[player_id];
-            const name_span = this.bga.gameui.format_block('jstpl_colored_name', {
-                player_id : player_id,
-                color : `#${player.color}`,
-                player_name : player.name,
-            });
-            const trifecta_types_lower = `: ${this.game.utils.trifecta_selections[player_id]}`;
-            const trifecta_types_string = trifecta_types_lower.replace(/\b\w/g, char => char.toUpperCase());
-            const new_types_span = document.createElement('span');
-            new_types_span.classList.add('trifecta_types_span');
-            new_types_span.innerHTML = trifecta_types_string;
-            const player_span = document.createElement('div');
-            player_span.classList.add('trifecta_drawer_row');
-            player_span.insertAdjacentHTML('afterbegin', name_span);
-            player_span.append(new_types_span);
-            trifecta_types_drawer.append(player_span);
-            delete this.game.utils.trifecta_selections[this.bga.players.getActivePlayerId()];
+            this.game.trifecta.clearChosen();
+            this.game.trifecta.climbed(player_id);
+            delete this.game.trifecta.selections[this.bga.players.getActivePlayerId()];
         }
 
         dojo.query('.available_pitch').forEach((ele) => {
