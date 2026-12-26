@@ -274,7 +274,8 @@ class Game extends \Bga\GameFramework\Table
 
             foreach(array_keys($names_and_colors) as $id) { $this->updateResourceTracker($id, 'add', $water, $psych); }
 
-        } else { $this->updateResourceTracker($player_id, 'add', $water, $psych); }
+        // card 49's Psych is taken once, in actConfirmSelectedOpponent, where the Jesus Piece is known
+        } else if (!array_key_exists('share', $choice_args)) { $this->updateResourceTracker($player_id, 'add', $water, $psych); }
 
         $climbing_card_info = $this->getGlobalVariable('climbing_card_info', true);
         $climbing_card_info['choice'] = $choice;
