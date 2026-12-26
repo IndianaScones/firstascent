@@ -154,23 +154,7 @@ export class Characters {
                     $(`character_${my_character_id}`).insertBefore(psych_7, $(`asset_board_${this.bga.players.getCurrentPlayerId()}`));
                 }
 
-                if (character_name === 'cool-headed_crimper') {
-                    $('climbing_deck').insertAdjacentHTML('beforeend',
-                        `<span id="crimper_draw">
-                                <span id="crimper_draw_1"></span>
-                                <span id="crimper_draw_2"></span>
-                            </span>`
-                    )
-                    $('climbing_slot').insertAdjacentHTML('afterend',
-                        `<span id="crimper_display" data-fa-hideable>
-                                <span id="crimper_display_1"></span>
-                                <span id="crimper_display_2"></span>
-                            </span>`
-                    );
-                }
-                else if (character_name === 'cool-headed_crimper' && document.querySelector('#crimper_display')) { // for undo Climbing Card
-                    $('climbing_slot').after($('crimper_display'));
-                }
+                if (character_name === 'cool-headed_crimper') { this.game.crimperDisplay.build(); }
 
                 dojo.place(this.bga.gameui.format_block('jstpl_cube', {
                     character : character_name,
@@ -244,23 +228,7 @@ export class Characters {
                         $(`character_${character_id}`).insertBefore(psych_7, $(`asset_board_${player_id}`));
                     }
 
-                    if (character_name === 'cool-headed_crimper' && !document.querySelector('#crimper_display')) {
-                        $('climbing_deck').insertAdjacentHTML('beforeend',
-                            `<span id="crimper_draw">
-                                    <span id="crimper_draw_1"></span>
-                                    <span id="crimper_draw_2"></span>
-                                </span>`
-                        )
-                        $('climbing_slot').insertAdjacentHTML('afterend',
-                            `<span id="crimper_display" data-fa-hideable>
-                                    <span id="crimper_display_1"></span>
-                                    <span id="crimper_display_2"></span>
-                                </span>`
-                        );
-                    }
-                    else if (character_name === 'cool-headed_crimper' && document.querySelector('#crimper_display')) { // for undo Climbing Card
-                        $('climbing_slot').parentElement.insertBefore($('crimper_display'), $('climbing_slot').nextElementSibling);
-                    }
+                    if (character_name === 'cool-headed_crimper') { this.game.crimperDisplay.build(); }
 
                     dojo.place(this.bga.gameui.format_block('jstpl_cube', {
                         character : character_name,

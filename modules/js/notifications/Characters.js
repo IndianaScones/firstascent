@@ -77,20 +77,7 @@ export class CharacterNotifications {
         
         const character_area = dojo.query(`#player_${player_id} .character_ratio_child`)[0];
 
-        if (character_name === 'cool-headed_crimper') {
-            $('climbing_deck').insertAdjacentHTML('beforeend',
-                `<span id="crimper_draw">
-                        <span id="crimper_draw_1"></span>
-                        <span id="crimper_draw_2"></span>
-                    </span>`
-            )
-            $('climbing_slot').insertAdjacentHTML('afterend',
-                `<span id="crimper_display" data-fa-hideable>
-                        <span id="crimper_display_1"></span>
-                        <span id="crimper_display_2"></span>
-                    </span>`
-            );
-        }
+        if (character_name === 'cool-headed_crimper') { this.game.crimperDisplay.build(); }
 
         const addAssetBoard = () => {
             const player_id = notif.args.player_id;

@@ -256,7 +256,7 @@ export class Spread {
 
                     const climbing_discard_straightened = $('climbing_discard_straightened');
                     if (notif.args.climbing_card && climbing_discard_straightened.firstElementChild) {
-                        await this.game.utils.discardClimbingCard();
+                        await this.game.climbingSlot.discard();
                     }
 
                     if (monochrome) { // if all 4 spread cards are of same type
@@ -346,7 +346,7 @@ export class Spread {
                     const destination = $('climbing_discard_90');
                     destination.append(climbing_div);
                     climbing_div.classList.remove('drawn_climbing');
-                    this.game.utils.cleanClimbingDiscardPile();
+                    this.game.climbingSlot.cleanPile();
                 }
             }
         }

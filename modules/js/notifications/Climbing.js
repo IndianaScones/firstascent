@@ -458,7 +458,7 @@ export class ClimbingNotifications {
         if (notif.args.risky_climb) { this.game.risk_it = true; }
 
         if (this.game.utils.shouldAnimate()) {
-            if (Object.keys(notif.args.climbing_card_info).length > 0) { await this.game.utils.retractClimbingCard(); }
+            if (Object.keys(notif.args.climbing_card_info).length > 0) { await this.game.climbingSlot.retract(); }
             this.game.utils.updateTitlebar(_('Rolling Risk Die'));
         }
         await this.game.riskDie.roll(notif.args.face_rolled, notif.args.risk_summit_beta);

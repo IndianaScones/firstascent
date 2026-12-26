@@ -1216,131 +1216,7 @@ export class Utils {
 				}
 			}
 
-			moveClimbingSlotBehindPageTitle() {
-				const climbing_slot = $('climbing_slot');
-				const crimper_display = $('crimper_display');
-
-				// 1. Capture current position and state
-				const rect = climbing_slot.getBoundingClientRect();
-				this.climbing_slot_state = {
-					parent: climbing_slot.parentNode,
-					nextSibling: climbing_slot.nextElementSibling, // To put it back in exact order
-					originalStyle: climbing_slot.style.cssText
-				};
-
-				// 2. Apply fixed positioning to match exact screen location
-				climbing_slot.style.position = 'fixed';
-				climbing_slot.style.top = rect.top + 'px';
-				climbing_slot.style.left = rect.left + 'px';
-				climbing_slot.style.width = rect.width + 'px';
-				climbing_slot.style.transform = 'none';
-
-				// 3. Move to body
-				$('board').appendChild(climbing_slot);
-
-				// Cool-Headed Crimper
-				if (crimper_display) {
-					const crimp_rect = crimper_display.getBoundingClientRect();
-					this.crimper_display_state = {
-						parent: crimper_display.parentNode,
-						nextSibling: crimper_display.nextElementSibling,
-						originalStyle: crimper_display.style.cssText
-					};
-					crimper_display.style.position = 'fixed';
-					crimper_display.style.top = crimp_rect.top + 'px';
-					crimper_display.style.left = crimp_rect.left + 'px';
-					crimper_display.style.width = crimp_rect.width + 'px';
-					crimper_display.style.transform = 'none';
-					$('board').appendChild(crimper_display);
-				}
-			}
-
-			restoreClimbingSlot() {
-				const climbing_slot = $('climbing_slot');
-				const crimper_display = $('crimper_display');
-
-				// Cool-Headed Crimper
-				if (crimper_display) {
-					this.crimper_display_state.parent.insertBefore(crimper_display, this.crimper_display_state.nextSibling);
-					crimper_display.style.cssText = this.crimper_display_state.originalStyle;
-					delete this.crimper_display_state;
-					crimper_display.style.transform = '';
-				}
-
-				// 1. Restore to original parent and position
-				// usage of insertBefore handles if it was in the middle of other elements
-				this.climbing_slot_state.parent.insertBefore(climbing_slot, this.climbing_slot_state.nextSibling);
-
-				// 2. Restore original styles (removes fixed positioning, resets z-index)
-				climbing_slot.style.cssText = this.climbing_slot_state.originalStyle;
-				climbing_slot.style.transform = '';
-
-				// 3. Clear state
-				delete this.climbing_slot_state;
-			}
-
-			freezeScroll() {
-				// Save current position
-				const scrollY = window.scrollY;
-				
-				// Fix body in place, shifting it up by the scroll amount
-				document.body.style.position = 'fixed';
-				document.body.style.top = `-${scrollY}px`;
-				document.body.style.width = '100%';
-				document.body.style.overflowY = 'scroll'; // Force scrollbar to stay visible
-			}
-
-			unfreezeScroll() {
-				// Retrieve the scroll position from the body's top value
-				const scrollY = document.body.style.top;
-				
-				// Reset styles
-				document.body.style.position = '';
-				document.body.style.top = '';
-				document.body.style.width = '';
-				document.body.style.overflowY = '';
-				
-				// Jump back to the original position immediately
-				window.scrollTo(0, parseInt(scrollY || '0') * -1);
-			}
-
-	        async retractClimbingCard() {
-					dojo.query('.choice').forEach(ele => { ele.style.pointerEvents = 'none'; });
-
-	        		const climbing_card_ele = $('climbing_slot').firstElementChild;
-					const climbing_card_id = climbing_card_ele.id.slice(-3).replace(/^\D+/g, '');
-					const climbing_card_type_arg = game.gamedatas.climbing_card_identifier[climbing_card_id];
-	        		const destination = $('climbing_discard_straightened');
-		        	const args = [climbing_card_ele, destination, null, false, true];
-		        	$('climbing_slot').style.display = 'block';
-		        	$('climbing_dimmer').classList.remove('dim_bg');
-		        	dojo.query('.selected_choice').forEach((ele) => { ele.classList.remove('selected_choice'); });
-
-		        	if (this.shouldAnimate()) {
-
-						const titlebar_backup = $('pagemaintitletext').cloneNode(true);
-						dojo.query('#generalactions > .action-button').forEach(ele => { ele.style.display = 'none'; });
-						this.updateTitlebar(_('Discarding Climbing Card'));
-		        		await this.animationPromise(climbing_card_ele, 'climbing_card_slot_to_display', 'anim', this.moveToNewParent(), false, true, ...args);
-		
-						game.statusBar.setTitleHtml(titlebar_backup.innerHTML);
-						dojo.query('#generalactions > .action-button').forEach(ele => { ele.style.display = ''; });
-		        	} else { destination.append(climbing_card_ele); }
-
-					this.climbingTooltip(climbing_card_ele.id, climbing_card_type_arg);
-					$('climbing_slot').style.display = '';
-	        }
-
-			async discardClimbingCard() {
-					const card_ele = $('climbing_discard_straightened').firstElementChild;
-					const destination = $('climbing_discard_90');
-					const args = [card_ele, destination, 3];
-					await this.animationPromise(card_ele, 'climbing_card_discard', 'anim', this.moveToNewParent(), false, true, ...args);
-					card_ele.classList.remove('drawn_climbing');
-					this.cleanClimbingDiscardPile();
-			}
-
-	        // **** Climbing effects ****
+        // **** Climbing effects ****
 
 			checkClimbingChoices(bomber=false) {
 
@@ -1921,7 +1797,7 @@ export class Utils {
 								const climbing_card_id = $('climbing_slot').firstElementChild.id.slice(-3).replace(/^\D+/g, '');
 								const climbing_card_type_arg = game.gamedatas.climbing_card_identifier[climbing_card_id];
 								const climbing_card = game.gamedatas.climbing_cards[climbing_card_type_arg];
-								const choice = dojo.query('.selected_choice')[0].classList[1];
+								const choice = game.climbingSlot.state.chosen;
 								const cost = climbing_card[`${choice}_args`]['cost'];
 
 								if (type_arg == 10) {
@@ -2002,9 +1878,7 @@ export class Utils {
 
 			resetStateOnSummitBeta(summit_beta_type_arg=null, current_state=game.gamedatas.current_state) {
 
-				if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
-					$('show_hide_card_button').click();
-				}
+				game.putCardsAside();
 				game.statusBar.clear();
 				dojo.query('#asset_deck > .draw_button').forEach(ele => { ele.remove(); });
 				dojo.query('#asset_deck > #draw_num').forEach(ele => { ele.remove(); });
@@ -2196,12 +2070,6 @@ export class Utils {
 			cleanAssetDiscardPile() {
 
 				const discard_pile = $('asset_discard');
-				while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
-			}
-
-			cleanClimbingDiscardPile() {
-
-				const discard_pile = $('climbing_discard_90');
 				while (discard_pile.childElementCount > 1) { discard_pile.removeChild(discard_pile.firstElementChild); }
 			}
 

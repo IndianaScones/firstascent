@@ -153,7 +153,7 @@ export class PortaledgeNotifications {
         const portaledge_type = notif.args.portaledge_type;
         await this.game.portaledge.drawOpponent(player_id, {[portaledge_type]: 1}, hand_count, null, 0, 0, last_card, refill_portaledge);
         if ($('climbing_discard_straightened').firstElementChild) {
-            await this.game.utils.discardClimbingCard();
+            await this.game.climbingSlot.discard();
         }
     }
 
@@ -174,7 +174,7 @@ export class PortaledgeNotifications {
         this.game.gamedatas.hand_assets = notif.args.hand_assets;
         await this.game.portaledge.draw(player_id, [type_arg], [id], hand_count, null, 0, 0, last_card, refill_portaledge, player_resources);
         if ($('climbing_discard_straightened').firstElementChild) {
-            await this.game.utils.discardClimbingCard();
+            await this.game.climbingSlot.discard();
         }
     }
 
@@ -208,13 +208,13 @@ export class PortaledgeNotifications {
         if (climbing_div && !notif.args.bomber_anchor && !climbing_card_info.portaledge_all) {
 
             if (this.game.utils.shouldAnimate()) {
-                await this.game.utils.discardClimbingCard();
+                await this.game.climbingSlot.discard();
 
             } else { // shouldn't animate
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.game.utils.cleanClimbingDiscardPile();
+            this.game.climbingSlot.cleanPile();
         }
     }
 
@@ -244,13 +244,13 @@ export class PortaledgeNotifications {
         if (climbing_div && !notif.args.bomber_anchor && !climbing_card_info.portaledge_all) {
 
             if (this.game.utils.shouldAnimate()) {
-                await this.game.utils.discardClimbingCard();
+                await this.game.climbingSlot.discard();
 
             } else { // shouldn't animate
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.game.utils.cleanClimbingDiscardPile();
+            this.game.climbingSlot.cleanPile();
         }
     }
 
@@ -287,7 +287,7 @@ export class PortaledgeNotifications {
             ], last_card, refill_portaledge, notif.args.refill_draw);
 
             if (this.game.utils.shouldAnimate()) {
-                await this.game.utils.discardClimbingCard();
+                await this.game.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -295,7 +295,7 @@ export class PortaledgeNotifications {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.game.utils.cleanClimbingDiscardPile();
+            this.game.climbingSlot.cleanPile();
         }
     }
 
@@ -321,7 +321,7 @@ export class PortaledgeNotifications {
             ], last_card, refill_portaledge, notif.args.refill_draw);
 
             if (this.game.utils.shouldAnimate()) {
-                await this.game.utils.discardClimbingCard();
+                await this.game.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -329,7 +329,7 @@ export class PortaledgeNotifications {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.game.utils.cleanClimbingDiscardPile();
+            this.game.climbingSlot.cleanPile();
         }
     }
 }

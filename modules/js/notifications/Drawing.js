@@ -22,9 +22,7 @@ export class DrawingNotifications {
     // another player's draw (and a spectator's page)
     async confirmOpponentAssets(notif) {
 
-        if (notif.args.simul_climb && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
-            $('show_hide_card_button').click();
-        }
+        if (notif.args.simul_climb) { this.game.putCardsAside(); }
 
         if (notif.args.deck_reshuffle) { await this.game.spread.deckReshuffle(); }
 
@@ -157,7 +155,7 @@ export class DrawingNotifications {
         this.game.utils.disableSummitBetaTokens();
 
         if (notif.args.simul_climb) { 
-            if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) { $('show_hide_card_button').click(); }
+            this.game.putCardsAside();
             this.game.statusBar.clear();
         }
 

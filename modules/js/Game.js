@@ -27,6 +27,8 @@ import { Portaledge } from './components/Portaledge.js';
 import { Board } from './components/Board.js';
 import { Requirements } from './components/Requirements.js';
 import { RiskDie } from './components/RiskDie.js';
+import { ClimbingSlot } from './components/ClimbingSlot.js';
+import { CrimperDisplay } from './components/CrimperDisplay.js';
 import { Trifecta } from './components/Trifecta.js';
 import { CharacterNotifications } from './notifications/Characters.js';
 import { PlayerNotifications } from './notifications/Players.js';
@@ -66,6 +68,8 @@ export class Game {
             this.requirements = new Requirements(this);
             this.riskDie = new RiskDie(this);
             this.trifecta = new Trifecta(this);
+            this.climbingSlot = new ClimbingSlot(this);
+            this.crimperDisplay = new CrimperDisplay(this);
             this.characterNotifications = new CharacterNotifications(this);
             this.playerNotifications = new PlayerNotifications(this);
             this.drawingNotifications = new DrawingNotifications(this);
@@ -125,11 +129,9 @@ export class Game {
             this.summit_beta_choices = [];
             this.bomber_anchor = false;
             this.free_solo_hecked = false;
-            this.confirm_disabled = false;
             this.disabled_opponent_buttons = [];
 
             // click handlers
-            this.climbing_card_choice_handlers = [];
             this.asset_handlers = [];
             this.pitch_handlers = [];
             this.asset_selection_handlers = [];
@@ -300,35 +302,6 @@ export class Game {
                 climbing_discard_left : climbing_discard_coords[1],
             }), 'board', 4);
 
-            if (gamedatas.climbing_discard_top_card) {
-                const climbing_card_type_arg = gamedatas.climbing_discard_top_card.type_arg;
-                const climbing_card = gamedatas.climbing_cards[climbing_card_type_arg];
-                const climbing_discard_top = dojo.place(this.bga.gameui.format_block('jstpl_climbing_card', {
-                    CARD_ID : gamedatas.climbing_discard_top_card.id,
-                    ccX : climbing_card.x_y[0],
-                    ccY : climbing_card.x_y[1],
-                    a_height : climbing_card.height_top_a[0],
-                    a_top : climbing_card.height_top_a[1],
-                    b_height : climbing_card.height_top_b[0],
-                    b_top : climbing_card.height_top_b[1],
-                }), 'climbing_discard_90');
-                this.utils.climbingTooltip(climbing_discard_top.id, climbing_card_type_arg);
-            }
-            if (Object.keys(gamedatas.climbing_in_play).length > 0 && gamedatas.current_state != 'crimperClimbingCards') {
-                const climbing_type_arg = Object.values(gamedatas.climbing_in_play)[0];
-                const climbing_card = gamedatas.climbing_cards[climbing_type_arg];
-                const climbing_retracted = dojo.place(this.bga.gameui.format_block('jstpl_climbing_card', {
-                    CARD_ID : Object.keys(gamedatas.climbing_in_play)[0],
-                    ccX : climbing_card.x_y[0],
-                    ccY : climbing_card.x_y[1],
-                    a_height : climbing_card.height_top_a[0],
-                    a_top : climbing_card.height_top_a[1],
-                    b_height : climbing_card.height_top_b[0],
-                    b_top : climbing_card.height_top_b[1],
-                }), 'climbing_discard_straightened');
-                this.utils.climbingTooltip(climbing_retracted.id, climbing_type_arg);
-            }
-
             // remove the extra climbing slot added when undoing a climbing card
             const climbing_slots = document.querySelectorAll('#climbing_slot');
             if (climbing_slots.length > 1) {
@@ -338,8 +311,7 @@ export class Game {
                     }
                 });
             }
-            const climbing_slot = $('climbing_slot');
-            titlebar_extras_wrapper.append(climbing_slot);
+            this.climbingSlot.setup(gamedatas, titlebar_extras_wrapper);
 
 
         // Reference cards
@@ -489,50 +461,6 @@ export class Game {
 
             // state specific refresh
 
-                // climbing
-            let climbing_card_info = gamedatas.climbing_card_info;
-            if (gamedatas.current_state === 'climbingCard' || gamedatas.current_state === 'addTokenToPitch') {
-                const climbing_card = gamedatas.climbing_cards[climbing_card_info.type_arg];
-                $('climbing_slot').style.display = 'block';
-                const climbing_card_div = dojo.place(this.bga.gameui.format_block('jstpl_climbing_card', {
-                            CARD_ID : climbing_card_info.id,
-                            ccX : climbing_card.x_y[0],
-                            ccY : climbing_card.x_y[1],
-                            a_height : climbing_card.height_top_a[0],
-                            a_top : climbing_card.height_top_a[1],
-                            b_height : climbing_card.height_top_b[0],
-                            b_top : climbing_card.height_top_b[1],
-                        }), 'climbing_slot');
-                $('climbing_dimmer').classList.add('dim_bg');
-
-                // set popup to close if user clicks x or outside of element
-                const climbing_slot = $('climbing_slot');
-                const closePopup = () => {
-                    if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
-
-                    this.outsideClick.close('climbingCard');
-                };
-
-                // start listener
-                this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
-
-                if (gamedatas.current_state === 'climbingCard' && this.bga.players.isCurrentPlayerActive()) {
-                    const choice_top = $(`${climbing_card_info.id}_top`);
-                    const choice_bottom = $(`${climbing_card_info.id}_bottom`);
-                    const bound_handler = this.climbingCardState.onSelectChoice.bind(this.climbingCardState);
-                    choice_top.onclick = bound_handler;
-                    choice_bottom.onclick = bound_handler;
-                    this.climbing_card_choice_handlers[0] = choice_top;
-                    this.climbing_card_choice_handlers[1] = choice_bottom;
-                    choice_top.classList.add('cursor');
-                    choice_bottom.classList.add('cursor');
-                } else if (gamedatas.current_state === 'addTokenToPitch' && this.bga.players.isCurrentPlayerActive()) {
-                    $(`${climbing_card_info.id}_top`).remove();
-                    $(`${climbing_card_info.id}_bottom`).remove();
-                }
-                this.utils.climbingTooltip(`climbing_card_${climbing_card_info.id}`, climbing_card_info.type_arg);
-            }
-
                 // risking it during climbOrRest
             if (Object.values(gamedatas.risked_assets).length > 0) {
                 this.risky_climb = true;
@@ -657,49 +585,8 @@ export class Game {
                 // riskSummitBeta state refresh (components/RiskDie.js)
             this.riskDie.setup(gamedatas);
 
-                // crimperClimbingCards
-            if (gamedatas.crimper_cards) {
-
-                const crimper_display_1 = $('crimper_display_1');
-                const crimper_display_2 = $('crimper_display_2');
-                const card_1_info = gamedatas.crimper_cards[0];
-                const card_2_info = gamedatas.crimper_cards[1];
-                const card_1 = gamedatas.climbing_cards[card_1_info.type_arg];
-                const card_2 = gamedatas.climbing_cards[card_2_info.type_arg];
-
-                document.getElementById('crimper_display').style.display = 'block';
-                const card_1_div = dojo.place(this.bga.gameui.format_block('jstpl_climbing_card', {
-                    CARD_ID : card_1_info.id,
-                    ccX : card_1.x_y[0],
-                    ccY : card_1.x_y[1],
-                    a_height : card_1.height_top_a[0],
-                    a_top : card_1.height_top_a[1],
-                    b_height : card_1.height_top_b[0],
-                    b_top : card_1.height_top_b[1],
-                }), 'crimper_display_1');
-                const card_2_div = dojo.place(this.bga.gameui.format_block('jstpl_climbing_card', {
-                    CARD_ID : card_2_info.id,
-                    ccX : card_2.x_y[0],
-                    ccY : card_2.x_y[1],
-                    a_height : card_2.height_top_a[0],
-                    a_top : card_2.height_top_a[1],
-                    b_height : card_2.height_top_b[0],
-                    b_top : card_2.height_top_b[1],
-                }), 'crimper_display_2');
-                this.utils.climbingTooltip(`climbing_card_${card_1_info.id}`, card_1_info.type_arg);
-                this.utils.climbingTooltip(`climbing_card_${card_2_info.id}`, card_2_info.type_arg);
-                $('climbing_dimmer').classList.add('dim_bg');
-
-                // set popup to close if user clicks x or outside of element
-                const closePopup = () => {
-                    if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
-
-                    this.outsideClick.close('climbingCard');
-                };
-
-                // start listener
-                this.outsideClick.open('climbingCard', [crimper_display_1, crimper_display_2], closePopup);
-            }
+                // the Crimper's two cards (components/CrimperDisplay.js)
+            this.crimperDisplay.setup(gamedatas);
 
                 // final round
             if (Object.values(gamedatas.pitch_tracker).some(arr => arr.length === 9) && gamedatas.gamestate.name !== 'gameEnd') {
@@ -1066,7 +953,7 @@ export class Game {
                     const climbing_card_info = this.gamedatas.climbing_card_info;
                     const climbing_card = Object.keys(climbing_card_info).length > 0;
 
-                    if (climbing_card && $('climbing_slot').firstElementChild) { this.utils.retractClimbingCard(); }
+                    if (climbing_card) { this.climbingSlot.retract(); }
                     this.discard_type = args.args.discard_type;
                     this.discard_num = args.args.discard_num;
                     let hand_cards_of_discard_type = false;
@@ -1136,7 +1023,7 @@ export class Game {
 
                 case 'selectOpponent':
                     const climbing_card_type = this.gamedatas.climbing_card_info['type_arg'];
-                    if (climbing_card_type && $('climbing_slot').firstElementChild) { this.utils.retractClimbingCard(); }
+                    if (climbing_card_type) { this.climbingSlot.retract(); }
                     if (climbing_card_type || this.risk_it) { this.utils.enableSummitBetaTokens('select_opponent'); }
                     if (!this.bga.players.isCurrentPlayerSpectator()) {
                         $(`player_${this.bga.players.getCurrentPlayerId()}`).querySelectorAll('.permanent_asset.selectable').forEach(token => {
@@ -1149,6 +1036,15 @@ export class Game {
                     break;
 
                 case 'addTokenToPitch':
+                    // a token played while the Pitch was being chosen: the type is chosen again, as after a page load
+                    for (const ele of this.pitch_handlers) { ele.onclick = null; }
+                    this.pitch_handlers = [];
+                    dojo.query('.available_pitch').forEach(ele => {
+                        ele.classList.remove('available_pitch', 'selected_pitch');
+                        ele.nextElementSibling.nextElementSibling.classList.remove('cursor');
+                    });
+
+                    this.climbingSlot.enter();
                     if (this.bga.players.isCurrentPlayerActive()) { this.utils.enableSummitBetaTokens(); }
 
                     dojo.query('.token_button').forEach(ele => {
@@ -1161,7 +1057,7 @@ export class Game {
                     break;
 
                 case 'addAssetToAssetBoard':
-                    if (!$('climbing_discard_straightened').firstElementChild) { this.utils.retractClimbingCard(); }
+                    this.climbingSlot.retract();
 
                     let add_types = args.args.types;
                     if (this.free_solo_hecked) {
@@ -1190,7 +1086,7 @@ export class Game {
                     break;
 
                 case 'stealFromAssetBoard':
-                    if ($('climbing_slot').firstElementChild) { this.utils.retractClimbingCard(); }
+                    this.climbingSlot.retract();
 
                     const steal_type = args.args.types.toLowerCase();
 
@@ -1273,7 +1169,7 @@ export class Game {
 
                 case 'riskSummitBeta':
                     (async () => {
-                        if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+                        await this.climbingSlot.retract();
                     })();
 
                     if (this.bga.players.isCurrentPlayerActive()) { this.utils.enableSummitBetaTokens('risk_summit_beta'); }
@@ -1306,6 +1202,10 @@ export class Game {
                     dojo.query('.tucked_draw_box').forEach(ele => { ele.remove(); });
                     this.discard_num = null;
                     this.selected_tucked = [];
+                    break;
+
+                case 'addTokenToPitch':
+                    this.climbingSlot.leave();
                     break;
 
                 case 'addAssetToAssetBoard':
@@ -1422,8 +1322,7 @@ export class Game {
 
                         this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssetType(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
-                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
-                        $('show_hide_card_button').classList.add('shown');
+                        this.climbingSlot.addButton();
 
                         this.gamedatas.climbing_card_info = args.climbing_card_info;
                         if (Object.keys(this.gamedatas.climbing_card_info).length != 0 && this.character_id === '10') {
@@ -1567,8 +1466,7 @@ export class Game {
             } else {
                 switch (stateName) {
                     case 'addTokenToPitch':
-                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
-                        $('show_hide_card_button').classList.add('shown');
+                        this.climbingSlot.addButton();
                         break;
                 }
             }
@@ -1703,12 +1601,7 @@ export class Game {
             }
 
             // set popup to close if user clicks x or outside of element
-            const closePopup = () => {
-                reference_popup.style.display = '';
-                climbing_dimmer.classList.remove('dim_bg');
-
-                this.outsideClick.close('reference');
-            };
+            const closePopup = () => this.closeReferenceCards();
 
             // attach close logic to X button
             const close_button = $('ref_popup_close');
@@ -1718,114 +1611,20 @@ export class Game {
             this.outsideClick.open('reference', reference_popup, closePopup, { reference: true });
         }
 
-        onShowHideCard(evt) {
-            dojo.stopEvent(evt);
+        // the reference card closes; the dimmer stays if a Climbing Card is still shown
+        closeReferenceCards() {
+            $('reference_popup').style.display = '';
+            $('climbing_dimmer').classList.remove('dim_bg');
+            this.outsideClick.close('reference');
+            this.climbingSlot.render();
+            this.crimperDisplay.render();
+        }
 
-            const player_id = this.bga.players.getActivePlayerId();
-            const show_hide_button = $('show_hide_card_button');
-            const confirm_button = document.getElementById('confirm_button');
-            const climbing_dimmer = document.getElementById('climbing_dimmer');
-            
-            // close reference popup if open and kill listener
-            const reference_popup = $('reference_popup');
-            if (reference_popup.style.display === 'flex') {
-                reference_popup.style.display = '';
-                $('climbing_dimmer').classList.remove('dim_bg');
-                this.outsideClick.close('reference');
-            }
-
-            if (this.gamedatas.players[player_id]['character'] === '10' && this.gamedatas.current_state === 'crimperClimbingCards') { // Cool-Headed Crimper
-
-                const crimper_display = document.getElementById('crimper_display');
-                const crimper_display_1 = document.getElementById('crimper_display_1');
-                const crimper_display_2 = document.getElementById('crimper_display_2');
-                if (show_hide_button.innerHTML === 'Hide cards') { // hide
-                    crimper_display.style.display = '';
-                    climbing_dimmer.style.display = 'none';
-                    show_hide_button.innerHTML = _('Show cards');
-                    show_hide_button.classList.remove('shown');
-                    show_hide_button.classList.add('hidden');
-                    if (this.bga.players.isCurrentPlayerActive()) { confirm_button.classList.add('disabled'); }
-                    this.outsideClick.close('climbingCard');
-                    
-                } else { // show                    
-                    crimper_display.style.display = 'block';
-                    climbing_dimmer.style.display = 'block';
-                    show_hide_button.innerHTML = _('Hide cards');
-                    show_hide_button.classList.remove('hidden');
-                    show_hide_button.classList.add('shown');
-                    if (document.querySelector('.selected_asset')) { confirm_button.classList.remove('disabled'); }
-
-                    // set popup to close if user clicks x or outside of element
-                    const closePopup = () => {
-                        show_hide_button.click();
-
-                        this.outsideClick.close('climbingCard');
-                    };
-
-                    // start listener
-                    this.outsideClick.open('climbingCard', [crimper_display_1, crimper_display_2], closePopup);
-                }
-            }
-
-            else {
-
-                const climbing_slot = $('climbing_slot');
-
-                if (show_hide_button.innerHTML === 'Hide card') { // hide
-                    climbing_slot.style.display = '';
-                    climbing_dimmer.style.display = 'none';
-                    show_hide_button.innerHTML = _('Show card');
-                    show_hide_button.classList.remove('shown');
-                    show_hide_button.classList.add('hidden');
-                    if (this.bga.players.isCurrentPlayerActive()) {
-                        if (confirm_button.classList.contains('disabled')) {
-                            this.confirm_disabled = true;
-                        }
-                        else { confirm_button.classList.add('disabled'); }
-                    }
-                    this.outsideClick.close('climbingCard');
-
-                } else { // show
-                    climbing_slot.style.display = 'block';
-                    climbing_dimmer.style.display = 'block';
-                    show_hide_button.innerHTML = _('Hide card');
-                    show_hide_button.classList.remove('hidden');
-                    show_hide_button.classList.add('shown');
-
-                    const checkboxes = Array.from($('generalactions').querySelectorAll('.asset_checkbox'));
-                    if (this.bga.players.isCurrentPlayerActive()) {
-                        if (
-                            (document.querySelector('.selected_choice') && !this.confirm_disabled) ||
-                            checkboxes.some(ele => ele.innerHTML.includes('\u2611'))) {
-                                confirm_button.classList.remove('disabled');
-                            }
-                        else { this.confirm_disabled = false; }
-
-                        const choice_top = dojo.query('#climbing_slot .a')[0];
-                        const choice_bottom = dojo.query('#climbing_slot .b')[0];
-                        if (choice_top) {
-                            const bound_handler = this.climbingCardState.onSelectChoice.bind(this.climbingCardState);
-                            choice_top.onclick = bound_handler;
-                            choice_bottom.onclick = bound_handler;
-                            this.climbing_card_choice_handlers.push(choice_top);
-                            this.climbing_card_choice_handlers.push(choice_bottom);
-                            choice_top.classList.add('cursor');
-                            choice_bottom.classList.add('cursor');
-                        }
-                    }
-
-                    // set popup to close if user clicks x or outside of element
-                    const closePopup = () => {
-                        if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
-
-                        this.outsideClick.close('climbingCard');
-                    };
-
-                    // start listener
-                    this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
-                }
-            }            
+        // the Climbing Card, or the Crimper's two, out of the way while a Summit Beta token is played: the state's enter shows
+        // it again
+        putCardsAside() {
+            this.climbingSlot.aside();
+            this.crimperDisplay.aside();
         }
 
         onSelectAssetForDiscard(evt) {
@@ -2029,11 +1828,10 @@ export class Game {
 
             const button = evt.currentTarget;
             const checkbox = button.querySelector('.asset_checkbox');
-            const confirm = $('confirm_button');
             if (button.firstElementChild.classList.contains('selected_asset_type')) {
                 checkbox.innerHTML = '\u2610';
-                if (!confirm.classList.contains('disabled')) { confirm.classList.add('disabled'); }
                 button.firstElementChild.classList.remove('selected_asset_type');
+                this.climbingSlot.choose(null);
             }
             else {
                 dojo.query('#generalactions .skills_and_techniques').forEach(ele => {
@@ -2045,7 +1843,7 @@ export class Game {
                 });
                 button.firstElementChild.classList.add('selected_asset_type');
                 checkbox.innerHTML = '\u2611';
-                if ($('confirm_button').classList.contains('disabled')) { $('confirm_button').classList.remove('disabled'); }
+                this.climbingSlot.choose(button.id.slice(0, -7));
             }
         }
 
@@ -2054,7 +1852,7 @@ export class Game {
 
             this.asset_token_type = dojo.query('.selected_asset_type')[0].parentElement.id.slice(0, -7);
             this.statusBar.clear();
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
             this.utils.updateTitlebar(_('You must select a Pitch'));
 
             const climbing_id = document.querySelector('.drawn_climbing').id.slice(-3).replace(/^\D+/g, '');
@@ -2353,7 +2151,7 @@ export class Game {
         onUndoClimbingCard(evt=null) {
             if (evt) { dojo.stopEvent(evt); }
 
-            this.outsideClick.close('climbingCard');
+            this.climbingSlot.stopListening();
 
             this.bga.actions.performAction('actUndoClimbingCard');
         }
@@ -2919,7 +2717,7 @@ export class Game {
                 token.firstElementChild.style.boxShadow = 'unset';
 
                 const climbing_card_type_arg = this.utils.getCurrentClimbingCard();
-                const selected_choice = this.gamedatas.current_state === 'climbingCard' ? dojo.query('.selected_choice')[0].classList[1]: null ;
+                const selected_choice = this.gamedatas.current_state === 'climbingCard' ? this.climbingSlot.state.chosen : null;
 
                 if ($('requirements_message')) { $('requirements_message').remove(); }
                 this.statusBar.message('jesus_piece_message', _('Using<br>Jesus Piece'));
@@ -2928,7 +2726,8 @@ export class Game {
 
                 this.jesus_piece_requirements = climbing_card_type_arg === '49' && (selected_choice === 'a' || this.gamedatas.current_state === 'selectOpponent') ? 'jesus_party' : 'true';
 
-                if ($('confirm_button') && !(climbing_card_type_arg === '49' && this.gamedatas.current_state === 'selectOpponent')) { $('confirm_button').classList.remove('disabled'); }
+                if (this.gamedatas.current_state === 'climbingCard') { this.climbingSlot.setReady(true); }
+                else if ($('confirm_button') && !(climbing_card_type_arg === '49' && this.gamedatas.current_state === 'selectOpponent')) { $('confirm_button').classList.remove('disabled'); }
 
                 if (this.gamedatas.current_state === 'selectOpponent' && this.jesus_piece_requirements !== 'jesus_party')  {
                     dojo.query('.selected_opponent').forEach(ele => {
@@ -3014,7 +2813,6 @@ export class Game {
                     asset_deck.classList.remove('draw'); // 'draw'
                 }
                 dojo.query('.spread > .selected_asset').forEach(ele => { ele.classList.remove('selected_asset'); });
-                dojo.query('.selected_choice').forEach(ele => { ele.classList.remove('selected_choice'); });
                 dojo.query('.selected_resource_wrap').forEach(ele => { ele.classList.remove('selected_resource_wrap'); });
                 if ($('bomber_anchor_counter')) {
                     $('bomber_anchor_counter').remove();
@@ -3030,9 +2828,7 @@ export class Game {
                 this.simul_climb_handlers = [];
                 if (this.gamedatas.current_state === 'chooseSummitBetaToken') { $('summit_pile').style.zIndex = '201'; }
                 this.statusBar.clear();
-                this.restoreActionBar();
-                const show_hide_card_button = $('show_hide_card_button');
-                if (show_hide_card_button) { show_hide_card_button.click(); }
+                this.restoreActionBar(); // the state's enter shows the Climbing Card, or the Crimper's two, again
                 resolve();
             });
         }
@@ -3410,7 +3206,7 @@ export class Game {
 
         async notif_confirmClimbingChoiceOpponent(notif, release) {
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             this.asset_discard = notif.args.asset_discard;
             this.model.setPortaledgeCounts(notif.args.portaledge_counts);
@@ -3423,20 +3219,20 @@ export class Game {
             const destination = $('climbing_discard_90');
 
             if (this.utils.shouldAnimate() && notif.args.gain_symbol_token == false && notif.args.gain_summit_beta_token == false) {
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             }
             if (notif.args.gain_symbol_token == false && notif.args.gain_summit_beta_token == false) {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             release();
         }
 
         async notif_confirmClimbingChoice(notif, release) {
             
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             this.asset_discard = notif.args.asset_discard;
             this.model.setPortaledgeCounts(notif.args.portaledge_counts);
@@ -3451,13 +3247,13 @@ export class Game {
             const destination = $('climbing_discard_90');
 
             if (this.utils.shouldAnimate() && notif.args.gain_symbol_token == false && notif.args.gain_summit_beta_token == false) {
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             }
             if (notif.args.gain_symbol_token == false && notif.args.gain_summit_beta_token == false) {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             release();
         }
@@ -3466,9 +3262,7 @@ export class Game {
 
             this.utils.clicksOff();
 
-            if (notif.args.bomber_anchor && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
-                $('show_hide_card_button').click();
-            }
+            if (notif.args.bomber_anchor) { this.putCardsAside(); }
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -4006,11 +3800,11 @@ export class Game {
                     const climbing_card_info = notif.args.climbing_card_info;
                     if (climbing_card_info.final_state === 'discardAssets' && !['3', '7', '8', '12', '13', '14', '21', '23', '26', '27', '28', '31', '46', '48', '57'].includes(climbing_card_info.type_arg)) {
                         if (this.utils.shouldAnimate()) {
-                            await this.utils.discardClimbingCard();
+                            await this.climbingSlot.discard();
                         } else {
                             destination.append(climbing_div);
                             climbing_div.classList.remove('drawn_climbing');
-                            this.utils.cleanClimbingDiscardPile();
+                            this.climbingSlot.cleanPile();
                         }
                     }
                 }
@@ -4022,9 +3816,7 @@ export class Game {
 
         async notif_confirmAssetsForDiscardPublic(notif, release) {
 
-            if (notif.args.bomber_anchor && $('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) {
-                $('show_hide_card_button').click();
-            }
+            if (notif.args.bomber_anchor) { this.putCardsAside(); }
 
             const player_id = notif.args.player_id;
             const player = this.gamedatas.players[player_id];
@@ -4414,11 +4206,11 @@ export class Game {
                     const climbing_div = $('climbing_discard_straightened').firstElementChild;
                     const destination = $('climbing_discard_90');
                     if (this.utils.shouldAnimate()) {
-                        await this.utils.discardClimbingCard();
+                        await this.climbingSlot.discard();
                     } else {
                         destination.append(climbing_div);
                         climbing_div.classList.remove('drawn_climbing');
-                        this.utils.cleanClimbingDiscardPile();
+                        this.climbingSlot.cleanPile();
                     }
                     
                 }
@@ -4450,7 +4242,7 @@ export class Game {
 
                 await this.utils.animationPromise(summit_back, 'token_board_to_counter', 'anim', this.utils.moveToNewParent(), true, false, ...args);
                 if (climbing_div) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
                 }
             }
             else { // shouldn't animate
@@ -4460,7 +4252,7 @@ export class Game {
                 }
             }
             if (last_token) { $('summit_pile').style.visibility = 'hidden'; }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
             release();
         }
 
@@ -4513,7 +4305,7 @@ export class Game {
                 summit_beta_div.classList.remove('sb_temp_display');
 
                 if (climbing_div) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
                 }
             }
             else { // shouldn't animate
@@ -4525,7 +4317,7 @@ export class Game {
                 this.utils.summitBetaTooltip(summit_beta_div.id, summit_beta_from_db.type_arg);
                 if (climbing_div) {
                     card_destination.append(climbing_div);
-                    this.utils.cleanClimbingDiscardPile();
+                    this.climbingSlot.cleanPile();
                 }
             }
 
@@ -4536,7 +4328,7 @@ export class Game {
 
         async notif_confirmSymbolToken(notif, release) {
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             const player_resources = notif.args.player_resources;
             this.gamedatas.player_token_tracker = notif.args.player_token_tracker;
@@ -4569,7 +4361,7 @@ export class Game {
 
             this.utils.updatePlayerResources(player_id, player_resources);
             if ($('climbing_discard_straightened').firstElementChild && !['24'].includes(notif.args.climbing_card_type_arg)) {
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             }
 
             release();
@@ -4577,7 +4369,7 @@ export class Game {
 
         async notif_confirmSymbolTokenOpponent(notif, release) {
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             const symbol_for_log = notif.args.symbol_for_log;
             const symbol_type = notif.args.symbol_type;
@@ -4598,7 +4390,7 @@ export class Game {
             }
 
             if ($('climbing_discard_straightened').firstElementChild && !['24'].includes(notif.args.climbing_card_type_arg)) {
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             }
 
             release();
@@ -4606,7 +4398,7 @@ export class Game {
 
         async notif_updateWaterPsych(notif, release) {
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             const player_id = notif.args.player_id;
             const water = notif.args.water_psych_for_climbing['water'];
@@ -4637,11 +4429,11 @@ export class Game {
 
             const wrapper = this.gameBoard.placeTokenWrapper(selected_pitch.nextElementSibling, pitch_type_arg);
 
-            if (notif.args.player_id != this.bga.players.getCurrentPlayerId()) { await this.utils.retractClimbingCard(); }
+            if (notif.args.player_id != this.bga.players.getCurrentPlayerId()) { await this.climbingSlot.retract(); }
             // F13 (replay fix): the click (onConfirmAssetType) retracted the climbing card on the adder's client; a client that didn't click retracts it here
             else if ($('climbing_slot').firstElementChild) {
                 this.utils.warnMissingElement('notif_confirmAddTokenToPitch', 'card in #climbing_discard_straightened', 'card retracted from #climbing_slot');
-                await this.utils.retractClimbingCard();
+                await this.climbingSlot.retract();
             }
 
             if (this.utils.shouldAnimate()) {
@@ -4668,11 +4460,11 @@ export class Game {
             const destination = $('climbing_discard_90');
 
             if (this.utils.shouldAnimate()) {
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             } else {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
-                this.utils.cleanClimbingDiscardPile();
+                this.climbingSlot.cleanPile();
             }
             
 
@@ -4683,7 +4475,7 @@ export class Game {
 
             this.utils.updateTitlebar('');
             this.statusBar.clear();
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             await (async () => {
                 const sunny_players = notif.args.sunny_players;
@@ -4709,11 +4501,11 @@ export class Game {
             const destination = $('climbing_discard_90');
 
             if (this.utils.shouldAnimate()) {
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             } else {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
-                this.utils.cleanClimbingDiscardPile();
+                this.climbingSlot.cleanPile();
             }
             
 
@@ -4771,7 +4563,7 @@ export class Game {
             this.utils.handCount(player_id, notif.args.hand_count);
 
             if (this.utils.shouldAnimate()) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -4779,7 +4571,7 @@ export class Game {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             release();
         }
@@ -4847,7 +4639,7 @@ export class Game {
             this.utils.handCount(player_id, notif.args.hand_count);
 
             if (this.utils.shouldAnimate()) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -4855,7 +4647,7 @@ export class Game {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             release();
         }
@@ -5018,7 +4810,7 @@ export class Game {
             this.utils.handCount(player_id, notif.args.hand_count);
 
             if (this.utils.shouldAnimate()) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -5026,7 +4818,7 @@ export class Game {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             release();
         }
@@ -5167,7 +4959,7 @@ export class Game {
             this.utils.handCount(player_id, notif.args.hand_count);
 
             if (this.utils.shouldAnimate()) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -5175,7 +4967,7 @@ export class Game {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             this.utils.clicksOn();
             release();
@@ -5183,7 +4975,7 @@ export class Game {
 
         async notif_climbingCards15And24Public(notif, release) {
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             this.asset_discard = notif.args.asset_discard;
             this.model.setPortaledgeCounts(notif.args.portaledge_counts);
@@ -5231,7 +5023,7 @@ export class Game {
             }
 
             if (this.utils.shouldAnimate()) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -5239,7 +5031,7 @@ export class Game {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             this.portaledge.renderStacks();
 
@@ -5248,7 +5040,7 @@ export class Game {
 
         async notif_climbingCards15And24Private(notif, release) {
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             const new_asset_id = notif.args.new_asset_id;
             const new_asset_type_arg = notif.args.new_asset_type_arg;
@@ -5361,7 +5153,7 @@ export class Game {
             }
 
             if (this.utils.shouldAnimate()) {
-                    await this.utils.discardClimbingCard();
+                    await this.climbingSlot.discard();
 
             } else { // shouldn't animate
                 const climbing_div = dojo.query('#climbing_discard_straightened')[0].firstElementChild;
@@ -5369,7 +5161,7 @@ export class Game {
                 destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             this.portaledge.renderStacks();
 
@@ -5382,7 +5174,7 @@ export class Game {
 
             const summit_beta_tokens = notif.args.summit_beta_tokens;
 
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
 
             this.statusBar.clear();
             this.utils.updateTitlebar(_('Drawing Summit Beta Tokens'));
@@ -5528,7 +5320,7 @@ export class Game {
                 const opponent_token_ele = $(`summit_beta_${opponent_token_id}`);
                 args = [opponent_token_ele, $(`hand_counter_${opponent_id}`), null, false, true];
                 await this.utils.animationPromise(opponent_token_ele, 'token_board_to_counter_choose', 'anim', this.utils.moveToNewParent(), true, false, ...args);
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
 
             } else { // shouldn't animate
 
@@ -5541,7 +5333,7 @@ export class Game {
                 card_destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
             this.utils.disableSummitBetaTokens();
             this.utils.clicksOn();
             release();
@@ -5598,7 +5390,7 @@ export class Game {
                 this.utils.initSummitBetaToken(opponent_token_ele, opponent_token_type_arg);
                 $('summit_pile').innerHTML = '';
                 
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
 
             } else { // shouldn't animate
 
@@ -5619,7 +5411,7 @@ export class Game {
                 card_destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             this.utils.clicksOn();
             release();
@@ -5663,7 +5455,7 @@ export class Game {
                 opponent_token_ele.classList.add('choose_sb');
                 args = [opponent_token_ele, $(`hand_counter_${opponent_id}`), null, false, true];
                 await this.utils.animationPromise(opponent_token_ele, 'token_board_to_counter_choose', 'anim', this.utils.moveToNewParent(), true, false, ...args);
-                await this.utils.discardClimbingCard();
+                await this.climbingSlot.discard();
             }
 
             else { // shouldn't animate
@@ -5673,7 +5465,7 @@ export class Game {
                 card_destination.append(climbing_div);
                 climbing_div.classList.remove('drawn_climbing');
             }
-            this.utils.cleanClimbingDiscardPile();
+            this.climbingSlot.cleanPile();
 
             this.utils.clicksOn();
             release();
@@ -6322,7 +6114,7 @@ export class Game {
 
             if (this.utils.shouldAnimate()) {
 
-                if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) { $('show_hide_card_button').click(); }
+                this.putCardsAside();
 
                 this.utils.updateTitlebar(_('Taking cards from discard pile'));
 
@@ -6498,7 +6290,7 @@ export class Game {
             if (this.utils.shouldAnimate() && discard_box) {
 
                 this.statusBar.clear();
-                if ($('show_hide_card_button') && $('show_hide_card_button').classList.contains('shown')) { $('show_hide_card_button').click(); }
+                this.putCardsAside();
 
                 let discard_box_to_hand = [];
                 let reracked_card_eles = [];
@@ -6634,7 +6426,6 @@ export class Game {
             this.utils.clicksOff();
             const player_id = notif.args.player_id;
             await this.utils.updateWaterPsych(player_id, 1, 1);
-            const show_hide_card_button = $('show_hide_card_button');
 
             if (this.bga.players.isCurrentPlayerActive()) {
 
@@ -6646,7 +6437,7 @@ export class Game {
 
                 if (this.utils.shouldAnimate()) {
 
-                    if (show_hide_card_button && show_hide_card_button.classList.contains('shown')) { show_hide_card_button.click(); }
+                    this.putCardsAside();
 
                     const args = [token_ele, $('summit_discard'), null, false, true];
                     this.utils.updateTitlebar(_('Discarding Summit Beta Token'));
@@ -6678,7 +6469,7 @@ export class Game {
 
                 if (this.utils.shouldAnimate()) {
 
-                    if (show_hide_card_button && show_hide_card_button.classList.contains('shown')) { show_hide_card_button.click(); }
+                    this.putCardsAside();
     
                     $('token_display').style.display = 'flex';
     
@@ -6792,7 +6583,7 @@ export class Game {
         async notif_discardJesusPiece(notif, release) {
 
             this.statusBar.clear();
-            if ($('climbing_slot').firstElementChild) { await this.utils.retractClimbingCard(); }
+            await this.climbingSlot.retract();
             if (notif.args.player_id == this.bga.players.getCurrentPlayerId()) { await this.utils.discardPlayedSummitBetaTokens(); }
             else { await this.utils.discardPlayedSummitBetaTokens(['10']); }
 

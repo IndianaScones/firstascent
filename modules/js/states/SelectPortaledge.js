@@ -5,7 +5,7 @@
 // bodies ask bga.players, as the code moved from Game.js did.
 //  - The popup, the +/- controls and the Confirm are components/Portaledge.js'.
 //  - The enter waits for the Climbing Card to go back to its pile before it places anything. An enter that was left, or
-//    entered again, during that wait stops there (entry); two enters share one retract (retracting).
+//    entered again, during that wait stops there (entry); two enters share one retract (components/ClimbingSlot.js).
 //  - Design rule 2 (MIGRATION_PLAN.md §4.1.1): the leave removes what the enter placed and what was picked. It doesn't
 //    close the popup: the draw's notification or cleanUpClimbOrRest does, or the user.
 //  - No field named args: the framework writes the class's args on every enter (fact (l)).
@@ -14,8 +14,7 @@ export class SelectPortaledge {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
-        this.entry = 0;          // changes at each enter and each leave
-        this.retracting = null;  // the retract in flight
+        this.entry = 0;  // changes at each enter and each leave
     }
 
     async onEnteringState(args) {
@@ -38,9 +37,9 @@ export class SelectPortaledge {
         // then the rest of the enter, for everyone and for the active player
         if (this.game.utils.notAZombie(this.bga.players.getActivePlayerId())) {
             const climbing_card_info = this.game.gamedatas.climbing_card_info;
-            if (climbing_card_info != [] && $('climbing_slot').firstElementChild) {
-                this.retracting ??= this.game.utils.retractClimbingCard().finally(() => { this.retracting = null; });
-                await this.retracting;
+            const retracting = this.game.climbingSlot.retract(); // the Climbing Card, if it is still in its popup
+            if (retracting) {
+                await retracting;
                 if (entry !== this.entry) { return; } // left or re-entered during the retract
             }
 
