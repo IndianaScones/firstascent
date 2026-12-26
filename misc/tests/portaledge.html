@@ -80,7 +80,7 @@
     <div id="maintitlebar_content"><div id="pagemaintitletext">Stub title</div><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div><div id="generalactions"></div></div>
 </div>
 <div id="player_boards"></div>
-<div id="game_area" style="width: 1500px;"></div>
+<div id="game_play_area"><div id="game_area" style="width: 1500px;"></div></div>
 </div>
 <div id="harness_out">
 <pre id="summary">running…</pre>
@@ -424,6 +424,36 @@ function shareArgs(tab, refill_draw, { last_card = refill_draw === 2 ? { gear: 1
         Object.assign(args, { portaledge_type_arg: [IDENTIFIER[id]], portaledge_id: String(id), hand_assets, player_resources: resourcesOf(hand_assets, 3, 2), player_token_tracker: {} });
     }
     return args;
+}
+// Climbing Cards 16, 22, 35, 43, 51, 58, 62 and 64, option b, the die on Card and Psych (Game.php, confirmAssetsForDiscard): A
+// gives B the Card 143 and 1 Psych; the private copy in A's and B's tabs, the public one elsewhere
+function dieArgs(tab, type_arg = '16') {
+    const none = () => Object.fromEntries(TYPES.map(t => [t, { count: 0, 1: [], 2: [], 3: [], 4: [], flipped: { 1: null, 2: null, 3: null, 4: null }, tucked: [], permanent: 0 }]));
+    const args = { board_card_ids: [], tucked_card_ids: [], flipped_ids: [], board_assets: Object.fromEntries([A, B, C, D].map(id => [id, none()])), risk_it_info: [], player_id: A, opponent: String(B), opponent_name: 'IndianaScones1', opponent_color: '#ff0000',
+        climbing_card_info: { id: '66', type: 'climbing', type_arg, choice: 'b', choice_args: { benefit: 'rollRiskDie', water: 0, psych: 0 }, water_psych_for_climbing: { water: 0, psych: 0 }, player_id: A, risk_die: true, give_opponent: true, give_psych: true, discard_num: 1, discard_type: null, opponent_id: String(B), final_state: 'discardAssets' },
+        player_hand_count: 3, opponent_hand_count: 5, opponent_water_psych: { water: 3, psych: 4 }, give_psych: true, asset_discard: { 130: '30' }, asset_discard_top_card: card(130), bomber_anchor: null };
+    if (tab === A) { const hand = { ...HAND_CARDS }; delete hand[143]; Object.assign(args, { hand_card_ids: ['143'], player_resources: resourcesOf(hand, 3, 2), player_token_tracker: {} }); }
+    else if (tab === B) { Object.assign(args, { hand_card_ids: ['153'], opponent_resources: resourcesOf({ ...HAND_CARDS, 153: '10' }, 3, 4), player_token_tracker: {} }); }
+    else { Object.assign(args, { hand_card_ids_for_public: [0], player_water_psych: { water: 3, psych: 2 } }); }
+    return args;
+}
+// Climbing Card 67, option a, by A: every other player loses 1 Psych (Game.php, actConfirmClimbingCardChoice)
+function othersArgs(tab) {
+    const args = { ...common(), player_id: String(A), choice_args: { cost: '', benefit: 'updateWaterPsych', water: 0, psych: -1, assets: { gear: 0, face: 0, crack: 0, slab: 0 }, others: true }, cost: '', benefit: 'updateWaterPsych', water_psych_for_climbing: { water: 0, psych: -1 },
+        hand_count: 4, gain_symbol_token: false, gain_summit_beta_token: false };
+    Object.assign(args, tab === A ? { portaledge_draw: false, portaledge_type_arg: null, player_resources: resourcesOf(HAND_CARDS, 3, 3), player_token_tracker: {} } : { player_water_psych: { water: 3, psych: 3 }, portaledge_type: '' });
+    return args;
+}
+// a handler of Game.prototype in the release form
+const released = (g, name, args) => new Promise((resolve, reject) => { g.game[`notif_${name}`]({ args }, resolve).catch(reject); });
+// Water and Psych, for each player: the cube, the panel and water_psych_tracker are the server's; in the player's own tab
+// resource_tracker too, which the next climb's Assets are checked with (Requirements.held())
+function agree(g, checks, when, server) {
+    for (const [id, want] of Object.entries(server)) {
+        const nums = panelNums(id), kept = g.game.gamedatas.water_psych_tracker[id], own = g.game.gamedatas.resource_tracker;
+        const got = { cube: cubes(id), panel: `${nums.water}/${nums.psych}`, water_psych_tracker: `${kept.water}/${kept.psych}`, ...(id == g.tab ? { resource_tracker: `${own.water}/${own.psych}` } : {}) };
+        checks.push([Object.values(got).every(v => v === want), `${when}, IndianaScones${[A, B, C, D].indexOf(Number(id))}: the server has ${want}, the page ${show(got)}`]);
+    }
 }
 // the trade: A gives 141, 142 and 143 for 131
 function tradeArgs(tab, more = {}) {
@@ -879,6 +909,46 @@ const CASES = [
             checks.push([same(handNums(), [5, 5, 4, 4]) && cubes(A) === '3/2' && cubes(B) === '3/2' && trace.length === 0, `not animated: hand counts ${show(handNums())}, cubes ${cubes(A)} ${cubes(B)}`]);
             closed(g, checks, 'not animated');
         }
+        return checks;
+    } },
+    // ---- P5.6 (q) to (s): a Climbing Card's Psych ----
+    { id: 'W1', name: 'card 49 a, with and without the Jesus Piece: the cube, the panel, the trackers and the server agree in every tab, animated and not', run: async () => {
+        const checks = [];
+        for (const animate of [false, true]) { for (const tab of [A, B, C]) { for (const jesus_party of [false, true]) {
+            const g = makeGame({ tab, animate, climbing_card: 'climbing_discard_straightened' }), args = { ...shareArgs(tab, null), jesus_party };
+            if (jesus_party) { args.player_water_psych.psych = 3; if (tab === A) { args.player_resources.psych = 3; } }
+            await notify(g, 'shareEffect', args);
+            agree(g, checks, `${animate ? 'animated' : 'not animated'}, ${tab}'s tab${jesus_party ? ', the Jesus Piece' : ''}`, { [A]: jesus_party ? '3/3' : '3/2', [B]: '3/2', [C]: '3/3', [D]: '3/3' });
+        } } }
+        return checks;
+    } },
+    { id: 'W2', name: 'the die on Card and Psych, by a Climbing Card: the same, in every tab, animated and not; each of the eight cards', run: async () => {
+        const checks = [];
+        const run = async (tab, animate, type_arg, from_board = false) => {
+            const g = makeGame({ tab, animate, climbing_card: 'climbing_discard_straightened' });
+            g.game.gamedatas.asset_identifier[153] = '10';
+            for (const id of [A, B, C, D]) { $(`player_${id}`).insertAdjacentHTML('beforeend', `<div id="asset_board_${id}">${TYPES.map(t => [1, 2, 3, 4].map(n => `<div class="${t}_${n}"></div>`).join('')).join('')}</div>`); } // empty Asset Boards
+            const args = dieArgs(tab, type_arg);
+            if (from_board) { // the Card given comes from A's Asset Board
+                document.querySelector(`#asset_board_${A} .slab_1`).innerHTML = '<div id="asset_card_153" class="asset"></div>';
+                Object.assign(args, { hand_card_ids_for_public: [], board_card_ids: ['153'], player_hand_count: 4 });
+            }
+            await released(g, tab === C ? 'confirmAssetsForDiscardPublic' : 'confirmAssetsForDiscardPrivate', args);
+            agree(g, checks, `card ${type_arg}, ${animate ? 'animated' : 'not animated'}, ${tab}'s tab${from_board ? ', from the Asset Board' : ''}`, { [A]: '3/2', [B]: '3/4', [C]: '3/3', [D]: '3/3' });
+            if (tab !== C) { checks.push([same(handNums(), [3, 5, 4, 4]) && handCards().length === (tab === A ? 3 : 5), `hands ${show(handNums())}, ${show(handCards())}`]); }
+        };
+        for (const animate of [false, true]) { for (const tab of [A, B, C]) { await run(tab, animate, '16'); } }
+        for (const animate of [false, true]) { await run(C, animate, '16', true); }
+        for (const type_arg of ['22', '35', '43', '51', '58', '62', '64']) { await run(A, false, type_arg); }
+        return checks;
+    } },
+    { id: 'W3', name: 'card 67 a: every other player\'s Psych, and not the climber\'s; the same, in every tab, animated and not', run: async () => {
+        const checks = [];
+        for (const animate of [false, true]) { for (const tab of [A, B, C]) {
+            const g = makeGame({ tab, animate, climbing_card: 'climbing_discard_straightened' });
+            await released(g, tab === A ? 'confirmClimbingChoice' : 'confirmClimbingChoiceOpponent', othersArgs(tab));
+            agree(g, checks, `${animate ? 'animated' : 'not animated'}, ${tab}'s tab`, { [A]: '3/3', [B]: '3/2', [C]: '3/2', [D]: '3/2' });
+        } }
         return checks;
     } },
     // ---- (j) to (n) ----

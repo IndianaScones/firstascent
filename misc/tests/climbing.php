@@ -387,6 +387,8 @@ namespace {
         return [$out, min($strict ?: $any)];
     }
 
+    if (defined('CLIMBING_FAKES_ONLY')) return; // climbing_cards.php: the fakes and helpers above
+
     // ---------- the cases ----------
     run('K1 the cost of every Pitch', function ($c) {
         $g = newGame([1, 2, 3, 4, 5]); $n = 0; $bad = [];
