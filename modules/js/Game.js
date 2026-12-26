@@ -38,6 +38,8 @@ import { ClimbingCardNotifications } from './notifications/ClimbingCards.js';
 import { CharacterSelection } from './states/CharacterSelection.js';
 import { DrawAssets } from './states/DrawAssets.js';
 import { ClimbOrRest } from './states/ClimbOrRest.js';
+import { ClimbingCard } from './states/ClimbingCard.js';
+import { CrimperClimbingCards } from './states/CrimperClimbingCards.js';
 import { Resting } from './states/Resting.js';
 import { SelectPortaledge } from './states/SelectPortaledge.js';
 const BgaAutofit = await importEsmLib('bga-autofit', '1.x');
@@ -76,6 +78,9 @@ export class Game {
             this.bga.states.register('characterSelection', new CharacterSelection(this, this.bga));
             this.bga.states.register('drawAssets', new DrawAssets(this, this.bga));
             this.bga.states.register('climbOrRest', new ClimbOrRest(this, this.bga));
+            this.climbingCardState = new ClimbingCard(this, this.bga);
+            this.bga.states.register('climbingCard', this.climbingCardState);
+            this.bga.states.register('crimperClimbingCards', new CrimperClimbingCards(this, this.bga));
             this.bga.states.register('resting', new Resting(this, this.bga));
             this.bga.states.register('selectPortaledge', new SelectPortaledge(this, this.bga));
         }
@@ -514,7 +519,7 @@ export class Game {
                 if (gamedatas.current_state === 'climbingCard' && this.bga.players.isCurrentPlayerActive()) {
                     const choice_top = $(`${climbing_card_info.id}_top`);
                     const choice_bottom = $(`${climbing_card_info.id}_bottom`);
-                    const bound_handler = this.onSelectClimbingCardChoice.bind(this);
+                    const bound_handler = this.climbingCardState.onSelectChoice.bind(this.climbingCardState);
                     choice_top.onclick = bound_handler;
                     choice_bottom.onclick = bound_handler;
                     this.climbing_card_choice_handlers[0] = choice_top;
@@ -1042,26 +1047,6 @@ export class Game {
             const zombie_players = this.gamedatas.zombie_players;
 
             switch( stateName ) {
-                case 'climbingCard': { // create an explicit scope due to duplicated closePopup() from case crimperClimbingCards
-
-                    if (this.bga.players.isCurrentPlayerActive()) {
-                        this.utils.enableSummitBetaTokens();
-                        this.utils.checkClimbingChoices();
-                    }
-                    this.utils.resizeHand();
-
-                    // set popup to close if user clicks x or outside of element
-                    const closePopup = () => {
-                        if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
-
-                        this.outsideClick.close('climbingCard');
-                    };
-
-                    // start listener
-                    this.outsideClick.open('climbingCard', $('climbing_slot'), closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
-                    break;
-                }
-
                 case 'matchingTechniques':
 
                     this.gamedatas.climbing_card_info = [];
@@ -1294,33 +1279,6 @@ export class Game {
                     if (this.bga.players.isCurrentPlayerActive()) { this.utils.enableSummitBetaTokens('risk_summit_beta'); }
                     break;
 
-                case 'crimperClimbingCards': { // create an explicit scope due to duplicated closePopup() from case climbingCard
-                    const drawn_climbing = document.querySelectorAll('.drawn_climbing');
-                    const card_1 = drawn_climbing[0];
-                    const card_2 = drawn_climbing[1];
-                    if (this.bga.players.isCurrentPlayerActive()) {
-                        card_1.onclick = (evt) => { this.onCrimperSelectCard(evt); }
-                        card_2.onclick = (evt) => { this.onCrimperSelectCard(evt); }
-                        card_1.classList.add('cursor');
-                        card_2.classList.add('cursor');
-
-                        this.utils.enableSummitBetaTokens();
-                    }
-
-                    const crimper_display_1 = document.getElementById('crimper_display_1');
-                    const crimper_display_2 = document.getElementById('crimper_display_2');
-
-                    // set popup to close if user clicks x or outside of element
-                    const closePopup = () => {
-                        if ($('show_hide_card_button')) { $('show_hide_card_button').click(); } // (g): with no Show/Hide button the card stays shown, unregistered
-
-                        this.outsideClick.close('climbingCard');
-                    };
-
-                    // start listener
-                    this.outsideClick.open('climbingCard', [crimper_display_1, crimper_display_2], closePopup);
-                    break;
-                }
             }
 
         }
@@ -1335,15 +1293,6 @@ export class Game {
             this.outsideClick.closeAll();
             
             switch( stateName ) {
-                case 'climbingCard':
-                    dojo.query('.cursor').forEach((ele) => { if (!ele.classList.contains('summit_beta_click')) { ele.classList.remove('cursor'); }});
-                    if (this.bga.players.isCurrentPlayerActive()) {
-                        for (let ele of this.climbing_card_choice_handlers) { ele.onclick = null; }
-                        this.climbing_card_choice_handlers = [];
-                    }
-                    this.choices_info = {};
-                    break;
-
                 case 'discardAssets':
                     dojo.query('.cursor').forEach(ele => {
                         if (!ele.classList.contains('summit_beta_click') && !ele.classList.contains('choice')) {
@@ -1398,18 +1347,6 @@ export class Game {
             if( this.bga.players.isCurrentPlayerActive() )
             {            
                 switch( stateName ) {
-                    case 'climbingCard':
-                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmClimbingCardChoice(evt), { id: 'confirm_button', color: 'primary' });
-                        $('confirm_button').classList.add('disabled');
-                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
-                        $('show_hide_card_button').classList.add('shown');
-
-
-                        if (this.character_id === '10') {
-                            this.statusBar.button(_('Undo<br>Climbing Card'), () => this.onUndoClimbingCard(), { id: 'button_undo', color: 'alert' });
-                        }
-                        break;
-
                     case 'discardAssets':
                         this.statusBar.button(_('Confirm'), (evt) => this.onConfirmAssetsForDiscard(evt), { id: 'confirm_button', color: 'primary' });
                         $('confirm_button').classList.add('disabled');
@@ -1626,25 +1563,11 @@ export class Game {
                         this.statusBar.button(_('Continue'), (evt) => this.onConfirmRiskSummitBeta(evt), { id: 'continue_button', color: 'primary' });
                         break;
 
-                    case 'crimperClimbingCards':
-                        this.statusBar.button(_('Confirm'), (evt) => this.onConfirmCrimperClimbingCard(evt), { id: 'confirm_button', color: 'primary' });
-                        $('confirm_button').classList.add('disabled');
-                        this.statusBar.button(_('Hide cards'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
-                        $('show_hide_card_button').classList.add('shown');
-                        break;
                 }
             } else {
                 switch (stateName) {
-                    case 'climbingCard':
-                        this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
-                        $('show_hide_card_button').classList.add('shown');
-                        break;
                     case 'addTokenToPitch':
                         this.statusBar.button(_('Hide card'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
-                        $('show_hide_card_button').classList.add('shown');
-                        break;
-                    case 'crimperClimbingCards':
-                        this.statusBar.button(_('Hide cards'), (evt) => this.onShowHideCard(evt), { id: 'show_hide_card_button', color: 'primary' });
                         $('show_hide_card_button').classList.add('shown');
                         break;
                 }
@@ -1882,7 +1805,7 @@ export class Game {
                         const choice_top = dojo.query('#climbing_slot .a')[0];
                         const choice_bottom = dojo.query('#climbing_slot .b')[0];
                         if (choice_top) {
-                            const bound_handler = this.onSelectClimbingCardChoice.bind(this);
+                            const bound_handler = this.climbingCardState.onSelectChoice.bind(this.climbingCardState);
                             choice_top.onclick = bound_handler;
                             choice_bottom.onclick = bound_handler;
                             this.climbing_card_choice_handlers.push(choice_top);
@@ -1903,55 +1826,6 @@ export class Game {
                     this.outsideClick.open('climbingCard', climbing_slot, closePopup, { exempt: ['#assets_wrap .hand_token_wrap'] }); // a hand token (the Jesus Piece) leaves it open
                 }
             }            
-        }
-
-        onSelectClimbingCardChoice(evt) {
-            dojo.stopEvent(evt);
-
-            if ($('pass_message')) { $('pass_message').remove(); }
-
-            dojo.query('.selected_choice').forEach((ele) => { ele.classList.remove('selected_choice'); });
-            $('confirm_button').classList.add('disabled');
-            evt.target.classList.add('selected_choice');
-            if ($('requirements_message')) { $('requirements_message').remove(); }
-
-            const choice = dojo.query('.selected_choice')[0].classList[1];
-
-            this.utils.disableSummitBetaTokens();
-            this.utils.enableSummitBetaTokens('select_climbing_choice');
-
-            this.utils.displayRequirements(...this.choices_info[choice]['display_requirements']);
-
-            if (this.choices_info[choice]['no_target_message']) {
-                this.statusBar.message('requirements_message', _('No legal<br>targets'));
-            }
-
-            else if (!this.choices_info[choice]['requirements_met']) {
-                this.statusBar.message('requirements_message', _('Can\'t fulfill<br>requirements'));
-            }
-
-            const confirm_button = $('confirm_button');
-            if (this.choices_info[choice]['requirements_met']) { confirm_button.classList.remove('disabled'); }
-            else if (!this.choices_info[choice]['requirements_met'] && !confirm_button.classList.contains('disabled')) { confirm_button.classList.add('disabled'); }
-        }
-
-        async onConfirmClimbingCardChoice(evt) {
-            dojo.stopEvent(evt);
-
-            this.outsideClick.close('climbingCard');
-            this.utils.disableSummitBetaTokens();
-
-            const choice = dojo.query('.selected_choice')[0].classList[1];
-            const card_id = dojo.query('.selected_choice')[0].parentElement.id.slice(-3).replace(/^\D+/g, '');
-            const card_type = this.gamedatas.climbing_card_identifier[card_id];
-            const jesus_piece = this.jesus_piece_requirements;
-
-            this.bga.actions.performAction('actConfirmClimbingCardChoice', {
-                choice : choice,
-                card_id : card_id,
-                card_type : card_type,
-                jesus_piece : jesus_piece,
-            });
         }
 
         onSelectAssetForDiscard(evt) {
@@ -2474,14 +2348,6 @@ export class Game {
             this.bga.actions.performAction('actConfirmChooseTechniqueToken', {
                 technique_token_type : this.technique_token_type,
             });
-        }
-
-        onPassClimbingCard(evt) {
-            dojo.stopEvent(evt);
-
-            this.outsideClick.close('climbingCard');
-
-            this.bga.actions.performAction('actPassClimbingCard');
         }
 
         onUndoClimbingCard(evt=null) {
@@ -3212,37 +3078,6 @@ export class Game {
                 } :
                 () => { this.utils.clicksOn('hard_on'); }
             )());
-        }
-
-        onCrimperSelectCard(evt) {
-            dojo.stopEvent(evt);
-
-            const card = evt.currentTarget;
-            const previous_selection = document.querySelector('.selected_asset');
-            if (previous_selection) {
-                previous_selection.classList.remove('selected_asset');
-                previous_selection.parentElement.style.zIndex = '';
-                previous_selection.parentElement.style.left = '';
-            }
-            card.classList.add('selected_asset');
-            card.parentElement.style.zIndex = '1';
-            document.getElementById('confirm_button').classList.remove('disabled');
-        }
-
-        onConfirmCrimperClimbingCard(evt) {
-            dojo.stopEvent(evt);
-
-            this.outsideClick.close('climbingCard');
-
-            const chosen_ele = document.querySelector('.drawn_climbing.selected_asset');
-            const discard_ele = document.querySelector('.drawn_climbing:not(.selected_asset)');
-            const chosen_id = chosen_ele.id.slice(-3).replace(/^\D+/g, '');
-            const discard_id = discard_ele.id.slice(-3).replace(/^\D+/g, '');
-
-            this.bga.actions.performAction('actConfirmCrimperClimbingCard', {
-                chosen_id : chosen_id,
-                discard_id : discard_id
-            });
         }
 
         ///////////////////////////////////////////////////

@@ -1492,7 +1492,7 @@ export class Utils {
 
 				if (!game.choices_info['a']['requirements_met'] && !game.choices_info['b']['requirements_met'] && !jesus_piece) {
 					
-					game.statusBar.button(_('Pass'), (evt) => game.onPassClimbingCard(evt), { id: 'pass_button', color: 'primary' });
+					game.statusBar.button(_('Pass'), (evt) => game.climbingCardState.onPass(evt), { id: 'pass_button', color: 'primary' });
 					game.statusBar.message('pass_message', _('You cannot choose<br>either option'));
 				}
 			}

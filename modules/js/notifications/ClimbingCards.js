@@ -61,7 +61,7 @@ export class ClimbingCardNotifications {
                 $('climbing_dimmer').classList.add('dim_bg');
 
                 if (this.bga.players.isCurrentPlayerActive()) {
-                    const bound_handler = this.game.onSelectClimbingCardChoice.bind(this.game);
+                    const bound_handler = this.game.climbingCardState.onSelectChoice.bind(this.game.climbingCardState);
                     const choice_top = $(`${climbing_card_info.id}_top`);
                     choice_top.onclick = bound_handler;
                     this.game.climbing_card_choice_handlers.push(choice_top);
@@ -89,7 +89,7 @@ export class ClimbingCardNotifications {
             $('climbing_dimmer').classList.add('dim_bg');
 
             if (this.bga.players.isCurrentPlayerActive()) {
-                const bound_handler = this.game.onSelectClimbingCardChoice.bind(this.game);
+                const bound_handler = this.game.climbingCardState.onSelectChoice.bind(this.game.climbingCardState);
                 const choice_top = $(`${climbing_card_info.id}_top`);
                 choice_top.onclick = bound_handler;
                 this.game.climbing_card_choice_handlers.push(choice_top);
@@ -310,7 +310,7 @@ export class ClimbingCardNotifications {
             $('climbing_dimmer').classList.add('dim_bg');
 
             if (this.bga.players.isCurrentPlayerActive()) {
-                const bound_handler = this.game.onSelectClimbingCardChoice.bind(this.game);
+                const bound_handler = this.game.climbingCardState.onSelectChoice.bind(this.game.climbingCardState);
                 const choice_top = $(`${chosen_id}_top`);
                 choice_top.onclick = bound_handler;
                 this.game.climbing_card_choice_handlers.push(choice_top);
@@ -346,7 +346,7 @@ export class ClimbingCardNotifications {
             this.game.utils.cleanClimbingDiscardPile();
 
             if (this.bga.players.isCurrentPlayerActive()) {
-                const bound_handler = this.game.onSelectClimbingCardChoice.bind(this.game);
+                const bound_handler = this.game.climbingCardState.onSelectChoice.bind(this.game.climbingCardState);
                 const choice_top = $(`${chosen_id}_top`);
                 choice_top.onclick = bound_handler;
                 this.game.climbing_card_choice_handlers.push(choice_top);
