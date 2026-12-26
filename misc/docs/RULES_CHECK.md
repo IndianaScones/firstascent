@@ -205,7 +205,7 @@ Added in P2.3 (2026-12-03), from the rules check of states 20 (`climbOrRest`), 2
 - **Status:** ACCEPTED.
 - **Answer (Jonathan, 2026-12-03, from P2.3's smoke, table 1011854, B4):** "a rule that isn't in RULES.md, decided by Garrett and me: a player may not Risk It if ignoring Assets on a previously climbed Pitch, or their character ability, would let them climb it safely." His results file gives the case: "if I choose one of the two Gear requirements to ignore, the confirm button stays [Climb] instead of [Risk it] and stays disabled. Because the code knows I could have ignored the any skill in order to climb the pitch safely." There, P1 was Corrugation Corner (2 Gear, 1 Any Skill, 1 Water) and Z held 4 Gear. At table 1019164 (C4), an ordinary second ascent with Water ignored gave "Climb". Water and Psych count as Assets for the ignoring (`RULES.md` `:311`, `:389`, `:520`, `:543`; Jonathan, 2026-12-03).
 - **Answer spelled out (Jonathan, 2026-12-23, P5.6's decision 4), for the rulebook revision:** a player can't Risk It when ignoring Assets on a Pitch climbed before, or their character's ability, lets them climb it safely. They may leave a Summit Beta token in their hand unused, even when it would make the climb safe.
-- **Note (2026-12-24, P5.6 gate 1):** the server now works this out (`ClimbCost::payment`, the finding `SAFE_RISK`, and `fewestMissing`; `af3f83a`), but still lets such a Risk It through, because today's page offers it. P5.6 gate 2's last commit refuses it.
+- **Note (2026-12-24, P5.6 gate 1):** the server now works this out (`ClimbCost::payment`, the finding `SAFE_RISK`, and `fewestMissing`; `af3f83a`), but still lets such a Risk It through, because today's page offers it. **Fixed in P5.6 gate 2** (2026-12-25): the page no longer offers it (`399c521`), and the server refuses it (`788edf4`).
 
 ### R-20 The Psych check after a die roll of 3 leaves out the Pitch's own Psych
 - **Rules:** p. 7, Risk It: "`[Die: Lose Psych + Card]` You lose 1 Psych and 1 Card and give them to another player." "As long as you can pay what is on the die, you successfully climb the Pitch! … If you cannot pay what is on the die, you must retreat from the Pitch."
@@ -353,30 +353,32 @@ Added in P5.5 (2026-12-23), from the rules check of the board against `RULES.md`
 
 Added in P5.6 gate 1 (2026-12-24), from the rules check of the climb against `RULES.md` p. 7 (Risk It), p. 8 (the requirement tokens and Spider Stick), p. 9, p. 11 (Permanent Assets), p. 12 (the shared objectives; The Trifecta) and p. 15 (the characters). Code locations are lines at gate 1's last code commit, `bc46fa6`. Nothing else disagreed.
 
+**Checked again after P5.6 gate 2** (2026-12-25): the same pages against the client (`modules/js/components/Requirements.js`, `Trifecta.js`, `modules/js/model/ClimbCost.js`, `modules/js/states/ClimbOrRest.js`). No rules finding.
+
 ### R-36 "You must use Cards" for a substitution
 - **Rules:** p. 15. The Dirtbag: "You cannot use a Permanent Gear Token for this substitution; you must use Cards." Bionic Woman and Bold Brit have the same rule for theirs. Nothing says whether Borrowed Rack or Guidebook can stand in.
 - **Code:** the page lets a Permanent Asset token, or Borrowed Rack for The Dirtbag, pay for a substitute. `ClimbCost::payment` (`modules/php/Rules/ClimbCost.php:85`) reports it (`NO_CARD_WHERE_DUE`) but lets it through; `fewestMissing` (`:122`) counts such a substitute as missing.
 - **Outcome:** discrepancy (the tokens); rules silent (Borrowed Rack and Guidebook).
-- **Status:** ANSWERED. Fix in P5.6 gate 2: the page first, then the server's refusal in the last commit.
+- **Status:** FIXED in P5.6 gate 2 (2026-12-25): the page in `399c521`, the server's refusal in `788edf4`.
 - **Answer (Jonathan, 2026-12-23, P5.6's decision 8; 2026-12-24):** Bold Brit's one Gear, The Dirtbag's substitute Gear and Bionic Woman's substitute Skill must be Cards, never Permanent Asset tokens. So Borrowed Rack and Guidebook don't stand in for a substitute either. Borrowed Rack does cover Bold Brit's one Gear: that is the Pitch's own Gear, not a substitute.
 
 ### R-37 Bold Brit on a Pitch climbed before
 - **Rules:** p. 15: "You must use only 1 `[Gear]` Card on each Pitch that requires Gear." p. 9, Second and Third Ascents: the second climber uses 1 less Asset, the third 2 less. Nothing says how the two combine.
 - **Code:** the page keeps asking for the Gear after he has ignored it, so "Climb" stays disabled, or he pays a Gear too many (`TODO.md`).
 - **Outcome:** rules silent.
-- **Status:** ANSWERED. The server applies it since `af3f83a`; the page's fix is P5.6 gate 2's. For the rulebook revision.
+- **Status:** FIXED: the server in `af3f83a`, the page in `399c521` (P5.6 gate 2, 2026-12-25). For the rulebook revision.
 - **Answer (Jonathan, 2026-12-23, P5.6's decision 9):** ignoring his one Gear removes it.
 
 ### R-38 The Trifecta always counts for Jolly Jammer
 - **Rules:** p. 12: a player who climbs The Trifecta chooses one type of Pitch it counts as.
 - **Code:** `modules/php/Rules/Setup.php:493` lists The Trifecta (Pitch 36) among the Crack Pitches of shared objective 5, so it counts for Jolly Jammer whatever type was chosen. Run: Slab, Roof and Crack each add 1. The other type and exposure lists agree with the material.
 - **Outcome:** discrepancy.
-- **Status:** ANSWERED. Fix in P5.6 gate 2, in its own `fix:` commit with a harness case (`DECISIONS.md`, "P5.6: …", G2-9). New tables only: the list is stored at setup.
+- **Status:** FIXED in `daa7795` (P5.6 gate 2, 2026-12-25; `DECISIONS.md`, "P5.6: …", G2-9). New tables only: the list is stored at setup.
 - **Answer (Jonathan, 2026-12-24):** a deviation, to be fixed: Pitch 36 comes off the list.
 
 ### R-39 Must Phil leave an Asset unpaid?
 - **Rules:** p. 15 says only that he rolls the Risk Die on every Pitch he climbs.
 - **Code:** the page makes him choose one Asset to risk when there is one. The server reports a payment for everything (`PHIL_PAID_ALL`) and lets it through.
 - **Outcome:** rules silent.
-- **Status:** ANSWERED. The server's refusal comes in P5.6 gate 2's last commit. For the rulebook revision.
+- **Status:** FIXED in `788edf4` (P5.6 gate 2, 2026-12-25): the server refuses it. For the rulebook revision.
 - **Answer (Jonathan, 2026-12-24):** Phil must leave one Asset unpaid when there is one to risk, as today's page makes him.

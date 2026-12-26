@@ -579,6 +579,51 @@ Jonathan's decisions 1–12 of P5.6 gate 1's prompt (`misc/prompts/p5-6-gate-1.m
 - **The harness:** `misc/tests/climbing.php` (13 cases); 78 mutants, all red.
 - **The results (2026-12-24):** the playtest passes with no code change. **P5.6 gate 1 is done.**
 
+## P5.6 gate 2: climbing's client; the requirement selection rewritten with its four tokens; nineteen listed differences; the last fixes; three Climbing Cards' Psych (2026-12-25)
+
+Jonathan's eleven decisions of gate 2's first prompt (`misc/prompts/p5-6-gate-2-session-1.md`, 2026-12-24), his two later messages (same file), session 2's prompt and his message after the first playtest (`misc/prompts/p5-6-gate-2-session-2.md`, 2026-12-24 and 2026-12-25), and what was built. G2-1 to G2-9 above stand.
+
+- **Decision 1, the cut:** the four requirement tokens are rewritten together with the selection, in session 1. **Why:** a token worked by clicking the Pitch and the Cards again, so a rewrite without them would need throwaway code.
+- **Decision 2, the proof:** the same clicks on the old and the new page; the cost module equals the server's case file; the real server code accepts every climb the new page sends. **Why:** the old page is the reference for everything that isn't a listed difference, and the server for everything that is sent.
+- **Decision 3, the state is one plain record,** and an undo takes one entry out of it and redraws. Nothing is worked out from CSS classes. The classes that later code reads are still set. **Why:** the bugs came from state kept in classes, and undone by clicking everything again.
+- **Decision 4, what stays in `Utils.js`:** the icon display for Climbing Cards, the any-time tokens, `matchBoardAssets`, `tradeEnabled`, `clicksOn` and `clicksOff`. State 27 gets its own small click handler in `Game.js` until P5.8. **Why:** other slices still use them.
+- **Decision 5, T16** is fixed inside `matchBoardAssets`, for every caller (`0207750`).
+- **Decision 6, `clicksOn` with a button that is gone** is fixed in `Utils.js`, in its own commit (`28d8071`). **Why:** other states can still meet it.
+- **Decision 7, Phil and a requirement token after Confirm (visible):** he keeps his Cards, what he ignored and his risk, and is asked again only if the token covers what he chose to risk. **Why:** today everything starts over.
+- **Decision 8, a Pitch's tokens leave with it (visible):** deselecting it, Rest, Trade and Undo Pitch take the requirement tokens off. **Why:** today they can stay on, and a click on one then throws.
+- **Decision 9, an ability button with nothing to choose is disabled (visible),** with today's disabled look.
+- **Decision 10, Buff Boulderer isn't asked to ignore what a token already covers (visible).**
+- **Decision 11, The Trifecta's options open as soon as the Pitch can be climbed (visible),** also when a token makes it so.
+- **The listed differences.** D1 to D14 are in the prompt. Five more were found by the comparison and **accepted by Jonathan on 2026-12-24:**
+  - **D15:** Buff Boulderer has two icons to ignore. Today Cards, tokens and buttons work again after the first; now only the icons and Undo Pitch, until both are chosen.
+  - **D16:** a requirement token covers an icon that is already paid for. Today the token's Skill is marked as unneeded, or nothing is; now the laid Asset is, and it stays laid.
+  - **D17:** several unneeded Assets are laid and a needed one is taken back. Today the first in the hand usually becomes needed; now the first one laid.
+  - **D18:** Guidebook's Skill is chosen, then the ability is used or undone, or another token undone. Today Guidebook's Skill is dropped; now it stays.
+  - **D19:** Undo Pitch while choosing an icon, then Rest, then Cancel. Today the Cards look clickable with no Pitch selected; now they don't.
+- **Two corrections to the prompt (Jonathan, 2026-12-24):**
+  - **Plain climbs may differ too, but only in a listed way.** The prompt said they must not differ at all. The run behind it had left out Phil, the Free Soloist and The Trifecta, among others.
+  - **The Cards held are counted from `gamedatas.resource_tracker`,** as today's page does, not from `hand_assets`. **Why:** `hand_assets` can keep Cards that have left the hand (`TODO.md`, N15).
+- **After a Risk It the selection lets go before it clears (Jonathan, 2026-12-24):** `riskReturnAssets` calls `release()`, then `clear()`. **Why:** a retreat in the same action as the roll arrives with the state still set, and `clear()` could then lay out the hand again, which removes the empty places the risked Cards go back to. With today's styles it never does so there (1,040 positions tried); the line is a safeguard.
+- **As built:**
+  - `Requirements` (`this.requirements`) holds the record; `render()` draws everything from it. `model/ClimbCost.js` has the rules and no DOM. The leave of `climbOrRest` calls `release()` after a Risk It, so the look stays for the next states, and `clear()` otherwise.
+  - Which laid Assets are unneeded: they are taken in the order laid, and one is needed if all the needed ones so far still fit the open icons with it.
+  - The hand is laid out again when its bottom edge moves, but it doesn't shrink while an ability's icon is chosen. **Why:** what lies below it would jump by 4 px at each press of the button.
+- **Measured:** 24,000 games with everything mixed in and 5,000 plain ones, on both pages (623,046 clicks): every difference is a listed one. A second model that takes nothing from the page agrees with the new page after every click, to the end of every game. The real server code accepts all 21,413 climbs sent. Jonathan's design partner ran a separate model on 18,060 whole games: no difference.
+- **Session 1's commits:** `401b54e` to `239cb4f` and `ea3bb07` (`struct:`), `88969fe` and `399c521` (`fix:`), `485a4fd` (the harness). **Session 2's:** `8f445f0` to `788edf4` as its prompt lists them, then `42754cb` to `ca804a9` after the first playtest.
+- **`clicksOff` keeps the buttons themselves (`28d8071`).** It used to keep a flag per button, and `clicksOn` looked the button up again by its id. Now it puts each enabled button's element in one list, for the six buttons and the tokens', and `clicksOn` enables only those. **Why:** by then a button may be gone, and another may have its id: the first case threw, the second enabled a button that had to stay disabled.
+- **The trade puts its Cards on the pile itself (`02a1a49`).** Once all three have landed, they go on the discard pile in the hand's order, the last on top. **Why:** the slides end in the order the Cards' elements were made, not the hand's, so the one on top at the end depended on when each Card had been drawn. The last in the hand's order is the one in front during the slide, and the server's top Card. The hand's places get their own z-indices back at the same moment, before Undo Trade can be pressed.
+- **The server refuses the three findings (`788edf4`; G2-5),** in `checkedInput`, before any write. `payment` still returns them, and `climb` still checks nothing.
+- **The first playtest stopped at one climb that the server refused, rightly** (table 1029107). The page counted 2 Psych and the server 1, since Climbing Card 49 in round 1. The cause is older than P5.6: three kinds of Climbing Card took or gave the wrong Psych on the server, while the page moved the cubes as the cards say.
+- **Jonathan's decisions of 2026-12-25:**
+  - **The Psych is fixed in P5.6, not left to P5.8** (`42754cb`, `fcd993e`, `999f073`; and card 49's log line, `061a5df`). **Why:** until then the page can offer a climb that the server refuses.
+  - **Card 49 takes the climber's Psych once, when the other player is chosen. Why:** only there is it known whether the Jesus Piece is played.
+  - **`updatePlayerResources` doesn't write Water and Psych to `resource_tracker`. Why:** the page would then follow the server's number, and the next mismatch would no longer show against the cubes.
+  - **Phil and Guidebook stay as they are:** when Guidebook covers the icon he chose to risk, he is asked again (decision 7).
+  - **The trade as the other players see it isn't changed on a guess:** seen once in a replay, not reproduced; P8 (`TODO.md`).
+  - **Animations in hidden tabs:** P5.7 decides on one central rule in `modules/js/core/Animations.js` instead of a guard at each call site.
+- **`misc/tests/climbing_cards.php` (`ca804a9`)** plays every Climbing Card, both options and every die face on the real server code, and compares Water, Psych, Cards and tokens with the printed cards. **Why:** nothing compared the server with the cards before. What it found and this gate doesn't fix is in `TODO.md`, owner P5.8.
+- **The results (2026-12-25):** both playtests pass, the second with no code change. **P5.6 is done.**
+
 ## Most bugs are deferred to the migration
 
 Client-side visual and interaction bugs live in code being rebuilt, so fixing them in legacy code is wasted effort. Detailed reproduction steps in TODO.md serve as regression tests for the migrated code. Before migrating, only two things are done in legacy code: the freeze investigation with its two targeted fixes, and one final legacy fix batch (see "The legacy build gets one final fix batch, then it is frozen"). The SQL strict-mode game creation fix was folded into P1 (D9) and then dropped on 2026-10-30, as Jonathan's judgement (D9's amendment).

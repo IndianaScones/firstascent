@@ -4,6 +4,56 @@ Running log of what was done each session and what's next. Newest entry first. S
 
 Entries before 2026-12-02 are in `archive/progress-2026-10-12-to-2026-12-01.md`. References to `progress.md` entries by date before 2026-12-02 point there.
 
+## 2026-12-25 (P5.6 gate 2, climbing's client: the requirement selection rewritten, the last fixes, the server's refusals, three Climbing Cards' Psych: done; P5.6 done)
+
+**Step:** P5.6 gate 2 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a side-by-side comparison of the old and the new page, browser and PHP harnesses, and mutants), two sessions (continued from context summaries), two playtests. This entry replaces session 1's interim one. **Date:** 2026-12-24 and 2026-12-25. **Machine:** desktop. **Model and effort:** Opus 5.6, High.
+**Prompts,** saved as sent: [`misc/prompts/p5-6-gate-2-session-1.md`](../prompts/p5-6-gate-2-session-1.md), with two later messages: (1) five more differences accepted (D15 to D19), the rule for plain climbs corrected, a second model to check every click; (2) the Cards held from `resource_tracker`, `release()` before `clear()` after a retreat, a case for the Permanent Asset tokens, N15 and N16. [`misc/prompts/p5-6-gate-2-session-2.md`](../prompts/p5-6-gate-2-session-2.md), with one later message, after the first playtest: the four server fixes, their harness, what goes in the docs. His second results came with no change to make.
+
+**The change** (21 code commits on `b2fe07e`, then this `docs:` commit)
+- **Session 1,** `struct:` `401b54e` the climb's handlers await their steps; `50774d8` `notifications/Climbing.js`; `dad6b64` `components/RiskDie.js`; `d9da913` `components/Trifecta.js`; `239cb4f` `states/ClimbOrRest.js`; `ea3bb07` `model/ClimbCost.js`. `fix:` `88969fe` state 27's own click handler; `399c521` `components/Requirements.js`, the selection rewritten with Borrowed Rack, Jumar, Extra Water and Guidebook. `tool:` `485a4fd` `misc/tests/climbing.html`.
+- **Session 2,** `fix:` `8f445f0` The Trifecta's drawer in every tab (T14); `0207750` a spectator sees the laid Cards fly (T16); `28d8071` `clicksOn` and `clicksOff` keep the buttons themselves; `96c5fc1` Bail after a cancelled Rest; `02a1a49` the traded Cards' order on the discard pile; `daa7795` The Trifecta and Jolly Jammer (R-38); `788edf4` the server refuses the three findings (R-19, R-36, R-39).
+- **After the first playtest,** `fix:` `42754cb` card 49 takes 1 Psych from the climber, not 2; `fcd993e` a card's die gives 1 Psych, not 2 (cards 16, 22, 35, 43, 62 and 64); `999f073` card 67 takes its Psych from the other players, not from the climber; `061a5df` card 49's log line with the Jesus Piece. `tool:` `ca804a9` `misc/tests/climbing_cards.php`.
+- `Game.js`: 10,463 → 7,651 lines; `Utils.js`: 3,157 → 2,441; `Requirements.js`: 631.
+- (p) also corrects an old comment in `Rules/Climbing.php` about payload fields that nothing reads.
+
+**Checks** (scripts and outputs in `p5-6-g2-harness\`, the full lists in `p5-6-g2-s1-review.md`, `p5-6-g2-s2-review.md` and `p5-6-g2-s2-review-v2.md`, work folder)
+- **Old page against new page** (session 1): 24,000 games with everything mixed in (546,988 clicks) and 5,000 plain ones (76,058): every difference is one of D1 to D19.
+- **A second model** that takes nothing from the page: no mismatch after any click, in session 1 and again after (p) (12,000 games, 273,190 clicks). Jonathan's design partner ran a separate one: 18,060 whole games, no difference.
+- **The real server code:** the 21,413 climbs that the new page sent, again after (p): none refused, none with a finding.
+- **The Climbing Cards:** `climbing_cards.php` passes 3 of its 9 cases at (p) and after (q), 5 after (r), 8 after (s), 9 after (t). Jonathan's design partner found the cause; it is confirmed here by running the code at (p).
+- **Harnesses at the end:** `climbing.php` 13/13, `climbing_cards.php` 9/9, `board.php` 27/27, `portaledge.php` 38/38, `drawing.php` 27/27, `starting_spread.php` 12/12, `technique_matching.php` all passed; `climbing.html` 61/61, `portaledge.html` 39/39, `board.html` 30/30, `drawassets.html` 15/15, `characterselection.html` 12/12, `statusbar.html` 12/12, `outsideclick.html` 16/16, `animations.html` 29/29, `notifications.html` 15/15.
+- **Mutants,** not committed: the page 108 of 110 red (the other two change nothing a player can reach); (o) and (p) all red; the Climbing Cards 12 of 12 on the server and 19 of 20 on the page (the other rewrites what is already shown).
+- **Site counts,** code only: `registerNotification(` 60 (release 47 → 41, promise 13 → 19); `setIgnoreNotificationCheck(` 9; `new Promise(async` 23 → 20.
+- **The playtests' setups on the real server code:** 1,500 random tables each for A and B, 1,200 for E, all played to the end.
+- **Hidden information:** the drawer shows only what the climb's public payload already had. **T29:** no player-id assumption. **The production path:** nothing new depends on `dev`.
+- **To know:** `portaledge.html` in two halves (`?part=1/2`) fails F2, at (p) too, because that case follows from another one. The whole page passes.
+
+**The first playtest** (2026-12-25, list `p5-6-g2-playtest-v1.md`, its coverage table inside; results in `p5-6-g2-playtest-v1-results\`, 14 consoles, three of them replays). **Pass, but for one climb** that the server refused.
+- **Table A** (1029976, 4 players and a spectator, the forest; A IndianaScones3 Buff Boulderer, B IndianaScones2 Crag Mama, C IndianaScones0 The Overstoker, D IndianaScones1 The Dirtbag): the abilities, the tokens, The Trifecta's drawer in three tabs, the Cards flying in the spectator's tab.
+- **Table B** (1024007, 2 players, the desert; W IndianaScones0 Bionic Woman, Z IndianaScones1 Phil): Phil's risk and two tokens, a retreat from the roll, F5 during a risk, the trade before and after its Undo, Bail after a cancelled Rest.
+- **Table C** (1029107, 2 players; W IndianaScones0, Z IndianaScones1) stopped in round 4: Flakes of Wrath with 1 Psych, the button "Climb", then "Bad value for: requirements". The refusal was right; the page counted 2 Psych, since card 49 in round 1.
+- **Table D** (1027207, 2 players; W IndianaScones1 Phil, Z IndianaScones0) replaced C, to the end, then the replay from each seat. All of the list's C1 is covered.
+- **The replays:** the interface-lock message ten times in each. Z's first replay stopped for good at it; the second went on (`BGA_PITFALLS.md`, "Replays"). The three Risk Its showed both slides in both: C3 is closed.
+- **Deviations:** `debug_stackAssetDeck` was refused for card 1 (3 given instead) and `debug_giveAssets` for 25, 26 and 27 (28 given). B3: "I missed the part about W not having a slab card and drew one in the round 1 rerack"; he put it back in the database, the deck and `resource_tracker`, before B4.
+
+**The second playtest** (2026-12-25, list `p5-6-g2-playtest-v2.md`; results in `p5-6-g2-playtest-v2-results\`, two consoles). **Pass, with no code change.**
+- **Table E** (1025217, 2 players, the desert; W IndianaScones1 The Overstoker, Z IndianaScones0 Rope Gun): card 67 a; card 49 a (W 3, Z 3); card 16 b with the die on Card and Psych (W 1, Z 4); then The Trifecta a Psych short, "Risk it", and with Guidebook "Climb", which went through (W 0, Z 4). The panels and the cubes agreed in both tabs, and each `debug_snapshot` found no differences.
+- **Deviations:** `debug_stackAssetDeck` was refused for card 24 (26 given instead). For card 67 he wrote "as expected" without the numbers; W's console has them from the snapshot (W 5, Z 4).
+
+**On every table:** no `[FA notif error]`, `[FA notif backstop]` or `[FA animation fallback]`, no D6 message, no red banner but table C's. All on front end 261224-1324.
+**Not covered by a playtest** (harness only): the Free Soloist, Bold Brit, Rope Gun's ability (he was played in E, but the list didn't look at it), the three refusals (the page can't send them any more), Jolly Jammer, card 49 with the Jesus Piece, five of the six cards of (r).
+
+**Rules check:** pp. 7, 8, 9, 11, 12 and 15 against the client: no rules finding. R-19 and R-36 to R-39 are fixed.
+
+**The prompts:** one wrong claim, in session 2's list for table A: a Jumar used after Confirm and undone doesn't bring the ignore step back, because no token can be clicked until the icons are chosen. It comes back when Jumar was on before Confirm. A3 played both.
+
+**Findings,** all in `TODO.md`:
+- **Closed:** T8 to T11, T13, T14, T16, T27, T28 (T9 as never reproduced), N1 to N14, N16, C3, card 49's log line.
+- **Open, P5.8:** N15; Crag dog's -1 in the panel (card 67); card 67 a for a climber at 0 Psych; the Jesus Piece on cards 3 b, 8 a and 12 a; card 48 b's tooltip.
+- **Open, P8:** the trade's top Card in the other players' tabs; the start of a level rope. **P5.7:** one rule for animations in hidden tabs.
+
+**Next:** P5.7 (the Climbing Card display and the Crimper; `MIGRATION_PLAN.md`, Phase P5), gate 1, in a new session with its own prompt. The next playtest with a replay counts the interface-lock message again.
+
 ## 2026-12-24 (P5.6 gate 1, climbing on the server: the Climbing service, what a Pitch costs, one climb notification, the server's checks, paying the Risk Die: done)
 
 **Step:** P5.6 gate 1 (`MIGRATION_PLAN.md`, Phase P5; the lighter process, plus a PHP harness with mutants), one session (continued from context summaries), one playtest. **Date:** 2026-12-23 and 2026-12-24. **Machine:** desktop. **Model and effort:** Opus 5.6, High. **Prompt:** [`misc/prompts/p5-6-gate-1.md`](../prompts/p5-6-gate-1.md), saved as sent, with the two later messages under it: (1) the answer to the stop below: let The Dirtbag's case through by widening a finding, keep refusing Jumar's; (2) the playtest passed, the code commits approved, R-38 and R-39 answered, what to record.
