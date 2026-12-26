@@ -120,9 +120,8 @@ export class ClimbOrRest {
     onRest(evt) {
         dojo.stopEvent(evt);
 
-        this.game.requirements.clear();
+        this.game.requirements.clear(); // the Pitch's Confirm is disabled with it; Bail, which has the same id, stays as it was
         this.game.requirements.setChooseTitle();
-        $('confirm_button').classList.add('disabled');
 
         this.game.utils.clicksOff('hard_off');
         this.bga.dialogs.confirmation(_('You will not climb a Pitch this round.')).then(confirmed => (confirmed ?

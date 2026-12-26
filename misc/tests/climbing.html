@@ -837,6 +837,17 @@ const CASES = [
         const p = makeGame({ character: '3' }); await click(p, ...'pitch confirm gear1 face1 slab1 dirtbag undo'.split(' ')); p.dialog = true; await click(p, 'rest'); checks.push([same(p.sent.map(x => x[0]), ['actRest']), `the Rest sent ${show(p.sent)}`]);
         return checks;
     } },
+    { id: 'Z8', name: 'Rest, then Cancel: Bail can be pressed again (N16); the Pitch\'s Confirm only with a Pitch', run: async () => {
+        const checks = [];
+        const n = makeGame({ none_available: true, bail_pitch: '3' }); check(n, checks, 'no Pitch to climb', { bar: 'confirm rest trade [bailing_message]' });
+        for (const when of ['Rest, Cancel', 'and again']) { await click(n, 'rest'); check(n, checks, `no Pitch to climb, ${when}`, { bar: 'confirm rest trade [bailing_message]' }); }
+        checks.push([n.sent.length === 0, 'nothing sent']); n.dialog = true; await click(n, 'confirm'); checks.push([same(n.sent.map(x => x[0]), ['actConfirmBail']), `Bail: sent ${show(n.sent)}`]);
+        for (const [name, clicks] of [['no Pitch selected', ''], ['a Pitch selected', 'pitch'], ['a Pitch confirmed, undone', 'pitch confirm undo']]) {
+            const g = makeGame({}); await click(g, ...clicks.split(' ').filter(Boolean), 'rest'); check(g, checks, `${name}, Rest, Cancel`, { bar: 'confirm- rest trade', title: 'choose', pitch: '' });
+            await click(g, 'pitch'); check(g, checks, `${name}, then a Pitch`, { bar: FULL });
+        }
+        return checks;
+    } },
     { id: 'Z5', name: 'no Pitch to climb: Bail, cancelled and confirmed, then its notification in the player\'s tab and another\'s', run: async () => {
         const checks = [];
         for (const tab of [ME, B, SPECTATOR]) {
