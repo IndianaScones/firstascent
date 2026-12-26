@@ -57,9 +57,14 @@ class ClimbingCards
 
     public function confirmCrimper(#[StringParam(alphanum: true)] string $chosen_id, #[StringParam(alphanum: true)] string $discard_id) {
 
+        // D7: the two ids are the two cards drawn, one each; anything else is refused before any write
+        $crimper_cards = $this->game->getGlobalVariable('crimper_cards', true);
+        $drawn = array_map('strval', array_column($crimper_cards ?? [], 'id'));
+        if (!in_array($chosen_id, $drawn, true)) { throw new \Bga\GameFramework\SystemException("Bad value for: chosen_id"); }
+        if ($discard_id === $chosen_id || !in_array($discard_id, $drawn, true)) { throw new \Bga\GameFramework\SystemException("Bad value for: discard_id"); }
+
         $this->game->cards_and_tokens->insertCardOnExtremePosition($discard_id, 'climbing_discard', true);
 
-        $crimper_cards = $this->game->getGlobalVariable('crimper_cards', true);
         $discard_type_arg = $this->game->getGlobalVariable('climbing_card_identifier', true)[$discard_id];
         $discard_card = $this->game->climbing_cards[$discard_type_arg];
         $discard_title = $discard_card['description'];
