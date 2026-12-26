@@ -1982,7 +1982,7 @@ class Game extends \Bga\GameFramework\Table
                         $party_log_private = [
                             'log' => clienttranslate('${player_name1} loses a Psych and he and ${player_name} gain a Gear Card'),
                             'args' => [
-                                'player_name1' => $player_name1,
+                                'player_name1' => $opponent_name,
                                 'player_name' => $player_name
                             ]
                         ];
