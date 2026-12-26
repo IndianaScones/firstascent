@@ -3306,8 +3306,7 @@ class Game extends \Bga\GameFramework\Table
 
     function stNextClimb() {
 
-        $current_climbing_card = $this->getUniqueValueFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='in_play'");
-        if ($current_climbing_card) { $this->cards_and_tokens->insertCardOnExtremePosition($current_climbing_card, 'climbing_discard', true); }
+        $this->climbingCardRules->discardInPlay();
 
         // a player who quits after card 49's first draw refilled the stack leaves the record behind
         $this->setGlobalVariable('refill_portaledge', []);

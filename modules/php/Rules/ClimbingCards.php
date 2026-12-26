@@ -118,6 +118,18 @@ class ClimbingCards
         $this->game->gamestate->nextState('nextClimb');
     }
 
+    // The turn is over: every Climbing Card still in play goes to the discard pile. That is one card, none when the climber
+    // drew none, or both of the Crimper's when they quit while choosing (R-40): the second one drawn ends on top.
+    public function discardInPlay(): void {
+
+        $in_play = $this->game->getObjectListFromDB("SELECT card_id FROM cards_and_tokens WHERE card_location='in_play'", true);
+        $drawn = array_column($this->game->getGlobalVariable('crimper_cards', true) ?? [], 'id'); // in the order they were drawn
+        foreach ([...array_diff($in_play, $drawn), ...array_intersect($drawn, $in_play)] as $card_id) {
+            $this->game->cards_and_tokens->insertCardOnExtremePosition($card_id, 'climbing_discard', true);
+        }
+        $this->game->setGlobalVariable('crimper_cards', null);
+    }
+
     public function undo() {
 
         $this->game->undoRestorePoint();
