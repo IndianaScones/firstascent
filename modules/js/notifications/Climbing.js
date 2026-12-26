@@ -4,7 +4,7 @@
 //  - confirmRequirements is one notification with _private (P5.6 gate 1): the climber's body in the climber's tab, the other
 //    players' body elsewhere, then climb(), which both share.
 //  - An animation that isn't awaited here wasn't before P5.6 either (matchBoardAssets in a tab that doesn't animate, T16).
-//  - Read from the payload by nothing yet: trifecta (T14) and personal_objectives_tracker (P5.12).
+//  - Read from the payload by nothing yet: personal_objectives_tracker (P5.12).
 // $, dojo and _ are globals, as in Utils.js.
 export class ClimbingNotifications {
     constructor(game) {
@@ -221,7 +221,7 @@ export class ClimbingNotifications {
 
         // Trifecta
         if (notif.args.selected_pitch === '36') {
-            this.game.trifecta.climbed(player_id);
+            this.game.trifecta.climbed(player_id, notif.args.trifecta);
         }
 
         const cards_for_playing = [];
@@ -325,7 +325,7 @@ export class ClimbingNotifications {
         // Trifecta
         if (notif.args.selected_pitch === '36') {
             this.game.trifecta.clearChosen();
-            this.game.trifecta.climbed(player_id);
+            this.game.trifecta.climbed(player_id, notif.args.trifecta);
             delete this.game.trifecta.selections[this.bga.players.getActivePlayerId()];
         }
 

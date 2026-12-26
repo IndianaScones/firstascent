@@ -1,7 +1,8 @@
 // The Trifecta (P5.6 gate 2; MIGRATION_PLAN.md §3.2, Phase P5), Pitch 36, whose climber chooses its exposure and type: the
 // option box and its popup, the chosen options and their Undo, and the drawer on the tile that lists who climbed it as
 // what. One instance, made in Game's constructor, kept as this.trifecta.
-//  - selections: player id -> "sunny slab", from the box's Confirm until the climb, the box's Undo or another Pitch.
+//  - selections: player id -> "sunny slab", from the box's Confirm until the climb, the box's Undo or another Pitch. Only
+//    the page that clicked has it; the drawer takes a climber's options from the climb's notification.
 //  - components/Requirements.js opens and clears it, and draws the Confirm button that it changes.
 //  - The box is made once per page: an undo's second setup finds it (setupBox). The tile and its drawer are new each time.
 //  - The popup's outside-click registration is 'trifecta' (core/OutsideClick.js).
@@ -77,10 +78,10 @@ export class Trifecta {
         }
     }
 
-    // a climb of The Trifecta: the drawer's button, and the climber's row (the options from selections: T14)
-    climbed(player_id) {
+    // a climb of The Trifecta: the drawer's button, and the climber's row, with the options from the climb's payload
+    climbed(player_id, { exposure, type }) {
         $('trifecta_drawer_toggle').style.display = 'block';
-        this.addDrawerRow(player_id, this.selections[player_id]);
+        this.addDrawerRow(player_id, `${exposure} ${type}`);
     }
 
     addDrawerRow(player_id, types) {

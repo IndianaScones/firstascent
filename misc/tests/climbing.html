@@ -417,7 +417,7 @@ function climbArgs(g, selection, { new_points = 2 } = {}) {
     const hand = Object.fromEntries(Object.entries(g.hand ?? g.game.gamedatas.hand_assets).filter(([id]) => !resources.includes(id)));
     const board_assets = noBoardAssets(), place = Object.fromEntries(TYPES.map(t => [t, 1]));
     for (const id of resources) { const arg = g.game.gamedatas.asset_identifier[id], type = TYPES.find(t => ASSET_CARDS[arg].skills[t]); board_assets[ME][type][place[type]++] = { [id]: arg }; }
-    const args = { player_id: String(ME), board_assets, selected_resources: resources, hand_count: Object.keys(hand).length, selected_pitch: pitch, water_psych_requirements: { water: req[5], psych: req[6] }, selected_summit_betas: sbs, new_points, shared_objectives_tracker: {},
+    const args = { player_id: String(ME), board_assets, selected_resources: resources, hand_count: Object.keys(hand).length, selected_pitch: pitch, water_psych_requirements: { water: req[5], psych: req[6] }, selected_summit_betas: sbs, trifecta: selection.trifecta_selections ? Object.fromEntries(selection.trifecta_selections.split(' ').map((v, i) => [['exposure', 'type'][i], v])) : null, new_points, shared_objectives_tracker: {},
         climber: { pitch_tracker: ['0', hex], ropes: [{ from: '0', to: hex, ledge: null, rotation: '210', mini: true, overlap: g.s.others, order: g.s.others + 1 }], position: hex } };
     if (g.s.tab === ME) { Object.assign(args, { player_resources: { water: g.s.water - req[5] }, player_token_tracker: {}, hand_assets: Object.keys(hand).length ? hand : [] }); }
     return args;
@@ -754,6 +754,20 @@ const CASES = [
     { id: 'R2', name: 'The Trifecta: a token that makes the Pitch possible opens the options, its undo closes them', run: async () => play({ pitch: '36', cards: [0, 3, 1, 1], sb: ['2'] },
         ['pitch', 'two Gear missing', { tri: '', bar: 'confirm- rest trade # [tokens?] [cant]' }], ['sb2', 'Borrowed Rack', { tri: 'open', title: 'tri', bar: 'confirm- rest trade # [tokens?]' }],
         ['sb2', 'undone', { tri: '', title: 'choose', bar: 'confirm- rest trade # [tokens?] [cant]' }]) },
+    { id: 'R3', name: 'The Trifecta climbed: the climber\'s options in the drawer in every tab, as after a page load (T14)', run: async () => {
+        const checks = [], rows = () => [...document.querySelectorAll('.trifecta_drawer_row')].map(e => e.textContent.trim().replace(/\s+/g, ' '));
+        const climb = { requirements: [2, 0, 1, 1, 0, 0, 0], selected_resources: ['101', '102', '107', '110'], selected_summit_betas: [], selected_hex: '1', selected_pitch: '36', trifecta_selections: 'shaded corner' };
+        for (const [name, tab, clicks] of [['the climber', ME, 'pitch shaded corner tri_ok confirm'], ['the climber\'s replay, or a second page', ME, ''], ['another player', B, ''], ['a spectator', SPECTATOR, '']]) {
+            const g = makeGame({ pitch: '36', tab });
+            g.game.trifecta.addDrawerRow(String(C), 'sunny slab'); // climbed before
+            checks.push([$('trifecta_drawer_toggle').style.display === '', `${name}: no drawer yet`]);
+            await click(g, ...clicks.split(' ').filter(Boolean)); if (tab === ME && !clicks) { cur.expected = /FA missing element.*selected_pitch/; }
+            await notify(g, 'confirmRequirements', climbArgs(g, climb));
+            checks.push([same(rows(), ['IndianaScones2: Sunny Slab', 'IndianaScones0: Shaded Corner']) && $('trifecta_drawer_toggle').style.display === 'block', `${name}: ${show(rows())}`]);
+            checks.push([same(g.game.trifecta.selections, {}) && $('trifecta_selected_box').style.display === '', `${name}: no options left`]);
+        }
+        return checks;
+    } },
     // ---- the state ----
     { id: 'Z1', name: 'enter, leave, enter again, the same state twice: one handler per Pitch, nothing left', run: async () => {
         const checks = await play({ sb: ['2', '4'] }, ['pitch confirm gear1 sb2', 'a selection', { on: '2', laid: 'gear1x', offered: '2 4' }]), { g } = checks;
