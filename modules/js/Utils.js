@@ -1,4 +1,4 @@
-import { initAnimations, moveToNewParent as moveToNewParentImpl, animate } from './core/Animations.js';
+import { initAnimations, moveToNewParent as moveToNewParentImpl, animate, shouldAnimate } from './core/Animations.js';
 		let game;
 export class Utils {
 			constructor(game_object) { 
@@ -637,7 +637,7 @@ export class Utils {
 	        }
 
 	        shouldAnimate() {
-	            return document.visibilityState !== 'hidden' && !game.bga.gameui.instantaneousMode;
+	            return shouldAnimate();
 	        }
 
 	        // F13 (replay fix): a console warning (players see nothing) when a handler finds an element missing that

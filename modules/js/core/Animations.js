@@ -10,6 +10,8 @@ const active_zIndex_map = new Map();
 const pending_waits = new Map();
 let next_wait_id = 1;
 let animation_origin = null;
+// Each unresolved wait's own way to its end (rule 8): by wait id, so in start order.
+const skips = new Map();
 
 // The [FA animation fallback] warnings since load, the last FALLBACK_WARNINGS_KEPT (kept in production too, §4.4).
 const FALLBACK_WARNINGS_KEPT = 50;
@@ -26,6 +28,26 @@ let listener = null;
 
 export function initAnimations(game_object) {
     game = game_object;
+}
+
+// Whether animations play: not in a hidden tab, and not in BGA's instant mode (a fast replay).
+export function shouldAnimate() {
+    return document.visibilityState !== 'hidden' && !game.bga.gameui.instantaneousMode;
+}
+
+// Rule 8 (§4.2; P5.7): a hidden tab plays no animation. One that starts there goes straight to its end (animate), and
+// when the tab becomes hidden every running one does, in start order.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { [...skips.values()].forEach(skip => skip()); }
+});
+
+// The element's own CSS animations at their end, so that a class that stays plays nothing when the tab is shown.
+function finishAnimations(ele) {
+    if (typeof ele.getAnimations !== 'function') { return; }
+    for (const anim of ele.getAnimations()) {
+        if (typeof CSSAnimation !== 'undefined' && !(anim instanceof CSSAnimation)) { continue; }
+        try { anim.finish(); } catch (error) { /* an infinite animation has no end */ }
+    }
 }
 
 // The origin recorded for the waits that start from now on (the notification in flight, or a click handler's name).
@@ -303,7 +325,8 @@ export function moveToNewParent(ele, destination, adjust=null, orientation=false
 }
 
 // Adds className to element and resolves when its animation ends: { ok: true }, or { ok: false, reason } when the
-// fallback settles it (with one warning). hooks is any { before?, after? }, called as before(...params) and
+// fallback settles it (with one warning). When shouldAnimate() is false, and once the tab is hidden, the wait goes
+// straight to that end, { ok: true }. hooks is any { before?, after? }, called as before(...params) and
 // after(...params, before_result); moveToNewParent() returns one. keepClass: false removes the class at the end.
 export function animate(element, className, options = {}) {
     const { hooks = null, params = [], destroy = false, keepClass = true } = options;
@@ -334,16 +357,16 @@ export function animate(element, className, options = {}) {
         const had_class = ele.classList.contains(class_name);
         const wait_id = next_wait_id++;
 
-        const complete = (keep_detached, reason = null) => {
+        const complete = (keep_detached, reason = null, skipped = false) => {
             if (settled) { return; }
             settled = true;
             pending_waits.delete(wait_id);
+            skips.delete(wait_id);
             if (dev_checks) { wait_elements.delete(wait_id); }
             cancelAnimationFrame(check_frame);
             cancelAnimationFrame(cancel_frame);
             clearTimeout(backstop);
             ele.removeEventListener('animationcancel', onAnimationCancel);
-            document.removeEventListener('visibilitychange', onVisible);
             const old_parent = ele.parentNode;
             const old_next = ele.nextSibling;
 
@@ -367,11 +390,14 @@ export function animate(element, className, options = {}) {
             if (remove_class) { ele.classList.remove(class_name); }
             ele.removeEventListener('animationend', afterAnimationCb);
             if (destroy) { ele.remove(); }
+            // after after(): moving an element starts its animations again
+            else if (skipped && !remove_class) { finishAnimations(ele); }
             const reasons = [reason, after_error].filter(r => r !== null);
             const result = reasons.length === 0 ? { ok: true } : { ok: false, reason: reasons.join('; ') };
-            if (listener !== null) { emit({ kind: 'animation-settle', id: wait_id, className: class_name, ...result }); }
+            if (listener !== null) { emit({ kind: 'animation-settle', id: wait_id, className: class_name, ...result, ...(skipped ? { skipped } : {}) }); }
             resolve(result);
         };
+        const skip = () => { complete(!ele.isConnected, null, true); };
         // only the element's own animationend ends the wait: one bubbling up from a descendant is ignored (rule 6)
         const afterAnimationCb = (event) => { if (event.target === ele) { complete(false); } };
 
@@ -410,19 +436,9 @@ export function animate(element, className, options = {}) {
             if (!isFinite(remaining)) { return; } // an infinite animation never ends; no backstop
             const delay = Math.round(remaining) + 1000;
             backstop = setTimeout(() => {
-                if (document.hidden) { document.addEventListener('visibilitychange', onVisible); }
-                else {
-                    const detail = !ele.isConnected ? ' (element removed)' : (!isRendered() ? ' (element hidden)' : '');
-                    fallback(`no animationend within ${delay} ms${detail}`);
-                }
+                const detail = !ele.isConnected ? ' (element removed)' : (!isRendered() ? ' (element hidden)' : '');
+                fallback(`no animationend within ${delay} ms${detail}`);
             }, delay);
-        };
-
-        // a hidden tab holds animation events back: re-arm once it's visible again instead of cutting the animation short
-        const onVisible = () => {
-            if (document.hidden || settled) { return; }
-            document.removeEventListener('visibilitychange', onVisible);
-            armBackstop();
         };
 
         const checkAnimation = () => {
@@ -459,6 +475,9 @@ export function animate(element, className, options = {}) {
         }
         if (listener !== null) { emit({ kind: 'animation-start', ...pending_waits.get(wait_id) }); }
         ele.classList.add(class_name);
+        skips.set(wait_id, skip);
+        // not at once: when several start together, every before() runs before the first after()
+        if (!shouldAnimate()) { queueMicrotask(skip); return; }
 
         // checked one frame later, after the caller has finished placing and showing things
         if (typeof ele.getAnimations === 'function') {
