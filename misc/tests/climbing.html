@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>climbing harness: running</title>
+<!--
+  Browser harness for climbing's client (P5.6 gate 2): what a player pays for a climb, components/Requirements.js with
+  model/ClimbCost.js, components/Trifecta.js and RiskDie.js, the notification class notifications/Climbing.js and the JS state
+  class states/ClimbOrRest.js, with the real core/*, model/ClientModel.js, components/Hand.js and Board.js, Utils (the
+  unrelated calls stubbed on the instance) and Game.prototype's methods (the any-time tokens, state 27; Game.js is imported,
+  its constructor and setup don't run, setup's risk after a page load is run from its source). Serve the repo root
+  (browsers block module imports from file://), then open misc/tests/climbing.html:
+      py -m http.server 8000        (in the repo root)
+  The verdict is in #summary and in the page title; the details are in #results. ?only=S1,S2 runs those cases, ?part=1/3 every
+  third one, ?stop=1 stops at the first that fails.
+   - The framework's side, the page, the templates and the Asset cards are as in portaledge.html, the tiles as in board.html.
+   - A case clicks what a player clicks, by name (target()); a click on something that is disabled, hidden or without
+     pointer events fails the case. look() reads the page back; the wanted values were written from the rules
+     (RULES.md pp. 7 to 15, RULES_CHECK.md R-19, R-36 to R-39, DECISIONS.md "P5.6 gate 2: …"), not from the code.
+   - The cost in climbOrRest's args is costOf(), the server's ClimbCost::cost(); SERVER_CASES are cases of
+     "php misc/tests/climbing.php --json=<path>".
+-->
+<link rel="stylesheet" href="../../firstascent.css">
+<style>
+    #harness_out { font: 13px/1.4 sans-serif; margin: 12px; }
+    #summary { font-size: 16px; font-weight: bold; }
+    #results { border-collapse: collapse; margin-top: 8px; }
+    #results td, #results th { border: 1px solid #aaa; padding: 2px 6px; vertical-align: top; text-align: left; }
+    #results td.pass { color: #060; } #results td.fail { color: #a00; font-weight: bold; }
+    #results td pre { margin: 0; white-space: pre-wrap; max-width: 900px; }
+</style>
+<script>
+    // Globals the modules read, as the framework's page has them: $, _ and dojo (a shim of the calls they make), and the
+    // two loaders Game.js and core/Log.js await at module level.
+    window._ = (text) => text;
+    window.$ = (id) => typeof id === 'string' ? document.getElementById(id) : id;
+    window.importEsmLib = async () => ({});
+    window.importDojoLibs = async () => [{ after() {}, before() {} }];
+    (() => {
+        const toDom = (html) => {
+            const t = document.createElement('template');
+            t.innerHTML = html;
+            return t.content.childNodes.length === 1 ? t.content.firstChild : t.content;
+        };
+        // dojo.string.substitute: a missing key throws, as the real one does (undefined.toString())
+        const substitute = (template, map) => template.replace(/\$\{([^\s\:\}]+)(?:\:([^\s\:\}]+))?\}/g, (m, key) => {
+            const value = map[key];
+            if (value === undefined) { throw new TypeError(`substitute: no ${key}`); }
+            return value.toString();
+        });
+        window.dojo = {
+            query: (selector) => Object.assign(Array.from(document.querySelectorAll(selector)), { style(styles) { this.forEach(e => Object.assign(e.style, styles)); } }),
+            // dojo.place: a number counts childNodes, as dojo's does
+            place(node, ref, position) {
+                ref = typeof ref === 'string' ? document.getElementById(ref) : ref;
+                node = typeof node === 'string' ? (/^\s*</.test(node) ? toDom(node) : document.getElementById(node)) : node;
+                if (typeof position === 'number') {
+                    const cn = ref.childNodes;
+                    if (!cn.length || cn.length <= position) { ref.appendChild(node); } else { ref.insertBefore(node, cn[position < 0 ? 0 : position]); }
+                }
+                else if (position === 'first') { ref.prepend(node); }
+                else if (position === 'before') { ref.before(node); }
+                else if (position === 'after') { ref.after(node); }
+                else if (position === 'replace') { ref.replaceWith(node); }
+                else if (position === 'only') { ref.textContent = ''; ref.appendChild(node); }
+                else { ref.appendChild(node); }
+                return node;
+            },
+            destroy: (node) => { node = typeof node === 'string' ? document.getElementById(node) : node; if (node) { node.remove(); } },
+            style: (node, prop, value) => { $(node).style[prop.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = value; },
+            setStyle: (node, styles) => { for (const [k, v] of Object.entries(styles)) { $(node).style[k] = v; } },
+            stopEvent: (evt) => { evt.preventDefault(); evt.stopPropagation(); },
+            hitch: (self, f) => f.bind(self),
+            string: { substitute },
+        };
+    })();
+</script>
+</head>
+<body>
+<div id="ebd-body">
+<div id="page-title">
+    <div id="maintitlebar_content"><div id="pagemaintitletext">Stub title</div><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div><div id="generalactions"></div></div>
+</div>
+<div id="player_boards"></div>
+<div id="game_play_area"><div id="game_area" style="width: 1500px;"></div></div>
+</div>
+<div id="harness_out">
+<pre id="summary">running…</pre>
+<table id="results"><thead><tr><th>case</th><th>result</th><th>ms</th><th>details</th></tr></thead><tbody></tbody></table>
+</div>
+<script type="module">
+import { Game } from '../../modules/js/Game.js';
+import { Utils } from '../../modules/js/Utils.js';
+import { StatusBar } from '../../modules/js/core/StatusBar.js';
+import { OutsideClick } from '../../modules/js/core/OutsideClick.js';
+import { ClientModel } from '../../modules/js/model/ClientModel.js';
+import { Spread } from '../../modules/js/components/Spread.js';
+import { Hand } from '../../modules/js/components/Hand.js';
+import { Board } from '../../modules/js/components/Board.js';
+import { Requirements } from '../../modules/js/components/Requirements.js';
+import { RiskDie } from '../../modules/js/components/RiskDie.js';
+import { Trifecta } from '../../modules/js/components/Trifecta.js';
+import { fewestMissing } from '../../modules/js/model/ClimbCost.js';
+import { ClimbingNotifications } from '../../modules/js/notifications/Climbing.js';
+import { ClimbOrRest } from '../../modules/js/states/ClimbOrRest.js';
+
+// material.inc.php's asset_cards (description, skills, techniques, x_y), printed by PHP at 441a217
+const ASSET_CARDS = {"1":{"description":"Toe Jam","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[100,0]},"2":{"description":"Arm Bar","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[200,0]},"3":{"description":"Hand Jam","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[300,0]},"4":{"description":"Finger Lock","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[400,0]},"5":{"description":"Stemming","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[500,0]},"6":{"description":"Chicken Wing","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[600,0]},"7":{"description":"Hand-Fist Stack","skills":{"gear":0,"face":0,"crack":1,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[700,0]},"8":{"description":"Smear","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[800,0]},"9":{"description":"Palming","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[900,0]},"10":{"description":"Sloper","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[0,100]},"11":{"description":"Edge","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[100,100]},"12":{"description":"Crimp","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[200,100]},"13":{"description":"Hand-Foot Match","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[300,100]},"14":{"description":"Mono Pocket","skills":{"gear":0,"face":0,"crack":0,"slab":1},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[400,100]},"15":{"description":"Mantle","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[500,100]},"16":{"description":"Undercling","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[600,100]},"17":{"description":"Layback","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[700,100]},"18":{"description":"Gaston","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[800,100]},"19":{"description":"Heel Hook","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[900,100]},"20":{"description":"Pinch","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[1000,100]},"21":{"description":"Flag","skills":{"gear":0,"face":1,"crack":0,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[1100,100]},"22":{"description":"Nuts","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[0,200]},"23":{"description":"Alpine Draws","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[100,200]},"24":{"description":"Climbing Shoes","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[200,200]},"25":{"description":"Tape","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":1,"power":0},"x_y":[300,200]},"26":{"description":"Locker","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[400,200]},"27":{"description":"Rope","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[500,200]},"28":{"description":"Long Runner","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[600,200]},"29":{"description":"Helmet","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[700,200]},"30":{"description":"Cordelette","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[0,300]},"31":{"description":"Pack","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[100,300]},"32":{"description":"Chalk Bag","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":1},"x_y":[200,300]},"33":{"description":"Nut Tool","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0},"x_y":[300,300]},"34":{"description":"Cams","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":1,"balance":0,"pain_tolerance":0,"power":0},"x_y":[400,300]},"35":{"description":"Belay Device","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[500,300]},"36":{"description":"Harness","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":0,"pain_tolerance":0,"power":0,"wild":1},"x_y":[600,300]},"37":{"description":"Quick Draws","skills":{"gear":1,"face":0,"crack":0,"slab":0},"techniques":{"precision":0,"balance":1,"pain_tolerance":0,"power":0},"x_y":[700,300]}};
+
+// material.inc.php's Pitches, characters and Summit Beta tokens (what the client reads of them), printed by PHP
+const MATERIAL = {"pitches":{"1":{"name":"dinkus_dog","description":"Dinkus Dog","value":1,"type":"slab","type_description":"Slab","shade":1,"requirements":{"gear":0,"face":0,"crack":0,"slab":2,"any_skill":1,"water":1,"psych":0},"personal_objectives":["southern_rock","a_day_at_the_zoo"],"x_y":[0,0]},"2":{"name":"rogers_roof","description":"Roger's Roof","value":1,"type":"roof","type_description":"Roof","shade":0,"requirements":{"gear":2,"face":0,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0},"personal_objectives":["glory_days_of_the_piton","social_butterfly","call_it_like_you_see_it"],"x_y":[100,0]},"3":{"name":"corrugation_corner","description":"Corrugation Corner","value":1,"type":"corner","type_description":"Corner","shade":0,"requirements":{"gear":2,"face":0,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0},"personal_objectives":["glory_days_of_the_piton","call_it_like_you_see_it"],"x_y":[200,0]},"4":{"name":"rebuffats_arete","description":"Rebuffat's Arete","value":1,"type":"arete","type_description":"Arete","shade":1,"requirements":{"gear":1,"face":0,"crack":0,"slab":0,"any_skill":1,"water":2,"psych":0},"personal_objectives":["glory_days_of_the_piton","social_butterfly","climb_your_way_out,","call_it_like_you_see_it","rocky_mountains_tour"],"x_y":[300,0]},"5":{"name":"leap_year_flake","description":"Leap Year Flake","value":1,"type":"flake","type_description":"Flake","shade":1,"requirements":{"gear":1,"face":1,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0},"personal_objectives":["national_parks_pass","call_it_like_you_see_it","desert_days"],"x_y":[400,0]},"6":{"name":"half-a-finger","description":"Half-a-finger","value":1,"type":"crack","type_description":"Crack","shade":0,"requirements":{"gear":0,"face":0,"crack":1,"slab":0,"any_skill":1,"water":2,"psych":0},"personal_objectives":["full_body_workout","climb_your_way_out"],"x_y":[500,0]},"7":{"name":"fiddler_on_the_roof","description":"Fiddler on the Roof","value":1,"type":"roof","type_description":"Roof","shade":1,"requirements":{"gear":2,"face":1,"crack":0,"slab":0,"any_skill":1,"water":0,"psych":0},"personal_objectives":["desert_days","call_it_like_you_see_it","climb_your_way_out"],"x_y":[600,0]},"8":{"name":"edge_of_time","description":"Edge of Time","value":1,"type":"arete","type_description":"Arete","shade":1,"requirements":{"gear":1,"face":1,"crack":0,"slab":0,"any_skill":1,"water":1,"psych":0},"personal_objectives":["sporty_spice","rocky_mountains_tour"],"x_y":[700,0]},"9":{"name":"chapel_pond_slab","description":"Chapel Pond Slab","value":1,"type":"slab","type_description":"Slab","shade":0,"requirements":{"gear":0,"face":0,"crack":0,"slab":1,"any_skill":1,"water":0,"psych":2},"personal_objectives":["call_it_like_you_see_it","glory_days_of_the_piton"],"x_y":[800,0]},"10":{"name":"old_man","description":"Old Man","value":1,"type":"corner","type_description":"Corner","shade":1,"requirements":{"gear":0,"face":1,"crack":0,"slab":1,"any_skill":1,"water":0,"psych":1},"personal_objectives":["desert_days"],"x_y":[899.98,0]},"11":{"name":"outer_space","description":"Outer Space","value":1,"type":"crack","type_description":"Crack","shade":1,"requirements":{"gear":0,"face":0,"crack":1,"slab":1,"any_skill":1,"water":0,"psych":1},"personal_objectives":["glory_days_of_the_piton"],"x_y":[1000,0]},"12":{"name":"the_beast_flake","description":"The Beast Flake","value":1,"type":"flake","type_description":"Flake","shade":1,"requirements":{"gear":0,"face":1,"crack":0,"slab":2,"any_skill":1,"water":0,"psych":0},"personal_objectives":["call_it_like_you_see_it"],"x_y":[1100,0]},"13":{"name":"bird_cage","description":"Bird Cage","value":2,"type":"roof","type_description":"Roof","shade":0,"requirements":{"gear":1,"face":1,"crack":0,"slab":1,"any_skill":0,"water":0,"psych":2},"personal_objectives":["a_day_at_the_zoo","glory_days_of_the_piton"],"x_y":[0,100]},"14":{"name":"bishop_jaggers","description":"Bishop Jaggers","value":2,"type":"slab","type_description":"Slab","shade":1,"requirements":{"gear":1,"face":0,"crack":0,"slab":2,"any_skill":0,"water":1,"psych":1},"personal_objectives":["glory_days_of_the_piton","social_butterfly","rocky_mountains_tour"],"x_y":[100,100]},"15":{"name":"closer_to_the_heart","description":"Closer to the Heart","value":2,"type":"slab","type_description":"Slab","shade":0,"requirements":{"gear":2,"face":1,"crack":0,"slab":2,"any_skill":0,"water":0,"psych":0},"personal_objectives":["full_body_workout","southern_rock"],"x_y":[200,100]},"16":{"name":"irenes_arete","description":"Irene's Arete","value":2,"type":"arete","type_description":"Arete","shade":0,"requirements":{"gear":1,"face":2,"crack":1,"slab":0,"any_skill":0,"water":1,"psych":0},"personal_objectives":["national_parks_pass","social_butterfly","glory_days_of_the_piton","call_it_like_you_see_it","rocky_mountains_tour"],"x_y":[300,100]},"17":{"name":"flight_of_the_gumby","description":"Flight of the Gumby","value":2,"type":"arete","type_description":"Arete","shade":1,"requirements":{"gear":0,"face":1,"crack":2,"slab":1,"any_skill":0,"water":0,"psych":1},"personal_objectives":["sporty_spice","climb_your_way_out","southern_rock","national_parks_pass"],"x_y":[399.98,100]},"18":{"name":"bee_sting_corner","description":"Bee Sting Corner","value":2,"type":"corner","type_description":"Corner","shade":0,"requirements":{"gear":2,"face":0,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":1},"personal_objectives":["call_it_like_you_see_it","a_day_at_the_zoo","southern_rock"],"x_y":[500,100]},"19":{"name":"black_snake","description":"Black Snake","value":2,"type":"corner","type_description":"Corner","shade":1,"requirements":{"gear":2,"face":1,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":0},"personal_objectives":["rainbow_vibes","climb_your_way_out","rocky_mountains_tour","national_parks_pass","a_day_at_the_zoo"],"x_y":[600,100]},"20":{"name":"flakes_of_wrath","description":"Flakes of Wrath","value":2,"type":"flake","type_description":"Flake","shade":0,"requirements":{"gear":0,"face":1,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":2},"personal_objectives":["call_it_like_you_see_it","desert_days"],"x_y":[700,100]},"21":{"name":"the_fickle_finger_of_fate","description":"The Fickle Finger of Fate","value":2,"type":"flake","type_description":"Flake","shade":0,"requirements":{"gear":0,"face":2,"crack":2,"slab":1,"any_skill":0,"water":0,"psych":0},"personal_objectives":["full_body_workout"],"x_y":[800,100]},"22":{"name":"dr_rubos_wild_ride","description":"Dr. Rubo's Wild Ride","value":2,"type":"crack","type_description":"Crack","shade":1,"requirements":{"gear":0,"face":1,"crack":2,"slab":0,"any_skill":0,"water":1,"psych":1},"personal_objectives":["social_butterfly","desert_days"],"x_y":[899.98,100]},"23":{"name":"skull","description":"Skull","value":2,"type":"crack","type_description":"Crack","shade":0,"requirements":{"gear":2,"face":1,"crack":1,"slab":1,"any_skill":0,"water":0,"psych":0},"personal_objectives":["desert_days","full_body_workout"],"x_y":[1000,100]},"24":{"name":"bonnies_roof","description":"Bonnie's Roof","value":2,"type":"roof","type_description":"Roof","shade":0,"requirements":{"gear":2,"face":0,"crack":1,"slab":0,"any_skill":0,"water":1,"psych":1},"personal_objectives":["call_it_like_you_see_it","glory_days_of_the_piton","social_butterfly"],"x_y":[1100,100]},"25":{"name":"screaming_yellow_zonkers","description":"Screaming Yellow Zonkers","value":3,"type":"slab","type_description":"Slab","shade":1,"requirements":{"gear":1,"face":2,"crack":1,"slab":2,"any_skill":0,"water":0,"psych":0},"personal_objectives":["sporty_spice","rainbow_vibes"],"x_y":[0,200]},"26":{"name":"the_don_juan_wall","description":"The Don Juan Wall","value":3,"type":"corner","type_description":"Corner","shade":0,"requirements":{"gear":3,"face":1,"crack":2,"slab":0,"any_skill":0,"water":0,"psych":0},"personal_objectives":["social_butterfly"],"x_y":[100,200]},"27":{"name":"bloody_fingers","description":"Bloody Fingers","value":3,"type":"crack","type_description":"Crack","shade":0,"requirements":{"gear":2,"face":2,"crack":2,"slab":0,"any_skill":0,"water":0,"psych":0},"personal_objectives":["full_body_workout"],"x_y":[200,200]},"28":{"name":"black_elk","description":"Black Elk","value":3,"type":"roof","type_description":"Roof","shade":1,"requirements":{"gear":0,"face":0,"crack":2,"slab":2,"any_skill":0,"water":0,"psych":2},"personal_objectives":["rainbow_vibes","a_day_at_the_zoo","rocky_mountains_tour"],"x_y":[300,200]},"29":{"name":"tierrany","description":"Tierrany","value":4,"type":"roof","type_description":"Roof","shade":0,"requirements":{"gear":2,"face":3,"crack":2,"slab":0,"any_skill":0,"water":0,"psych":0},"personal_objectives":["sporty_spice","southern_rock"],"x_y":[400,200]},"30":{"name":"abracadaver","description":"Abracadaver","value":4,"type":"crack","type_description":"Crack","shade":1,"requirements":{"gear":2,"face":0,"crack":2,"slab":1,"any_skill":0,"water":2,"psych":0},"personal_objectives":["desert_days"],"x_y":[500,200]},"31":{"name":"bulldog_arete","description":"Bulldog Arete","value":4,"type":"arete","type_description":"Arete","shade":0,"requirements":{"gear":1,"face":1,"crack":1,"slab":2,"any_skill":0,"water":0,"psych":2},"personal_objectives":["sporty_spice","call_it_like_you_see_it","a_day_at_the_zoo","rocky_mountains_tour","climb_your_way_out"],"x_y":[600,200]},"32":{"name":"red_rider","description":"Red Rider","value":4,"type":"flake","type_description":"Flake","shade":0,"requirements":{"gear":3,"face":1,"crack":1,"slab":1,"any_skill":0,"water":0,"psych":1},"personal_objectives":["rainbow_vibes","sporty_spice","rocky_mountains_tour"],"x_y":[700,200]},"33":{"name":"tooth_or_consequences","description":"Tooth or Consequences","value":4,"type":"slab","type_description":"Slab","shade":0,"requirements":{"gear":1,"face":0,"crack":1,"slab":2,"any_skill":0,"water":2,"psych":1},"personal_objectives":["desert_days","full_body_workout"],"x_y":[800,200]},"34":{"name":"lonesome_dove","description":"Lonesome Dove","value":3,"type":"arete","type_description":"Arete","shade":0,"requirements":{"gear":1,"face":2,"crack":1,"slab":0,"any_skill":0,"water":1,"psych":1},"personal_objectives":["sporty_spice","a_day_at_the_zoo"],"x_y":[900,200]},"35":{"name":"heart_of_the_country","description":"Heart of the Country","value":3,"type":"flake","type_description":"Flake","shade":0,"requirements":{"gear":1,"face":0,"crack":1,"slab":1,"any_skill":0,"water":2,"psych":1},"personal_objectives":["full_body_workout"],"x_y":[1000,200]},"36":{"name":"the_trifecta","description":"The Trifecta","value":3,"type":"any","type_description":"Wild","shade":2,"requirements":{"gear":2,"face":1,"crack":1,"slab":1,"any_skill":1,"water":1,"psych":1},"personal_objectives":[],"x_y":[1100,200]},"37":{"name":"psychic_turbulance","description":"Psychic Turbulance","value":4,"type":"corner","type_description":"Corner","shade":0,"requirements":{"gear":0,"face":1,"crack":3,"slab":2,"any_skill":0,"water":0,"psych":1},"personal_objectives":["national_parks_pass"],"x_y":[1200,200]},"38":{"name":"slab_aptitude_test","description":"The S.A.T. (Slab Aptitude Test)","value":5,"type":"slab","type_description":"Slab","shade":1,"requirements":{"gear":2,"face":0,"crack":0,"slab":3,"any_skill":0,"water":1,"psych":2},"personal_objectives":["call_it_like_you_see_it","sporty_spice"],"x_y":[0,300]},"39":{"name":"desert_gold","description":"Desert Gold","value":5,"type":"roof","type_description":"Roof","shade":1,"requirements":{"gear":1,"face":2,"crack":2,"slab":0,"any_skill":0,"water":2,"psych":1},"personal_objectives":["rainbow_vibes","desert_days","climb_your_way_out"],"x_y":[100,300]},"40":{"name":"no_place_like_home","description":"No Place Like Home","value":5,"type":"arete","type_description":"Arete","shade":0,"requirements":{"gear":2,"face":2,"crack":0,"slab":1,"any_skill":0,"water":1,"psych":2},"personal_objectives":["sporty_spice","southern_rock","climb_your_way_out"],"x_y":[200,300]},"41":{"name":"teflon_corner","description":"Teflon Corner","value":5,"type":"corner","type_description":"Corner","shade":0,"requirements":{"gear":3,"face":1,"crack":1,"slab":1,"any_skill":0,"water":1,"psych":1},"personal_objectives":["call_it_like_you_see_it","glory_days_of_the_piton","national_parks_pass"],"x_y":[300,300]},"42":{"name":"scarlet_begonias","description":"Scarlet Begonias","value":5,"type":"flake","type_description":"Flake","shade":1,"requirements":{"gear":1,"face":3,"crack":1,"slab":1,"any_skill":0,"water":1,"psych":1},"personal_objectives":["rainbow_vibes","national_parks_pass","desert_days"],"x_y":[400,300]},"43":{"name":"belly_full_of_bad_berries","description":"Belly Full of Bad Berries","value":5,"type":"crack","type_description":"Crack","shade":1,"requirements":{"gear":2,"face":0,"crack":3,"slab":0,"any_skill":0,"water":1,"psych":2},"personal_objectives":["desert_days","full_body_workout"],"x_y":[500,300]}},"characters":[{"name":"zombie"},{"name":"rope_gun","description":"Rope Gun","flavor":"You fly up everything with ease","ability":"You may use 1 less Water on each Pitch you climb.","water_psych":4,"home_crag":"Red Rock","native_lands":"Newe (Western Shoshone), Nuwuvi (Southern Paiute), and Nüwüwü (Chemeheuvi) Ancestral Land","x_y":[0,299.96],"ab_x_y":[200,100],"mx_y":[200,0],"rx_y":{"board":[0,0],"panel":[100,0]},"color":"1d7dad","color_name":"blue","permanent_asset_slots":5},{"name":"free_soloist","description":"Free Soloist","flavor":"You don't climb with gear","ability":"for each Gear Card that is required for a Pitch, substitute with any Skill Card. Gain 1 extra Asset every time you rest.","water_psych":6,"home_crag":"Yosemite","native_lands":"Me-Wuk, Numu (Northern Paiute), and Western Mono\/Monache Ancestral Land","x_y":[100,299.9],"ab_x_y":[300,100],"mx_y":[200,0],"rx_y":{"board":[0,0],"panel":[100,0]},"color":"1d7dad","color_name":"blue","permanent_asset_slots":6},{"name":"the_dirtbag","description":"The Dirtbag","flavor":"You've picked up a lot of booty gear","ability":"on each Pitch, you may substitute 1 Gear Card for 1 of the other required Assets","water_psych":4,"home_crag":"Joshua Tree","native_lands":"Cahuilla, Newe (Western Shoshone), and Yuhaviatam\/Maarenga'yam (Serrano) Ancestral Land","x_y":[200,300],"ab_x_y":[0,100],"mx_y":[400,0],"rx_y":{"board":[0,100],"panel":[200,100]},"color":"be3d27","color_name":"red","permanent_asset_slots":6},{"name":"sendy_jammer","description":"Sendy Jammer","flavor":"Desert cracks have trained you well","ability":"all Gear Cards you play can be counted as any 1 Technique symbol","water_psych":5,"home_crag":"Indian Creek","native_lands":"Pueblos and Ute Ancestral Land","x_y":[300,300],"ab_x_y":[100,100],"mx_y":[400,0],"rx_y":{"board":[0,100],"panel":[200,100]},"color":"be3d27","color_name":"red","permanent_asset_slots":6},{"name":"the_overstoker","description":"The Overstoker","flavor":"Your enthusiasm for climbing is off the charts!","ability":"on each Pitch, you may substitute 1 Psych for 1 of the other required Assets","water_psych":6,"home_crag":"Smith Rock","native_lands":"Confederated Tribes of Warm Springs and Tenino Ancestral Land","x_y":[400,300],"ab_x_y":[200,0],"mx_y":[100,0],"rx_y":{"board":[0,200],"panel":[0,0]},"color":"d6a228","color_name":"yellow","permanent_asset_slots":6},{"name":"young_prodigy","description":"Young Prodigy","flavor":"You pick up new skills quickly but are still getting used to placing gear","ability":"you need only 3 Cards to earn a Permanent Skill Token, but 5 Cards to earn a Permanent Gear Token","water_psych":4,"home_crag":"Local climbing gym","native_lands":"","x_y":[500,300],"ab_x_y":[300,0],"mx_y":[100,0],"rx_y":{"board":[0,200],"panel":[0,0]},"color":"d6a228","color_name":"yellow","permanent_asset_slots":4},{"name":"bold_brit","description":"Bold Brit","flavor":"You take big risks on sketchy gear placements","ability":"use only 1 Gear Card on each Pitch that requires Gear.","water_psych":5,"home_crag":"Peak District","native_lands":"","x_y":[600,300],"ab_x_y":[0,0],"mx_y":[500,0],"rx_y":{"board":[0,500],"panel":[200,0]},"color":"4d5760","color_name":"black","permanent_asset_slots":6},{"name":"phil","description":"Phil","flavor":"You love to push yourself","ability":"you must roll the Risk Die on every Pitch you climb. Start with 2 Summit Beta Tokens, and gain 1 extra Asset every time you rest.","water_psych":7,"home_crag":"El Dorado Canyon","native_lands":"Arapaho, Cheyenne, and Ute Ancestral Land","x_y":[700,300],"ab_x_y":[100,0],"mx_y":[500,0],"rx_y":{"board":[0,500],"panel":[200,0]},"color":"4d5760","color_name":"black","permanent_asset_slots":6},{"name":"crag_mama","description":"Crag Mama","flavor":"You have a mother's intuition","ability":"You may use 1 fewer Skill Card on all Pitches below The Ledge.","water_psych":4,"home_crag":"New River Gorge","native_lands":"Moneton, S'atsoyaha (Yuchi), and Tutelo Ancestral Land","x_y":[0,400],"ab_x_y":[200,200],"mx_y":[0,0],"rx_y":{"board":[0,300],"panel":[0,100]},"color":"517f3e","color_name":"green","permanent_asset_slots":6},{"name":"cool-headed_crimper","description":"Cool-Headed Crimper","flavor":"You stay cool under pressure, no matter what comes your way.","ability":"After climbing each Pitch, draw 2 Climbing Cards and choose 1 to resolve. Discard the other.","water_psych":6,"home_crag":"Sedona","native_lands":"Hohokam, Hopitutskwa, Ndee\/Nnēē: (Western Apache), Pueblos, and Yavapaiv Apache Ancestral Land","x_y":[100,400],"ab_x_y":[300,200],"mx_y":[0,0],"rx_y":{"board":[0,300],"panel":[0,100]},"color":"517f3e","color_name":"green","permanent_asset_slots":6},{"name":"bionic_woman","description":"Bionic Woman","flavor":"As an above-knee amputee, you have to get creative with your technique","ability":"on each Pitch, you may substitute 1 Skill Card with a different Skill Card of your choice.","water_psych":4,"home_crag":"Red River Gorge","native_lands":"Adena, Cherokee, Hopewell, Osage, S'atsoyaha (Yuchi), and Shawnee Ancestral Land","x_y":[200,400],"ab_x_y":[0,200],"mx_y":[300,0],"rx_y":{"board":[0,400],"panel":[100,100]},"color":"7c2b87","color_name":"purple","permanent_asset_slots":4},{"name":"buff_boulderer","description":"Buff Boulderer","flavor":"You have no problem with difficult moves","ability":"use 1 fewer Asset to climb any 4 Point Pitch, and use 2 fewer Assets to climb any 5 Point Pitch","water_psych":6,"home_crag":"Bishop","native_lands":"Eastern Mono\/Monache, Newe (Western Shoshone), and Numu (Northern Paiute) Ancestral Land","x_y":[300,400],"ab_x_y":[100,200],"mx_y":[300,0],"rx_y":{"board":[0,400],"panel":[100,100]},"color":"7c2b87","color_name":"purple","permanent_asset_slots":6}],"summit_beta_tokens":{"1":{"name":"rerack","description":"Rerack","effect_string":"Search the discard pile <br>for 2 Asset Cards of <br>your choice","subscript_string":null,"x_y":[0,300]},"2":{"name":"borrowed_rack","description":"Borrowed Rack","effect_string":"Use no Gear on a Pitch <br>of your choice","subscript_string":"Free Soloist: no extra Skills <br>needed","x_y":[100,300]},"3":{"name":"jumar","description":"Jumar","effect_string":"Use no Skills on a Pitch <br>another player has <br>climbed","subscript_string":null,"x_y":[200,300]},"4":{"name":"energy_drink","description":"Energy Drink","effect_string":"+1 Psych<br>+1 Water","subscript_string":null,"x_y":[300,300]},"5":{"name":"extra_water","description":"Extra Water","effect_string":"No Water needed on a <br>Pitch of your choice","subscript_string":null,"x_y":[0,200]},"6":{"name":"new_rubber","description":"New Rubber","effect_string":"Use this Token to count <br>as any one technique <br>symbol","subscript_string":null,"x_y":[100,200]},"7":{"name":"simul_climb","description":"Simul Climb","effect_string":"Draw 3 Cards from The <br>Spread or Asset Deck","subscript_string":null,"x_y":[200,200]},"8":{"name":"guidebook","description":"Guidebook","effect_string":"Use this Token to count <br>as any one Skill","subscript_string":null,"x_y":[300,200]},"9":{"name":"bomber_anchor","description":"Bomber Anchor","effect_string":"Trade in up to 3 Cards <br>from your hand for up <br>to 3 Cards from The <br>Portaledge","subscript_string":null,"x_y":[0,100]},"10":{"name":"jesus_piece","description":"Jesus Piece","effect_string":"Use this to avoid a <br>negative effect from a <br>Climbing Card","subscript_string":null,"x_y":[100,100]},"11":{"name":"lucky_chalkbag","description":"Lucky Chalkbag","effect_string":"Reroll the Risk Die","subscript_string":null,"x_y":[200,100]},"12":{"name":"spider_stick","description":"Spider Stick","effect_string":"Gain a 2-Point Token on <br>the next 1- or 2-point Pitch <br>you climb","subscript_string":null,"x_y":[300,100]}}};
+// the board's tiles (bottom, left), as view.php prints them
+const TILE_COORDS = {"desert":[[2.6,17.88],[2.55,25.87],[2.593,33.85],[2.59,41.85],[2.57,49.83],[2.55,57.84],[2.56,65.83],[2.6,73.84],[13,21.9],[13,29.86],[13,37.86],[13,45.85],[13,53.85],[13,61.85],[13,69.84],[23.42,25.876],[23.42,33.87],[23.42,41.85],[23.42,49.84],[23.415,57.84],[23.42,65.86],[40,29.87],[40,37.86],[40,45.85],[40,53.85],[40,61.87],[50.4,33.85],[50.4,41.86],[50.4,49.84],[50.4,57.86],[60.85,37.86],[60.85,53.86]],"forest":[[2.82,10.4],[2.82,18.32],[2.82,26.2],[2.82,34.16],[2.83,42.04],[2.82,49.93],[2.82,57.86],[2.82,65.79],[2.82,73.68],[2.82,81.53],[13.1,14.35],[13.1,22.28],[13.1,30.18],[13.1,38.12],[13.1,45.99],[13.1,53.93],[13.1,61.82],[13.1,69.7],[13.1,77.67],[23.4,18.32],[23.4,26.2],[23.4,34.11],[23.4,42.05],[23.4,49.96],[23.4,57.82],[23.4,65.78],[23.4,73.687],[39.82,22.25],[39.82,30.14],[39.82,38.07],[39.82,45.99],[39.82,53.89],[39.82,61.79],[39.82,69.7],[50.11,26.22],[50.11,34.13],[50.11,42.03],[50.11,49.92],[50.11,57.84],[50.11,65.73],[60.44,30.15],[60.44,45.99],[60.44,61.77]]};
+// [Pitch, character, above The Ledge, the cost's seven types, ignore, buff, the Pitch's own Gear, Cards, Permanent tokens, Water, Psych, Summit Beta tokens on, missing]
+const SERVER_CASES = [[6,11,0,[0,0,1,0,1,2,0],1,0,0,[0,3,2,3],[0,1,0,1],0,3,[],1],[27,4,0,[2,2,2,0,0,0,0],0,0,2,[0,2,1,0],[0,0,1,0],1,1,[3],2],[10,1,1,[0,1,0,1,1,0,1],0,0,0,[4,0,2,4],[0,0,0,0],2,0,[5],2],[31,4,1,[1,1,2,2,0,0,2],3,0,1,[1,0,0,0],[0,0,0,0],1,0,[3,5],0],[19,11,0,[2,1,0,1,0,1,0],3,0,2,[0,0,1,1],[0,1,1,1],2,0,[8],0],[27,2,0,[0,2,2,0,3,0,0],1,0,3,[0,2,0,1],[1,0,1,1],1,0,[3,8],0],[39,6,0,[2,2,2,0,0,2,1],4,0,2,[1,1,0,1],[0,0,0,0],1,1,[5,8],0],[8,6,0,[1,1,0,0,1,1,0],2,0,1,[2,2,2,1],[0,0,0,0],2,0,[3,5,8],0],[1,8,0,[0,0,0,3,1,1,0],1,0,0,[1,1,2,1],[0,0,0,0],0,3,[],2],[24,2,1,[0,0,1,0,2,1,1],1,0,2,[2,2,3,3],[1,0,1,0],0,2,[3],0],[6,6,0,[0,0,2,0,1,2,0],1,0,0,[2,0,1,1],[0,1,1,1],1,1,[5],0],[1,7,0,[0,0,0,2,1,1,0],2,0,0,[1,2,1,2],[0,0,0,0],1,3,[3,5],0],[21,3,0,[0,3,2,1,0,0,0],1,0,0,[2,1,1,2],[0,1,0,0],1,1,[8],0],[1,6,0,[0,0,1,2,1,1,0],0,0,0,[0,0,1,1],[1,1,0,1],3,1,[3,8],0],[40,11,0,[2,2,0,1,0,1,2],2,0,2,[1,0,2,3],[0,0,0,0],1,0,[5,8],1],[43,7,0,[1,0,3,0,0,1,2],1,0,3,[0,2,2,0],[0,0,1,1],0,2,[3,5,8],0],[16,3,0,[1,2,1,0,0,1,0],3,0,1,[2,3,1,3],[0,0,0,0],2,2,[],0],[10,9,0,[0,1,0,1,1,0,1],1,0,0,[1,1,1,0],[1,1,0,0],0,1,[3],0],[5,9,0,[1,1,0,0,1,1,0],0,0,1,[1,1,1,1],[0,0,0,0],0,1,[5],0],[10,7,1,[0,1,0,2,1,0,1],1,0,0,[2,0,0,1],[0,0,0,0],1,0,[3,5],0],[29,10,0,[2,3,2,0,0,0,0],1,0,2,[1,0,1,0],[0,0,0,0],2,2,[8],3],[10,11,0,[0,1,0,1,1,0,1],0,0,0,[1,1,2,1],[0,0,0,0],2,1,[3,8],0],[13,5,0,[1,1,0,1,0,0,2],4,0,1,[0,0,1,0],[0,0,0,0],1,3,[5,8],0],[30,2,0,[0,0,2,1,2,2,0],1,0,2,[3,1,1,4],[1,0,0,0],1,1,[3,5,8],0],[32,10,0,[3,1,1,1,0,0,1],0,0,3,[0,1,1,0],[0,1,0,1],1,2,[],3],[4,4,0,[1,0,0,1,1,2,0],1,0,1,[2,2,3,4],[0,1,0,0],0,3,[3],1],[14,4,0,[1,1,0,2,0,1,1],4,0,1,[1,1,0,0],[0,0,0,0],3,2,[5],0],[12,3,0,[0,1,0,2,1,0,0],0,0,0,[0,0,3,0],[0,0,0,0],3,0,[3,5],0],[39,6,1,[1,3,2,0,0,2,1],0,0,1,[3,3,0,3],[0,0,0,0],1,3,[8],2],[43,11,0,[2,0,3,0,0,1,2],0,0,2,[0,0,0,0],[0,0,0,0],2,0,[3,8],4],[27,3,0,[2,2,2,0,0,0,0],0,0,2,[1,1,1,0],[0,0,0,0],1,1,[5,8],2],[34,10,0,[1,2,1,0,0,1,1],0,0,1,[1,2,0,1],[0,0,0,0],1,0,[3,5,8],1],[6,3,0,[0,0,1,0,1,2,0],0,0,0,[0,0,0,0],[0,0,0,0],1,2,[],3],[4,5,0,[1,0,0,0,1,2,0],1,0,1,[1,4,3,4],[0,1,0,1],0,3,[3],0],[15,12,1,[2,1,0,2,0,0,0],1,0,2,[0,1,4,0],[0,0,0,0],0,1,[5],3],[42,8,1,[1,3,1,1,0,1,1],1,0,1,[3,2,1,3],[0,0,0,0],0,3,[3,5],0],[23,6,1,[3,1,1,1,0,0,0],4,0,3,[0,2,2,0],[0,0,0,0],3,2,[8],0],[41,2,1,[0,1,1,1,3,1,1],4,0,3,[0,1,0,1],[0,1,0,0],3,3,[3,8],0],[42,3,0,[1,3,1,1,0,1,1],3,0,1,[1,0,0,0],[0,0,0,0],3,1,[5,8],1],[14,6,0,[1,0,0,2,0,1,1],3,0,1,[3,2,1,0],[1,1,1,1],0,3,[3,5,8],0],[32,8,0,[3,1,1,1,0,0,1],1,0,3,[2,1,1,0],[0,1,1,1],1,3,[],0],[24,4,0,[2,0,1,0,0,1,1],1,0,2,[1,2,4,3],[0,0,0,0],3,0,[3],1],[28,3,0,[0,0,2,2,0,0,2],0,0,0,[1,1,2,0],[0,0,0,0],2,3,[5],1],[35,6,0,[1,0,1,1,0,2,1],1,0,1,[2,1,0,1],[0,0,0,0],0,3,[3,5],0],[40,11,0,[2,2,0,1,0,1,2],3,0,2,[0,4,4,1],[0,1,1,1],2,0,[8],1],[33,7,1,[1,0,1,2,0,2,1],1,0,1,[1,2,0,1],[0,0,0,0],2,3,[3,8],0],[42,4,0,[1,3,1,1,0,1,1],3,0,1,[2,2,2,0],[0,0,0,0],3,0,[5,8],0],[43,7,1,[1,0,3,0,0,1,2],0,0,2,[0,0,1,0],[1,0,0,1],1,2,[3,5,8],1],[26,12,0,[3,1,2,0,0,0,0],0,0,3,[2,1,1,1],[1,0,0,1],3,2,[],1],[27,5,0,[2,2,2,0,0,0,0],0,0,2,[0,3,2,0],[0,0,0,0],3,1,[3],1],[14,12,1,[1,0,0,2,0,1,1],3,0,1,[2,3,2,2],[0,0,0,0],0,3,[5],0],[40,1,0,[2,2,0,1,0,0,2],3,0,2,[2,2,1,2],[0,0,0,0],2,0,[3,5],0],[40,10,0,[2,2,0,1,0,1,2],0,0,2,[1,3,2,1],[0,0,0,0],2,3,[8],1],[17,9,0,[0,1,2,1,0,0,1],0,0,0,[0,0,1,2],[1,0,1,1],2,3,[3,8],0],[39,6,0,[1,2,2,0,0,2,1],0,0,1,[1,0,0,0],[0,0,0,1],3,1,[5,8],3],[21,8,0,[0,2,3,1,0,0,0],4,0,0,[1,3,1,0],[1,1,0,1],0,0,[3,5,8],0],[4,6,0,[1,0,0,0,1,2,0],1,0,1,[0,1,1,1],[0,0,0,0],0,1,[],2],[19,9,0,[2,1,0,1,0,1,0],4,0,2,[0,1,1,1],[0,0,0,0],0,2,[3],0],[35,7,0,[1,0,2,1,0,2,1],1,0,1,[2,2,2,0],[0,0,0,0],1,1,[5],0],[19,6,0,[2,1,0,1,0,1,0],0,0,2,[1,1,0,0],[0,0,0,0],0,0,[3,5],1],[14,1,1,[1,0,0,3,0,0,1],1,0,1,[0,1,1,0],[1,1,0,0],2,1,[8],1],[2,5,0,[2,0,1,0,1,1,0],4,0,2,[1,1,1,1],[0,0,0,0],2,2,[3,8],0],[4,2,0,[0,0,0,0,2,2,0],0,0,1,[4,3,2,2],[0,0,0,0],2,3,[5,8],0],[19,12,0,[2,1,0,1,0,1,0],1,0,2,[2,0,1,3],[0,0,0,0],2,2,[3,5,8],0],[9,6,0,[0,0,0,1,1,0,2],4,0,0,[0,1,0,1],[0,0,0,0],1,1,[],0],[8,2,0,[0,1,0,0,2,1,0],1,0,1,[1,1,1,1],[0,0,0,0],1,0,[3],0],[25,6,0,[1,2,1,2,0,0,0],0,0,1,[1,1,0,0],[1,0,1,0],2,2,[5],3],[5,5,0,[1,1,0,0,1,1,0],0,0,1,[3,1,2,2],[0,0,0,0],0,2,[3,5],0],[12,12,1,[0,1,0,2,1,0,0],3,0,0,[2,1,2,1],[1,1,0,1],2,3,[8],0],[6,3,0,[0,0,2,0,1,2,0],4,0,0,[1,0,0,1],[0,0,1,0],1,2,[3,8],0],[37,5,0,[1,1,3,2,0,0,1],1,0,1,[3,3,2,2],[0,0,0,0],3,2,[5,8],0],[7,11,1,[2,1,0,0,1,0,0],0,0,2,[2,2,2,3],[0,0,0,0],3,1,[3,5,8],0],[42,3,1,[1,3,1,1,0,1,1],0,0,1,[3,1,1,2],[0,0,0,0],1,1,[],1],[34,10,0,[1,2,1,0,0,1,1],4,0,1,[0,1,0,0],[1,0,1,1],2,0,[3],0],[9,10,1,[0,0,0,1,1,0,2],3,0,0,[0,1,1,0],[1,0,0,0],3,1,[5],0],[20,2,0,[0,1,0,1,0,1,2],1,0,0,[1,0,1,1],[0,0,0,0],0,2,[3,5],0],[16,6,0,[1,2,1,0,0,1,0],1,0,1,[3,3,3,4],[0,0,0,0],1,3,[8],0],[41,11,0,[3,1,1,1,0,1,1],2,0,3,[1,4,2,0],[0,0,0,0],3,1,[3,8],0],[35,2,1,[0,0,1,1,1,2,1],1,0,1,[1,1,3,0],[0,0,0,0],3,3,[5,8],0],[34,8,0,[1,2,1,0,0,1,1],3,0,1,[2,0,0,1],[0,0,0,0],1,1,[3,5,8],0],[41,7,0,[1,1,1,1,0,1,1],0,0,3,[1,0,1,0],[1,0,0,1],3,3,[],1],[22,6,0,[0,1,2,0,0,1,1],4,0,0,[3,3,1,0],[0,0,0,0],0,0,[3],0],[20,10,0,[0,1,0,1,0,1,2],1,0,0,[3,3,1,2],[1,1,1,0],1,3,[5],0],[38,3,0,[2,0,0,3,0,1,2],1,0,2,[0,0,1,1],[0,0,0,0],3,1,[3,5],2],[36,1,0,[2,1,1,1,1,0,1],2,0,2,[2,2,2,0],[0,0,0,0],2,1,[8],0],[38,2,0,[0,0,0,3,2,1,2],0,0,2,[3,0,0,4],[0,0,1,1],3,3,[3,8],0],[7,8,0,[2,1,0,0,1,0,0],1,0,2,[0,0,1,1],[0,0,0,0],3,1,[5,8],1],[4,10,1,[1,0,0,0,1,2,0],1,0,1,[1,0,0,0],[1,1,1,1],1,0,[3,5,8],0],[39,1,1,[1,2,2,0,0,1,1],1,0,1,[3,0,0,4],[1,0,1,0],3,0,[],3],[2,1,0,[2,0,0,0,1,0,0],1,0,2,[1,0,0,0],[1,1,0,0],3,3,[3],0],[7,9,0,[2,1,1,0,1,0,0],3,0,2,[0,3,1,4],[0,0,0,1],1,0,[5],0],[27,3,0,[2,2,2,0,0,0,0],2,0,2,[2,2,2,0],[0,0,0,1],3,1,[3,5],0],[41,6,1,[3,1,1,1,0,1,1],4,0,3,[0,2,0,2],[1,1,0,1],3,1,[8],0],[14,3,0,[1,1,0,2,0,1,1],3,0,1,[0,0,1,2],[0,0,0,0],0,3,[3,8],0],[9,12,1,[0,0,0,1,1,0,2],0,0,0,[0,0,2,3],[0,0,0,0],1,0,[5,8],2],[40,6,0,[2,2,0,1,0,1,2],0,0,2,[3,4,3,3],[0,0,0,0],1,2,[3,5,8],0],[25,12,1,[1,2,1,2,0,0,0],3,0,1,[1,1,4,0],[0,0,0,0],3,1,[],0],[35,3,1,[2,0,1,1,0,2,1],3,0,2,[1,2,1,1],[0,1,1,0],0,3,[3],0],[11,2,0,[0,0,1,1,1,0,1],1,0,0,[4,0,0,1],[0,0,0,0],3,3,[5],1],[7,12,1,[3,1,0,0,1,0,0],1,0,3,[1,1,1,0],[0,0,0,0],2,3,[3,5],1],[34,10,1,[1,3,1,0,0,1,1],0,0,1,[0,1,1,1],[0,0,0,0],1,3,[8],2],[1,5,1,[0,0,0,2,1,1,0],1,0,0,[1,2,2,2],[0,0,0,0],3,0,[3,8],0],[26,3,0,[3,1,2,0,0,0,0],1,0,3,[0,0,0,1],[0,0,0,1],3,0,[5,8],4],[18,9,1,[2,0,0,1,0,1,1],2,0,2,[0,1,0,1],[0,0,0,0],2,3,[3,5,8],0],[14,1,1,[1,0,0,2,0,0,1],2,0,1,[0,2,2,1],[0,0,0,0],2,0,[],1],[27,3,0,[2,2,2,0,0,0,0],0,0,2,[1,0,1,1],[0,0,0,0],0,3,[3],1],[26,2,0,[0,1,2,0,3,0,0],0,0,3,[2,1,0,1],[0,0,0,0],2,0,[5],4],[27,6,0,[2,2,2,0,0,0,0],0,0,2,[0,1,1,0],[0,0,0,1],1,0,[3,5],2],[30,11,0,[2,0,2,1,0,2,0],0,0,2,[0,0,0,3],[0,0,0,0],2,1,[8],2],[27,12,1,[2,2,2,0,0,0,0],3,0,2,[0,0,0,1],[0,0,0,0],1,1,[3,8],0],[40,8,1,[2,2,0,1,0,1,2],0,0,2,[0,2,0,3],[0,0,0,0],2,2,[5,8],2],[36,9,0,[2,1,1,1,1,1,1],3,0,2,[3,3,3,2],[0,0,0,0],3,1,[3,5,8],0],[24,5,0,[2,0,1,0,0,1,1],4,0,2,[0,0,0,1],[1,1,0,0],0,2,[],0],[16,4,1,[1,2,1,0,0,1,0],4,0,1,[3,1,3,2],[0,0,0,0],0,2,[3],0],[9,1,0,[1,0,0,1,1,0,2],1,0,1,[0,2,0,2],[0,0,1,1],1,1,[5],1],[26,2,0,[0,1,2,0,4,0,0],4,0,4,[0,1,0,1],[0,0,0,0],1,2,[3,5],0],[9,6,0,[0,0,0,1,1,0,2],4,0,0,[3,1,3,0],[0,0,0,0],3,0,[8],0],[2,4,1,[2,0,0,0,1,1,0],4,0,2,[2,3,0,3],[1,1,1,0],0,3,[3,8],0],[12,4,0,[1,1,0,2,1,0,0],0,0,1,[1,3,0,3],[1,1,0,1],0,3,[5,8],0],[31,4,0,[1,1,1,2,0,0,2],1,0,1,[1,0,2,1],[0,0,0,0],0,3,[3,5,8],0],[24,7,0,[1,0,1,0,0,1,1],0,0,2,[2,0,1,0],[0,1,1,1],2,0,[],1],[4,8,0,[1,0,0,0,1,2,0],0,0,1,[0,2,1,1],[0,0,0,0],1,1,[3],2],[43,1,0,[2,0,3,0,0,0,2],3,0,2,[1,0,0,3],[0,0,0,0],3,0,[5],3],[22,10,0,[0,1,2,0,0,1,1],0,0,0,[0,0,1,0],[0,0,0,0],2,0,[3,5],1],[1,11,1,[0,0,0,2,1,1,0],4,0,0,[0,3,0,0],[0,0,0,0],1,3,[8],0],[33,9,1,[1,0,1,2,0,2,1],1,0,1,[1,1,1,1],[1,1,0,0],3,1,[3,8],0],[30,4,0,[2,0,2,1,0,2,0],3,0,2,[0,0,2,1],[0,0,0,0],2,1,[5,8],0],[13,2,0,[0,1,0,1,2,0,2],0,0,2,[4,0,4,0],[0,0,0,0],3,2,[3,5,8],0],[38,11,0,[2,0,1,3,0,1,2],3,0,2,[2,0,2,1],[0,0,0,0],2,0,[],0],[10,12,0,[0,1,0,1,1,0,1],1,0,0,[0,0,1,0],[0,0,0,0],1,3,[3],0],[17,2,0,[0,1,2,1,0,0,1],1,0,0,[0,0,1,1],[0,0,0,0],0,3,[5],1],[15,6,1,[2,1,0,3,0,0,0],1,0,2,[2,0,0,2],[0,0,0,0],3,1,[3,5],0],[30,6,0,[2,0,2,1,0,2,0],1,0,2,[1,0,0,1],[0,0,0,0],3,2,[8],1],[41,10,1,[3,2,1,1,0,1,1],0,0,3,[2,0,1,0],[0,1,0,1],3,2,[3,8],1],[30,2,0,[0,0,2,1,2,2,0],1,0,2,[0,1,0,0],[1,1,1,0],1,0,[5,8],0],[14,4,0,[1,0,1,2,0,1,1],0,0,1,[2,2,1,3],[0,0,0,0],2,2,[3,5,8],0],[29,12,0,[2,3,2,0,0,0,0],1,1,2,[1,2,3,0],[0,1,0,1],2,1,[],0],[25,3,0,[1,2,1,2,0,0,0],0,0,1,[1,2,1,2],[1,0,0,0],3,0,[3],0],[14,12,0,[1,0,0,2,0,1,1],0,0,1,[0,1,0,1],[0,0,0,0],3,2,[5],2],[36,9,1,[2,1,1,1,1,1,1],1,0,2,[2,0,0,1],[1,0,1,1],2,1,[3,5],0],[8,12,0,[1,1,1,0,1,1,0],0,0,1,[0,2,2,0],[1,1,0,0],2,3,[8],0],[43,10,0,[2,0,3,0,0,1,2],1,0,2,[1,1,1,1],[1,0,1,0],3,1,[3,8],0],[26,3,0,[3,1,2,0,0,0,0],2,0,3,[1,1,0,1],[0,0,0,0],0,1,[5,8],1],[6,9,0,[0,0,1,0,1,2,0],4,0,0,[1,1,1,0],[0,0,0,0],3,0,[3,5,8],0],[26,3,1,[3,1,2,0,0,0,0],4,0,3,[1,3,3,0],[0,0,0,0],0,3,[],0],[10,12,0,[0,1,0,1,1,0,1],0,0,0,[1,0,0,0],[0,0,0,0],1,3,[3],0],[29,12,1,[2,3,2,0,0,0,0],3,1,2,[1,0,0,1],[0,0,0,0],1,0,[5],2],[37,1,1,[0,1,3,2,0,0,1],1,0,0,[1,0,0,0],[0,0,0,0],1,3,[3,5],0],[26,9,1,[3,1,2,0,0,0,0],1,0,3,[2,4,0,1],[0,0,0,0],2,0,[8],1],[28,8,0,[0,0,3,2,0,0,2],0,0,0,[0,3,2,1],[0,0,0,0],1,0,[3,8],2],[23,3,0,[2,1,1,1,0,0,0],0,0,2,[1,1,0,1],[0,0,0,0],1,3,[5,8],1],[35,1,0,[1,0,1,1,0,1,1],3,0,1,[3,3,2,3],[0,0,1,1],3,0,[3,5,8],0],[17,6,0,[0,1,2,2,0,0,1],0,0,0,[2,2,3,1],[0,0,0,0],1,3,[],1],[9,6,0,[0,0,0,1,1,0,2],4,0,0,[1,1,1,0],[0,0,0,1],0,0,[3],0],[20,12,0,[0,1,0,1,0,1,2],3,0,0,[2,2,0,0],[0,0,0,0],1,3,[5],0],[21,11,0,[0,2,2,1,0,0,0],4,0,0,[0,1,1,0],[0,1,1,1],0,1,[3,5],0],[1,3,0,[0,0,0,2,1,1,0],2,0,0,[2,2,2,1],[0,1,0,0],0,3,[8],0],[14,1,0,[1,0,0,2,0,0,1],2,0,1,[0,1,1,0],[0,0,0,0],3,1,[3,8],0],[27,7,0,[1,2,2,0,0,0,0],4,0,2,[0,0,1,3],[0,0,0,0],0,1,[5,8],0],[24,12,1,[2,0,1,0,0,1,1],1,0,2,[3,3,3,4],[0,0,0,0],1,2,[3,5,8],0],[16,12,0,[1,2,1,0,0,1,0],1,0,1,[3,0,1,1],[0,0,0,0],3,1,[],1],[3,10,1,[2,0,0,0,1,1,0],1,0,2,[1,0,0,0],[0,0,0,0],2,1,[3],0],[7,5,1,[2,1,0,0,1,0,0],2,0,2,[0,0,1,2],[0,0,0,0],2,2,[5],0],[24,6,0,[2,0,1,0,0,1,1],2,0,2,[2,0,0,1],[0,0,0,0],3,0,[3,5],0],[18,7,0,[1,0,0,1,0,1,1],0,0,2,[1,3,0,2],[0,0,0,0],1,0,[8],1],[18,3,1,[3,0,0,1,0,1,1],1,0,3,[2,1,1,2],[0,0,0,0],1,3,[3,8],0],[10,11,0,[0,1,1,1,1,0,1],1,0,0,[1,2,3,3],[0,0,0,0],0,3,[5,8],0],[20,6,0,[0,1,0,1,0,1,2],1,0,0,[0,2,2,0],[0,0,0,0],2,3,[3,5,8],0],[12,10,0,[0,1,0,2,1,0,0],0,0,0,[0,2,0,2],[1,0,1,0],1,1,[],0],[5,8,1,[1,2,0,0,1,1,0],1,0,1,[1,2,2,0],[0,0,0,0],2,0,[3],0],[22,3,0,[0,1,2,0,0,1,1],1,0,0,[1,2,2,1],[0,0,0,0],3,3,[5],0],[12,9,0,[0,1,0,2,1,0,0],3,0,0,[2,1,4,3],[0,0,1,0],0,2,[3,5],0],[5,11,0,[1,1,0,0,1,1,0],1,0,1,[4,1,2,4],[0,0,0,1],2,2,[8],0],[3,6,1,[2,0,0,0,1,1,0],3,0,2,[0,1,0,1],[1,1,0,0],3,2,[3,8],0],[35,11,1,[1,0,1,1,0,2,1],1,0,1,[1,1,1,1],[0,0,0,0],3,1,[5,8],0],[30,5,0,[2,0,2,1,0,2,0],4,0,2,[2,1,1,1],[1,1,1,0],1,1,[3,5,8],0],[2,4,0,[2,0,0,0,1,1,0],2,0,2,[3,2,1,2],[0,0,0,0],0,0,[],0],[22,2,0,[0,1,2,0,0,1,1],0,0,0,[2,3,2,1],[1,0,0,1],2,2,[3],0],[13,10,0,[1,1,0,1,0,0,2],1,0,1,[3,1,0,0],[0,0,1,1],1,0,[5],1],[5,8,1,[1,1,0,0,1,1,0],3,0,1,[0,0,1,1],[0,0,0,0],1,0,[3,5],0],[22,1,0,[0,1,2,0,0,0,1],3,0,0,[3,2,2,3],[0,0,0,0],0,1,[8],0],[16,1,0,[1,2,1,0,0,0,0],0,0,1,[2,2,1,2],[0,1,0,1],0,1,[3,8],0],[34,11,0,[1,2,1,0,0,1,1],0,0,1,[2,0,2,3],[0,0,0,0],1,1,[5,8],0],[38,6,1,[2,1,0,3,0,1,2],2,0,2,[3,4,4,1],[0,1,1,1],1,0,[3,5,8],0],[39,10,0,[1,2,3,0,0,2,1],0,0,1,[0,3,4,3],[1,1,0,1],3,1,[],0],[17,10,0,[0,1,2,1,0,0,1],3,0,0,[4,4,4,1],[0,0,0,0],2,1,[3],0],[19,7,1,[1,1,0,1,0,1,0],0,0,2,[1,1,1,1],[0,0,0,0],2,0,[5],0],[2,6,1,[2,0,0,0,1,1,0],4,0,2,[1,0,1,2],[1,0,0,0],2,1,[3,5],0],[25,3,0,[1,2,1,2,0,0,0],3,0,1,[1,1,1,1],[1,0,0,0],1,2,[8],0],[37,3,1,[0,2,3,2,0,0,1],0,0,0,[3,2,0,3],[0,0,0,0],1,3,[3,8],0],[26,5,0,[3,1,2,0,0,0,0],2,0,3,[0,1,2,1],[0,0,0,0],1,2,[5,8],0],[4,11,0,[1,0,0,0,1,2,0],0,0,1,[3,0,0,4],[0,0,0,0],3,1,[3,5,8],0],[27,3,0,[2,2,2,0,0,0,0],2,0,2,[2,0,4,4],[0,0,0,0],2,1,[],0],[23,4,1,[2,1,1,1,0,0,0],0,0,2,[1,0,1,1],[0,0,0,0],3,2,[3],1],[6,4,1,[0,0,1,0,1,2,0],2,0,0,[1,0,3,3],[0,1,0,1],2,1,[5],0],[15,4,0,[2,1,0,2,0,0,0],4,0,2,[2,0,0,1],[0,0,0,0],3,3,[3,5],0],[8,8,1,[1,1,0,1,1,1,0],3,0,1,[1,0,2,2],[0,0,0,0],1,0,[8],0],[6,5,0,[0,0,1,0,1,2,0],0,0,0,[0,0,0,1],[0,0,0,0],0,3,[3,8],1],[42,4,0,[1,3,1,2,0,1,1],1,0,1,[0,1,0,4],[0,0,0,0],3,1,[5,8],2],[30,9,0,[2,0,2,1,0,2,0],0,0,2,[1,1,1,1],[1,1,0,0],0,0,[3,5,8],0],[33,5,1,[1,0,1,2,0,2,1],1,0,1,[0,0,0,0],[1,1,0,1],1,3,[],1],[28,10,1,[0,0,2,2,0,0,2],2,0,0,[2,0,0,1],[1,0,1,1],3,0,[3],0],[37,9,0,[0,1,3,3,0,0,1],4,0,0,[0,1,0,1],[0,0,0,1],3,3,[5],0],[11,3,0,[0,0,1,1,1,0,1],4,0,0,[2,3,1,0],[1,0,1,1],0,1,[3,5],0],[13,6,0,[1,1,0,1,0,0,2],3,0,1,[0,0,0,0],[0,0,0,0],3,2,[8],0],[10,12,1,[0,1,0,1,1,0,1],1,0,0,[0,0,1,2],[0,0,0,0],2,3,[3,8],0],[28,8,1,[0,0,2,2,0,0,2],2,0,0,[2,2,0,2],[0,0,0,0],1,1,[5,8],0],[27,12,0,[2,2,2,0,0,0,0],0,0,2,[2,0,2,0],[0,0,1,1],2,2,[3,5,8],0],[5,8,0,[1,1,1,0,1,1,0],0,0,1,[2,1,2,1],[0,0,0,0],1,0,[],0],[4,5,0,[1,0,0,0,1,2,0],0,0,1,[1,0,3,3],[0,0,0,0],0,3,[3],1],[43,1,1,[2,0,3,1,0,0,2],0,0,2,[3,1,3,0],[0,0,0,0],2,0,[5],3],[25,12,0,[1,2,1,2,0,0,0],1,0,1,[0,0,1,1],[0,0,0,0],2,2,[3,5],0],[40,3,0,[2,2,0,1,0,1,2],1,0,2,[0,2,0,0],[0,0,0,0],0,1,[8],3],[30,1,1,[2,0,2,1,0,1,0],1,0,2,[0,0,2,1],[0,0,0,0],3,3,[3,8],1],[42,8,0,[1,3,1,1,0,1,1],0,0,1,[0,1,0,1],[0,0,0,0],1,0,[5,8],4],[32,4,0,[3,1,1,1,0,0,1],2,0,3,[0,0,1,1],[0,0,1,0],2,0,[3,5,8],2],[16,7,0,[1,2,1,0,0,1,0],1,0,1,[0,2,0,1],[1,1,1,0],3,1,[],0],[35,6,1,[2,0,1,1,0,2,1],1,0,2,[1,0,0,0],[0,0,0,0],1,2,[3],1],[22,2,0,[0,1,2,0,0,1,1],4,0,0,[0,0,1,1],[0,0,0,0],3,2,[5],0],[33,4,0,[1,0,1,2,0,2,1],0,0,1,[1,0,1,0],[1,1,1,0],0,0,[3,5],1],[43,1,1,[2,0,3,1,0,0,2],0,0,2,[1,0,0,2],[0,0,0,0],2,0,[8],5],[24,8,0,[2,0,1,0,0,1,1],2,0,2,[1,0,1,1],[0,1,0,1],1,3,[3,8],0],[40,10,0,[2,2,0,1,0,1,2],0,0,2,[0,1,4,4],[0,0,0,0],0,2,[5,8],2],[6,12,0,[0,0,2,0,1,2,0],3,0,0,[0,1,0,1],[0,0,0,0],1,1,[3,5,8],0],[26,10,0,[3,1,2,0,0,0,0],0,0,3,[0,0,1,1],[0,0,0,0],1,3,[],5],[11,11,0,[0,0,1,1,1,0,1],0,0,0,[1,0,3,2],[0,0,0,0],1,3,[3],0],[34,7,0,[1,2,1,0,0,1,1],4,0,1,[3,2,2,4],[0,0,0,0],1,2,[5],0],[39,5,1,[1,2,2,0,0,2,1],2,0,1,[1,1,1,0],[0,0,0,1],1,2,[3,5],0],[1,6,1,[0,0,0,2,1,1,0],1,0,0,[3,3,4,2],[0,0,1,1],3,1,[8],0],[11,2,0,[0,0,1,1,1,0,1],1,0,0,[2,1,1,2],[0,0,0,0],0,2,[3,8],0],[28,8,1,[0,0,2,2,0,0,2],4,0,0,[0,0,0,0],[0,0,0,0],0,1,[5,8],0],[10,5,0,[0,1,0,1,1,0,1],2,0,0,[2,2,2,2],[0,0,0,0],0,3,[3,5,8],0],[19,2,0,[0,1,0,2,2,1,0],1,0,2,[0,0,0,2],[0,0,0,0],0,0,[],3],[41,11,0,[3,1,1,1,0,1,1],0,0,3,[2,0,2,0],[1,0,1,1],3,3,[3],0],[21,4,1,[0,2,2,1,0,0,0],4,0,0,[0,1,3,3],[1,0,1,0],1,1,[5],0],[43,11,0,[2,0,3,0,0,1,2],3,0,2,[0,2,1,1],[1,0,0,1],3,1,[3,5],0],[7,9,0,[2,1,0,0,1,0,0],1,0,2,[1,2,0,0],[0,0,0,0],0,2,[8],0],[20,11,0,[0,1,0,1,0,1,2],4,0,0,[3,2,0,1],[0,1,1,0],3,1,[3,8],0],[10,6,1,[0,1,0,1,1,0,1],1,0,0,[0,4,2,3],[1,1,1,1],2,1,[5,8],0],[42,8,0,[1,3,1,1,0,1,1],0,0,1,[1,2,1,1],[0,0,0,0],1,2,[3,5,8],0],[39,2,1,[0,2,2,0,1,2,1],0,0,1,[1,0,1,1],[0,0,0,0],0,0,[],6],[25,6,0,[1,2,1,2,0,0,0],0,0,1,[2,0,1,0],[0,0,0,0],0,0,[3],0],[40,3,0,[2,3,0,1,0,1,2],2,0,2,[1,1,0,1],[0,1,1,1],2,2,[5],0],[8,11,0,[1,1,0,0,1,1,0],1,0,1,[0,1,2,0],[0,1,0,1],1,3,[3,5],0],[10,9,0,[0,1,1,1,1,0,1],0,0,0,[1,1,0,0],[1,0,1,0],3,0,[8],1],[13,5,1,[2,1,0,1,0,0,2],0,0,2,[1,2,3,3],[0,1,0,1],2,0,[3,8],3],[14,8,1,[1,0,0,2,0,1,1],1,0,1,[2,2,1,3],[0,0,0,0],1,0,[5,8],0],[33,3,1,[1,0,1,2,0,2,1],0,0,1,[0,1,0,1],[0,0,0,0],1,1,[3,5,8],1],[30,4,1,[2,0,3,1,0,2,0],0,0,2,[0,1,1,0],[0,0,1,0],1,2,[],5],[17,11,0,[0,1,2,1,0,0,1],2,0,0,[2,3,0,2],[0,0,0,0],2,1,[3],0],[27,12,1,[2,2,2,0,0,0,0],3,0,2,[1,1,0,0],[0,0,0,0],1,3,[5],1],[1,1,0,[0,0,1,2,1,0,0],3,0,0,[0,1,2,3],[0,0,0,0],0,3,[3,5],0],[10,12,0,[0,1,0,1,1,0,1],0,0,0,[2,1,0,0],[1,1,1,1],0,3,[8],0],[38,6,1,[2,0,0,3,0,1,2],0,0,2,[0,1,2,1],[0,0,0,0],1,2,[3,8],2],[36,12,0,[2,1,1,1,1,1,1],0,0,2,[1,2,3,2],[0,0,0,0],1,1,[5,8],1],[40,9,0,[2,2,0,1,0,1,2],1,0,2,[2,2,2,1],[1,0,0,1],3,2,[3,5,8],0],[18,2,1,[0,0,0,1,3,1,1],4,0,3,[3,0,1,1],[0,0,0,0],3,3,[],0],[3,10,0,[3,0,0,0,1,1,0],0,0,3,[0,1,1,1],[0,0,1,0],3,2,[3],3],[4,3,0,[1,0,0,1,1,2,0],4,0,1,[2,2,2,0],[0,0,0,0],0,2,[5],0],[4,6,0,[1,0,0,0,1,2,0],4,0,1,[1,1,1,1],[1,0,1,0],0,2,[3,5],0],[11,11,0,[0,0,1,1,1,0,1],3,0,0,[3,1,1,2],[0,0,0,0],3,3,[8],0],[27,4,0,[2,2,2,0,0,0,0],0,0,2,[0,0,0,1],[0,0,0,0],1,3,[3,8],2],[4,5,0,[2,0,0,0,1,2,0],0,0,2,[2,1,0,2],[0,0,0,0],0,0,[5,8],0],[17,3,0,[0,1,2,1,0,0,1],1,0,0,[3,2,1,1],[1,1,0,1],3,2,[3,5,8],0],[38,12,0,[2,0,0,3,0,1,2],4,2,2,[1,0,2,2],[0,0,0,0],2,1,[],0],[25,10,0,[1,2,1,2,0,0,0],3,0,1,[4,3,2,3],[0,0,0,0],2,0,[3],0],[33,10,0,[2,0,1,2,0,2,1],1,0,2,[0,1,1,1],[1,1,0,0],1,3,[5],1],[26,2,1,[0,1,2,0,4,0,0],0,0,4,[2,1,0,0],[0,0,1,1],2,1,[3,5],0],[8,12,0,[1,1,0,0,1,1,0],0,0,1,[1,2,2,0],[0,0,0,0],0,2,[8],1],[3,12,0,[2,0,0,0,1,1,0],3,0,2,[1,1,1,1],[0,0,0,0],3,1,[3,8],0],[18,5,1,[2,0,0,1,0,1,1],4,0,2,[3,0,2,1],[0,0,0,0],0,2,[5,8],0],[24,12,0,[2,0,1,0,0,1,1],2,0,2,[1,0,1,1],[1,1,1,0],3,0,[3,5,8],0],[10,2,1,[0,1,0,1,1,0,1],0,0,0,[1,0,0,2],[1,1,1,1],3,1,[],0],[41,7,0,[1,2,1,1,0,1,1],2,0,3,[0,3,2,4],[1,1,1,1],1,0,[3],0],[22,8,1,[0,1,2,0,0,1,1],1,0,0,[2,0,1,1],[0,0,0,0],0,1,[5],1],[2,4,0,[2,0,0,0,1,1,0],0,0,2,[0,1,1,0],[0,0,0,0],0,3,[3,5],2],[32,9,0,[3,1,2,1,0,0,1],3,0,3,[1,1,0,1],[0,0,0,0],2,1,[8],0],[2,2,0,[0,0,0,0,3,1,0],2,0,2,[0,1,1,1],[1,1,0,1],3,3,[3,8],0],[6,8,0,[0,0,1,0,1,2,0],1,0,0,[0,1,0,0],[0,0,0,0],1,3,[5,8],0],[38,11,1,[2,0,0,3,0,1,2],1,0,2,[0,2,2,1],[1,0,1,1],3,0,[3,5,8],2],[14,7,1,[1,0,0,2,0,1,1],0,0,1,[2,2,2,3],[0,0,0,0],1,3,[],0],[32,2,0,[0,1,1,1,3,0,1],0,0,3,[3,1,2,0],[0,0,0,0],1,3,[3],0],[1,7,0,[0,0,1,2,1,1,0],3,0,0,[2,2,2,0],[0,0,0,0],3,0,[5],0],[20,2,0,[0,1,0,1,0,1,2],0,0,0,[1,0,1,0],[0,0,0,0],0,1,[3,5],1],[41,8,1,[3,1,1,1,0,1,1],0,0,3,[2,3,0,2],[0,0,0,0],1,0,[8],2],[11,4,0,[0,0,1,1,1,0,1],0,0,0,[1,1,1,1],[0,0,0,0],2,3,[3,8],0],[12,9,0,[0,1,0,2,1,0,0],0,0,0,[0,3,2,1],[0,1,1,0],0,2,[5,8],0],[43,4,0,[2,0,3,0,0,1,2],0,0,2,[3,0,2,1],[0,0,0,0],3,3,[3,5,8],0],[38,10,0,[2,0,0,4,0,1,2],0,0,2,[0,0,0,0],[0,0,0,0],2,3,[],6],[19,11,0,[2,1,0,1,0,1,0],0,0,2,[2,0,3,0],[0,0,0,0],1,3,[3],0],[23,10,1,[2,1,1,1,0,0,0],1,0,2,[1,1,1,0],[0,0,0,0],2,0,[5],1],[35,6,0,[1,0,1,1,0,2,1],0,0,1,[1,1,0,1],[0,0,1,1],1,0,[3,5],1],[43,6,1,[2,0,3,0,0,1,2],4,0,2,[0,1,0,1],[0,0,0,0],2,0,[8],2],[19,3,0,[2,1,0,1,0,1,0],4,0,2,[1,3,3,2],[0,0,0,1],1,0,[3,8],0],[32,8,0,[3,1,1,1,0,0,1],1,0,3,[0,1,0,0],[0,0,0,0],2,3,[5,8],3],[41,3,0,[3,1,1,1,0,1,1],2,0,3,[2,0,0,0],[0,0,0,0],3,1,[3,5,8],0],[10,3,0,[0,1,0,1,1,0,1],0,0,0,[1,1,0,1],[0,0,0,0],1,3,[],0],[13,3,0,[1,1,0,1,0,0,2],0,0,1,[3,0,0,0],[0,0,0,0],2,0,[3],1],[29,10,0,[2,3,2,0,0,0,0],3,0,2,[0,2,1,1],[0,1,0,1],0,0,[5],0],[7,4,1,[2,1,0,0,1,0,0],0,0,2,[1,0,0,0],[0,0,0,0],3,1,[3,5],1],[34,3,0,[1,2,1,0,0,1,1],0,0,1,[0,0,1,0],[0,0,0,0],2,2,[8],2],[11,3,0,[0,0,1,1,1,0,1],1,0,0,[3,0,2,2],[0,0,0,0],2,3,[3,8],0],[25,5,0,[1,2,1,2,0,0,0],2,0,1,[3,0,3,1],[0,0,0,0],3,0,[5,8],0],[37,11,1,[0,1,3,3,0,0,1],2,0,0,[0,3,1,1],[1,0,0,0],1,1,[3,5,8],0],[7,4,0,[2,1,0,0,1,0,0],0,0,2,[1,0,2,3],[0,0,0,0],0,0,[],2],[9,8,0,[0,0,0,1,1,0,2],4,0,0,[0,0,1,0],[0,0,0,0],0,3,[3],0],[39,12,0,[1,2,2,0,0,2,1],0,2,1,[1,0,0,1],[0,0,0,0],0,1,[5],2],[33,3,0,[1,0,1,2,0,2,1],3,0,1,[0,0,0,1],[0,0,0,1],3,0,[3,5],0],[19,12,1,[2,1,0,1,0,1,0],4,0,2,[2,3,1,1],[0,0,0,0],3,3,[8],0],[19,2,0,[0,1,0,1,2,1,0],1,0,2,[4,0,3,3],[0,0,0,0],3,0,[3,8],0],[6,11,0,[0,0,1,0,1,2,0],1,0,0,[1,3,4,0],[0,0,0,0],0,2,[5,8],0],[17,11,0,[0,1,2,1,0,0,1],4,0,0,[1,2,0,4],[0,0,0,0],1,0,[3,5,8],0],[1,6,0,[0,0,0,2,1,1,0],1,0,0,[0,0,0,0],[1,1,1,1],0,1,[],1],[29,7,1,[1,3,2,0,0,0,0],1,0,2,[2,0,0,1],[0,0,0,1],1,0,[3],0],[42,1,0,[2,3,1,1,0,0,1],0,0,2,[0,0,2,0],[0,0,0,0],3,0,[5],7],[24,12,0,[2,0,1,0,0,1,1],4,0,2,[1,0,0,1],[0,0,0,0],3,1,[3,5],0],[36,10,1,[2,1,1,1,1,1,1],0,0,2,[3,0,1,0],[0,0,0,0],1,1,[8],2],[25,2,1,[0,2,1,2,1,0,0],1,0,1,[0,1,1,0],[0,0,0,0],0,1,[3,8],0],[25,9,0,[1,2,1,2,0,0,0],0,0,1,[3,3,3,0],[0,0,0,0],1,2,[5,8],0],[11,9,0,[0,0,1,1,1,0,1],0,0,0,[0,3,1,3],[0,0,0,0],1,1,[3,5,8],0],[4,5,1,[1,0,0,0,1,2,0],1,0,1,[3,2,1,2],[0,0,0,0],1,1,[],0],[36,11,1,[2,1,1,1,1,1,1],3,0,2,[2,1,0,0],[1,0,1,1],0,0,[3],0],[26,3,0,[3,1,2,0,0,0,0],0,0,3,[2,2,2,3],[0,0,0,0],1,1,[5],1],[26,6,0,[3,1,3,0,0,0,0],0,0,3,[1,1,1,0],[0,0,0,0],3,1,[3,5],2],[4,10,0,[1,0,0,0,1,2,0],1,0,1,[0,0,0,0],[0,1,0,1],1,1,[8],1],[19,11,0,[2,1,1,1,0,1,0],4,0,2,[1,1,2,0],[0,0,0,0],1,2,[3,8],0],[21,6,1,[0,2,2,1,0,0,0],1,0,0,[2,2,2,2],[0,0,1,0],2,1,[5,8],0],[25,9,0,[1,2,1,2,0,0,0],0,0,1,[1,1,0,1],[0,1,0,0],0,3,[3,5,8],0],[16,2,0,[0,2,1,0,1,1,0],1,0,1,[1,3,0,0],[0,1,1,1],3,3,[],0],[4,6,0,[1,0,0,0,1,2,0],0,0,1,[4,3,3,2],[0,0,0,0],2,0,[3],0],[3,11,1,[2,0,0,0,1,1,0],2,0,2,[0,0,3,0],[0,0,0,0],3,0,[5],0],[12,10,0,[1,1,0,2,1,0,0],3,0,1,[2,1,2,1],[0,1,1,1],3,3,[3,5],0],[25,10,0,[1,2,1,3,0,0,0],0,0,1,[0,1,0,0],[0,0,1,1],0,3,[8],3],[12,10,0,[0,1,0,2,1,0,0],0,0,0,[1,1,2,0],[1,0,1,1],0,2,[3,8],0],[41,2,0,[0,1,2,1,3,1,1],3,0,3,[3,4,4,3],[0,0,0,0],1,2,[5,8],0],[5,12,0,[1,1,0,1,1,1,0],3,0,1,[2,1,4,0],[0,0,0,0],3,1,[3,5,8],0],[15,5,0,[2,1,0,2,0,0,0],0,0,2,[2,1,1,0],[0,1,1,1],3,2,[],0],[18,7,0,[1,0,0,1,0,1,1],4,0,2,[1,1,1,2],[0,0,0,0],0,1,[3],0],[2,12,1,[2,0,0,1,1,1,0],1,0,2,[1,1,1,0],[0,0,0,0],1,3,[5],1],[38,7,1,[1,0,0,3,0,1,2],3,0,2,[2,2,2,1],[0,0,0,0],3,1,[3,5],0],[30,6,0,[2,0,2,1,0,2,0],4,0,2,[1,1,0,0],[0,0,0,0],3,3,[8],0],[13,12,0,[1,1,0,1,0,0,2],2,0,1,[3,3,2,0],[0,0,0,0],1,3,[3,8],0],[27,8,0,[2,2,2,0,0,0,0],3,0,2,[1,0,1,0],[0,0,0,0],2,0,[5,8],0],[9,5,0,[0,0,0,1,1,0,2],1,0,0,[3,1,2,3],[1,0,1,1],0,2,[3,5,8],0],[30,4,0,[2,0,2,1,0,2,0],0,0,2,[1,1,2,3],[0,0,0,0],3,2,[],1],[33,4,1,[1,0,1,2,0,2,1],1,0,1,[0,1,0,1],[0,0,1,0],0,2,[3],2],[7,1,0,[2,1,0,0,1,0,0],2,0,2,[3,1,1,0],[1,1,0,0],1,3,[5],0],[37,8,0,[0,1,3,3,0,0,1],3,0,0,[2,1,1,0],[0,0,0,0],3,3,[3,5],0],[4,7,0,[1,0,0,1,1,2,0],1,0,1,[1,1,1,0],[0,0,0,0],0,0,[8],1],[25,2,0,[0,2,1,2,1,0,0],0,0,1,[1,0,1,1],[0,0,0,0],3,3,[3,8],0],[21,12,0,[0,2,2,1,0,0,0],2,0,0,[1,1,2,0],[0,0,0,0],3,1,[5,8],0],[34,1,0,[1,2,1,0,0,0,1],2,0,1,[1,0,1,1],[0,0,0,0],1,2,[3,5,8],0],[13,2,0,[0,1,0,1,1,0,2],0,0,1,[0,0,3,3],[0,1,1,0],0,3,[],0],[28,4,0,[0,0,2,2,0,0,2],0,0,0,[0,1,1,0],[1,0,1,1],1,2,[3],0],[6,8,1,[1,0,1,0,1,2,0],3,0,1,[2,0,2,0],[0,0,0,0],1,1,[5],0],[32,3,0,[3,1,1,1,0,0,1],3,0,3,[0,1,0,1],[1,1,0,0],1,2,[3,5],0],[16,11,0,[1,2,1,0,0,1,0],1,0,1,[0,1,0,0],[0,1,0,1],2,3,[8],0],[25,8,0,[1,2,1,2,0,0,0],0,0,1,[0,0,0,1],[0,1,0,0],2,1,[3,8],1],[28,2,0,[0,0,2,2,0,0,2],1,0,0,[2,1,2,1],[0,0,0,0],3,3,[5,8],0],[35,11,0,[1,0,1,1,0,2,1],0,0,1,[1,1,0,1],[0,0,0,0],0,3,[3,5,8],0],[29,10,0,[2,3,2,0,0,0,0],3,0,2,[0,0,1,1],[1,0,0,0],0,0,[],2],[28,4,0,[0,0,2,3,0,0,2],3,0,0,[0,2,3,3],[0,0,0,0],1,3,[3],0],[36,8,1,[2,1,1,1,1,1,1],1,0,2,[1,2,2,2],[0,0,0,0],2,3,[5],0],[22,9,0,[0,1,2,0,0,1,1],2,0,0,[1,0,1,0],[0,1,1,0],3,3,[3,5],0],[14,2,0,[0,0,0,3,1,1,1],0,0,1,[1,0,1,0],[0,0,0,0],0,0,[8],4],[23,5,0,[2,1,1,1,0,0,0],1,0,2,[0,3,1,3],[0,0,0,0],0,1,[3,8],0],[15,11,0,[2,1,0,2,0,0,0],2,0,2,[0,1,1,1],[0,0,0,0],1,1,[5,8],0],[28,5,0,[0,0,2,2,0,0,2],0,0,0,[0,0,0,2],[0,0,1,0],1,0,[3,5,8],2],[41,3,0,[3,1,1,2,0,1,1],3,0,3,[2,0,1,0],[0,0,0,0],2,2,[],1],[9,6,0,[0,0,0,1,1,0,2],3,0,0,[1,1,0,1],[0,1,1,1],1,2,[3],0],[33,2,0,[0,0,1,2,1,2,1],4,0,1,[0,0,1,1],[0,0,0,1],1,1,[5],0],[38,7,1,[1,1,0,3,0,1,2],3,0,2,[0,2,2,0],[0,0,0,0],0,3,[3,5],0],[1,9,0,[0,0,0,2,1,1,0],1,0,0,[0,1,0,0],[0,0,0,0],3,0,[8],0],[14,6,1,[1,0,0,2,0,1,1],2,0,1,[4,3,1,3],[0,0,0,0],0,1,[3,8],0],[10,10,0,[1,1,0,1,1,0,1],4,0,1,[2,0,0,0],[0,0,0,0],0,1,[5,8],0],[41,1,0,[3,1,1,1,0,0,1],1,0,3,[0,0,0,0],[0,0,0,0],0,3,[3,5,8],2],[34,10,0,[1,2,1,1,0,1,1],0,0,1,[1,1,1,0],[1,0,0,0],1,3,[],2],[18,9,0,[2,0,0,1,0,1,1],4,0,2,[3,4,1,0],[0,0,1,1],0,1,[3],0],[30,6,1,[2,0,2,1,0,2,0],2,0,2,[0,0,0,0],[0,0,0,0],0,0,[5],3],[36,12,0,[2,1,1,1,1,1,1],1,0,2,[0,1,1,1],[0,0,0,0],3,1,[3,5],1],[9,5,0,[0,0,0,1,1,0,2],0,0,0,[1,0,1,1],[0,0,0,0],2,1,[8],1],[27,4,1,[2,2,2,0,0,0,0],0,0,2,[3,2,1,1],[0,0,0,0],3,3,[3,8],0],[18,2,0,[0,0,0,1,2,1,1],2,0,2,[0,0,2,0],[0,0,0,0],2,1,[5,8],0],[42,3,0,[1,3,1,1,0,1,1],3,0,1,[2,1,1,3],[0,0,0,0],1,0,[3,5,8],0],[28,3,0,[0,0,2,3,0,0,2],2,0,0,[0,3,3,2],[0,0,0,0],2,0,[],1],[33,11,1,[1,1,1,2,0,2,1],4,0,1,[0,1,4,3],[0,0,0,0],1,0,[3],0],[17,12,1,[0,1,2,1,0,0,1],3,0,0,[0,0,0,0],[0,1,0,1],0,1,[5],0],[38,5,0,[2,0,0,3,0,1,2],0,0,2,[3,2,2,2],[0,0,0,0],2,2,[3,5],0],[19,7,0,[1,1,0,1,0,1,0],3,0,2,[1,3,2,1],[0,0,0,0],0,3,[8],0],[29,1,1,[2,3,2,0,0,0,0],0,0,2,[4,2,0,4],[0,0,0,0],3,1,[3,8],0],[16,2,0,[0,2,1,0,1,1,0],3,0,1,[0,1,0,1],[1,0,1,0],3,2,[5,8],0],[8,11,0,[1,1,0,0,1,1,0],1,0,1,[2,1,0,1],[0,0,0,0],0,2,[3,5,8],0],[24,12,1,[2,0,1,0,0,1,1],3,0,2,[0,0,1,0],[0,0,0,0],2,3,[],0],[4,5,1,[1,0,0,0,1,2,0],0,0,1,[0,1,0,0],[0,0,0,0],2,1,[3],0],[39,3,1,[1,2,2,1,0,2,1],0,0,1,[0,1,0,2],[0,0,0,0],0,3,[5],4],[13,6,0,[1,1,0,1,0,0,2],1,0,1,[0,0,1,0],[0,0,0,0],2,0,[3,5],2],[13,3,0,[1,1,0,1,0,0,2],0,0,1,[1,0,1,0],[0,0,1,1],0,3,[8],0],[25,8,0,[1,2,1,2,0,0,0],3,0,1,[1,1,0,1],[0,0,0,0],0,1,[3,8],0],[36,5,0,[2,1,1,1,1,1,1],0,0,2,[0,2,3,2],[0,0,0,0],0,2,[5,8],1],[25,8,0,[1,2,1,2,0,0,0],0,0,1,[0,0,2,0],[0,0,0,0],2,0,[3,5,8],1]];
+
+// ---- the tpl: its markup (the page) and its jstpl_* templates ----
+const TEMPLATES = {};
+let MARKUP = '', PITCH_BLOCK = '';
+{
+    const tpl = await (await fetch('../../firstascent_firstascent.tpl', { cache: 'no-store' })).text();
+    for (const m of tpl.matchAll(/^let (jstpl_\w+)\s*=\s*('(?:[^'\\]|\\[\s\S])*')/gm)) {
+        TEMPLATES[m[1]] = new Function(`return ${m[2]};`)();
+    }
+    PITCH_BLOCK = tpl.match(/<!-- BEGIN pitch -->([\s\S]*?)<!-- END pitch -->/)[1];
+    const start = tpl.indexOf('<div id="FirstAscent_table_display">');
+    const end = tpl.indexOf('<script type="text/javascript">');
+    MARKUP = tpl.slice(start, end).replace(/<!-- BEGIN (\w+) -->[\s\S]*?<!-- END \1 -->/g, '').replace('{MY_HAND}', 'My hand');
+}
+
+// ---- console capture, per case ----
+let cur = null;
+const text = x => { try { return String(x); } catch (e) { return Object.prototype.toString.call(x); } };
+const fmt = a => a.map(x => x instanceof Error ? `${x.name}: ${x.message}` : text(x)).join(' ');
+const orig = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
+// the game's state methods and Utils' constructor log their entry: expected
+const EXPECTED_LOG = /^(Entering state|Leaving state|onUpdateActionButtons): |^utils constructor$/;
+console.log = (...a) => { const s = fmt(a); if (cur && !EXPECTED_LOG.test(s)) { cur.logs.push(s); } orig.log(...a); };
+console.warn = (...a) => { if (cur && !cur.expected?.test(fmt(a))) { cur.warns.push(fmt(a)); } orig.warn(...a); };
+console.error = (...a) => { if (cur) { cur.errors.push(fmt(a)); } orig.error(...a); };
+window.addEventListener('error', e => { if (cur) { cur.uncaught.push('uncaught: ' + (e.error ? e.error.message : e.message)); } });
+window.addEventListener('unhandledrejection', e => { if (cur) { cur.uncaught.push('unhandled rejection: ' + text(e.reason && e.reason.message || e.reason)); } });
+
+// ---- helpers ----
+const realSetTimeout = window.setTimeout.bind(window);
+const sleep = ms => new Promise(r => realSetTimeout(r, ms));
+const tick = () => sleep(0);
+const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+const bar = () => document.getElementById('generalactions');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const show = x => JSON.stringify(x);
+
+const SPEED = 10;
+const WAITS = [30, 100, 200, 300, 500, 800, 1000, 1500]; // the fixed waits (core/Animations.js' fallback isn't one)
+const ANIMS = [100, 250, 500, 750, 1000, 1250, 1500, 2000];
+let fast = false;
+window.setTimeout = (f, ms, ...rest) => realSetTimeout(f, fast && WAITS.includes(ms) ? ms / SPEED : ms, ...rest);
+function speed(on) {
+    fast = on;
+    for (const ms of ANIMS) {
+        if (on) { document.documentElement.style.setProperty(`--anim-${ms}ms`, `${ms / SPEED}ms`); }
+        else { document.documentElement.style.removeProperty(`--anim-${ms}ms`); }
+    }
+}
+
+const STATUS_BAR = game => ({
+    game,
+    // bga.statusBar.addActionButton, release 261211-1246 (the autoclick branch's pause button cut where the print was cut; not used)
+    addActionButton(e,t,i=void 0){(i={color:"primary",classes:"",...i}).destination&&i.destination.insertAdjacentElement||(i.destination=document.getElementById("generalactions"));const n=["action-button","bgabutton",...Array.isArray(i.classes)?i.classes:i.classes.split(/\s+/).filter(e=>""!==e)];["blue","primary","gray","secondary","red","alert"].includes(i.color)||(i.color="primary");["blue","primary"].includes(i.color)&&n.push("bgabutton_blue");["gray","secondary"].includes(i.color)&&n.push("bgabutton_gray");["red","alert"].includes(i.color)&&n.push("bgabutton_red");const o=document.createElement("button");o.type="button";i.id&&(o.id=i.id);i.title&&(o.title=i.title);i.disabled&&(o.disabled="disabled");o.classList.add(...n);o.innerHTML=e;i.destination.insertAdjacentElement("beforeend",o);let a=t;i.confirm&&("string"==typeof i.confirm&&""!==i.confirm.trim()?a=()=>this.game.confirmationDialog(i.confirm,t):"function"==typeof i.confirm&&(a=()=>{const e=i.confirm();"string"==typeof e&&""!==e.trim()?this.game.confirmationDialog(e,t):t()}));if(i.tooltip&&""!==i.tooltip.trim()){o.id||(o.id=`status-bar-button-${Math.random()}`);this.game.addTooltipHtml(o.id,i.tooltip)}let s=null;if(i.autoclick){throw new Error('autoclick: not in the stub')}o.addEventListener("click",e=>{s&&s();a(e)});return o},
+    // bga.statusBar.removeActionButtons, release 261211-1246
+    removeActionButtons(){document.getElementById("generalactions").textContent=""},
+});
+
+// bga.states: the framework's register, getStateNameById, getStateClass, onEnteringState and onLeavingState, verbatim
+// (front-end release of 2026-12-14, p5-2-framework-source.txt); restoreServerGameState as fact (c) and (j) give it
+class FrameworkStates{stateClasses={};currentStateName=null;logger=null;constructor(e){this.game=e}getStateNameById(e){const t=this.game.gamedatas.gamestates[e];if(!t)throw new Error(`The game doesn't declare a state with id ${e}, impossible to register associated JS state class.`);return t.name}register(e,t){const i="number"==typeof e?this.getStateNameById(e):e;if(this.stateClasses[i])throw new Error(`There is a state class already declared for state ${i}.`);this.stateClasses[i]=t}getStateClass(e){return this.stateClasses[e]}onEnteringState(e,t){this.currentStateName=e;const i=this.getStateClass(e);if(i){i.args=t;"function"==typeof this.logger&&this.logger("onEnteringState",e,t);"function"==typeof i.onEnteringState&&i.onEnteringState(t,this.game.bga.players.isCurrentPlayerActive())}}onLeavingState(e){"gameSetup"===e&&this.game.bgaInternal.lockScreen.removeLockScreen();const t=this.getStateClass(e);if(t){"function"==typeof this.logger&&this.logger("onLeavingState",e,t.args);"function"==typeof t.onLeavingState&&t.onLeavingState(t.args,this.game.bga.players.isCurrentPlayerActive())}}
+    // fact (c): the game's leave, then (fact (j)) the class's; updatePageTitle; the game's enter, the class's
+    restoreServerGameState(){const s=this.game.gamedatas.gamestate;this.game.onLeavingState(s.name);this.onLeavingState(s.name);updatePageTitle(this.game);this.game.onEnteringState(s.name,s);this.onEnteringState(s.name,s.args)}}
+
+// ---- the framework's order (facts (d), (i), (n)) ----
+// updatePageTitle: empties #generalactions, then the game's onUpdateActionButtons (fact (n))
+function updatePageTitle(game) {
+    $('pagemaintitletext').innerHTML = 'STATE TITLE';
+    game.bga.statusBar.removeActionButtons();
+    game.onUpdateActionButtons(game.gamedatas.gamestate.name, game.gamedatas.gamestate.args);
+}
+// realCompleteSetup (a page load, F5) and a state change's second half: updatePageTitle, the game's enter, the class's
+function enter(g) {
+    const s = g.game.gamedatas.gamestate;
+    updatePageTitle(g.game);
+    g.game.onEnteringState(s.name, s);
+    g.bga.states.onEnteringState(s.name, s.args);
+}
+// ntf_gameStateChange's leave: the game's, then the class's
+function leave(g) {
+    const name = g.game.gamedatas.gamestate.name;
+    g.game.onLeavingState(name);
+    g.bga.states.onLeavingState(name);
+}
+// ntf_gameStateChange into the same state (actDebugReenter)
+function reenter(g) { leave(g); enter(g); }
+
+const ME = 100, B = 1001, C = 2369493, D = 84, E = 20050, IDS = [ME, B, C, D, E], SPECTATOR = 84473321; // ids of any length (T29)
+const TYPES = ['gear', 'face', 'crack', 'slab'], COST_TYPES = [...TYPES, 'any_skill', 'water', 'psych'];
+const ARGS_OF = { gear: [], face: [], crack: [], slab: [] };
+for (const [arg, c] of Object.entries(ASSET_CARDS)) { ARGS_OF[TYPES.find(t => c.skills[t])].push(arg); }
+
+// what the server puts in climbOrRest's args (Rules/ClimbCost.php, cost())
+function costOf(character, pitch, ignore) {
+    const requirements = Object.fromEntries(COST_TYPES.map(t => [t, pitch.requirements[t] ?? 0]));
+    if (character === '1') { requirements.water = Math.max(0, requirements.water - 1); }
+    if (character === '2') { requirements.any_skill += requirements.gear; requirements.gear = 0; }
+    if (character === '7') { requirements.gear = Math.min(1, requirements.gear); }
+    return { requirements, ignore, buff: character === '12' ? { 4: 1, 5: 2 }[pitch.value] ?? 0 : 0 };
+}
+// Asset Boards with nothing on them, as board_assets has them
+const noBoardAssets = () => Object.fromEntries(IDS.map(p => [p, Object.fromEntries(TYPES.map(t => [t, { tucked: {} }]))]));
+
+// ---- the stub game: Game.prototype's methods, the members Game's constructor builds for this slice, a stub bga, the real
+// Utils with the unrelated calls stubbed; then setup's calls. The Pitch to climb is on hex 1 (above The Ledge: hex 31), the
+// other one on hex 2 (32). character 10 has no ability that counts here ----
+//  - cards, tokens: Gear, Face, Crack, Slab in the hand and as Permanent Asset tokens; sb: the Summit Beta tokens held;
+//    others: how many players climbed the Pitch before; tab: whose tab it is; risked: a page loaded during a Risk It
+let last_game = null;
+function makeGame(o = {}) {
+    const s = { character: '10', pitch: '5', other: '20', above: false, others: 0, cards: [3, 3, 3, 3], tokens: [0, 0, 0, 0], water: 3, psych: 3, sb: [], tab: ME, active: ME, animate: false, none_available: false, bail_pitch: '0', risked: null, state: 'climbOrRest', ...o };
+    last_game?.outsideClick.closeAll(); // its window listener would act on this case's page
+    speed(s.animate);
+    const spectator = s.tab === SPECTATOR, mine = s.tab === ME;
+    const game = Object.create(Game.prototype), g = { game, s, sent: [], dialog: false, animate: s.animate, points: 0, resized: 0 };
+    g.hex = s.above ? '31' : '1'; g.other_hex = s.above ? '32' : '2';
+    const asset_identifier = Object.fromEntries([1, 2, 3, 4].map(n => [190 + n, ARGS_OF.gear[4 + n]])), hand = {}; let id = 101; g.card = {};
+    TYPES.forEach((t, i) => { for (let k = 0; k < s.cards[i]; k++, id++) { asset_identifier[id] = hand[id] = ARGS_OF[t][k]; g.card[`${t}${k + 1}`] = id; } });
+    const permanent = Object.fromEntries(TYPES.map((t, i) => [t, s.tokens[i]]));
+    const token_identifier = Object.fromEntries(['1', '2', '3', '4', '5', '7', '8', '9'].map(a => [`20${a}`, a]));
+    const cost = pitch => costOf(s.character, MATERIAL.pitches[pitch], pitch === s.pitch ? s.others : 0);
+    // the tiles: the two Pitches on their hexes, the ones they replace in their places
+    const pitch_of = Object.fromEntries(TILE_COORDS.forest.map((_c, i) => [i + 1, String(i + 1)]));
+    for (const [hex, pitch] of [[g.hex, s.pitch], [g.other_hex, s.other]]) {
+        const from = Object.keys(pitch_of).find(h => pitch_of[h] === pitch);
+        if (from) { pitch_of[from] = pitch_of[hex]; }
+        pitch_of[hex] = pitch;
+    }
+    g.pitch_of = pitch_of;
+    game.gamedatas = {
+        board: 'forest', headwall_revealed: true,
+        players: Object.fromEntries(IDS.map((p, i) => [p, { id: String(p), name: `IndianaScones${i}`, color: ['ff0000', '008000', '0000ff', 'ffa500', '773300'][i], character: i ? String((Number(s.character) + i - 1) % 12 + 1) : s.character }])),
+        player_names_and_colors: Object.fromEntries(IDS.map((p, i) => [p, { name: `IndianaScones${i}`, color: '#ff0000', character: s.character }])),
+        zombie_players: [], characters: MATERIAL.characters, pitches: structuredClone(MATERIAL.pitches), asset_cards: ASSET_CARDS, asset_identifier, summit_beta_tokens: MATERIAL.summit_beta_tokens, token_identifier,
+        hand_assets: mine ? hand : {}, hand_symbol_tokens: {}, player_token_tracker: mine ? Object.fromEntries(s.sb.map((a, i) => [i + 1, `20${a}`])) : {}, climbing_card_info: [], asset_discard: {}, spread: Object.fromEntries([1, 2, 3, 4].map(n => [190 + n, { card_id: String(190 + n), card_type_arg: ARGS_OF.gear[4 + n], card_location_arg: String(n) }])), climbing_card_identifier: { 66: '50', 67: '1' },
+        hand_count: Object.fromEntries(IDS.map(p => [p, p === ME ? Object.keys(hand).length : 0])), portaledge_counts: { gear: 5, face: 5, crack: 5, slab: 5 }, board_assets: noBoardAssets(),
+        pitch_tracker: Object.fromEntries(IDS.map((p, i) => [p, i && i <= s.others ? ['0', g.hex] : ['0']])), positions: Object.fromEntries(IDS.map((p, i) => [p, i && i <= s.others ? g.hex : '0'])),
+        ropes: Object.fromEntries(IDS.map((p, i) => [p, i && i <= s.others ? [{ from: '0', to: g.hex, ledge: null, rotation: '210', mini: true, overlap: i - 1, order: i }] : []])),
+        pitch_asset_tokens: [], trifecta_routes: {}, water_psych_tracker: Object.fromEntries(IDS.map(p => [p, { water: s.water, psych: s.psych }])),
+        resource_tracker: { water: s.water, psych: s.psych, skills: Object.fromEntries(TYPES.map((t, i) => [t, s.cards[i]])), permanent_skills: permanent, techniques: { precision: 0, balance: 0, pain_tolerance: 0, power: 0, wild: 0 }, asset_board: { skills: { gear: 0, face: 0, crack: 0, slab: 0 }, techniques: {} } },
+        risked_assets: s.risked ?? [], risk_pitches: s.risked ? [g.hex, g.other_hex] : [], riskSummitBetaFace: null,
+        current_state: s.state,
+        gamestate: { id: { climbOrRest: 20, addTokenToPitch: 27, riskSummitBeta: 50 }[s.state], name: s.state, type: 'activeplayer', active_player: String(s.active),
+            args: s.state === 'climbOrRest' ? { available_pitches: s.none_available ? [] : [g.hex, g.other_hex], bail_pitch: s.bail_pitch, costs: s.none_available ? {} : { [g.hex]: cost(s.pitch), [g.other_hex]: cost(s.other) }, round: 1, phase: 'Climb' } : { climbing_card_info: [] } },
+    };
+    if (s.risked && s.active === ME) { for (const risked_id of s.risked.selected_resources) { game.gamedatas.asset_identifier[risked_id] ??= hand[risked_id]; } }
+    Object.assign(game, { character_id: s.tab === ME ? s.character : '1', player_count: 5, board: 'forest', asset_discard: {}, selected_tucked: [], enabled_summit_beta_tokens: 0, bomber_anchor: false, risky_climb: false, risk_it: false, risk_hand_slots: {}, disabled_opponent_buttons: [] });
+    const bga = {
+        statusBar: STATUS_BAR(game),
+        players: { isCurrentPlayerActive: () => s.tab === s.active, isCurrentPlayerSpectator: () => spectator, getActivePlayerId: () => s.active, getCurrentPlayerId: () => s.tab },
+        actions: { checkAction: () => s.tab === s.active, performAction: (action, a) => { g.sent.push([action, structuredClone(a)]); return Promise.resolve(); } },
+        // a dialog is answered at once with g.dialog
+        dialogs: { confirmation: () => { $('extras').innerHTML = '<div class="standard_popin"><div class="clear"><div><div class="popin_buttons"></div></div></div></div>'; const answer = g.dialog; return Promise.resolve(answer).then(a => { $('extras').innerHTML = ''; return a; }); } },
+        gameArea: { addLastTurnBanner: () => {} }, playerPanels: { getScoreCounter: () => ({ incValue: n => { g.points += n; } }) },
+        gameui: { instantaneousMode: false, format_block: (name, a) => { if (!(name in TEMPLATES)) { throw new Error(`no template ${name}`); } return dojo.string.substitute(TEMPLATES[name], a); }, addTooltipHtml: () => {}, disconnect: () => {} },
+    };
+    bga.states = new FrameworkStates(game); game.bga = bga; g.bga = bga; game.utils = new Utils(game);
+    Object.assign(game.utils, { shouldAnimate: () => g.animate, updateTitlebarAddon: () => {}, resizeTitlebar: () => {}, checkTitlebarSize: () => {}, assetTooltip: () => {}, summitBetaTooltip: () => {}, sanitizeAssetBoards: () => {}, updateSharedObjectivesDisplay: () => {}, updatePersonalObjectivesTracker: () => {}, addTooltipsToLog: () => {}, updatePlayerResources: (_p, r) => { g.resources = r; } });
+    game.model = new ClientModel(game); game.statusBar = new StatusBar(game); game.outsideClick = new OutsideClick(game); last_game = game;
+    game.spread = new Spread(game); game.hand = new Hand(game); game.gameBoard = new Board(game); game.riskDie = new RiskDie(game); game.trifecta = new Trifecta(game); game.climbingNotifications = new ClimbingNotifications(game);
+    game.requirements = new Requirements(game);
+    game.addTooltipHtml = () => {};
+    // the trade's Portaledge is portaledge.html's
+    game.portaledge = { placeControls() {}, open: async () => {}, close: async () => {}, listenOutside() {}, unbindControls() {}, readPicks: () => [0, 1, 0, 0], clearPicks() {}, portaledge_num: null };
+    bga.states.register('climbOrRest', new ClimbOrRest(game, bga));
+    for (const list of ['asset_handlers', 'trade_handlers', 'asset_selection_handlers', 'simul_climb_handlers', 'bomber_anchor_selection_handlers', 'pitch_handlers']) { game[list] = []; }
+
+    buildDom(g);
+    setup(g);
+    enter(g);
+    return g;
+}
+// the page: the tpl's markup, its tiles, per player a panel and a character area
+function buildDom(g) {
+    const { game, s } = g;
+    $('trifecta_box')?.remove(); $('trifecta_selected_box')?.remove(); $('extras')?.remove(); $('sb_bar')?.remove();
+    $('page-title').insertAdjacentHTML('beforeend', '<div id="extras"></div><div id="sb_bar"></div>');
+    $('game_area').innerHTML = MARKUP;
+    $('board').insertAdjacentHTML('beforeend', '<div id="round_tracker">Round: 1</div><div id="phase_tracker">Phase: Climb</div><div id="summit_discard"></div><div id="summit_pile"></div><div id="climbing_discard"><div id="climbing_discard_straightened"></div><div id="climbing_discard_90"></div></div>');
+    $('pitches').innerHTML = TILE_COORDS.forest.map(([bottom, left], i) => {
+        const pitch = MATERIAL.pitches[g.pitch_of[i + 1]], v = { X: i + 1, PITCH: g.pitch_of[i + 1], BOTTOM: bottom, LEFT: left, PX: pitch.x_y[0], PY: pitch.x_y[1] };
+        return PITCH_BLOCK.replace(/\{(\w+)\}/g, (_m, k) => v[k]);
+    }).join('');
+    $('player_boards').innerHTML = IDS.map(p => `<div id="player_board_${p}"><div id="hand_counter_${p}" class="hand_counter" style="position: relative; width: 20px; height: 30px;"></div><span id="hand_num_${p}">${game.gamedatas.hand_count[p]}</span><span id="water_num_${p}">${s.water}</span><span id="psych_num_${p}">${s.psych}</span><div id="${p}_rope_counter" style="width: 20px; height: 20px;"></div><span id="rope_num_${p}">8</span><div id="${p}_water_and_psych" style="position: relative; width: 60px; height: 30px;">${p === ME ? '<div id="starting_player"></div>' : ''}</div></div>`).join('');
+    for (const p of IDS) {
+        const wraps = (k, name, num) => [0, 1, 2, 3, 4, 5, 6, 7].map(n => `<div id="c${p}_${k}${n}" class="cube_wrap cb_${k}_${n}">${n === num ? `<div class="cb cb_${name}"></div>` : ''}</div>`).join('');
+        const places = []; if (p === ME) { TYPES.forEach((t, i) => { for (let k = 0; k < s.tokens[i]; k++) { places.push(`<div class="permanent_assets_wrapper pa${places.length + 1}"><div id="${t}_${p}_${places.length + 1}" class="skills_and_techniques ${t}_token permanent_asset"></div></div>`); } }); }
+        $('game_area').insertAdjacentHTML('beforeend', `<div id="player_${p}">${wraps('w', 'water', s.water)}${wraps('p', 'psych', s.psych)}<div id="asset_board_${p}" class="asset_board">${TYPES.flatMap(t => [1, 2, 3, 4, 5].map(n => `<div class="${t}_${n}"></div>`)).join('')}${TYPES.map(t => `<div class="board_${t}_counter"><div class="asset_counter_img"></div><div class="asset_counter_num">0</div></div>`).join('')}${places.join('')}</div></div>`);
+    }
+    bar().textContent = '';
+}
+// setup's calls for this slice, in setup's order; setup's risk after a page load is run from its own source
+const RISK_AFTER_LOAD = await (async () => {
+    const src = (await (await fetch('../../modules/js/Game.js', { cache: 'no-store' })).text()).replace(/\r/g, ''), from = src.indexOf('// risking it during climbOrRest'), to = src.indexOf('// chooseSummitBetaToken', from);
+    if (from < 0 || to < 0) { throw new Error('setup\'s risk after a page load was not found in Game.js'); }
+    return new Function('gamedatas', src.slice(from, to));
+})();
+function setup({ game, s }) {
+    game.trifecta.setupBox($('extras').parentElement);
+    game.model.load(game.gamedatas);
+    game.spread.setup(game.gamedatas);
+    game.gameBoard.setupBoard(); game.gameBoard.setupClimbers(game.gamedatas);
+    if (Object.values(MATERIAL.pitches).length && $('board').querySelector('.p36')) { game.trifecta.setupDrawer(game.gamedatas); }
+    if (s.tab !== SPECTATOR) { game.hand.setup(game.gamedatas); }
+    RISK_AFTER_LOAD.call(game, game.gamedatas);
+    game.riskDie.setup(game.gamedatas);
+}
+
+// ---- the clicks ----
+const BUTTONS = { confirm: 'confirm_button', rest: 'rest_button', trade: 'trade_button', climb: 'confirm_requirements_button', risk: 'risk_it_button', undo: 'my_undo_button', dirtbag: 'dirtbag_button', overstoker: 'overstoker_button', crag: 'crag_mama_button', bionic: 'bionic_woman_button', show: 'trifecta_show_button',
+    sunny: 'sunny_button', shaded: 'shaded_button', arete: 'arete_button', corner: 'corner_button', tri_ok: 'trifecta_confirm_button', tri_undo: 'trifecta_undo_button', tri_x: 'trifecta_hide_button' };
+const icon_wraps = () => [...bar().querySelectorAll(':scope > .requirement_wrap')];
+const face = wrap => wrap.querySelector('.skills_and_techniques, .water_psych');
+// pitch, other: a tile; a button by its name; gear1 to slab7: a Card; +gear1: a Permanent Asset token; sb2: a Summit Beta token; skill:face; i0: an icon
+function target(g, key) {
+    if (key === 'pitch') { return $(`pitch_${g.hex}_click`); }
+    if (key === 'other') { return $(`pitch_${g.other_hex}_click`); }
+    if (BUTTONS[key]) { return $(BUTTONS[key]); }
+    if (/^i\d$/.test(key)) { const wrap = icon_wraps()[Number(key[1])]; return wrap && face(wrap); }
+    if (/^sb\d$/.test(key)) { return $(`summit_beta_20${key[2]}`)?.firstElementChild; }
+    if (key.startsWith('skill:')) { return $(`sb_${key.slice(6)}`); }
+    if (key.startsWith('+')) { return document.querySelectorAll(`#asset_board_${ME} .${key.slice(1, -1)}_token.permanent_asset`)[Number(key.at(-1)) - 1]; }
+    return $(`asset_card_${g.card[key]}`);
+}
+// a real page doesn't pass on a click on something disabled, hidden or without pointer events
+const works = e => { for (let x = e; x && x.id !== 'ebd-body'; x = x.parentElement) { if (x.style.pointerEvents === 'none' || x.style.display === 'none') { return false; } } return !e.classList.contains('disabled') && !e.classList.contains('disable_for_risk_resolution'); };
+async function click(g, ...keys) {
+    for (const key of keys) {
+        const t = target(g, key);
+        if (!t) { throw new Error(`click ${key}: not on the page`); }
+        if (!works(t) || (/^i\d$/.test(key) && !clickable(t.parentElement))) { throw new Error(`click ${key}: it can't be clicked`); }
+        t.click();
+        for (let i = 0; i < 8; i++) { await null; }
+    }
+}
+
+const until = async (f, ms = 2000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) { throw new Error(`waited ${ms} ms for ${f}`); } await sleep(10); } for (let i = 0; i < 8; i++) { await null; } };
+
+// ---- what the page says ----
+const COLUMN = { '-300': 'psych', '-500': 'crack', '-600': 'face', '-700': 'slab', '-800': 'gear' };
+const icon_type = wrap => { const e = face(wrap), x = String(parseInt(e.style.backgroundPosition)); return x === '-400' ? (e.classList.contains('water_psych') ? 'water' : 'any') : COLUMN[x]; };
+const NAME = Object.fromEntries(Object.entries(BUTTONS).map(([k, v]) => [v, k]));
+const MSG = { risk_it_message: 'may-risk', requirements_message: 'cant', bad_selection_message: 'unneeded', available_sb_message: 'tokens?' };
+const laidToken = e => e.classList.contains('selected_token') || !!e.previousElementSibling?.classList.contains('selected_gear_border');
+const clickable = e => !!e.onclick && works(e) && e.classList.contains('cursor');
+// icons: ! red border, * fulfilled, ? can be clicked. bar: - disabled, # the icons, [ ] messages. laid: x unneeded. on: the
+// Summit Beta tokens on, with Guidebook's Skill, x unneeded. offered: the ones that can be clicked. can: Cards, tokens (Permanent)
+function look(g) {
+    const cards = [...document.querySelectorAll('#assets_wrap .asset')], perms = [...document.querySelectorAll(`#asset_board_${ME} .permanent_asset`)], name = Object.fromEntries(Object.entries(g.card).map(([k, v]) => [`asset_card_${v}`, k]));
+    const order = [];
+    for (const e of bar().children) {
+        if (e.classList.contains('requirement_wrap')) { if (order.at(-1) !== '#') { order.push('#'); } }
+        else if (e.classList.contains('msg')) { order.push(`[${MSG[e.id] ?? e.id}]`); }
+        else { order.push((NAME[e.id] ?? e.id) + (works(e) ? '' : '-')); }
+    }
+    const sb = [...document.querySelectorAll('#assets_wrap .summit_beta')].map(e => [e, g.game.gamedatas.token_identifier[e.id.slice(-3)]]);
+    const skill = document.querySelector('#sb_skills_wrapper .selected_skill');
+    return {
+        icons: icon_wraps().map(e => icon_type(e) + (e.querySelector('.requirement_border') ? '!' : '') + (e.classList.contains('fulfilled') ? '*' : '') + (clickable(e) ? '?' : '')).join(' '),
+        bar: order.join(' '),
+        title: $('pagemaintitletext').textContent,
+        laid: [...cards.filter(e => e.classList.contains('selected_resource')).map(e => name[e.id] + (e.classList.contains('unnecessary_resource') ? 'x' : '')),
+            ...perms.filter(laidToken).map(e => `+${e.id.split('_')[0]}${e.classList.contains('unnecessary_resource') || e.previousElementSibling?.classList.contains('unnecessary_gear_border') ? 'x' : ''}`)].join(' '),
+        on: sb.filter(([e]) => e.classList.contains('selected_token')).map(([, a]) => a + (a === '8' && skill ? `:${skill.id.slice(3)}${skill.classList.contains('unnecessary_resource') ? 'x' : ''}` : '')).join(' '),
+        offered: sb.filter(([e]) => e.firstElementChild.style.display === 'inline-block' && works(e.firstElementChild)).map(([, a]) => a).join(' '),
+        can: [cards.some(clickable) ? 'cards' : '', perms.some(clickable) ? 'tokens' : ''].filter(Boolean).join(' '),
+        pitch: (document.querySelector('.selected_pitch')?.id ?? '').replace(/\D/g, ''),
+        tri: ($('trifecta_box').style.display === 'block' ? 'open' : '') + ($('trifecta_selected_box').style.display === 'block' ? [...$('trifecta_selected_box').children].filter(e => e.id.startsWith('selected_')).map(e => e.textContent).join(' ') : ''),
+    };
+}
+const TITLES = { state: 'STATE TITLE', choose: 'You must choose a Pitch, Rest, or Trade Assets', assets: 'You must select Assets', phil: 'You must select an Asset to risk missing as Phil', tri: 'You must choose Pitch exposure and type',
+    ignore1: 'As previously climbed, you must select 1 Asset/s to ignore', ignore2: 'As previously climbed, you must select 2 Asset/s to ignore', buff1: 'As Buff Boulderer, you must select 1 requirement/s to ignore', buff2: 'As Buff Boulderer, you must select 2 requirement/s to ignore',
+    replace: 'You must select a requirement to replace', substitute: 'You must select a requirement to substitute', less: 'You must select a requirement to ignore' };
+// check(g, checks, when, { any keys of look() }): the title by its name in TITLES
+function check(g, checks, when, want) {
+    const got = look(g);
+    for (const [k, v] of Object.entries(want)) { const w = k === 'title' ? TITLES[v] : v; checks.push([got[k] === w, `${when}: ${k} "${got[k]}"${got[k] === w ? '' : `, not "${w}"`}`]); }
+}
+// play(options, [clicks, when, wanted], …): one game, checked after each group of clicks
+async function play(options, ...rows) {
+    const checks = [], g = makeGame(options);
+    for (const [clicks, when, want] of rows) { await click(g, ...clicks.split(' ').filter(Boolean)); check(g, checks, when, want); }
+    checks.g = g;
+    return checks;
+}
+const sentIs = (g, checks, when, action, want) => {
+    const [name, a] = g.sent.at(-1) ?? [];
+    checks.push([name === action && g.sent.length === 1 && Object.entries(want).every(([k, v]) => same(a[k], v)), `${when}: sent ${show(g.sent)}${name === action ? '' : `, not ${action}`} ${show(want)}`]);
+};
+// nothing of a selection is left on the page
+function nothingLeft(g, checks, when) {
+    const left = ['.selected_pitch', '#generalactions > .requirement_wrap', '#risk_it_message', '#requirements_message', '#bad_selection_message', '#sb_skills_wrapper', '#assets_wrap .selected_token', '#assets_wrap .selected_token_wrap', '.asset.selected_resource', '.asset.selectable', '.selected_resource_wrap', '.selectable_wrap', '.unnecessary_resource', '.gear_token_border', '.permanent_asset.selected_token', '.permanent_asset.selectable', '#risk_it_button', '#confirm_requirements_button']
+        .filter(q => document.querySelector(q));
+    checks.push([left.length === 0 && g.game.requirements.state === null, `${when}: nothing of the selection is left ${left}`]);
+}
+
+// ---- the notifications, as the recipient's tab gets them ----
+const notify = (g, type, args = {}) => g.game.climbingNotifications[type]({ args });
+// the climb that was sent: post-state, the climber's private copy or the others'
+function climbArgs(g, selection, { new_points = 2 } = {}) {
+    const [req, resources, , sbs, hex, pitch] = [selection.requirements, selection.selected_resources, null, selection.selected_summit_betas, selection.selected_hex, selection.selected_pitch];
+    const hand = Object.fromEntries(Object.entries(g.hand ?? g.game.gamedatas.hand_assets).filter(([id]) => !resources.includes(id)));
+    const board_assets = noBoardAssets(), place = Object.fromEntries(TYPES.map(t => [t, 1]));
+    for (const id of resources) { const arg = g.game.gamedatas.asset_identifier[id], type = TYPES.find(t => ASSET_CARDS[arg].skills[t]); board_assets[ME][type][place[type]++] = { [id]: arg }; }
+    const args = { player_id: String(ME), board_assets, selected_resources: resources, hand_count: Object.keys(hand).length, selected_pitch: pitch, water_psych_requirements: { water: req[5], psych: req[6] }, selected_summit_betas: sbs, new_points, shared_objectives_tracker: {},
+        climber: { pitch_tracker: ['0', hex], ropes: [{ from: '0', to: hex, ledge: null, rotation: '210', mini: true, overlap: g.s.others, order: g.s.others + 1 }], position: hex } };
+    if (g.s.tab === ME) { Object.assign(args, { player_resources: { water: g.s.water - req[5] }, player_token_tracker: {}, hand_assets: Object.keys(hand).length ? hand : [] }); }
+    return args;
+}
+// ntf_gameStateChange: the leave, the new state, the enter
+function goTo(g, name, active = ME, args = {}) {
+    leave(g);
+    g.s.active = active; g.s.state = name; g.game.gamedatas.current_state = name;
+    g.game.gamedatas.gamestate = { id: 50, name, type: 'activeplayer', active_player: String(active), args: { climbing_card_info: [], ...args } };
+    enter(g);
+}
+const cubes = p => ['water', 'psych'].map(k => Number(document.querySelector(`#player_${p} .cb_${k}`).parentElement.id.at(-1))).join('/');
+const handNow = g => [...document.querySelectorAll('#assets_wrap .hand_asset_wrap .asset')].map(e => Object.keys(g.card).find(k => `asset_card_${g.card[k]}` === e.id)).join(' ');
+
+const FULL = 'confirm rest trade #', PART = 'confirm- rest- trade- # undo';
+const CASES = [
+    // ---- model/ClimbCost.js ----
+    { id: 'M1', name: 'the fewest missing Assets equal the server\'s (cases of climbing.php --json)', run: async () => {
+        const wrong = SERVER_CASES.filter(([pitch, character, above, r, ignore, buff, gear, c, t, water, psych, sb, missing]) => fewestMissing({ cost: { requirements: Object.fromEntries(COST_TYPES.map((k, i) => [k, r[i]])), ignore, buff }, pitch_gear: gear, character: String(character), below_the_ledge: !above,
+            held: { cards: Object.fromEntries(TYPES.map((k, i) => [k, c[i]])), tokens: Object.fromEntries(TYPES.map((k, i) => [k, t[i]])), water, psych }, summit_betas: sb.map(String) }) !== missing);
+        return [[SERVER_CASES.length >= 300 && wrong.length === 0, `${SERVER_CASES.length} cases, ${wrong.length} different ${show(wrong.slice(0, 2))}`]];
+    } },
+    // ---- a plain climb ----
+    { id: 'S1', name: 'a plain climb: choose, change, deselect, Confirm, the Assets, Climb', run: async () => {
+        const checks = await play({},
+            ['', 'at the start', { bar: 'confirm- rest trade', title: 'state', pitch: '', can: '' }],
+            ['pitch', 'Pitch 5', { icons: 'gear face any water', bar: FULL, pitch: '1', can: '' }],
+            ['other', 'the other Pitch', { icons: 'face slab water psych psych', pitch: '2' }],
+            ['other', 'deselected', { icons: '', bar: 'confirm- rest trade', pitch: '' }],
+            ['pitch confirm', 'confirmed', { icons: 'gear face any water', bar: 'climb- trade # undo', title: 'assets', can: 'cards', laid: '' }],
+            ['face1', 'a Face', { icons: 'gear face* any water', bar: 'climb- trade # undo', laid: 'face1' }],
+            ['slab1 gear2', 'a Slab and a Gear', { icons: 'gear* face* any* water', bar: 'climb trade # undo', laid: 'gear2 face1 slab1' }],
+            ['climb', 'sent', { bar: 'climb trade # undo', laid: 'gear2 face1 slab1' }]);
+        const { g } = checks;
+        sentIs(g, checks, 'Climb', 'actConfirmRequirements', { requirements: [1, 1, 0, 0, 1, 1, 0], selected_resources: [g.card.gear2, g.card.face1, g.card.slab1].map(String), selected_tokens: [0, 0, 0, 0], selected_summit_betas: [], selected_hex: '1', selected_pitch: '5', trifecta_selections: '', extra_water: false });
+        // refused by the server: the page keeps the selection, which can be changed and sent again
+        await click(g, 'slab1', 'crack1', 'climb');
+        checks.push([same(g.sent[1][1].selected_resources, [g.card.gear2, g.card.face1, g.card.crack1].map(String)), `after a refusal, changed and sent again: ${show(g.sent[1][1].selected_resources)}`]);
+        return checks;
+    } },
+    { id: 'S2', name: 'a Risk It: one Asset missing, "You may risk it", every other icon covered; two missing: no Confirm', run: async () => {
+        const checks = await play({ cards: [0, 3, 3, 3] },
+            ['pitch', 'no Gear', { icons: 'gear! face any water', bar: 'confirm rest trade # [may-risk]' }],
+            ['confirm', 'confirmed', { icons: 'gear! face any water', bar: 'risk- trade # undo' }],
+            ['face1 slab1', 'paid', { icons: 'gear! face* any* water', bar: 'risk trade # undo' }],
+            ['risk', 'sent', {}]);
+        sentIs(checks.g, checks, 'Risk it', 'actRiskIt', { requirements: [1, 1, 0, 0, 1, 1, 0], selected_resources: [checks.g.card.face1, checks.g.card.slab1].map(String) });
+        checks.push(...await play({ cards: [0, 0, 3, 3], water: 0 }, ['pitch', 'three missing', { icons: 'gear! face! any water!', bar: 'confirm- rest trade # [cant]' }]));
+        checks.push(...await play({ cards: [1, 1, 1, 0], water: 0 }, ['pitch confirm gear1 face1 crack1', 'no Water', { icons: 'gear* face* any* water!', bar: 'risk trade- # undo' }]));
+        return checks;
+    } },
+    { id: 'S3', name: 'what a laid Asset covers: its own type first, moving when it must, unneeded in the order laid (D17)', run: async () => {
+        const checks = await play({ pitch: '1' }, // 2 Slab, Any Skill, Water
+            ['pitch confirm slab1 slab2 slab3', 'three Slabs', { icons: 'slab* slab* any* water', laid: 'slab1 slab2 slab3', bar: 'climb trade # undo' }],
+            ['face1', 'one too many', { laid: 'face1x slab1 slab2 slab3', bar: 'climb- trade # undo [unneeded]' }],
+            ['slab1', 'a Slab back: the Face pays Any Skill', { icons: 'slab* slab* any* water', laid: 'face1 slab2 slab3', bar: 'climb trade # undo' }],
+            ['gear1', 'a Gear, for nothing', { laid: 'gear1x face1 slab2 slab3', bar: 'climb- trade # undo [unneeded]' }],
+            ['gear1', 'the Gear back', { laid: 'face1 slab2 slab3', bar: 'climb trade # undo' }]);
+        checks.push(...await play({ pitch: '13' }, // Gear, Face, Slab, 2 Psych
+            ['pitch confirm face3 face2 face1', 'three Faces for one', { laid: 'face1x face2x face3' }],
+            ['face3', 'the needed one back: the first one laid of the others', { laid: 'face1x face2' }]));
+        checks.push(...await play({ character: '3', cards: [1, 1, 1, 1], tokens: [1, 0, 0, 0] }, // The Dirtbag's substitute needs a Card
+            ['pitch confirm dirtbag i2 gear1', 'a Gear Card pays the Pitch\'s Gear', { icons: 'gear* face gear water', laid: 'gear1' }],
+            ['+gear1', 'his token too: the Card moves to the substitute', { icons: 'gear* face gear* water', laid: 'gear1 +gear' }]));
+        return checks;
+    } },
+    { id: 'S4', name: 'Permanent Asset tokens: laid like Cards, Gear with its border, both paid in what is sent', run: async () => {
+        const checks = await play({ cards: [0, 1, 0, 0], tokens: [2, 1, 1, 0] },
+            ['pitch', 'Pitch 5', { icons: 'gear face any water', bar: 'confirm rest trade- #' }],
+            ['confirm +gear1 +face1 face1', 'laid', { icons: 'gear* face* any* water', laid: 'face1 +gear +face', bar: 'climb trade- # undo', can: 'cards tokens' }],
+            ['+gear2', 'a second Gear', { laid: 'face1 +gear +gearx +face', bar: 'climb- trade- # undo [unneeded]' }],
+            ['+gear2 climb', 'sent', {}]);
+        sentIs(checks.g, checks, 'Climb', 'actConfirmRequirements', { selected_tokens: [1, 1, 0, 0], selected_resources: [String(checks.g.card.face1)] });
+        return checks;
+    } },
+    { id: 'S6', name: 'a Card still in hand_assets that has left the hand (N15): the Cards held are the server\'s count', run: async () => {
+        const g = makeGame({ cards: [0, 1, 1, 1] }), checks = [];
+        Object.assign(g.game.gamedatas.asset_identifier, { 150: ARGS_OF.gear[0] }); g.game.gamedatas.hand_assets[150] = ARGS_OF.gear[0];
+        await click(g, 'pitch'); check(g, checks, 'no Gear', { icons: 'gear! face any water', bar: 'confirm rest trade- # [may-risk]' });
+        await click(g, 'confirm', 'face1', 'slab1'); check(g, checks, 'paid', { icons: 'gear! face* any* water', bar: 'risk trade- # undo' });
+        await click(g, 'risk'); sentIs(g, checks, 'Risk it', 'actRiskIt', { selected_resources: [g.card.face1, g.card.slab1].map(String) });
+        return checks;
+    } },
+    { id: 'S5', name: 'Undo Pitch: nothing left, the state\'s own bar, also with an empty hand (N8)', run: async () => {
+        const checks = await play({}, ['pitch confirm gear1 undo', 'undone', { icons: '', bar: 'confirm- rest trade', title: 'state', laid: '', can: '', pitch: '' }]);
+        nothingLeft(checks.g, checks, 'undone');
+        checks.push([same([...document.querySelectorAll('.available_pitch')].map(e => e.id), ['pitch_1_border', 'pitch_2_border']), 'both Pitches available again']);
+        await click(checks.g, 'other'); check(checks.g, checks, 'then the other Pitch', { pitch: '2', icons: 'face slab water psych psych' });
+        checks.push(...await play({ cards: [0, 0, 0, 0], tokens: [1, 1, 1, 0] }, ['pitch confirm +gear1 undo', 'an empty hand', { bar: 'confirm- rest trade-', laid: '' }]));
+        return checks;
+    } },
+    // ---- earlier climbers ----
+    { id: 'E1', name: 'one earlier climber: any icon can be ignored, a red one first missing; the red borders are worked out again (D3, N2)', run: async () => {
+        const checks = await play({ pitch: '2', others: 1, cards: [1, 1, 0, 0] }, // 2 Gear, Water, … 2000110: 2 Gear, Any, Water
+            ['pitch', 'one Gear for two', { icons: 'gear gear! any water', bar: 'confirm rest trade- #' }],
+            ['confirm', 'the ignore step', { icons: 'gear? gear!? any? water?', bar: PART, title: 'ignore1', can: '', offered: '' }],
+            ['i0', 'the Gear without a border ignored', { icons: 'gear any water', bar: 'climb- trade- # undo', title: 'assets', can: 'cards' }],
+            ['gear1 face1', 'paid', { icons: 'gear* any* water', laid: 'gear1 face1', bar: 'climb trade- # undo' }],
+            ['climb', 'sent', {}]);
+        sentIs(checks.g, checks, 'Climb', 'actConfirmRequirements', { requirements: [1, 0, 0, 0, 1, 1, 0] });
+        return checks;
+    } },
+    { id: 'E2', name: 'two earlier climbers: every icon left is red, the step isn\'t skipped, one button (D4, N3)', run: async () => {
+        const checks = await play({ pitch: '28', others: 2, cards: [0, 0, 0, 0], psych: 0, tokens: [0, 0, 2, 1] }, // 2 Crack, 2 Slab, 2 Psych
+            ['pitch', 'three red', { icons: 'crack crack slab slab! psych! psych!', bar: 'confirm rest trade- # [may-risk]' }],
+            ['confirm', 'two to ignore', { title: 'ignore2', bar: PART }],
+            ['i0', 'one to ignore', { icons: 'crack? slab? slab!? psych!? psych!?', title: 'ignore1', bar: PART }],
+            ['i1', 'a plain Slab ignored: nothing changes for the other', { title: 'assets' }]);
+        checks.push(...await play({ pitch: '28', others: 2, cards: [0, 0, 0, 0], psych: 0 }, ['pitch', 'all red', { bar: 'confirm- rest trade- # [cant]' }]));
+        checks.push(...await play({ pitch: '9', others: 2, cards: [0, 0, 0, 0], water: 0, psych: 1 }, // Slab, Any, 2 Psych… 0001102
+            ['pitch', 'three red of four', { icons: 'slab! any! psych psych!', bar: 'confirm rest trade- # [may-risk]' }],
+            ['confirm i2', 'the plain one ignored: all are red', { icons: 'slab!? any!? psych?', title: 'ignore1', bar: PART }],
+            ['i0', 'then the Assets', { icons: 'any! psych', title: 'assets', bar: 'risk trade- # undo' }]));
+        checks.push([document.querySelectorAll('#risk_it_button, #confirm_requirements_button').length === 1, 'one button to climb']);
+        return checks;
+    } },
+    { id: 'E3', name: 'Undo Pitch in the ignore step, Rest, Cancel: no Confirm without a Pitch, no Card to click (N1, N12, D14, D19)', run: async () => {
+        const checks = await play({ others: 1 }, ['pitch confirm undo rest', 'the rest cancelled', { bar: 'confirm- rest trade', can: '', title: 'choose' }]);
+        nothingLeft(checks.g, checks, 'after it'); checks.push([checks.g.sent.length === 0, `nothing sent ${show(checks.g.sent)}`]);
+        checks.g.dialog = true; await click(checks.g, 'rest');
+        checks.push([same(checks.g.sent, [['actRest', undefined]]), `then a real rest ${show(checks.g.sent)}`]);
+        return checks;
+    } },
+    // ---- the characters ----
+    { id: 'A1', name: 'The Dirtbag: a Gear Card in the place of an icon, its undo, the button disabled when nothing is left to change (D8)', run: async () => play({ character: '3', pitch: '1', cards: [1, 1, 0, 2], tokens: [1, 0, 0, 0] },
+        ['pitch confirm', 'the Assets', { icons: 'slab slab any water', bar: 'climb- trade- # undo dirtbag', title: 'assets' }],
+        ['dirtbag', 'choosing', { icons: 'slab? slab? any? water?', bar: 'climb- trade- # undo dirtbag', title: 'replace', can: '', offered: '' }],
+        ['i2', 'Any Skill to Gear', { icons: 'slab slab gear water', bar: 'climb- trade- # undo dirtbag', title: 'assets', can: 'cards tokens' }],
+        ['+gear1', 'his Permanent Gear token pays no substitute (R-36)', { laid: '+gearx', bar: 'climb- trade- # undo dirtbag [unneeded]' }],
+        ['+gear1 gear1 slab1 slab2', 'paid', { icons: 'slab* slab* gear* water', bar: 'climb trade- # undo dirtbag' }],
+        ['dirtbag', 'undone: the Cards stay', { icons: 'slab* slab* any water', laid: 'gear1x slab1 slab2', bar: 'climb- trade- # undo dirtbag [unneeded]', title: 'assets' }],
+        ['gear1 face1', 'a Face in its place', { icons: 'slab* slab* any* water', bar: 'climb trade- # undo dirtbag' }],
+        ['dirtbag', 'choosing: only the Water is not paid', { icons: 'slab* slab* any* water?', title: 'replace' }],
+        ['dirtbag', 'not choosing any more', { icons: 'slab* slab* any* water', bar: 'climb trade- # undo dirtbag', title: 'assets' }]) },
+    { id: 'A2', name: 'The Overstoker: a Psych in the place of an icon, which is paid from the supply', run: async () => play({ character: '5', pitch: '5', cards: [0, 1, 1, 0], psych: 1 },
+        ['pitch', 'no Gear, a Psych for it', { icons: 'gear! face any water', bar: 'confirm rest trade- #' }],
+        ['confirm', 'Climb', { bar: 'climb- trade- # undo overstoker' }],
+        ['face1 crack1', 'the Skills paid, the ability still to use (D11)', { icons: 'gear! face* any* water', bar: 'climb- trade- # undo overstoker' }],
+        ['overstoker', 'choosing', { icons: 'gear!? face* any* water?', title: 'substitute' }],
+        ['i0', 'Gear to Psych', { icons: 'psych face* any* water', bar: 'climb trade- # undo overstoker' }],
+        ['overstoker', 'undone', { icons: 'gear! face* any* water', bar: 'climb- trade- # undo overstoker' }]) },
+    { id: 'A3', name: 'Crag Mama: a Skill less, below The Ledge only; without it no Risk It with two missing (D2, D11, N10)', run: async () => {
+        const o = { character: '9', pitch: '1', cards: [0, 1, 0, 0] }; // 2 Slab, Any Skill, Water
+        const checks = await play(o,
+            ['pitch', 'two Slabs missing', { icons: 'slab! slab! any water', bar: 'confirm rest trade- # [may-risk]' }],
+            ['confirm face1', 'without the ability', { icons: 'slab! slab! any* water', bar: 'risk- trade- # undo crag' }],
+            ['crag', 'choosing', { icons: 'slab!? slab!? any* water', title: 'less' }],
+            ['i0', 'one Slab less', { icons: 'slab! any* water', bar: 'risk trade- # undo crag' }],
+            ['crag', 'undone', { icons: 'slab! slab! any* water', bar: 'risk- trade- # undo crag' }]);
+        checks.push(...await play({ ...o, above: true, cards: [0, 1, 0, 1] }, ['pitch confirm', 'above The Ledge: no button', { pitch: '31', icons: 'slab slab! any water', bar: 'risk- trade- # undo' }]));
+        checks.push(...await play({ ...o, cards: [0, 1, 0, 1] }, ['pitch', 'one missing below The Ledge is safe (D2)', { bar: 'confirm rest trade- #' }], ['confirm', 'Climb', { bar: 'climb- trade- # undo crag' }]));
+        return checks;
+    } },
+    { id: 'A4', name: 'Bionic Woman: any Skill Card in the place of a Skill', run: async () => play({ character: '11', pitch: '10', cards: [0, 2, 0, 0], tokens: [0, 1, 0, 0] }, // Face, Slab, Water, Psych… 0101101: Face, Slab, Any, Psych
+        ['pitch', 'no Slab, but her ability (D2)', { icons: 'face slab! any psych', bar: 'confirm rest trade- #' }],
+        ['confirm bionic', 'choosing', { icons: 'face? slab!? any psych', bar: 'climb- trade- # undo bionic', title: 'replace' }],
+        ['i1', 'Slab to Any Skill', { icons: 'face any any psych', bar: 'climb- trade- # undo bionic', title: 'assets' }],
+        ['+face1 face1 face2', 'paid: the Permanent token not on the substitute', { icons: 'face* any* any* psych', laid: 'face1 face2 +face', bar: 'climb trade- # undo bionic' }],
+        ['bionic', 'undone', { icons: 'face* slab! any* psych', laid: 'face1 face2x +face', bar: 'climb- trade- # undo bionic [unneeded]' }],
+        ['bionic i1', 'and used again', { icons: 'face* any* any* psych', bar: 'climb trade- # undo bionic' }]).then(async checks => [...checks, ...await play({ character: '11', pitch: '13' }, // Gear, Face, Slab, 2 Psych
+        ['pitch confirm face1', 'the Slab still open', { bar: 'climb- trade # undo bionic' }], ['slab1', 'both Skills paid: nothing for the ability (D8)', { icons: 'gear face* slab* psych psych', bar: 'climb- trade # undo bionic-' }], ['slab1', 'one taken back', { bar: 'climb- trade # undo bionic' }])]) },
+    { id: 'A5', name: 'Bold Brit: a Gear Card, not a Permanent token (D12, R-36); he can ignore his one Gear (D13, R-37)', run: async () => {
+        const checks = await play({ character: '7', pitch: '2', cards: [0, 3, 0, 0], tokens: [1, 0, 0, 0] }, // 2 Gear, Any Skill, Water: one Gear for him
+            ['pitch', 'only a Permanent Gear', { icons: 'gear! any water', bar: 'confirm rest trade # [may-risk]' }],
+            ['confirm +gear1', 'laid', { icons: 'gear! any water', laid: '+gearx', bar: 'risk- trade # undo [unneeded]' }]);
+        checks.push(...await play({ character: '7', pitch: '2', others: 1, cards: [0, 3, 0, 0] }, ['pitch confirm', 'climbed before', { icons: 'gear!? any? water?', title: 'ignore1' }], ['i0 face1', 'the Gear ignored', { icons: 'any* water', bar: 'climb trade # undo' }]));
+        return checks;
+    } },
+    { id: 'A6', name: 'the Free Soloist: Skills for Gear; Borrowed Rack covers as many Any Skills as the Pitch has Gear (N14)', run: async () => play({ character: '2', pitch: '7', cards: [0, 3, 0, 0], sb: ['2'] }, // 2 Gear, Face, Any Skill
+        ['pitch', 'three Any Skills', { icons: 'face any any! any!', bar: 'confirm- rest trade # [cant] [tokens?]', offered: '2' }].map((x, i) => i === 2 ? { icons: 'face any any any!', bar: 'confirm rest trade # [tokens?] [may-risk]', offered: '2' } : x),
+        ['sb2', 'Borrowed Rack', { icons: 'face any* any* any', on: '2' }],
+        ['confirm face1 face2', 'paid', { icons: 'face* any* any* any*', bar: 'climb trade # undo [tokens?]' }]) },
+    { id: 'A7', name: 'Rope Gun: a Water less', run: async () => play({ character: '1', pitch: '5', water: 0 }, ['pitch confirm gear1 face1 slab1', 'no Water due', { icons: 'gear* face* any*', bar: 'climb trade # undo' }]) },
+    { id: 'P1', name: 'Phil: chooses his risk when everything is held; otherwise what is missing is his risk; always "Risk it" (D11)', run: async () => {
+        const checks = await play({ character: '8' },
+            ['pitch', 'everything held', { icons: 'gear face any water', bar: FULL + ' [may-risk]' }],
+            ['confirm', 'to choose', { icons: 'gear? face? any? water?', bar: PART, title: 'phil', can: '' }],
+            ['i3', 'the Water risked', { icons: 'gear face any water!', bar: 'risk- trade # undo', title: 'assets' }],
+            ['gear1 face1 crack1 risk', 'sent', { icons: 'gear* face* any* water!' }]);
+        sentIs(checks.g, checks, 'the Water risked is one less', 'actRiskIt', { requirements: [1, 1, 0, 0, 1, 0, 0] });
+        checks.push(...await play({ character: '8' }, ['pitch confirm i0 face1 crack1', 'the Gear risked', { icons: 'gear! face* any* water', bar: 'risk trade # undo' }], ['gear1', 'a Gear laid for it', { laid: 'gear1x face1 crack1', bar: 'risk- trade # undo [unneeded]' }]));
+        checks.push(...await play({ character: '8', cards: [0, 3, 3, 3] }, ['pitch', 'no Gear', { icons: 'gear! face any water', bar: FULL + ' [may-risk]' }], ['confirm', 'no step', { title: 'assets', bar: 'risk- trade # undo' }]));
+        return checks;
+    } },
+    { id: 'P2', name: 'Phil and a token after Confirm: his Cards and his risk stay; asked again only when the token covers the risk (D6)', run: async () => {
+        const checks = await play({ character: '8', sb: ['2', '5'] },
+            ['pitch confirm i1 gear1 slab1', 'the Face risked', { icons: 'gear* face! any* water', bar: 'risk trade # undo [tokens?]' }],
+            ['sb5', 'Extra Water', { icons: 'gear* face! any* water*', laid: 'gear1 slab1', bar: 'risk trade # undo [tokens?]', title: 'assets' }],
+            ['sb5 sb2', 'Borrowed Rack in its place', { icons: 'gear* face! any* water', laid: 'gear1x slab1', bar: 'risk- trade # undo [tokens?] [unneeded]' }]);
+        checks.push(...await play({ character: '8', sb: ['2', '5'] },
+            ['pitch confirm i0 face1', 'the Gear risked', { icons: 'gear! face* any water' }],
+            ['sb2', 'Borrowed Rack covers it: his step again, the Card kept', { icons: 'gear* face*? any? water?', title: 'phil', laid: 'face1', bar: PART + ' [tokens?]' }],
+            ['i2', 'Any Skill risked', { icons: 'gear* face* any! water', title: 'assets', bar: 'risk trade # undo [tokens?]' }]));
+        return checks;
+    } },
+    { id: 'P3', name: 'Phil with everything covered by tokens: no step, "Risk it" enabled', run: async () => {
+        const checks = await play({ character: '8', others: 1, pitch: '5', sb: ['2', '3', '5'] },
+            ['pitch sb2 sb3 sb5', 'all three', { icons: 'gear* face* any* water*', on: '2 3 5' }],
+            ['confirm', 'no icon left for either step', { icons: 'gear* face* any* water*', title: 'assets', bar: 'risk trade # undo [tokens?]' }],
+            ['risk', 'sent', {}]);
+        sentIs(checks.g, checks, 'Risk it', 'actRiskIt', { selected_summit_betas: ['2', '3', '5'], extra_water: true, selected_resources: [], requirements: [1, 1, 0, 0, 1, 1, 0] });
+        return checks;
+    } },
+    { id: 'B1', name: 'Buff Boulderer on a 5-Point Pitch climbed before: the ignore step, then his two; nothing else until both are chosen (D15)', run: async () => {
+        const checks = await play({ character: '12', pitch: '40', others: 1, cards: [1, 2, 0, 0], tokens: [1, 0, 0, 0], sb: ['1'] }, // 2 Gear, 2 Face, Slab, Water, 2 Psych
+            ['pitch', 'only the Slab missing', { icons: 'gear gear face face slab! water psych psych' }],
+            ['confirm', 'climbed before', { title: 'ignore1', bar: PART + ' [tokens?]' }],
+            ['i7', 'a Psych ignored: his two, of the red ones first', { icons: 'gear gear face face slab!? water psych', title: 'buff2', can: '', offered: '' }],
+            ['i4', 'the red one: then any', { icons: 'gear? gear? face? face? water? psych?', title: 'buff1', can: '', offered: '', laid: '' }],
+            ['i0', 'the Assets', { icons: 'gear face face water psych', title: 'assets', can: 'cards tokens', offered: '1' }],
+            ['+gear1 face1 face2 climb', 'sent', {}]);
+        sentIs(checks.g, checks, 'Climb', 'actConfirmRequirements', { requirements: [1, 2, 0, 0, 0, 1, 1] });
+        return checks;
+    } },
+    { id: 'B2', name: 'Buff Boulderer isn\'t asked to ignore what a token covers (D9)', run: async () => play({ character: '12', pitch: '29', cards: [0, 0, 0, 0], sb: ['3', '2'], others: 1 }, // 2 Gear, 3 Face, 2 Crack
+        ['pitch sb2', 'Borrowed Rack', { icons: 'gear* gear* face! face! face! crack! crack!' }],
+        ['sb3', 'and Jumar: everything', { icons: 'gear* gear* face* face* face* crack* crack*', bar: 'confirm rest trade- # [tokens?]' }],
+        ['confirm', 'no step', { title: 'assets', bar: 'climb trade- # undo [tokens?]' }],
+        ['sb3', 'Jumar undone: the ignore step comes back', { icons: 'gear* gear* face!? face!? face!? crack!? crack!?', title: 'ignore1' }],
+        ['i2', 'then his', { icons: 'gear* gear* face!? face!? crack!? crack!?', title: 'buff1' }]) },
+    // ---- the Summit Beta tokens played for a climb ----
+    { id: 'T1', name: 'offered with a Pitch only, by what it needs and who climbed it (N6, D7)', run: async () => {
+        const all = ['2', '3', '5', '8'];
+        const checks = await play({ pitch: '9', sb: all }, // Slab, Any Skill, 2 Psych: no Gear, no Water
+            ['', 'no Pitch', { offered: '', on: '' }], ['pitch', 'no Gear, no Water, nobody before', { offered: '8' }], ['pitch', 'deselected', { offered: '' }], ['other', 'Pitch 20: Water', { offered: '5 8' }], ['pitch', 'the first again', { offered: '8' }]);
+        checks.push(...await play({ sb: all, others: 1 }, ['pitch', 'Gear, Water, climbed before', { offered: '2 3 5 8' }], ['confirm', 'not while icons are ignored', { offered: '' }], ['i0', 'and again', { offered: '3 5 8' }].map((x, i) => i === 2 ? { offered: '2 3 5 8' } : x)));
+        checks.push(...await play({ sb: all, character: '2', pitch: '5' }, ['pitch', 'the Free Soloist: the Pitch has Gear of its own', { offered: '2 5 8' }]));
+        return checks;
+    } },
+    { id: 'T2', name: 'before Confirm a token opens the Pitch or makes it safe (D1, N4), one undo leaves the others on (D5, N5)', run: async () => play({ cards: [0, 0, 1, 0], water: 0, sb: ['2', '3', '5', '8'], others: 0, pitch: '5' },
+        ['pitch', 'three missing', { icons: 'gear! face! any water!', bar: 'confirm- rest trade- # [cant] [tokens?]'.replace('[cant] [tokens?]', '[tokens?] [cant]') }],
+        ['sb2', 'Borrowed Rack: two', { icons: 'gear* face! any water!', bar: 'confirm- rest trade- # [tokens?] [cant]', on: '2' }],
+        ['sb5', 'Extra Water: one', { icons: 'gear* face! any water*', bar: 'confirm rest trade- # [tokens?] [may-risk]', on: '2 5' }],
+        ['sb8', 'Guidebook, no Skill yet', { bar: 'confirm rest trade- # [tokens?] [may-risk]', on: '2 5 8' }],
+        ['skill:face', 'Face: safe', { icons: 'gear* face* any water*', bar: 'confirm rest trade- # [tokens?]', on: '2 5 8:face' }],
+        ['sb2', 'Borrowed Rack undone, the others on', { icons: 'gear! face* any water*', bar: 'confirm rest trade- # [tokens?] [may-risk]', on: '5 8:face' }],
+        ['confirm', 'confirmed', { icons: 'gear! face* any water*', bar: 'risk- trade- # undo [tokens?]', on: '5 8:face' }],
+        ['crack1', 'paid', { icons: 'gear! face* any* water*', bar: 'risk trade- # undo [tokens?]' }],
+        ['sb2', 'Borrowed Rack after Confirm: safe', { icons: 'gear* face* any* water*', bar: 'climb trade- # undo [tokens?]', on: '2 5 8:face' }]) },
+    { id: 'T3', name: 'Borrowed Rack after Confirm: the laid Gear is unneeded and stays laid (D16); its undo', run: async () => play({ cards: [1, 1, 1, 0], sb: ['2'] },
+        ['pitch confirm gear1 face1 crack1', 'paid', { bar: 'climb trade- # undo [tokens?]' }],
+        ['sb2', 'the token', { icons: 'gear* face* any* water', laid: 'gear1x face1 crack1', bar: 'climb- trade- # undo [tokens?] [unneeded]' }],
+        ['sb2', 'undone', { icons: 'gear* face* any* water', laid: 'gear1 face1 crack1', bar: 'climb trade- # undo [tokens?]', on: '' }],
+        ['sb2 gear1', 'on, the Gear taken back', { icons: 'gear* face* any* water', bar: 'climb trade- # undo [tokens?]' }]) },
+    { id: 'T4', name: 'an undo after Confirm that leaves two missing: "Risk it", disabled, no message; the red borders come back (N5)', run: async () => play({ cards: [0, 0, 1, 0], sb: ['2', '5'], water: 0 }, // Gear, Face and Water missing
+        ['pitch sb2 sb5 confirm crack1', 'one missing', { icons: 'gear* face! any* water*', bar: 'risk trade- # undo [tokens?]' }],
+        ['sb2', 'Borrowed Rack undone', { icons: 'gear! face! any* water*', bar: 'risk- trade- # undo [tokens?]', title: 'assets' }],
+        ['sb5', 'Extra Water too', { icons: 'gear! face! any* water!', bar: 'risk- trade- # undo [tokens?]' }]) },
+    { id: 'T5', name: 'Jumar: one earlier climber, two of them; the ignore step doesn\'t offer what it covers', run: async () => {
+        const checks = await play({ others: 1, cards: [1, 0, 0, 0], sb: ['3'], water: 0 }, // Gear, Face, Any, Water
+            ['pitch', 'three missing, one ignored', { icons: 'gear face! any! water!', bar: 'confirm- rest trade- # [tokens?] [cant]' }],
+            ['sb3', 'Jumar', { icons: 'gear face* any* water!', bar: 'confirm rest trade- # [tokens?]' }],
+            ['confirm', 'to ignore: not the Skills', { icons: 'gear? face* any* water!?', title: 'ignore1' }],
+            ['i3 gear1', 'the Water ignored', { icons: 'gear* face* any*', bar: 'climb trade- # undo [tokens?]' }],
+            ['sb3', 'undone: the choice is kept', { icons: 'gear* face! any!', bar: 'risk- trade- # undo [tokens?]', title: 'assets', laid: 'gear1' }],
+            ['sb3 climb', 'on again, sent', {}]);
+        sentIs(checks.g, checks, 'Climb', 'actConfirmRequirements', { requirements: [1, 1, 0, 0, 1, 0, 0], selected_summit_betas: ['3'] });
+        checks.push(...await play({ others: 2, sb: ['3', '5'] },
+            ['pitch confirm', 'two to ignore', { title: 'ignore2' }], ['i0 i0', 'a Gear and a Face', { icons: 'any water', title: 'assets' }],
+            ['sb3 sb5', 'Jumar and Extra Water', { icons: 'any* water*', bar: 'climb trade # undo [tokens?]' }]));
+        return checks;
+    } },
+    { id: 'T6', name: 'Extra Water before and after Confirm, and its undo; sent as extra_water', run: async () => {
+        const checks = await play({ water: 0, sb: ['5'] },
+            ['pitch', 'no Water', { icons: 'gear face any water!', bar: 'confirm rest trade # [tokens?] [may-risk]' }],
+            ['sb5', 'the token', { icons: 'gear face any water*', bar: 'confirm rest trade # [tokens?]' }], ['sb5', 'undone', { icons: 'gear face any water!', bar: 'confirm rest trade # [tokens?] [may-risk]' }],
+            ['confirm gear1 face1 slab1', 'paid', { bar: 'risk trade # undo [tokens?]' }], ['sb5', 'the token: Climb', { icons: 'gear* face* any* water*', bar: 'climb trade # undo [tokens?]' }],
+            ['sb5', 'undone: Risk it', { icons: 'gear* face* any* water!', bar: 'risk trade # undo [tokens?]' }], ['sb5 climb', 'sent', {}]);
+        sentIs(checks.g, checks, 'Climb', 'actConfirmRequirements', { extra_water: true, selected_summit_betas: ['5'], requirements: [1, 1, 0, 0, 1, 1, 0] });
+        return checks;
+    } },
+    { id: 'T7', name: 'Guidebook: its own type (the last), else Any Skill (the last), else unneeded; not sent without a Skill', run: async () => {
+        const checks = await play({ pitch: '42', sb: ['8'] }, // Gear, 3 Face, Crack, Slab, Water, Psych
+            ['pitch sb8 skill:face', 'Face: the last one', { icons: 'gear face face face* crack slab water psych'.replace('face face face*', 'face face face*'), on: '8:face' }],
+            ['skill:crack', 'Crack', { icons: 'gear face face face crack* slab water psych', on: '8:crack' }], ['skill:crack', 'Crack again: none', { icons: 'gear face face face crack slab water psych', on: '8' }]);
+        checks.push(...await play({ pitch: '30', sb: ['8'] }, // 2 Gear, 2 Crack, Slab, 2 Water
+            ['pitch sb8 skill:face', 'a Skill the Pitch has not: unneeded, also before Confirm', { icons: 'gear gear crack crack slab water water', on: '8:facex', bar: 'confirm rest trade # [tokens?] [unneeded]' }],
+            ['confirm gear1', 'an Asset laid', { on: '8:facex', bar: 'climb- trade # undo [tokens?] [unneeded]' }],
+            ['gear1', 'and taken back: no error, the message stays (N7)', { on: '8:facex', bar: 'climb- trade # undo [tokens?] [unneeded]' }]));
+        const last = await play({ pitch: '5', sb: ['8'] },
+            ['pitch confirm sb8 skill:slab', 'Any Skill', { icons: 'gear face any* water', on: '8:slab' }], ['skill:face', 'Face', { icons: 'gear face* any water', on: '8:face' }],
+            ['face1', 'a Face goes to Any Skill', { icons: 'gear face* any* water', laid: 'face1' }], ['gear1 skill:face face2', 'no Skill chosen', { icons: 'gear* face* any* water', on: '8', bar: 'climb trade # undo [tokens?]' }], ['climb', 'sent', { on: '' }]);
+        sentIs(last.g, last, 'Climb', 'actConfirmRequirements', { selected_summit_betas: [] });
+        return [...checks, ...last];
+    } },
+    { id: 'T13', name: 'a climb with Guidebook that the server refuses: its Skills can be clicked again after the next click', run: async () => {
+        const checks = await play({ sb: ['8'] }, ['pitch confirm sb8 skill:face gear1 slab1 climb', 'sent', { on: '8:face' }]), { g } = checks;
+        sentIs(g, checks, 'Climb', 'actConfirmRequirements', { selected_summit_betas: ['8'], requirements: [1, 1, 0, 0, 1, 1, 0] });
+        checks.push([!works($('sb_crack')), 'the Skills can\'t be clicked while it is sent']);
+        await click(g, 'slab1', 'skill:slab', 'face1', 'climb'); check(g, checks, 'changed and sent again', { on: '8:slab', icons: 'gear* face* any* water', laid: 'gear1 face1' }); checks.push([g.sent.length === 2, `${g.sent.length} sent`]);
+        return checks;
+    } },
+    { id: 'T8', name: 'Guidebook\'s Skill stays when the ability or another token changes (D18)', run: async () => play({ character: '3', sb: ['8', '5'] },
+        ['pitch confirm sb8 skill:face', 'Face', { icons: 'gear face* any water', on: '8:face' }], ['dirtbag i2', 'Any Skill to Gear', { icons: 'gear face* gear water', on: '8:face' }],
+        ['dirtbag', 'undone', { icons: 'gear face* any water', on: '8:face' }], ['sb5 sb5', 'Extra Water and its undo', { icons: 'gear face* any water', on: '8:face' }]) },
+    { id: 'T9', name: 'Guidebook and Jumar: nothing left for the Skill', run: async () => play({ others: 1, sb: ['3', '8'] },
+        ['pitch confirm i3 sb8 skill:face', 'Face', { icons: 'gear face* any', on: '8:face' }], ['sb3', 'Jumar', { icons: 'gear face* any*', on: '3 8:facex', bar: 'climb- trade # undo [tokens?] [unneeded]' }], ['skill:face gear1', 'without the Skill', { on: '3 8', bar: 'climb trade # undo [tokens?]' }]) },
+    { id: 'T10', name: 'T10: Phil on The Trifecta, Guidebook used before Confirm, then a Gear Card', run: async () => play({ character: '8', pitch: '36', sb: ['8'] }, // 2 Gear, Face, Crack, Slab, Any, Water, Psych: 2111111
+        ['pitch sb8 skill:crack', 'before Confirm', { icons: 'gear gear face crack* slab any water psych', tri: 'open', title: 'tri', on: '8:crack' }], ['sunny crack1'.split(' ')[0] + ' arete tri_ok confirm', 'his step', { title: 'phil', icons: 'gear? gear? face? crack* slab? any? water? psych?' }],
+        ['i2', 'the Face risked', { title: 'assets', bar: 'risk- trade # undo [tokens?]' }], ['gear1', 'a Gear Card', { icons: 'gear* gear face! crack* slab any water psych', laid: 'gear1' }],
+        ['gear2 slab1 crack1', 'paid', { icons: 'gear* gear* face! crack* slab* any* water psych', bar: 'risk trade # undo [tokens?]' }]) },
+    { id: 'T28', name: 'T28: The Dirtbag on Pitch 28 climbed before, one Psych and one Skill missing, a Gear to substitute; before and after Jumar', run: async () => play({ character: '3', pitch: '28', others: 1, cards: [1, 0, 2, 1], psych: 1, sb: ['3'] }, // 2 Crack, 2 Slab, 2 Psych
+        ['pitch', 'two missing, one ignored, one replaced: safe', { icons: 'crack crack slab slab! psych psych!', bar: 'confirm rest trade- # [tokens?]' }],
+        ['confirm i5', 'the Psych ignored', { icons: 'crack crack slab slab! psych', bar: 'climb- trade- # undo dirtbag [tokens?]' }],
+        ['dirtbag i3', 'the Slab to Gear', { icons: 'crack crack slab gear psych' }], ['gear1 crack1 crack2 slab1', 'paid', { icons: 'crack* crack* slab* gear* psych', bar: 'climb trade- # undo dirtbag [tokens?]' }],
+        ['sb3', 'Jumar covers the Skills, the Gear stays due', { icons: 'crack* crack* slab* gear* psych', laid: 'gear1 crack1x crack2x slab1x', bar: 'climb- trade- # undo dirtbag [tokens?] [unneeded]' }],
+        ['crack1 crack2 slab1', 'the Skills taken back', { icons: 'crack* crack* slab* gear* psych', laid: 'gear1', bar: 'climb trade- # undo dirtbag [tokens?]' }], ['dirtbag', 'and the ability', { icons: 'crack* crack* slab* slab* psych', laid: 'gear1x' }]) },
+    { id: 'T11', name: 'Borrowed Rack doesn\'t cover The Dirtbag\'s substitute, Jumar covers Bionic Woman\'s (D12)', run: async () => {
+        const checks = await play({ character: '3', pitch: '5', cards: [1, 1, 1, 0], sb: ['2'] }, ['pitch confirm dirtbag i2 sb2', 'The Dirtbag', { icons: 'gear* face gear water' }], ['gear1 face1', 'a Gear for the substitute', { icons: 'gear* face* gear* water', laid: 'gear1 face1', bar: 'climb trade- # undo dirtbag [tokens?]' }]);
+        checks.push(...await play({ character: '11', others: 1, sb: ['3'] }, ['pitch confirm i3 bionic i1 sb3', 'Bionic Woman', { icons: 'gear any* any*' }]));
+        checks.push(...await play({ character: '11', pitch: '13', sb: ['8'] }, ['pitch confirm bionic i2 sb8 skill:crack', 'Guidebook doesn\'t cover it either (R-36)', { icons: 'gear face any psych psych', on: '8:crackx' }]));
+        return checks;
+    } },
+    { id: 'T12', name: 'the tokens leave with the Pitch: deselected, another Pitch, Rest, Trade, Undo Pitch (D7)', run: async () => {
+        const checks = [];
+        for (const [name, clicks] of [['deselected', 'pitch'], ['another Pitch', 'other other'], ['Rest, Cancel', 'rest'], ['Trade, Undo Trade', 'trade undo'], ['Undo Pitch', 'confirm undo']]) {
+            const g = makeGame({ sb: ['2', '5', '8'] }); await click(g, ...`pitch sb2 sb5 sb8 skill:face ${clicks}`.split(' '));
+            nothingLeft(g, checks, name); check(g, checks, name, { on: '', offered: '' });
+            await click(g, 'pitch'); check(g, checks, `${name}, then the Pitch`, { icons: 'gear face any water', on: '' });
+        }
+        return checks;
+    } },
+    // ---- The Trifecta ----
+    { id: 'R1', name: 'The Trifecta: the options open with the Pitch, Confirm after both, the box\'s Undo takes them back (D10, N9)', run: async () => {
+        const checks = await play({ pitch: '36' },
+            ['pitch', 'open', { tri: 'open', title: 'tri', bar: 'confirm- rest trade #' }], ['tri_ok', 'nothing chosen', { tri: 'open' }], ['sunny arete tri_ok', 'chosen', { tri: 'Sunny Arete', bar: FULL }],
+            ['tri_undo', 'undone', { tri: 'open', bar: 'confirm- rest trade #' }], ['tri_x', 'hidden', { tri: '', bar: 'confirm- rest trade # show' }], ['show shaded corner tri_ok confirm', 'chosen again, confirmed', { tri: 'Shaded Corner', title: 'assets' }]);
+        checks.push([$('trifecta_undo_button').style.display === 'none', 'the box\'s Undo is off after Confirm']);
+        await click(checks.g, 'gear1', 'gear2', 'face1', 'crack1', 'slab1', 'slab2', 'climb');
+        sentIs(checks.g, checks, 'Climb', 'actConfirmRequirements', { trifecta_selections: 'shaded corner', selected_pitch: '36' });
+        checks.push(...await play({ pitch: '36' }, ['pitch sunny arete tri_ok pitch', 'deselected', { tri: '', title: 'choose', bar: 'confirm- rest trade' }], ['pitch', 'again: to choose again', { tri: 'open', bar: 'confirm- rest trade #' }], ['other', 'another Pitch', { tri: '', title: 'choose', bar: FULL }]));
+        return checks;
+    } },
+    { id: 'R2', name: 'The Trifecta: a token that makes the Pitch possible opens the options, its undo closes them', run: async () => play({ pitch: '36', cards: [0, 3, 1, 1], sb: ['2'] },
+        ['pitch', 'two Gear missing', { tri: '', bar: 'confirm- rest trade # [tokens?] [cant]' }], ['sb2', 'Borrowed Rack', { tri: 'open', title: 'tri', bar: 'confirm- rest trade # [tokens?]' }],
+        ['sb2', 'undone', { tri: '', title: 'choose', bar: 'confirm- rest trade # [tokens?] [cant]' }]) },
+    // ---- the state ----
+    { id: 'Z1', name: 'enter, leave, enter again, the same state twice: one handler per Pitch, nothing left', run: async () => {
+        const checks = await play({ sb: ['2', '4'] }, ['pitch confirm gear1 sb2', 'a selection', { on: '2', laid: 'gear1x', offered: '2 4' }]), { g } = checks;
+        leave(g); nothingLeft(g, checks, 'left');
+        checks.push([!document.querySelector('.available_pitch, .pitch_click.cursor') && g.game.pitch_handlers.length === 0 && !$('pitch_1_click').onclick, 'no Pitch to click']);
+        enter(g); check(g, checks, 'entered', { bar: 'confirm- rest trade [tokens?]', offered: '4' });
+        reenter(g); check(g, checks, 'and again', { bar: 'confirm- rest trade [tokens?]', offered: '4' }); checks.push([g.game.pitch_handlers.length === 2, `two Pitches bound ${g.game.pitch_handlers.length}`]);
+        await click(g, 'pitch', 'confirm', 'gear1', 'face1', 'slab1', 'climb'); checks.push([g.sent.length === 1, `one climb sent ${g.sent.length}`]);
+        return checks;
+    } },
+    { id: 'Z2', name: 'an any-time token with a Pitch confirmed and Cards laid: used, undone, and used up', run: async () => {
+        const checks = await play({ sb: ['4', '2'], water: 1 }, ['pitch confirm gear1 sb2 sb4', 'Energy Drink', { icons: '', laid: '', on: '4', pitch: '', bar: 'confirm undo' }]), { g } = checks;
+        await click(g, 'undo'); nothingLeft(g, checks, 'Undo Token'); check(g, checks, 'Undo Token', { bar: 'confirm- rest trade [tokens?]', offered: '4' });
+        await click(g, 'pitch', 'confirm'); check(g, checks, 'the Pitch again', { can: 'cards', title: 'assets', offered: '4 2' }); await click(g, 'gear1', 'face1', 'slab1'); check(g, checks, 'every Card can be clicked', { laid: 'gear1 face1 slab1', bar: 'climb trade # undo [tokens?]' });
+        await click(g, 'sb4');
+        await new Promise((resolve, reject) => { g.game.notif_confirmEnergyDrink({ args: { player_id: String(ME) } }, resolve).catch(reject); });
+        for (let i = 0; i < 8; i++) { await null; }
+        check(g, checks, 'played', { bar: 'confirm- rest trade', offered: '', on: '' }); checks.push([cubes(ME) === '2/4', `Water and Psych ${cubes(ME)}`]);
+        await click(g, 'pitch'); check(g, checks, 'then the Pitch', { icons: 'gear face any water', offered: '2' });
+        await click(g, 'confirm', 'gear1', 'face1', 'slab1'); check(g, checks, 'and its Cards', { laid: 'gear1 face1 slab1', bar: 'climb trade # undo [tokens?]' });
+        return checks;
+    } },
+    { id: 'Z6', name: 'an any-time token used and undone with a Pitch confirmed: the Permanent Asset tokens can be clicked again', run: async () => {
+        const checks = await play({ sb: ['4'], cards: [0, 1, 0, 1], tokens: [1, 0, 1, 0] }, ['pitch confirm +gear1', 'a selection', { laid: '+gear', can: 'cards tokens' }], ['sb4 undo', 'Undo Token', { laid: '', can: '', bar: 'confirm- rest trade- [tokens?]' }],
+            ['pitch confirm', 'the Pitch again', { can: 'cards tokens' }], ['+gear1 +crack1 face1', 'every one of them', { laid: 'face1 +gear +crack', bar: 'climb trade- # undo [tokens?]' }]);
+        checks.push([[...document.querySelectorAll('.permanent_asset')].every(works), 'none is without clicks']);
+        return checks;
+    } },
+    { id: 'Z3', name: 'a trade: after Confirm of a Pitch, Undo Trade, both Confirms, the second Undo Trade', run: async () => {
+        const checks = await play({ tokens: [1, 0, 0, 0], animate: true }, ['pitch confirm gear1 trade', 'the trade', { icons: '', laid: '', pitch: '', bar: 'confirm- undo draw_counter', can: 'cards' }]), { g } = checks;
+        checks.push([!document.querySelector('.gear_token_border'), 'no Gear border on the Asset Board']);
+        await click(g, 'undo'); nothingLeft(g, checks, 'Undo Trade'); check(g, checks, 'Undo Trade', { bar: 'confirm- rest trade', title: 'state' });
+        await click(g, 'trade', 'face1', 'face2', 'face3'); check(g, checks, 'three Faces', { bar: 'confirm undo draw_counter', laid: 'face1 face2 face3' });
+        await click(g, 'confirm'); await until(() => $('confirm_button')); check(g, checks, 'the Portaledge', { bar: 'confirm- undo draw_counter' });
+        await click(g, 'undo'); await until(() => $('trade_button')); check(g, checks, 'the second Undo Trade', { bar: 'confirm- rest trade', laid: '' }); checks.push([handNow(g) === Object.keys(g.card).join(' '), `the hand ${handNow(g)}`]);
+        await click(g, 'pitch', 'confirm', 'face1'); check(g, checks, 'then a climb', { laid: 'face1', icons: 'gear face* any water' });
+        await click(g, 'undo', 'trade', 'face1', 'face2', 'face3', 'confirm'); await until(() => $('confirm_button')); $('confirm_button').classList.remove('disabled'); await click(g, 'confirm');
+        checks.push([same(g.sent, [['actConfirmTrade', { traded_resources: ['face1', 'face2', 'face3'].map(k => String(g.card[k])), portaledge_to_draw: 'face' }]]), `sent ${show(g.sent)}`]);
+        return checks;
+    } },
+    { id: 'Z4', name: 'Rest: cancelled with a Pitch selected and tokens on, confirmed', run: async () => {
+        const checks = await play({ sb: ['5'] }, ['pitch sb5 rest', 'cancelled', { bar: 'confirm- rest trade', title: 'choose', on: '', pitch: '' }]), { g } = checks;
+        checks.push([g.sent.length === 0, 'nothing sent']); await click(g, 'pitch'); check(g, checks, 'the Pitch again', { bar: FULL + ' [tokens?]' });
+        g.dialog = true; await click(g, 'rest'); checks.push([g.sent.length === 1 && g.sent[0][0] === 'actRest', `sent ${show(g.sent)}`]);
+        return checks;
+    } },
+    { id: 'Z5', name: 'no Pitch to climb: Bail, cancelled and confirmed, then its notification in the player\'s tab and another\'s', run: async () => {
+        const checks = [];
+        for (const tab of [ME, B, SPECTATOR]) {
+            const g = makeGame({ none_available: true, bail_pitch: '3', tab });
+            if (tab === ME) {
+                checks.push([same([...bar().children].map(e => e.id), ['confirm_button', 'rest_button', 'trade_button', 'bailing_message']) && $('confirm_button').textContent === 'Bail', `the bar ${[...bar().children].map(e => e.id)}`]);
+                checks.push([$('pitch_3_border').classList.contains('bailing_pitch'), 'the Pitch it goes to']);
+                await click(g, 'confirm'); checks.push([g.sent.length === 0 && works($('confirm_button')), 'cancelled: Bail can be pressed again']);
+                g.dialog = true; await click(g, 'confirm'); checks.push([same(g.sent.map(x => x[0]), ['actConfirmBail']), `sent ${show(g.sent)}`]);
+            }
+            await notify(g, 'confirmBail', { player_id: String(ME), climber: { pitch_tracker: ['0', '9'], ropes: [], position: '3' } });
+            checks.push([g.game.model.getPosition(ME) === '3' && cubes(ME) === '2/2' && !document.querySelector('.bailing_pitch') && !!$('pitch_3_wrap').querySelector(`#meeple_${ME}`) , `tab ${tab}: at ${g.game.model.getPosition(ME)}, Water and Psych ${cubes(ME)}`]);
+        }
+        return checks;
+    } },
+    // ---- the climb's notification ----
+    { id: 'N1', name: 'the climb, in the climber\'s tab, a second page of the climber\'s that clicked nothing, another player\'s and a spectator\'s; animated and not', run: async () => {
+        const checks = [];
+        for (const animate of [false, true]) {
+            for (const [name, tab, clicks] of [['the climber', ME, 'pitch sb2 confirm face1 slab1 climb'], ['a second page', ME, ''], ['another player', B, ''], ['a spectator', SPECTATOR, '']]) {
+                const g = makeGame({ sb: tab === ME ? ['2'] : [], tab, animate }), when = `${name}${animate ? ', animated' : ''}`;
+                await click(g, ...clicks.split(' ').filter(Boolean));
+                if (clicks) { checks.push([same(g.sent[0][1].selected_summit_betas, ['2']), `${when}: sent ${show(g.sent[0][1])}`]); }
+                else if (tab === ME) { cur.expected = /FA missing element.*selected_pitch/; }
+                await notify(g, 'confirmRequirements', climbArgs(g, { requirements: [1, 1, 0, 0, 1, 1, 0], selected_resources: ['104', '110'], selected_summit_betas: ['2'], selected_hex: '1', selected_pitch: '5' }));
+                const on_board = [...document.querySelectorAll(`#asset_board_${ME} .asset`)].map(e => `${e.parentElement.className} ${e.id}`).join(', ');
+                checks.push([g.game.model.getPosition(ME) === '1' && cubes(ME) === '2/3' && g.points === 2 && $(`rope_num_${ME}`).innerHTML === '7', `${when}: on hex ${g.game.model.getPosition(ME)}, Water and Psych ${cubes(ME)}, ${g.points} points, Ropes ${$(`rope_num_${ME}`).innerHTML}`]);
+                if (tab === ME) {
+                    checks.push([on_board === 'face_1 asset_card_104, slab_1 asset_card_110', `${when}: the Asset Board ${on_board}`]);
+                    checks.push([same(Object.keys(g.game.gamedatas.hand_assets), handNow(g).split(' ').map(k => String(g.card[k]))) && handNow(g) === 'gear1 gear2 gear3 face2 face3 crack1 crack2 crack3 slab2 slab3', `${when}: the hand ${handNow(g)}, hand_assets ${Object.keys(g.game.gamedatas.hand_assets)}`]);
+                    leave(g); const marks = ['.selected_pitch', '.available_pitch', '.gear_token_border', '.selected_resource', '.selected_resource_wrap'].filter(q => document.querySelector(q)); checks.push([marks.length === 0, `${when}: the state left, the page's marks gone ${marks}`]);
+                }
+                if (clicks) { checks.push([!$('summit_beta_202') || $('summit_beta_202').parentElement.id === 'summit_discard', `${when}: Borrowed Rack discarded`]); }
+            }
+        }
+        return checks;
+    } },
+    { id: 'N2', name: 'the last Card: an empty hand comes as [], hand_assets is an object', run: async () => {
+        const checks = await play({ pitch: '1', cards: [0, 0, 0, 3] }, ['pitch confirm slab1 slab2 slab3 climb', 'sent', {}]), { g } = checks;
+        await notify(g, 'confirmRequirements', climbArgs(g, g.sent[0][1]));
+        checks.push([same(g.game.gamedatas.hand_assets, {}) && !Array.isArray(g.game.gamedatas.hand_assets) && handNow(g) === '', `hand_assets ${show(g.game.gamedatas.hand_assets)}`]);
+        return checks;
+    } },
+    // ---- a Risk It ----
+    { id: 'K1', name: 'a Risk It: what the page shows until the climb, in the player\'s tab', run: async () => {
+        for (const animate of [false, true]) {
+            const checks = await riskIt(animate, 'climb'); if (checks.some(([ok]) => !ok) || animate) { return checks; }
+        }
+    } },
+    { id: 'K2', name: 'a Risk It and a retreat: nothing left, Guidebook\'s panel neither (T11), the Cards back in their places', run: async () => {
+        for (const animate of [false, true]) {
+            const checks = await riskIt(animate, 'retreat'); if (checks.some(([ok]) => !ok) || animate) { return checks; }
+        }
+    } },
+    { id: 'K6', name: 'a retreat in the same action as the roll, before state 20 is left: every Card back in its own place', run: async () => {
+        const checks = [];
+        // taller: with Guidebook on, a hand whose height changes when the token is taken off (not so with today's styles)
+        for (const [animate, taller] of [[false, false], [true, false], [false, true], [true, true]]) {
+            const style = Object.assign(document.createElement('style'), { textContent: taller ? '.selected_token_wrap { padding-bottom: 6px; }' : '' }); document.head.append(style);
+            const { g, sent } = await rollInState(animate, 3, taller ? ' sb8 skill:crack' : ''), when = `${animate ? 'animated' : 'not animated'}${taller ? ', the hand\'s height changes' : ''}`;
+            const before = g.places;
+            await notify(g, 'riskReturnAssets', { player_id: String(ME) });
+            checks.push([same(places(), before) && before.length === 12 && before.every(p => p.length === 1), `${when}: one Card per place, in its own: ${show(places())}`]);
+            checks.push([!document.querySelector('#spread_draw .asset') && $('spread_draw').style.display === '' && !g.game.risk_it && !g.game.risky_climb, `${when}: the risk is over`]);
+            style.remove();
+            goTo(g, 'nextClimb', B); nothingLeft(g, checks, `${when}, state 20 left`);
+            goTo(g, 'climbOrRest', ME, { available_pitches: ['1'], bail_pitch: '0', costs: { 1: costOf('10', MATERIAL.pitches['5'], 0) } });
+            await click(g, 'pitch', 'confirm', 'face2', 'slab3'); check(g, checks, `${when}, the next turn`, { laid: 'face2 slab3', on: '', icons: 'gear face* any* water!' });
+            checks.push([sent[1].selected_resources.length === (taller ? 2 : 3), `${when}: ${sent[1].selected_resources.length} Cards were risked`]);
+        }
+        return checks;
+    } },
+    { id: 'K7', name: 'a checkmark: the climb in the same action as the roll, before state 20 is left', run: async () => {
+        const checks = [];
+        for (const animate of [false, true]) {
+            const { g, sent } = await rollInState(animate, 1), when = animate ? 'animated' : 'not animated';
+            await notify(g, 'confirmRequirements', climbArgs(g, sent[1]));
+            checks.push([g.game.model.getPosition(ME) === '1' && handNow(g) === 'gear1 gear3 face1 face3 crack1 crack2 crack3 slab2 slab3', `${when}: on hex ${g.game.model.getPosition(ME)}, the hand ${handNow(g)}`]);
+            checks.push([['gear_1', 'face_1', 'slab_1'].every(slot => document.querySelectorAll(`#asset_board_${ME} .${slot} .asset`).length === 1) && !document.querySelector('#spread_draw .asset'), `${when}: the Cards on the Asset Board`]);
+            goTo(g, 'nextClimb', B); nothingLeft(g, checks, `${when}, state 20 left`);
+            checks.push([places().length === 9 && places().every(p => p.length === 1) && !g.game.risky_climb && !g.game.risk_it, `${when}: one Card per place ${show(places())}`]);
+        }
+        return checks;
+    } },
+    { id: 'K3', name: 'a page loaded during a Risk It: the Risk Die, the retreat and the climb', run: async () => {
+        const checks = [];
+        for (const end of ['retreat', 'climb']) {
+            const g = makeGame({ cards: [0, 3, 3, 3], tokens: [0, 0, 1, 0], sb: ['8', '4'], state: 'riskSummitBeta', risked: { selected_resources: ['101', '104'], selected_summit_betas: ['8'], selected_tokens: { gear: 0, face: 0, crack: 1, slab: 0 } } });
+            const slots = () => [...document.querySelectorAll('#spread_draw .asset')].map(e => e.id).sort().join(' ');
+            checks.push([slots() === 'asset_card_101 asset_card_104' && g.game.risky_climb && document.querySelectorAll('.selected_pitch').length === 1 && document.querySelectorAll('.available_pitch').length === 1, `${end}, loaded: revealed ${slots()}`]);
+            check(g, checks, `${end}, loaded`, { on: '8', pitch: '1', laid: '+crack' });
+            if (end === 'retreat') {
+                await notify(g, 'riskReturnAssets', { player_id: String(ME) }); nothingLeft(g, checks, 'the retreat');
+                checks.push([handNow(g) === Object.keys(g.card).join(' ') || handNow(g).split(' ').sort().join(' ') === Object.keys(g.card).sort().join(' '), `the hand ${handNow(g)}`]);
+                checks.push([!g.game.risky_climb && !document.querySelector('.available_pitch') && $('spread_draw').style.display === '', 'the risk is over']);
+                goTo(g, 'climbOrRest', B); g.game.utils.clicksOff(); g.game.utils.clicksOn(); // as the others' notifications do: setup had the Pitches' clicks off
+                goTo(g, 'climbOrRest', ME, { available_pitches: ['1'], bail_pitch: '0', costs: { 1: costOf('10', MATERIAL.pitches['5'], 0) } });
+                await click(g, 'pitch'); check(g, checks, 'the next turn', { icons: 'gear! face any water', on: '' });
+            }
+            else {
+                await notify(g, 'confirmRequirements', climbArgs(g, { requirements: [1, 1, 0, 0, 1, 1, 0], selected_resources: ['101', '104'], selected_summit_betas: ['8'], selected_hex: '1', selected_pitch: '5' }));
+                nothingLeft(g, checks, 'the climb'); checks.push([$('summit_beta_208').parentElement.id === 'summit_discard' && !g.game.risky_climb, 'Guidebook discarded, the risk over']);
+            }
+        }
+        return checks;
+    } },
+    { id: 'K4', name: 'a Risk It in another player\'s tab and a spectator\'s: revealed, returned', run: async () => {
+        const checks = [];
+        for (const animate of [false, true]) {
+            for (const tab of [B, SPECTATOR]) {
+                const g = makeGame({ tab, animate });
+                await notify(g, 'riskShowAssets', { player_id: String(ME), selected_resources: ['101', '104'] });
+                checks.push([[...document.querySelectorAll('#spread_draw .asset')].length === 2 && g.game.risk_it, `tab ${tab}: two Cards revealed`]);
+                await notify(g, 'rollDie', { face_rolled: 2, risk_summit_beta: true, risky_climb: true, climbing_card_info: [] });
+                checks.push([$('die_wrapper').style.display === 'block' && !!$('die_face_2') && $('risk_die').style.display === 'none', `tab ${tab}: the die stays ${$('die_wrapper').style.display}`]);
+                await notify(g, 'retractRiskDie'); checks.push([$('die_wrapper').style.display === '' && !$('die_face_2') && $('risk_die').style.display === '', `tab ${tab}: the die gone`]);
+                await notify(g, 'riskReturnAssets', { player_id: String(ME) });
+                checks.push([!document.querySelector('#spread_draw .asset') && !g.game.risk_it && !g.game.risky_climb && $('spread_draw').style.display === '', `tab ${tab}: returned`]);
+            }
+        }
+        return checks;
+    } },
+    { id: 'K5', name: 'the Risk Die: gone after a face that needs no choice; shown after a page load', run: async () => {
+        const checks = [];
+        for (const [face_rolled, risk_summit_beta] of [[1, false], [1, true], [2, false], [3, false]]) {
+            const g = makeGame({ animate: true }); await notify(g, 'rollDie', { face_rolled, risk_summit_beta, risky_climb: false, climbing_card_info: {} });
+            checks.push([$('die_wrapper').style.display === '' && !$('die_wrapper').querySelector('[id^=die_face_]') && $('risk_die').style.display === '' && !g.game.risky_climb, `face ${face_rolled}: gone`]);
+        }
+        const g = makeGame({}); g.game.riskDie.setup({ riskSummitBetaFace: 3 });
+        checks.push([$('die_wrapper').style.display === 'block' && !!document.querySelector('#die_face_3.risk_card_and_psych'), 'loaded: face 3 on the page']);
+        await notify(g, 'retractRiskDie'); checks.push([$('die_wrapper').style.display === '' && !$('die_face_3'), 'retracted']);
+        return checks;
+    } },
+    // ---- state 27 ----
+    { id: 'X1', name: 'a token to a Pitch (state 27): select, deselect, another Pitch, The Trifecta; the title stays (N11)', run: async () => {
+        const g = makeGame({ state: 'addTokenToPitch', pitch: '36', tab: ME, active: B }), checks = []; g.s.active = ME;
+        $('climbing_discard_straightened').innerHTML = '<div id="climbing_card_67" class="climbing drawn_climbing"></div>';
+        $('extras').innerHTML = '<div id="gear_choice"><div class="selected_asset_type"></div></div>';
+        g.game.gamedatas.climbing_card_identifier = { 67: '1' }; bar().textContent = '';
+        await g.game.onConfirmAssetType({ preventDefault() {}, stopPropagation() {} });
+        const title = $('pagemaintitletext').textContent, state = () => `${look(g).pitch} ${works($('confirm_button')) ? 'on' : 'off'} ${$('pagemaintitletext').textContent === title ? '' : 'title changed'} ${look(g).tri}${look(g).icons}`.trim();
+        checks.push([state() === 'off' && title === 'You must select a Pitch' && g.game.pitch_handlers.length === 43, `at the start "${state()}", ${g.game.pitch_handlers.length} Pitches`]);
+        for (const [key, want] of [['pitch', '1 on'], ['other', '2 on'], ['pitch', '1 on'], ['pitch', 'off'], ['other', '2 on']]) { await click(g, key); checks.push([state() === want, `${key}: "${state()}"${state() === want ? '' : `, not "${want}"`}`]); }
+        checks.push([document.querySelectorAll('.selected_pitch').length === 1 && document.querySelectorAll('.available_pitch').length === 42, 'one selected, the others available']);
+        await click(g, 'confirm');
+        checks.push([same(g.sent, [['actConfirmAddTokenToPitch', { asset_token_type: 'gear', pitch_type_arg: '20', selected_pitch_id: 'pitch_2_border' }]]), `sent ${show(g.sent)}`]);
+        return checks;
+    } },
+    { id: 'X2', name: 'a second page of the player\'s, and a spectator\'s, through the turn: nothing bound for the spectator, nothing thrown', run: async () => {
+        const checks = [];
+        for (const [tab, active] of [[SPECTATOR, ME], [B, ME]]) {
+            const g = makeGame({ tab, active });
+            checks.push([bar().children.length === 0 && g.game.pitch_handlers.length === 0 && !document.querySelector('.available_pitch'), `tab ${tab}: no button, no Pitch to click`]);
+            reenter(g); leave(g); checks.push([!document.querySelector('.available_pitch, .selected_pitch'), `tab ${tab}: left`]);
+        }
+        return checks;
+    } },
+    // the look: a red border in each colour, the choosable icons' marks (a Skill's circle, a Gear's border), the substituted icon
+    { id: 'L1', name: 'the icons\' and buttons\' markup', run: async () => {
+        const g = makeGame({ character: '3', cards: [0, 0, 0, 0], water: 0, others: 2, pitch: '41' }), checks = []; // 3 Gear, Face, Crack, Slab, Water, Psych
+        await click(g, 'pitch'); const borders = icon_wraps().map(w => w.firstElementChild.className);
+        checks.push([same(borders, ['gear_border', 'gear_border', 'gear_border', 'skill_border', 'skill_border', 'skill_border', 'water_psych_border'].map(b => `${b} requirement_border`).concat('water_psych')), `red borders ${borders}`]);
+        const p = makeGame({ character: '3', others: 1 }); await click(p, 'pitch', 'confirm');
+        const marks = icon_wraps().map(w => [w.classList.contains('selectable'), w.classList.contains('cursor'), w.style.borderRadius, !!w.querySelector('.gear_token_border')].join());
+        checks.push([same(marks, ['false,true,,true', 'true,true,50%,false', 'true,true,50%,false', 'true,true,,false']), `choosable ${show(marks)}`]);
+        await click(p, 'i3'); checks.push([!$('generalactions').querySelector('.selectable, .gear_token_border, .requirement_wrap.cursor'), 'and not after it']);
+        checks.push([$('dirtbag_button').classList.contains('bgabutton_blue') && /Substitute<br>Requirement/.test($('dirtbag_button').innerHTML), 'the ability\'s button']);
+        await click(p, 'dirtbag'); checks.push([$('dirtbag_button').classList.contains('bgabutton_red') && /Undo<br>Substitution/.test($('dirtbag_button').innerHTML), 'pressed: red, Undo']);
+        return checks;
+    } },
+];
+// the hand's places, each with its Cards
+const places = () => [...document.querySelectorAll('#assets_wrap .hand_asset_wrap')].map(e => [...e.querySelectorAll('.asset')].map(a => a.id));
+// a Risk It without Water, revealed and rolled, with state 20 not left yet
+async function rollInState(animate, face_rolled, guidebook = '') {
+    const g = makeGame({ water: 0, sb: ['8'], animate }); g.places = places();
+    await click(g, ...`pitch confirm${guidebook} gear2 face2${guidebook ? '' : ' slab1'} risk`.split(' ')); const sent = g.sent[0];
+    await notify(g, 'riskShowAssets', { player_id: String(ME), selected_resources: sent[1].selected_resources });
+    await notify(g, 'rollDie', { face_rolled, risk_summit_beta: false, risky_climb: true, climbing_card_info: [] });
+    return { g, sent };
+}
+// The Dirtbag's Risk It with Guidebook and a Permanent Crack: the Gear is missing; two hexes to climb
+async function riskIt(animate, end) {
+    const g = makeGame({ character: '10', cards: [0, 3, 3, 0], tokens: [0, 0, 1, 0], sb: ['8', '4'], animate }), checks = [];
+    await click(g, ...'pitch confirm sb8 skill:face face2 risk'.split(' ')); const sent = g.sent[0];
+    checks.push([sent[0] === 'actRiskIt' && same(sent[1].selected_summit_betas, ['8']), `sent ${show(sent)}`]);
+    await notify(g, 'riskShowAssets', { player_id: String(ME), selected_resources: sent[1].selected_resources });
+    checks.push([document.querySelector('#spread_draw .asset')?.id === `asset_card_${g.card.face2}` && g.game.risk_it, 'the Card revealed']);
+    await notify(g, 'rollDie', { face_rolled: 2, risk_summit_beta: true, risky_climb: true, climbing_card_info: [] });
+    goTo(g, 'riskSummitBeta');
+    const kept = { pitch: '1', on: '8:face' };
+    check(g, checks, 'riskSummitBeta', kept);
+    checks.push([$('pitch_1_border').classList.contains('selected_pitch') && $('pitch_2_border').classList.contains('available_pitch') && $('summit_beta_208').parentElement.classList.contains('selected_token_wrap') && $('sb_face').classList.contains('disable_for_risk_resolution'), 'the marks the next states read are on the page']);
+    checks.push([!$('pitch_1_click').onclick && [...document.querySelectorAll('#assets_wrap .asset')].every(e => !e.onclick), 'nothing of the selection can be clicked']);
+    checks.push([$('summit_beta_204').firstElementChild.style.display === 'inline-block' && $('summit_beta_208').firstElementChild.style.display !== 'inline-block' || $('summit_beta_208').classList.contains('selected_token'), 'Energy Drink is offered']);
+    if (end === 'climb') {
+        await notify(g, 'confirmRequirements', climbArgs(g, sent[1]));
+        nothingLeft(g, checks, 'the climb'); checks.push([$('summit_discard').lastElementChild?.id === 'summit_beta_208' && !g.game.risky_climb && !g.game.risk_it && $('spread_draw').style.display === '', 'Guidebook discarded, the risk over']);
+        checks.push([document.querySelector(`#asset_board_${ME} .face_1 .asset`)?.id === `asset_card_${g.card.face2}`, 'the Card on the Asset Board']);
+    }
+    else {
+        await notify(g, 'riskReturnAssets', { player_id: String(ME) });
+        nothingLeft(g, checks, 'the retreat'); checks.push([handNow(g) === 'face1 face2 face3 crack1 crack2 crack3', `the hand ${handNow(g)}`]);
+        checks.push([!g.game.risky_climb && !g.game.risk_it && !document.querySelector('.available_pitch') && $('spread_draw').style.display === '', 'the risk is over']);
+        goTo(g, 'nextClimb', B); goTo(g, 'climbOrRest', ME, { available_pitches: ['1', '2'], bail_pitch: '0', costs: { 1: costOf('10', MATERIAL.pitches['5'], 0), 2: costOf('10', MATERIAL.pitches['20'], 0) } });
+        await click(g, 'pitch', 'confirm', 'face2'); check(g, checks, 'the next turn', { laid: 'face2', on: '', icons: 'gear! face* any water', can: 'cards tokens', offered: '8 4' });
+    }
+    return checks;
+}
+
+// ---- runner ----
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => realSetTimeout(() => rej(new Error(`case timed out after ${ms} ms`)), ms))]); }
+const rows = document.querySelector('#results tbody');
+const failed = [];
+const started = performance.now();
+// ?only=H1,H2 runs those cases, ?part=1/3 every third one from the first, ?stop=1 ends at the first that fails
+const query = new URLSearchParams(location.search), [part, parts] = (query.get('part') ?? '1/1').split('/').map(Number);
+const RUN = CASES.filter((c, i) => query.get('only') ? query.get('only').split(',').includes(c.id) : i % parts === part - 1);
+for (const c of RUN) {
+    cur = { logs: [], warns: [], errors: [], uncaught: [] };
+    const t0 = performance.now();
+    let checks = [], crash = null;
+    try { checks = await withTimeout(c.run(), 15000); } catch (e) { crash = e && e.message || String(e); }
+    await sleep(20);
+    const problems = [];
+    if (crash) { problems.push('crash: ' + crash); }
+    for (const [ok, what] of checks) { if (!ok) { problems.push('check failed: ' + what); } }
+    [...cur.logs.map(x => 'unexpected log: ' + x), ...cur.warns.map(x => 'unexpected warning: ' + x), ...cur.errors.map(x => 'unexpected error: ' + x), ...cur.uncaught].forEach(x => problems.push(x));
+    const pass = problems.length === 0;
+    if (!pass) { failed.push(c.id); }
+    const detail = [...checks.filter(([ok]) => ok).map(([, what]) => 'ok: ' + what), ...problems].join('\n');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td><td>${Math.round(performance.now() - t0)}</td><td><pre></pre></td>`;
+    tr.firstElementChild.textContent = `${c.id} ${c.name}`;
+    tr.querySelector('pre').textContent = detail;
+    rows.appendChild(tr);
+    if (!pass && query.get('stop')) { break; }
+}
+speed(false);
+cur = null;
+$('game_area').style.display = 'none';
+const n = RUN.length;
+const line = failed.length ? `FAIL ${failed.length}/${n}: ${failed.join(', ')}` : `PASS ${n}/${n}`;
+document.getElementById('summary').textContent = `${line} (${Math.round(performance.now() - started)} ms)`;
+document.title = line;
+</script>
+</body>
+</html>
