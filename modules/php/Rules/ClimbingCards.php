@@ -138,6 +138,5 @@ class ClimbingCards
     public function undo() {
 
         $this->game->undoRestorePoint();
-        $this->game->bga->notify->all("undoClimbingCleanup", '', []);
     }
 }

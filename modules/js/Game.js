@@ -54,6 +54,7 @@ export class Game {
             // Here, you can init the global variables of your user interface
             // Example:
             // this.myGlobalValue = 0;
+            this.setups = 0; // how many times setup has run on this object: an undo runs it again (clearLastSetup)
             installLogHooks(this);
             this.utils = new Utils(this);
             this.model = new ClientModel(this);
@@ -110,6 +111,8 @@ export class Game {
             if (gamedatas.dev === true) { setAnimationDevChecks(true); }
 
             console.log( "Starting game setup" );
+
+            this.clearLastSetup();
 
             // the client model (model/ClientModel.js), before the components' setup
             this.model.load(gamedatas);
@@ -302,15 +305,6 @@ export class Game {
                 climbing_discard_left : climbing_discard_coords[1],
             }), 'board', 4);
 
-            // remove the extra climbing slot added when undoing a climbing card
-            const climbing_slots = document.querySelectorAll('#climbing_slot');
-            if (climbing_slots.length > 1) {
-                climbing_slots.forEach(ele => {
-                    if (ele !== climbing_slots[0]) {
-                        ele.remove();
-                    }
-                });
-            }
             this.climbingSlot.setup(gamedatas, titlebar_extras_wrapper);
 
 
@@ -724,25 +718,8 @@ export class Game {
 
             //// utility listeners
 
-            // lowers risk die placement when scrolled to the top of the screen on mobile
-            const die_wrapper = $('die_wrapper');
-            const scroll_threshold = 150;
-
-            const updateDiePosition = () => {
-                if (window.scrollY < scroll_threshold) {
-                    die_wrapper.classList.add('die_pushed_down');
-                } else {
-                    die_wrapper.classList.remove('die_pushed_down');
-                }
-            };
-
-            updateDiePosition();
-            window.addEventListener('scroll', updateDiePosition, { passive: true });
-
-            // calls resizeHand() when screen is changed from portrait to landscape or vice-versa
-            window.matchMedia("(orientation: portrait)").addEventListener("change", () => {
-                this.utils.resizeHand();
-            });
+            this.updateDiePosition();
+            this.addPageListeners();
 
             //// Tooltips
 
@@ -818,11 +795,6 @@ export class Game {
                 this.bga.gameui.addTooltipHtml(`power_icon_${player_id}`, _('Power'), 500);
             }
 
-            // log
-            dojo.connect(this.bga.gameui.notifqueue, 'addToLog', () => {
-                this.utils.addTooltipsToLog();
-            });
-
             // if empty, change gamedatas values from simple arrays into the associative arrays (such as expected by utils.sanitizeHand and utils.sanitizeAssetBoard)
 
             if (!this.bga.players.isCurrentPlayerSpectator()) {
@@ -849,12 +821,13 @@ export class Game {
             const wrapper = $('progression_wrapper');
             const bumper = $('progression_bumper');
 
-            const progression_observer = new ResizeObserver(entries => {
+            this.progression_observer?.disconnect(); // the last run's, on elements that are gone
+            this.progression_observer = new ResizeObserver(entries => {
                 for (let entry of entries) {
                     bumper.style.width = `${entry.contentRect.width}px`;
                 }
             });
-            progression_observer.observe(wrapper);
+            this.progression_observer.observe(wrapper);
 
 
             /*******PHP DEBUGGING*******/
@@ -870,6 +843,57 @@ export class Game {
             BgaAutofit.init();
 
             console.log( "Ending game setup" );
+        }
+
+        // An undo runs setup again on this object, with a new game area and a new gamedatas, and no state's leave before it
+        // (BGA_PITFALLS.md, "An undo re-runs `setup`"). What the last run left outside the game's area goes first, then
+        // what the player had chosen or was choosing in the undone moment. The components reset their own in their setup.
+        clearLastSetup() {
+            this.setups++;
+
+            $('titlebar_extras_wrapper')?.remove(); // with the Climbing Card's popup, the Crimper's display and the other popups
+            $('progression_bumper')?.remove();
+            $('bomber_anchor_counter')?.remove();
+            this.outsideClick.closeAll();
+
+            delete this.jesus_piece_requirements;
+            this.choices_info = {};
+            this.enabled_summit_beta_tokens = 0;
+            this.asset_token_type = null;
+            this.technique_token_type = null;
+            this.selected_token_id = null;
+            this.opponent_token_id = null;
+            this.discard_type = null;
+            this.discard_num = null;
+            this.selected_pitch = null;
+            this.portaledge.portaledge_num = null;
+            this.trifecta.selections = {};
+            this.requirements.release();
+            this.requirements.blockSummitBetas(false);
+            this.utils.forgetClicks();
+        }
+
+        // The listeners on what stays when setup runs again: added once per page, and they look their elements up at each call
+        addPageListeners() {
+            if (this.setups > 1) { return; }
+
+            window.addEventListener('scroll', () => this.updateDiePosition(), { passive: true });
+
+            // calls resizeHand() when screen is changed from portrait to landscape or vice-versa
+            window.matchMedia("(orientation: portrait)").addEventListener("change", () => {
+                this.utils.resizeHand();
+            });
+
+            // log
+            dojo.connect(this.bga.gameui.notifqueue, 'addToLog', () => {
+                this.utils.addTooltipsToLog();
+            });
+        }
+
+        // lowers risk die placement when scrolled to the top of the screen on mobile
+        updateDiePosition() {
+            const scroll_threshold = 150;
+            $('die_wrapper').classList.toggle('die_pushed_down', window.scrollY < scroll_threshold);
         }
 
         // Override for log injection
@@ -1852,7 +1876,9 @@ export class Game {
 
             this.asset_token_type = dojo.query('.selected_asset_type')[0].parentElement.id.slice(0, -7);
             this.statusBar.clear();
+            const setups = this.setups;
             await this.climbingSlot.retract();
+            if (setups !== this.setups) { return; } // undone during the retract
             this.utils.updateTitlebar(_('You must select a Pitch'));
 
             const climbing_id = document.querySelector('.drawn_climbing').id.slice(-3).replace(/^\D+/g, '');
@@ -3003,8 +3029,6 @@ export class Game {
             registerNotification('useSpiderStick', (notif, release) => this.notif_useSpiderStick(notif, release), 'release');
 
             registerNotification('confirmCrimperClimbingCard', (args, notif) => this.climbingCardNotifications.confirmCrimperClimbingCard(notif), 'promise');
-
-            registerNotification('undoClimbingCleanup', (args, notif) => this.climbingCardNotifications.undoClimbingCleanup(notif), 'promise');
 
             registerNotification('updateFinalPersonalObjectivesTracker', (args, notif) => this.notif_updateFinalPersonalObjectivesTracker(notif), 'promise');
 

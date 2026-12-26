@@ -5,7 +5,8 @@
 // bodies ask bga.players, as the code moved from Game.js did.
 //  - The popup, the +/- controls and the Confirm are components/Portaledge.js'.
 //  - The enter waits for the Climbing Card to go back to its pile before it places anything. An enter that was left, or
-//    entered again, during that wait stops there (entry); two enters share one retract (components/ClimbingSlot.js).
+//    entered again, during that wait stops there (entry), and so does one that an undo ended (setups: an undo runs no
+//    leave); two enters share one retract (components/ClimbingSlot.js).
 //  - Design rule 2 (MIGRATION_PLAN.md §4.1.1): the leave removes what the enter placed and what was picked. It doesn't
 //    close the popup: the draw's notification or cleanUpClimbOrRest does, or the user.
 //  - No field named args: the framework writes the class's args on every enter (fact (l)).
@@ -18,7 +19,8 @@ export class SelectPortaledge {
     }
 
     async onEnteringState(args) {
-        const entry = ++this.entry;
+        const entry = ++this.entry, setups = this.game.setups;
+        const isOver = () => entry !== this.entry || setups !== this.game.setups; // left, entered again, or undone meanwhile
 
         // the action bar: Confirm, and Undo Climbing Card for the player whose Climbing Card it is
         if (this.bga.players.isCurrentPlayerActive()) {
@@ -40,7 +42,7 @@ export class SelectPortaledge {
             const retracting = this.game.climbingSlot.retract(); // the Climbing Card, if it is still in its popup
             if (retracting) {
                 await retracting;
-                if (entry !== this.entry) { return; } // left or re-entered during the retract
+                if (isOver()) { return; }
             }
 
             this.game.portaledge.portaledge_num = climbing_card_info.portaledge_num || null;
@@ -59,6 +61,7 @@ export class SelectPortaledge {
             }
 
             await this.game.portaledge.open();
+            if (isOver()) { return; }
             this.game.portaledge.listenOutside();
         }
     }

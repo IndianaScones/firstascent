@@ -325,6 +325,19 @@ export class Utils {
 				}
 			}
 
+			// an undo: what clicksOff put away belongs to a page that is gone
+			forgetClicks() {
+				this.clicks = [];
+				this.selectables = [];
+				this.selectable_tokens = [];
+				this.selectable_skills = [];
+				this.selectable_pitches = [];
+				this.selectable_wraps = [];
+				this.selectable_gears = [];
+				this.disabled_buttons = [];
+				this.button_undo = false;
+			}
+
 			clicksOn(type) {
 
 				if (this.button_undo) {

@@ -1,5 +1,5 @@
 // The Climbing Card's notifications (P5.7; MIGRATION_PLAN.md §3.2, §4.3.1, Phase P5): the draw, the Cool-headed Crimper's two
-// cards and the choice between them, the pass, the undo, and the clean-up at the end of a climber's turn. The registrations
+// cards and the choice between them, the pass, and the clean-up at the end of a climber's turn. The registrations
 // stay in Game.setupNotifications, in the promise form. One instance, made in Game's constructor, kept as
 // this.climbingCardNotifications. What a card does is still in Game.js (P5.8).
 // $, dojo and _ are globals, as in Utils.js.
@@ -45,14 +45,6 @@ export class ClimbingCardNotifications {
         this.game.gamedatas.current_state = adds_token ? 'addTokenToPitch' : 'climbingCard';
 
         await this.game.crimperDisplay.confirmChoice(chosen, notif.args.discard_id);
-    }
-
-    undoClimbingCleanup(notif) {
-        const player_id = this.bga.players.getActivePlayerId();
-        const character = this.game.gamedatas.player_names_and_colors[player_id]['character'];
-        if (character === '10' && $('climbing_slot').firstElementChild) {
-            $('climbing_slot').firstElementChild.remove();
-        }
     }
 
     // the end of a turn
